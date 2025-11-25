@@ -1,0 +1,220 @@
+// *************************************************************************************
+//  Module      : ModelSupport.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2002-2012.  All rights reserved.
+// *************************************************************************************
+
+/// @defgroup ModelSupport Model Support Overview
+/// @{
+/// @ingroup Overview
+///
+/// @par Table Of Contents
+/// @ref ms100 \n
+/// @ref ms200 \n
+/// ........ @ref ms210 \n
+/// @ref ms300 \n
+/// @ref ms400 \n
+/// @ref ms500 \n
+/// @ref ms600 \n
+/// @ref ms700 
+///
+/// @section ms100 Introduction
+/// Unison is composed of an array of various user model objects such as Flow, TestGroup, Levels, etc. These use model objects each have
+/// ASCII representation (.una, .uno) and GUI editors for online usage. The Unison test language provides a set APIs to the user called Object
+/// Access which give the test program developer access to the container fields of the user objects.
+/// 
+/// The Unison 3rd Party Interface provides an additional API layer for interfacing with the Unison usage model objects  called the Model Support layer.
+/// The Model Support layer layer is designed to give the Unison objects a means to convey events to the driver developer and to give additional
+/// API to the driver developer to provide integrated instrument solutions to the use model objects. This API also provides some trivialization of
+/// the tasks and some initial solutions that the developer can chose to use or extend.
+/// @section ms200 Supported Objects
+/// The Model Support layer provides additional support for the following objects:
+///- Adapterboard
+///- PinGroup
+///- PinType
+///- TestProgram
+///- Levels
+///- Pattern - future release
+///- PatternBurst - future release
+///- PatternSetup - future release
+///- PatternDebug - future release
+///- SyncTable
+///- Calibration
+///
+/// The digital objects will not be fully supported in this interface until later (U4.0 or later). In many cases the extended API is not organized directly 
+/// as an extension to the use model object because the additional syntax introduces layers of the objects. The layers are typically described as sub-objects.
+/// 
+/// The Model Support layer is placed between the Use Model objects and the Physical drivers. This layer has two components, events and callback. The events are
+/// specific Property class instances that are called by the system software indicating a request for action. Each event contains data members to identify the context
+/// of the event and typically an enumerated value to indicate one of multiple actions. The callback feature is provided as a set of Model Support objects that can
+/// be used to make queries and to program information into the Use Model objects. The design for the event does not assume the amount of information needed by the driver
+/// so context is passed using a number identifying a unique object. The number can be used to create an instance of a Model Support object. Many of the Model Support
+/// objects are derived from a common base class called UTLBaseWrapper which provides the basic handling and operations. The derived object contains the API for queries
+/// of the Use Model object.
+/// 
+/// @image html ModelSupport1.jpg "Model Support for Application Usage " 
+/// 
+/// In the figure above, the events are sent through the Property Manager to the predefined Propery class instances. The Physical driver can then make direct queries
+/// on the Use Model object using the provided context. In some cases the callback is provided for general use such as the case of the TestProgram extensions and many
+/// of the Pin / PinGroup extensions.
+/// @subsection ms210 Example
+/// An example is the Levels object support which is supported with two Property instances, one for interpretation and one for execution.  For Levels, PinType, and 
+/// Timing the system software handles the execution of the setups so service such as variance (Shmoo plot, Margin, Parameter Search) are supported with the same
+/// operation as programming. The interpretation Property is called only upon a change of the Levels object and only if some or all of the Pins identified in a Levels 
+/// column map to the specific Physical driver. The physical driver then figures out what features of the specific Levels column they are supporting and they report
+/// information to be sent back to the driver for execution. That information is:
+///- What to program
+///- The Pins to program
+///- The Value to program
+///- An arbitrary modifier (used for timeset numbers, ranges, etc.)
+///- The hardware type to call with the execution
+///
+/// The Pins and Value are provided to the interpreter in the form of Expression objects. The reason for the expression objects is so the variance engines can manipulate
+/// the Expressions as part of it's action. The execution driver is called using a utl_IPinML for the Pins variable and a FloatM variable for the value variable.
+/// @code
+/// void VI_LEVELS_INTERPRETER::Write (const utl_IPinML &pins, const UTL_GENERIC_STRUCT &value)
+/// {
+///     UTLLevelsStruct &levels_struct = (UTLLevelsStruct&)value;      // get correct structure for this Property
+///     UTLLevels levels_object (levels_struct.LevelsObjID);           // get Levels Model Support object from ID
+///
+///     switch (levels_struct.Type) 
+///     {
+///         case UTL::VI_COLUMN:
+///         {
+///             UTLVIColumn column_object = levels_object.GetVIColumn(levels_struct.ColumnIndex); // get VI column Model Support object
+///             UTL::Expression pin_expr = column_object.GetPins();                               // get pin expression
+///             UTL::Expression expr = column_object.GetClampLo();                                // process clamp low parameter
+///             if (expr != UTL_VOID)
+///                 column_object.AddHardwareCell(my_hardware_type, UTL::VI_PR_MCL_EXEC, GetHwCellDriverID(), UTL::VI_DCREF_CLAMP_LO, pin_expr, expr, 0); // add hardware cell for callback
+///             .....                                                   // do the other supported values for this column
+///         }
+///     }
+/// }
+/// @endcode
+///
+/// The execution driver is called using a utl_IPinML for the Pins variable and a FloatM variable for the value variable. The Hardware Cell List is
+/// also known as a Master Cell List (MCL). Only cells that contain my hardware type will be executed.
+/// @code
+/// void VI_MCL_EXECUTIVE::Write (const utl_IPinML &pins, const UTL_GENERIC_STRUCT &value)
+/// {
+///     UTLMCLCallbackDataStruct &mcl_struct = (UTLMCLCallbackDataStruct &)value; // get correct structure for this Property
+///     int num_pins = pins.GetNumPins();                                         // get the number of pins from the utl_IPinML
+/// 
+///     switch(mcl_struct.Id)
+///     {
+///         case UTL::VI_DCREF_CLAMP_LO:                                          // A generic ID but can be done with instrument specific IDs
+///         {
+///             FloatM vi_value = mcl_struct.Value;                               // the value being written
+///         }
+///     }
+/// @endcode
+///
+/// It should be noted that these Properties are provided in the driver library for default use and will call the same Property class instances
+/// that are used by the Generic driver to program the levels. This give the driver developer the ability to implement the normal API for writing
+/// syntax based levels and establish the Model Support by creating and registering these provided Property classes. The above was shown just to
+/// give an example of how the Use Model integration is accomplished. 
+///
+/// @section ms300 Adapterboard
+/// Adapterboard support is supplied through the SYSTEM driver because it is considered to be an infrastructure action. Typically the infrastructure supplies
+/// the definition of PinMap handling. The support is done by registering a Property class to the UTL::SYSTEM_PR_ADAPTERBOARD property ID. The system software
+/// will validate the user's Adapterboard object and upon success, will establish the LoadedSites array and will establish the Unison PinMap (see Extended Pin
+/// Support). Next the system software will call the Adapterboard Property on the SYSTEM driver. Next the driver ProcessEvent method will be called with the
+/// UTL_DRIVER_EVENT_PROGRAM_PINMAP event. Next all drivers that support PinType will be called to clear their PinType setup. Next all drivers that support PinType
+/// will be called for each PinType that their resources are assigned to in the PinMap. During this phase the Unison PinMap is open for manipulation of resource
+/// assignments. Next the system software will recall the Adapterboard Property if the PinMap was updated during the PinType phase.
+///
+/// The following is an example of the Adapterboard Property Write method for the SYSTEM driver.
+/// @code
+/// void SYS_PR_ADAPTERBOARD::Write(const UTL_GENERIC_STRUCT &value)
+/// {
+///     UTLResMapStruct &resMapStruct = (UTLResMapStruct &)value;  // get the Adapterboard struct
+///     utl_IPinML pinML = resMapStruct.Pins;                      // All pins to iterate through
+///     Adapterboard adapt(adaptName);                             // Get a user level Adapterboard object from the name
+///
+/// }
+/// @endcode
+/// @section ms400 PinType
+/// The PinType object gives the user the means to describe attributes of the DUT pins that the instrument resources are assigned to. The PinType also
+/// allows the user to set maximum constraints for the instrument that are less than the instrument capabilities as a way of protecting the DUT. The
+/// Physical drivers are called by the Unison Adapterboard resolve with two events, clear and program. The clear event allows all previous setup to be
+/// cleared before new information is programmed. This is done because multiple calls can be made to a single Physical driver reporting association with
+/// multiple PinType objects. The call to program a PinType supplies the context (PinType Model Support object ID) and the Pins that are associated to
+/// the PinType. The Pins resolve to an array of instrument resources, one for each site.
+///
+/// The PinType can contribute to one of two PinType specific Master Cell Lists (MCL), one that is automatically executed at the start of test (called
+/// pt_one_time) and one that is automatically executed at the beginning of each FlowNode in the test program (called pt_ranges). For VI pins it is
+/// typical to establish clamp and range settings for the instrument using this information. It is also typical to program the Constraint validation of
+/// the Properties in support of protection of the DUT.
+///
+/// The following is an example of the PinType Property Write method.
+/// @code
+/// void VI_PIN_TYPE_INTERPRETER::Write(const utl_IPinML &pins, const UTL_GENERIC_STRUCT &value)
+/// {
+///     const UTLPinTypeStruct &pt_struct = (const UTLPinTypeStruct &)value;
+///     if (pt_struct.DoReset) {                          // Initialize the constraints tracking:
+///         if (HWConstraintsTracking)
+///             ResetHWConstraintsTracking();
+///         return;
+///     }
+/// 
+///     UTLPinType PT = pt_struct.PinTypeObjID;           // create Model Support object
+///     if (PT.Valid()) 
+///     {
+///         switch (PT.GetBasicType()) 
+///         {
+///             case PINTYPE_VI_PIN:
+///             {
+///                 // Get the power pin type object
+///                 UTLVIPinType PPT = PT.GetVIPinType(); // safe cast built into the base class
+///                 if (PPT.Valid())                      // will be invalid if it wasn't a VI PinType
+///                 {
+///                 }
+///             }
+///             ...
+///         }
+///     }
+/// }
+/// @endcode
+///
+/// The example above was taken from the default VI Property for the PinType interpreter. This service is available for standard VI instruments as part
+/// of the driver library. If the instrument supports channel ganging the solution will need to be custom for the instrument. The ganging requirement is
+/// conveyed as a required current.
+/// @section ms500 PinGroups
+/// Unison has PinGroup objects as well as PinGroup Expressions. It is typical that a infrastructure or instrument will have group participation hardware / firmware.
+/// In that case the driver needs to update the hardware / firmware upon a creation or change of a pin group. For this reason the PinGroup support is supplied as
+/// a callback to the Model Support layer to figure out if the PinGroup is dirty (out of date). The mechanism is a function to allocate an identfier representing
+/// the infrastructure or unique instrument and another function to check a dirty flag given a pin group handle called a pgid (PinGroup Identifier). The system
+/// software will mark the PinGroup dirty. When the dirty status is queried the status for this infrastructure will be set to non-dirty and the original status
+/// will be returned.
+///
+/// The following is an example on how to use the PinGroup Model Support service.
+/// @code
+/// void CheckPinGroup(const utl_IPinML &pins)
+/// {
+///     static unsigned int InfrastructureID = 0xFFFFFFFF;
+///     if (InfrastructureID == 0xFFFFFFFF)
+///         InfrastructureID = UTL_GetInfrastructureID("InfrastructureName");
+///     if (UTL_ModelPinGroupDirty(pins.GetPgid(), InfrastructureID))
+///     {
+///         // Load my pin group
+///     }
+/// }
+/// @endcode
+/// @section ms600 Levels
+/// The Levels object is used in the @ref ms210 in the introduction section.
+/// @section ms700 Default Handlers
+/// Default handlers for Levels and PinType have been generated and supplied in the driver library. The following examples show how to use the
+/// default handers. The default handlers are Property instances that support specific instrument types.
+///
+/// @code
+/// // VI default handlers
+/// void my_VI_driver::Initialize( UTL_DRIVER_MODE driver_mode, bool hwInstalled )
+/// {
+///     ......
+///     RegisterProperty (new VI_LEVELS_INTERPRETER(this, my_hardware_type));    // Levels interpreter
+///     RegisterProperty (new VI_PIN_TYPE_INTERPRETER(this, my_hardware_type));  // PinType interpreter
+///     RegisterProperty (new VI_MCL_EXECUTIVE(this, my_hardware_type));         // Master Cell List execution - redirects to API Properties
+/// }
+/// @endcode
+/// @}

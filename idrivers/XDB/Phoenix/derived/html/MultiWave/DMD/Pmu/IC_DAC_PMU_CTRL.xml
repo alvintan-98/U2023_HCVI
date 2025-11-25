@@ -1,0 +1,128 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_DAC_PMU_CTRL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      Pmu
+    </page>
+    <address>
+      0x120
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Pmu Force controls on Awg                       
+          This register controls the PMU on the Awgs (resource 0, 2, 4, 6).
+          This register sets the PMU to either FV/MI, FI/MV, FV/MV or FI/MI.
+          This register sets the Force range (Voltage and current) of the PMU.
+          This register controls if the PMU is enabled or disabled.
+          refer to max9950.
+          HW REG_ENA -&amp;gt; 16
+          Set Bits 0..9, Reset Bits 16..25
+          logic table for bit x:
+          bit x &amp;lt;&amp;lt; 16 ! bit x ! description
+          ------------+-------+------------
+          0      !   0   ! no op
+          0      !   1   ! set   (1)
+          1      !   0   ! reset (0)
+          1      !   1   ! set   (1)
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_DAC_PMU_CTRL_ENA" column="1">
+      <bit_mask>
+        0x0000000F
+      </bit_mask>
+      <bitrange>
+        3:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 'b0000 Title=disable
+            Value= 'b1110 Title=enable
+            This bit field enables or disables the the PMU on the Awgs.
+            bits [3:0] ! pmu_enable
+            -----------+-----------
+            0000    ! disable
+            1110    ! enable
+            Each bits corresponds to a line of max9950.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_PMU_CTRL_RANGE" column="1">
+      <bit_mask>
+        0x00000070
+      </bit_mask>
+      <bitrange>
+        6:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 'b000 Title=2uA
+            Value= 'b001 Title=2uA
+            Value= 'b010 Title=20uA
+            Value= 'b011 Title=200uA
+            Value= 'b100 Title=2mA
+            Value= 'b101 Title=25mA
+            This bit field selects the range of the PMU on the Awgs.
+            bits [6:4] ! irange_select
+            -----------+--------------
+            000    ! +/-   2 uA (not tested on SW)
+            001    ! +/-   2 uA
+            010    ! +/-  20 uA
+            011    ! +/- 200 uA
+            101    ! +/-   2 mA
+            110    ! +/-  25 mA
+            Each bits corresponds to a line of max9950.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_PMU_CTRL_MODE" column="1">
+      <bit_mask>
+        0x00000380
+      </bit_mask>
+      <bitrange>
+        9:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 'b010 Title=FI
+            Value= 'b100 Title=FV
+            This bit field selects the Force mode of the PMU on the Awgs.
+            bits [9:7] ! Fmode_select
+            -----------+--------------
+            010    ! Force Current
+            100    ! Force Voltage
+            all other combinations are reserved and result in unknown behavior.
+            Each bits corresponds to a line of max9950.
+      </field_description>
+    </bit_field>
+  </register>

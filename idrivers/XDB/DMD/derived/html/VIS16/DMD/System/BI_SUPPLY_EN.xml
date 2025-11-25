@@ -1,0 +1,238 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BI_SUPPLY_EN">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      System
+    </page>
+    <address>
+      0x3C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      BI DC supplies control           
+          Reserved for hardware debug purpose.
+          All Powers supplies are turned on automatically at power up.
+          This register turns on/off individual power supplies of the DC/DC converter module, depending on the range selection.
+          Tested bit by bit (one power supply at a time) on 11/25/2004.
+          register has power up set function over low level SET input
+          parallel signal SUPP_ENABLE_SET* is connected to this input
+          Before modifying the value of BI_SUPPLY_EN, the register SUPP_ENABLE_SET* must be set to high
+          The following power-up sequence is required to manually turn on all power supplies: (Warning: Power supplies cannot be turn on all at once but they can be turn off all at once)
+          a) turn on BI_SUPPLY_EN_P12  wait 100ms (basic supply for all IC thus need more time, all others are only analog supplies)
+          b) turn on BI_SUPPLY_EN_N12  wait  10ms
+          c) turn on BI_SUPPLY_EN_P24  wait  10ms
+          d) turn on BI_SUPPLY_EN_N24  wait  10ms
+          e) turn on BI_SUPPLY_EN_P36  wait  10ms
+          f) turn on BI_SUPPLY_EN_N36  wait  10ms
+          g) turn on BI_SUPPLY_EN_P72  wait  10ms
+          h) turn on BI_SUPPLY_EN_N72  wait  10ms
+          NEED INFO Raimund, Alois
+          1.
+          usage in SW:
+          2 wr in #if 0 CSCVIS16CardImp::setPowerSupply()
+          1 rd inCSCVIS16CardImp::getBaseSupply() with issue: on = (data &amp;amp; 0x33) == 0x77; which always returns false!
+          bit per bit wr in CSCVIS16CardImp::setBaseSupply() with ena/disa taking 100ms for +12V, conflicts with regdef only ena takes 100ms for +12V.
+          turn on/off all supplies, no possible individual selection
+          CSCVIS16CardImp::xetBaseSupply() called by type which is never called/used (commented out): not even used for debug!
+          2.
+          original comment (see above) refers to SUPP_ENABLE_SET*. What is it? I do not see any register writes prior to BI_SUPPLY_EN in SW code.
+          This is value register. It is not a masked or set/reset register (set/reset concept had been introduced only after completion of VIS16).
+          There is one register per instrument.
+    </register_description>
+    <bit_field name="BI_SUPPLY_EN_N12" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the -12V power supply.
+            This bit field also reads back the -12V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_N24" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the -24V power supply.
+            This bit field also reads back the -24V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            -12V supply must be enabled prior to enabling -24V supply.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_N36" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the -36V power supply.
+            This bit field also reads back the -36V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            -12V and -24V supplies must be enabled prior to enabling -36V supply.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_N72" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the -72V power supply.
+            This bit field also reads back the -72V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            -12V and -24V supplies must be enabled prior to enabling -72V supply.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_P12" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the +12V power supply.
+            This bit field also reads back the +12V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 100ms wait, the output is high.
+            The delay is longer because +12V is the base power supply for al the IC's +3.3V, +2.5V, +6V ...
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_P24" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the +24V power supply.
+            This bit field also reads back the +24V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            +12V supply must be enabled prior to enabling +24V supply.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_P36" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the +36V power supply.
+            This bit field also reads back the +36V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            +12V and +24V supplies must be enabled prior to enabling +36V supply.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_SUPPLY_EN_P72" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit field enables/disables the +72V power supply.
+            This bit field also reads back the +72V power supply status.
+            When disabled (value 0), the output is in tristate.
+            When  enabled (value 1) after a 10ms wait, the output is high.
+            +12V and +24V supplies must be enabled prior to enabling +72V supply.
+            Refer to Notes in BI_SUPPLY_EN for important usage information.
+      </field_description>
+    </bit_field>
+  </register>

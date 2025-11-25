@@ -1,0 +1,107 @@
+Decompression Algorithm
+
+A stream of bits called the "compressed data" is decoded by the decompression algorithm to 
+produce another stream of bits in a memory block called the "dictionary".  When the 
+compressed data has all been translated into the dictionary it is "executed" to copy the 
+data from the GWID into the dpm.
+
+The compressed data is preceded by a preamble and followed by a postamble.  At this time 
+these are undefined.
+
+The dictionary contains 12 bit descriptors of vectors (?) in the GWID.  This is undefined at 
+this time.  There is a write pointer maintained by the hardware.  It is inialized by the 
+user to the beginning of the dictionary (i.e. an empty dictionary).  As the compressed data 
+is written to the hardware, various descriptors are written to the end of the dictionary and 
+the write pointer incremented appropriately.
+
+
+Compressed Data Formats
+
+The compressed data is variable length strings of bits.  The first few bits determine how to 
+decode the remaining bits.
+
+
+1.  Descriptor Instruction
+
+    A Descriptor Instruction begins with the bits "10".  The two bits are followed 
+    immediately by a 12 bit GWID descriptor.  The 12 bit GWID descriptor is copied to the 
+    next available location in the dictionary.  For example, in binary:
+    
+      10 101010101101                       // 10 <GWID descriptor>
+    
+    
+2.  Dictionary Instruction
+
+    A Dictionary Instruction begins with the bit "0".  The bit is followed immediately by a 
+    12 bit dictionary index (i.e.  0 0 4095).  Following the index is a variable length 
+    dictionary length code.
+    
+    The dictionary length is encoded as follows:
+    
+      three bits (0 - 6)  - length is value of the three bits plus two (i.e. range 2 - 8)
+      111 <six bits>      - length is value of six bits plus nine (i.e. range 9 - 72)
+    
+    This instruction causes the contents of the dictionary starting at the index to the 
+    index plus the length given less one to be copied to the end of the dictionary.  An 
+    example in binary is:
+    
+      0 000000000001 001                    // Copies 3 locations in dictionary starting at
+                                            // location 1 in the dictionary to the end of 
+                                            // the dictionary.
+                                            
+                                            
+3.  Repeating Instructions
+
+    There are three repeating instructions.  The differ only in the maximum number of 
+    repeats afforded by the instruction.  The formats are as follows:
+    
+      110  < 4 bit repeat code> <variable length offset>
+      1110 < 8 bit repeat code> <variable length offset>
+      1111 <16 bit repeat code> <variable length offset>
+      
+    The offset serves two purposes.  It defines the starting location and the number of 
+    descriptors to copy.  The starting location in the dictionary is the Next location in 
+    the dictionary to write (i.e. the write pointer) less the offset value.  The number of 
+    descriptors to copy is the value of the offset.
+    
+    The variable length offset has a range of values from one to thirty four.  It is encoded 
+    as follows:
+    
+      0   - offset is one
+      10  - offset is two
+      11  - offset is the value of the next five bits plus three.
+
+    The repeat code has three widths, 4 bits, 8 bits and 16 bits.  The repeat count is the 
+    repeat code plus one.
+    
+      repeat count = <repeat code> + 1;
+      
+    An example of a repeating instruction is:
+    
+      1110 00000100 10                        // Copy the last two locations in the 
+                                              // dictionary five times to the end of the 
+                                              // dictionary.
+                                              
+                                              
+Hardware Implementation
+
+    The address of the compressed data is set with CDPTR.  The All Pin Write bit must be 
+    zero.  The Auto Increment (Execute) bit must be zero.
+    
+    In the PatiqT the data register for writing the compressed data is DPCMP.  It requires 
+    the pin number and 32 bits of data.
+    
+    In the Patiq the data register for writing the compressed data is one of the following 
+    three registers:  _SQSA4, _SQSO4, _SQCN4.  The All Pin Write bit must be zero.  The Auto 
+    Increment (Execute) bit must be zero for the first two registers and one for the last 
+    register (i.e. _SQCN4).  The three registers are written to in succession, first _SQSA4, 
+    then _SQSO4 and finally _SQCN4, then the cycle begins again.  Each write accepts a pin 
+    number and with 0xfffffffc.  Each write accepts 32 bits of data.
+    
+    The PatiqT is constructed internally so that the data may not be read back until after 
+    the decompression of the data.  Once the data has expanded then the data may be read out 
+    of the compressed data memory with the following three registers:  _SQSA4, _SQSO4 and 
+    _SQCN4.  Each register is read in succession using the pin number anded with 0xfffffffc.  
+    The All Pin Write bit is set to zero during the reading of compressed memory.  The Auto 
+    Increment bit is zero for the first two registers and one for _SQCN4.
+                                              

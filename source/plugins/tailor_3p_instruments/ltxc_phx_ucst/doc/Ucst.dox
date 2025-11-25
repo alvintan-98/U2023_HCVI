@@ -1,0 +1,243 @@
+/** @mainpage
+@image html splash.gif "Unison UCST API Help"
+*/
+
+/** 
+@defgroup UCSTInstrument UCST Instrument
+@defgroup UCSTHardware UCST Hardware
+@ingroup UCSTInstrument
+@defgroup UCSTSoftware UCST Programming
+@ingroup UCSTInstrument
+@defgroup UCSTSpecs UCST Specifications
+@ingroup UCSTInstrument
+*/
+
+/** 
+@addtogroup UCSTInstrument
+
+@par UCST Instrument Overview
+
+The UCST is a custom instrument that allows the use of normal
+GX1<sub>x</sub> instrument signals, or a higher stress test voltage can
+be switched in under digital pattern control.
+@image html uCSTxFunction.jpg "uCSTx Per-Channel Functionality"
+*/
+
+/** 
+@addtogroup UCSTHardware
+- @ref USCTHardware
+- @ref UCSTTopHat
+- @ref UCSTSCTHx
+- @ref UCSTInstall
+
+@section USCTHardware UCST Hardware Description
+
+The UCST hardware consists of two boards, the SCTHx and the uCSTx. The
+SCTHx resides in the test head of the Diamondx, the uCSTx is installed on
+the test head between the system resource pogos and microsprings and the
+device under test interface.
+
+@image html uCSTx.jpg "uCSTx Mounted on Test Head"
+
+
+@section UCSTTopHat uCSTx
+
+The uCSTx is installed between the system resources and the device
+interface to allow switching either digital GX1<sub>x</sub> pin
+unmodified, or a voltage between 6V and 16V. When the uCSTx is installed,
+testhead slots 2, 5, 6, 9, 10, 13, 14, and 17 can only be used for
+GX1<sub>x</sub>. For the remaining slots, instruments pass through the
+uCSTx and are not impacted by the addition of the uCSTx. The uCSTx is
+controlled by the SCTHx residing in slot 18 of the test head. The pinout
+for slots 2, 5, 6, 9, 10, 13, 14, and 17 is the same as for the
+GX1<sub>x</sub>.
+
+The uCSTx either passes the GX1<sub>x</sub> output directly to the device
+under test, or switches to the high voltage drive level programmed by the
+API statements. There is a single shared high voltage control for all
+uCSTx channels, such that when the control is set to high voltage mode,
+all pins enabled for high voltage get the high voltage applied. The high
+voltage control switches to high voltage mode if there is a "1" in the
+pattern on the digital pin used to enable the high voltage. Control of
+the events is implemented using the test system event bus through a
+trigger from the digital pattern, transparent to the user.
+
+@image html uCSTx_Block_Diagram.jpg "uCSTx Block Diagram"
+
+Switching from the GX1<sub>x</sub> output to the precision High voltage is performed
+by disconnecting the GX1<sub>x</sub> channel through the PhotoMOS switch and
+connecting the high voltage for those channels. 
+
+@anchor UcstHVGatePin
+@par High Voltage Control Pin
+
+The high voltage connect
+is controlled by the digital pattern issuing a trigger to the event bus
+when a "1" is present for the pin assigned as the enable pin using the
+@ref LTXC::Ucst::ConnectTrigger() "UCST.ConnectTrigger()" API. 
+
+Specific set-up is needed for the HV gate pin. The pin driver is used to
+drive the VOH comparator level, which is sampled at the compare edge
+time. 
+- pin is set up as bidirectional
+- pin drive and compare levels, and drive and compare timing, need to be set such that the driver is listened to by the comparator VOH
+- pin does not need to be connected to the DUT site, but could be for debug purposes
+- one channel is used and shared for all sites. one channel per all sites of an uCSTx required when using match in dual IMA uCSTx configuration
+- pin drive data 0 turns off the HV, drive data 1 turns on the HV, compare data does not matter and is normally mask
+- pattern for the pin just uses 0 and 1 alias characters
+
+The only alias in the pattern are 1's and 0's. The X alias is defined
+with the strobe time.
+
+Typical levels:
+- VIL 0V
+- VIH 3V
+- VOL 1.5V
+- VOH 1.5V
+
+Typical timing:
+- Drive NRZ on at 0nS, drive data at 1.5nS
+- Drive off at 0nS, compare data at 20nS.
+
+The strobe time needs to be far enough away from the drive edge to
+assure the comparator reliably gets the trigger.
+
+
+@section UCSTSCTHx SCTHx Slot Controller Board
+
+The SCTHx is a Diamond<sub>x</sub> system board installed in slot 18 of
+the Test Head. The purpose of the SCTHx is to route databus, calibration
+bus, event bus, and power to the uCSTx. The SCTHx enables control of the
+uCSTx through API statements to connect the high voltage signal to the
+device interface hardware. The SCTHx also contains a USB2.0 interface
+which can be connected to the uCSTx. The SCTHx is connected to the uCSTx
+through a 400 pin pogo connector. 
+
+@image html SCTHx_Block_Diagram.jpg "SCTHx Block Diagram"
+
+
+
+@section UCSTInstall Installation and Diagnostics
+
+Installation of the UCST requires addition of the PHX_UCST to the unison_config file, and the
+installation of the RPM containing the drivers for the instrument. The PHX_UCST is always
+installed in slot 18 of the test head.
+
+The following must be entered in the unison_config file:
+
+<tt>S18 = PHX_UCST, 979-1642-00-AA-??</tt>
+
+@par Hardware installation
+
+The uCSTx is installed on the test head between the DUT interface and the system instrumentation.
+
+The SCTHx is installed in slot 18 of the test system. To install the SCTHx, the uCSTx must be removed from the test head. The SCTHx is installed in the same manner as other instrument boards in the test head. Ensure that the retaining screws of the card are properly tightened to ensure the board remains seating in the slot when the test head is inverted for docking.
+-# Place the uCSTx on the test head and secure using the 20 hex screws.
+-# Mount the microspring block extenders to the uCSTx. Install microspring covers to protect the pins.
+-# Mount the SDU pogo extenders PN xxx-xxxx-xx using the hex screws.
+-# Mount the 260 pin instrument pogo extenders PN 650-6256-00 using the hex screws.
+-# Mount the 400 pin instrument pogo extenders PN 650-6257-00 using the hex screws.
+
+@par Diagnostics and Checkers
+
+Checking the uCSTx is functioning correctly is performed using the
+SMC+ through the selection of the UCST instrument. The UCTS will be
+listed as an instrument when the SCTHx is installed in the system.
+Diagnostics require that both the SCTHx and uCSTx are installed. 
+
+Other system diagnostic programs cannot be performed with the uCSTx in
+place.
+ 
+IMPORTANT: The uCSTx must be removed from the test head to perform all preventative
+maintenance calibration, verification, and checker precedures on other instruments.
+
+To run the calibration, verification, and checkers on other instruments:
+-# Remove the uCSTx
+-# Launch SMC+
+-# Select and run all tests, including DUT I/O
+-# Re-install the uCSTx
+-# Exit and restart the SMC+
+-# Select and run all tests, including the DUT I/O. When the uCSTx is installed,
+SMC+ only displays uCSTx tasks to execute.
+
+
+@par Removal of the uCSTx
+
+If the uCSTx is to be removed from the test system the following steps must be taken:
+-# Turn off the test head power.
+-# Press the Unload/ Load switch in the UNLOAD position to actuate the DUT FIXTURE docking motor.
+-# Set the DUT FIXTURE slidebar to the unlatched position.
+-# Remove the DUT fixture
+-# Unscrew the mounting screws holding the uCSTx to the test head.
+-# Remove the uCSTx from the test head.
+-# Install microspring covers on the GX1<sub>x</sub> interposers to protect the pins from damage.
+
+@par Replacement of the uCSTx
+
+To reinstall the uCSTx:
+-# Remove the microspring covers from the GX1<sub>x</sub> interposers.
+-# Place the uCSTx on the test head.
+-# Tighten the mounting screws to the test head.
+-# Mount the microspring interposers and pogo interposers as needed.
+-# Install microspring covers on the GX1<sub>x</sub> interposers to protect the pins, until a DUT board is installed.
+-# Set the DUT FIXTURE slidebar to the latch position.
+-# Press the Unload/Load switch to actuate the DUT FIXTURE docking motor.
+-# Execute restart_tester &lt;tester_name&gt; in a workstation terminal, or from the SMC+.
+
+@par Executing the SCTHx and UCST Checkers
+Launch the SMC+ by typing launcher in a terminal. In the launcher window check the maintenance radio button and click on Launch. This will open the SMC+ tool. 
+The SCTHx and UCST Checkers can then be selected by clicking on Tasks in the SMC+ and selecting the SCTHx and UCST from the Tasks selection menu.
+Refer to the Diamondx maintenance procedures for further information about use of SMC+.
+@par SCTHx Checker Tests
+The uCST must be removed before the checker is run for the SCTHx. If the uCST is left in place the SCTHx automatically switches to run the associated checker.
+
+- BoardId Chk - 
+This test checks and datalogs the SCTHx board ID information from the ID EEPROM.  
+- Temperature Sensor Chk - 
+The temperature sensor check is a common test for all DiamondX instruments. 
+- DS Memory Chk - 
+This test performs a check of the CPIn data sequencer memory.  This is the same diagnostic that runs on all DiamondX instruments.  Sequencer functionality is not supported by SCTHx and UCST.
+- DMA Burst Write/Read Check - 
+This is the same diagnostic that runs on all DiamondX instruments.
+- Power Monitor Chk - 
+This is a standardized test for CPI-based instruments which tests the on-board power supplies and monitoring circuits. 
+- DS Memory Chk - 
+This test performs a check of the CPIn data sequencer memory.  This is the same diagnostic that runs on all DiamondX instruments.  Sequencer functionality is not supported by SCTHx and UCST.
+- DMA Burst Write/Read Check - 
+This is the same diagnostic that runs on all DiamondX instruments.
+- DC Cal Bus Chk - 
+This test requires the SDU finger card attached to the SCTHx to test the switches on the SCTHx cal bus The test uses the THCTL current source to force current through Force High /Sense High/Guard wire and measures the voltage through Force Low/Sense Low/Guard wire using the THCTL volt meter. If the switch is connected, the whole closed circuits will be grounded through 5k Ohms resistor, the THCTL volt meter will read the expected voltages. If the switch is opened, the force line is disconnected, the volt meter readings will be very close to zero volts. 
+- Databus Chk - 
+The test will test all the signal lines under either on or off states to verify the signal lines connectivity.  
+- Event Bus Chk - 
+This tests the event bus lines in both directions to and from the instrument.
+- Connect Check (DUT IO) - 
+The DUT IO test must run with uCSTx removed.  Special circuits on the finger card will allow testing SCTHx connections.  The following sub-sections of the document describe the various sub-tests of the DUT IO test.
+- GPIO Chk - 
+The test requires the finger board and covers all 16 GPIO ports. The finger board does a loop back between adjacent ports, such as port 0 loops back to port1, port2 loops back to port3 and so on, for the first 12 ports, the last four ports are all grounded . The test will apply two kinds of test to those two sets of the ports.
+For the port 0 through 11.
+The selected port will set as the output port and force one to the port; the remaining 15 ports are configured as input ports. The test checks the read back for the loop back port. If the read back is high, the port is connected.
+For the port 12 through 15.
+All the ports will be set as output ports and forced low. The selected port will be set to an input port and the port value will be read back. If the reading is low, the port is connected.
+- JTAG Test - 
+The JTAG test is checking JTAG port 0 on segment two only. This test covers connectivity checking for TMS, TDI and TCLK. The test will set four possible combinations of TDI and TMS from the JTAG and check the read back register on the SCTHx to confirm the signals are looping back from finger board
+- SPI Bus Chk - 
+The FPGA provides the diagnostic mode for SPI bus checking. Once the Force diagnostic mode is enabled the software sets levels on the four wires of the SPI bus. 
+- Cal Bus Chk - 
+The SDU finger board connects each of the cal bus lines from the SCTHx to ground through a 4.99k resistor.  The THCTL is used to force a current into each line and the resulting voltage will be measured to determine if they are connected.
+- Segbus Chk - 
+This tests the connectivity of all lines on the segbus. It requires the connect_check fingerboard, and the uCSTx must be removed.  
+- Event Bus A/B Chk - 
+This tests the connection of the event lines (A and B) on the SCTHx DUT interface.  
+@par uCSTx Checkers
+- DUT IO - 
+Testing uCSTx connectivity is accomplished by running the DUT IO test for all instruments (DPIN96, GX1<sub>x</sub>, SDU, etc.) with the uCSTx installed.
+- BoardID - 
+This test checks and datalogs the board ID information from the ID EEPROM.  
+- Databus Chk - 
+The test performs a test of the  registers to ensure read and write operations are functional.
+
+- High Voltage Switch Test - 
+The test checks the normal path from the GX1<sub>x</sub> to the DUT IO.  The check then tests the high voltage path is operational. The GX1<sub>x</sub> PMU is used to test these paths.
+
+*/

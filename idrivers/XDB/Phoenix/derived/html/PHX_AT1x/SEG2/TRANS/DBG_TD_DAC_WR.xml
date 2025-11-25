@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DBG_TD_DAC_WR">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      TRANS
+    </page>
+    <address>
+      0x410
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Transient DAC write register                                          
+          Single-resource register. This register mirrors the input register in the target DAC device (the Linear Technology LTC2668).  The target DAC
+          device is a 16-channel DAC with a single SPI interface.  A write to this register will initiate an update of the target DAC device.  The TD_CSR
+          register DBUSY bit is asserted when this register is written and deasserted when the DAC settling time (TD_DAC_STIME) has elapsed.
+          A write to this register results in a 32-bit SPI transaction with the DAC device.  This is in order to capture the 32-bit data SDO output from
+          the DAC in the DBG_TD_DAC_RD register at the same time the DAC is written.
+          IMPORTANT NOTE: THIS REGISTER IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        32-bit data to transfer to transient DAC.  Writing this register will initiate a 32-bit SPI
+            transaction with the transient DAC.  When written, the TD_CSR register DBUSY bit is immediately asserted
+            high.  When the SPI transaction is complete, and the settling time specified in the TD_DAC_STIME register
+            has elapsed, the DBUSY bit is deasserted low.  While the SPI transaction is in progress, back pressure on
+            Transient Detect page accesses will stall any reads or writes to the page until the SPI transaction is
+            complete.
+            Note that the SPI transaction will result in the data from the previous SPI transaction being loaded from
+            the DAC device to the DBG_TD_DAC_RD register.
+            [31:24] Don't Care Bits
+            [23:20] DAC Command Field, C[3:0]
+            [19:16] DAC Address Field, A[3:0]
+            [15:0] DAC Data Field
+      </field_description>
+    </bit_field>
+  </register>

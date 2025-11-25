@@ -1,0 +1,37 @@
+%internal_labels = ();
+1;		# hack in case there are no entries
+
+$internal_labels{"l2h-1"} = "/node4.html";
+$internal_labels{"l2h-2"} = "/node4.html";
+$internal_labels{"l2h-3"} = "/node5.html";
+$internal_labels{"l2h-4"} = "/node6.html";
+$internal_labels{"l2h-5"} = "/node6.html";
+$internal_labels{"l2h-6"} = "/node6.html";
+$internal_labels{"l2h-7"} = "/node6.html";
+$internal_labels{"l2h-8"} = "/node6.html";
+$internal_labels{"l2h-9"} = "/node7.html";
+$internal_labels{"l2h-10"} = "/node7.html";
+$internal_labels{"l2h-11"} = "/node7.html";
+$internal_labels{"l2h-12"} = "/node7.html";
+$internal_labels{"l2h-13"} = "/node7.html";
+$internal_labels{"l2h-14"} = "/node7.html";
+$internal_labels{"l2h-15"} = "/node7.html";
+$internal_labels{"l2h-16"} = "/node7.html";
+$internal_labels{"l2h-17"} = "/node7.html";
+$internal_labels{"l2h-18"} = "/node8.html";
+$internal_labels{"l2h-19"} = "/node8.html";
+$internal_labels{"l2h-20"} = "/node8.html";
+$internal_labels{"l2h-21"} = "/node8.html";
+$internal_labels{"l2h-22"} = "/node8.html";
+$internal_labels{"l2h-23"} = "/node8.html";
+$internal_labels{"l2h-24"} = "/node8.html";
+$internal_labels{"l2h-25"} = "/node8.html";
+$internal_labels{"l2h-26"} = "/node8.html";
+$internal_labels{"l2h-27"} = "/node8.html";
+$internal_labels{"l2h-28"} = "/node9.html";
+$internal_labels{"l2h-29"} = "/node9.html";
+$internal_labels{"l2h-30"} = "/node9.html";
+$internal_labels{"l2h-31"} = "/node9.html";
+$internal_labels{"l2h-32"} = "/node11.html";
+$internal_labels{"l2h-33"} = "/node13.html";
+$internal_labels{"l2h-34"} = "/node13.html";

@@ -1,0 +1,21 @@
+include /vobs/build/make/clang.mk
+
+UT_NAME := uxiStreamCallbackTest.ut
+
+CPPSOURCES := \
+	StreamCallbackTest.cpp \
+	StreamCallback.cpp \
+	UxiTestMain.cpp \
+	Fixtures.cpp \
+	ErrorCallback.cpp \
+
+include ../common.mk
+
+ifneq "$(OS_NAME)" "CentOS_6.2"
+SEQUENCER_ARGS := -sim
+TESTARGS := --log_level=all -- --release=U1709
+else
+NO_RUNTEST := YES
+endif
+
+include /vobs/lc-comp/cosmos/environment/make/unittest.mk

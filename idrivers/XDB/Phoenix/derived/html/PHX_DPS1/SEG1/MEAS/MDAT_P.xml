@@ -1,0 +1,109 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="MDAT_P">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x220
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      MDAT hydrant data pointer config                   
+          MDAT_P is used to set the read/write pointer for the MDAT hydrant.  This register is used to read data from memory after a measurement, or to
+          read/write data to memory in debug mode.
+          The measurement memory size is 64k x 32, organized as 16 4k x 32 channel memories.  In block mode, the memory access mechanism is optimized to
+          access a portion (SIZE) of the selected channel memory, and then automatically increment the read/write pointer to read the same portion of
+          memory in the next channel's memory. In linear mode, the read/write mechanism treats the memory as a single block, and consecutive
+          reads/writes automatically increment the pointer through the 64k x 32 memory.  Mode selection is done implicitly through the SIZE field.
+          Block Mode
+          Block mode is selected by setting SIZE &gt; 0.  The starting channel memory for reads/writes is set using PTR[15:12], and the starting read
+          address within that channel memory is set using PTR[11:0].  The number of reads/writes to be done within the channel memory is selecting using
+          SIZE.
+          If (PTR[11:0] + SIZE) &gt; 4096, the pointer wraps around to location zero of the current channel memory and continues reading/writing until SIZE
+          locations have been read/written to that channel memory.  The pointer then increments to the next channel memory (i.e. increments bits[15:12])
+          with the originally written offset PTR[11:0] value.
+          Linear Mode
+          Linear mode is selected by setting SIZE = 0.  The starting location for reads/writes is set using PTR[15:0].  Successive reads/writes
+          increment the pointer by one.
+    </register_description>
+    <bit_field name="SIZE_WE" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="SIZE" column="1">
+      <bit_mask>
+        0x3FFE0000
+      </bit_mask>
+      <bitrange>
+        29:17
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0:  Memory access is in linear mode.  The memory is read back linearly using MDAT_P_PTR[15:0] as the
+            starting location of the 64k x 32 memory.
+            1-4096: Memory access is in block mode.
+            Values above 4096 are treated as 4096.
+      </field_description>
+    </bit_field>
+    <bit_field name="PTR_WE" column="1">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="PTR" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write this field to initialize the memory write or read pointer.  The pointer increments on each
+            read/write, based on the read/write mode selected in SIZE.
+            Bits [15:12] represent the channel number.  Values 0-15 map into channels 1-16.
+            Bits [11:0] represent the offset into channel memory, from locations 0 - 4095.
+      </field_description>
+    </bit_field>
+  </register>

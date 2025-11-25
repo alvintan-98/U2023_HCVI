@@ -1,0 +1,23 @@
+include ../../../../../build/make/base.mk
+
+TARGET     := client
+CPPSOURCES := client.cpp example.cpp
+
+ifeq "$(OSTYPE)" "linux"
+
+BIN_DEST := $(shell pwd)/$(LOCAL_DEST)
+CPPINCS  := -I/vobs/lc-comp/cosmos
+LIBPATHS := -Wl,-rpath=/vobs/release/$(ARCH_NAME)/$(LIB) -Wl,-rpath=/vobs/release/$(ARCH_NAME)/$(LIB)/vendor
+LIBS     := -luipc -pthread
+
+else
+
+BIN_DEST := .
+CPPINCS  := /I$(VOBS)\lc-comp\cosmos
+WIN_LIBS := uipc.lib
+
+endif
+
+include $(VOBS)/build/make/idl.mk
+include $(VOBS)/build/make/compile.mk
+include $(VOBS)/build/make/executable.mk

@@ -1,0 +1,1053 @@
+
+|                                                                                                                                                                |
+|                                                                                                                                                                |
+|Design and Implementation Specification For                                                                                                                     |
+|Cardinal and Future CPLDs                                                                                                                                       |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|0.7       |               |Changed  Register Map FPGA_NAME to 'RF' from 'Cardinal' for generic namespace at SW request     |J.Meader      |7/31/2018             |
+|0.6       |               |Updated Pin to Register table to include ATTEN_LE register                                      |J.Meader      |6/5/2018              |
+|0.5       |               |Removed 0xB1 from Table 3                                                                       |J.Meader      |12/5/2017             |
+|0.4       |               |Swapped pinout SW17 from 134 to 129 & Swapped pinout SW35 from 129 to 134.                      |J.Meader      |11/09/2017            |
+|0.3       |               |Updated Register names (per HW/SW agreement)                                                    |J.Meader      |11/02/2017            |
+|0.2       |               |Updated Pin to Register Table (cross-reference)                                                 |J.Meader      |10/25/2017            |
+|0.1       |               |Initial draft, based on RF32 CPLD FS and Raven CPLD FS                                          |APeltz        |06/27/2017            |
+|REV       |ECN            |DESCRIPTION OF CHANGE                                                                           |APPR          |DATE                  |
+|THIS DRAWING CONTAINS PROPRIETARY INFORMATION AND IS NOT  |                          |Xcerra Corp (LTXC)                                                        |
+|TO BE RELEASED TO OTHER PARTIES OR REPRODUCED WITHOUT     |                          |Norwood MA.                                                               |
+|WRITTEN PERMISSION OF LTX                                 |                          |                                                                          |
+|DRAWN                             |DATE                   |TITLE.                                                                                               |
+|CHECKED                           |DATE                   |Design Specification for                                                                             |
+|ENGINEER    Adam Peltz            |DATE   June 27, 2017   |Cardinal and Future CPLDs                                                                            |
+|MFGING                            |DATE                   |DRAWING NO.                                                |SHEET              OF    |REV            |
+|REL. AT REV.                      |DATE                   |Last modified: 7/31/2018                                   |1    27                  |0.6            |
+
+
+                                                                Table of Contents
+
+1     Reference Documents    3
+
+
+2     Scope 3
+
+
+3     FPGA/CPLD Selection Criteria      3
+
+
+4     Register Definitions   4
+
+  4.1 CPLD Strapping   4
+  4.2 Pin to Register Table  4
+  4.3 Register Summary 7
+    4.3.1   Port/Dist CPLD Physical Address Space (5-bit Address)   7
+  4.4 Register Map 0x00-0x0B - 5 Bit Address/16 Bit Data 8
+  4.5 Register Map 0x10-0x1E - 5 Bit Address/16 Bit Data 13
+
+5     PLD PORT   19
+
+  5.1 Package    19
+
+6     System Block Diagram   20
+
+
+7     FPGA to CPLD Interface 21
+
+
+8     Power up   22
+
+  8.1 CPLD (MAXII)     22
+    8.1.1   CPLD Power On Procedure     22
+    8.1.2   CPLD State of IOs during power up 22
+    8.1.3   CPLD Power (VCC) ramp and dip-free requirements    23
+    8.1.4   CPLD Power usage 23
+    8.1.5   CPLD Decoupling Guideline   23
+    8.1.6   Peripheral AD5243/AD5248 (Digital Potentiometer)   23
+    8.1.7   Peripheral AD7949 (ADC)     24
+    8.1.8   Peripheral PE43703 (RF Digital Attenuator)   24
+    8.1.9   Peripheral PE42552 (Switch) 24
+  8.2 JTAG Pins  24
+
+9     Design Files     26
+
+  9.1 Directory Structure    26
+  9.2 To synthesize TH3 CPLD 26
+  9.3 To synthesize Port/Dist CPLD      26
+  9.4 To run system simulation    26
+
+10    Use Models 27
+
+  10.1      Time Completion Latency Requirements (Modules)    27
+    10.1.1  User Flash Memory Control Register (reg 0x02)      27
+    10.1.2  Power Enables (reg 0x08)    27
+    10.1.3  A/D Converter Registers (reg 0x09, 0x0A)     27
+    10.1.4  Switches (multiple registers)     27
+    10.1.5  Digital Potentiometers (reg 0x18, 0x19)      27
+    10.1.6  EEPROM Registers (0x0x01F)  27
+  10.2      Example Software Driver Routines  27
+
+                                                                  List of Tables
+Table 1: Data Register Summary    8
+Table 2: X-Series/BigSpace Data Register Common Registers     8
+Table 3: X-Series/BigSpace Data Register Port Only Registers  13
+Table 4 - MAXII Power rise time requirements 23
+
+                                                                 List of Figures
+
+Figure 1- CPLD Port : TQFP Package Outline, 144 Pin      19
+Figure 2 - Max2 High IO on power-up     22
+Figure 3 - Max2 Low IO on power-up      23
+Figure 4 - AD5243/AD5248 Maximum Terminal Voltages Set by VDD and GND     24
+
+
+
+     Reference Documents
+
+   RF32 Functional Specifiaction
+   Document Number: 866-???-00    Revision 0.X
+
+
+   Source Synchronous StepBus Adapter II (SSBA)
+   Document Number: 924-0033-00  Revision 0.7
+
+   Source Synchronous StepBus Interface Functional Specification
+   Document Number: 924H0035-00   Revision 0.2
+
+
+   SSBA: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/SSBA_FS.doc
+   SSBI: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/SSBI_FS.pdf
+   SBC: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/sb3_sbc_reg_map.docx
+   SBC Schem: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/SBC_SCHEM.pdf
+
+     Scope
+
+This document covers the Cardinal CPLD functionality and is intended  as a basis for all future RF CPLD designs.
+
+     FPGA/CPLD Selection Criteria
+
+RF32 has one FPGA that interfaces to the SBC protocol.  It connects up to 16 CPLDs on different RF32 bricks.
+     Register Definitions
+
+
+1 CPLD Strapping
+
+The CPLD provides strapping bits module_type[3:0] to differentiate between Raven, Cardinal etc.
+
+|CPLD                                              |Strapping (mod_type[3:0])                         |
+|Raven                                             |                                                  |
+|        Port Module (1693)                        |4'hD                                              |
+|        Dist. Mux     (1694)                      |4'hC                                              |
+|Cardinal                                          |                                                  |
+|        Port Module (1695/1701)                   |4'h0                                              |
+|        Dist. Mux     (1699)                      |4'h1                                              |
+
+
+2 Pin to Register Table
+
+* Pin for use by  Port Module or Distribution Mux
+|Name                                                                                                                                                        |
+|Physical Add.                    |Register Name                           |Description                                                      |What Resets   |
+|Hexidecimal                      |                                        |                                                                 |              |
+|Port/Dist CPLD Physical Address Space (5-bit Address)                                                                                                       |
+|Addr             |#Clks          |Name                                    |Description                                                      |Reset         |
+|0x00             |70             |RAVEN_PD_TEST                           |Test Register                                                    |ALL           |
+|0x01             |70             |RAVEN_PD_REV_RST                        |Revision and Reset Register                                      |NONE          |
+|0x02             |70             |RAVEN_PD_UF0                            |UFM (Flash) Setup Register                                       |IF Only1      |
+|0x03             |70             |RAVEN_PD_UF1                            |UFM (Flash) Write Data Register                                  |IF Only1      |
+|0x04             |N/A            |RAVEN_PD_UF2                            |UFM (Flash) Read Data Register                                   |IF Only1      |
+|0x05             |70             |RAVEN_PD_AT0                            |Attenuator 0 Register                                            |IF Only1      |
+|0x06             |70             |RAVEN_PD_DET_ENA                        |Detect Enable pins                                               |ALL           |
+|0x07             |RESERVED                                                                                                                                 |
+|0x08             |70             |RAVEN_PD_PWR_ENA                        |Power Enable pins                                                |ALL           |
+|0x09             |1000           |RAVEN_PD_ADC_CONF_A                     |ADC A Configuration Register                                     |IF Only1      |
+|0x0A             |1000           |RAVEN_PD_ADC_DATA_A                     |ADC A Read Data Register                                         |IF Only1      |
+|0x0B             |RESERVED                                                                                                                                 |
+|0x0C             |RESERVED                                                                                                                                 |
+|0x0D             |RESERVED                                                                                                                                 |
+|0x0E             |RESERVED                                                                                                                                 |
+|0x0F             |RESERVED                                                                                                                                 |
+|0x10             |70             |RAVEN_PD_SWITCH_A                       |Switch A Register                                                |ALL           |
+|0X11             |70             |RAVEN_PD_SWITCH_B                       |Switch B Register                                                |ALL           |
+|0X12             |70             |RAVEN_PD_SWITCH_C                       |Switch C Register                                                |ALL           |
+|0X13             |70             |RAVEN_PD_SWITCH_D                       |Switch D Register                                                |ALL           |
+|0X14             |70             |RAVEN_PD_SWITCH_E                       |Switch E Register                                                |ALL           |
+|0X15             |70             |RAVEN_PD_SWITCH_F                       |Switch F Register                                                |ALL           |
+|0X16             |70             |RAVEN_PD_SWITCH_G                       |Switch G Register                                                |ALL           |
+|0X17             |70             |RAVEN_PD_SWITCH_H                       |Switch H Register                                                |ALL           |
+|0X18             |6500           |RAVEN_PD_DP1                            |Digital Potentiometer 1 Register                                 |IF Only1      |
+|0X19             |6500           |RAVEN_PD_DP2                            |Digital Potentiometer 2 Register                                 |IF Only1      |
+|0X1A             |70             |RAVEN_PD_ANA_MUX                        |Analog Mux pins                                                  |ALL           |
+|0x1B             |RESERVED                                                                                                                                 |
+|0x1C-0x1E              |RESERVED                                                                                                                            |
+|LTXC Internal Use Only Registers (register auto written from MSB FPGA)                                                                                      |
+|0x1F             |70             |RAVEN_EEPROM                            |Inventory EEPROM Register                                      |IF Only1        |
+|** IF Only1 = The interface is reset to downstream device (ADC/Digipot/UFM/Atten) even if in the middle of a transfer (if was in the middle, downstream     |
+|device may be in an unknown state).  If it was not in the middle, the value in downstream device is not changed from last value.  Readback of registers if  |
+|mirrored will not reflect true values.                                                                                                                      |
+
+
+                                                          Table 1: Data Register Summary
+
+
+3 Register Map 0x00-0x0B - 5 Bit Address/16 Bit Data
+
+<Fpga name=RF>
+<Module name=PD, prefix=RFC, kind=bigSpace>
+Any read from the Port/Dist CPLD will require 1 additional consecutive read (3 total) than the MSB. The data from the first 2 reads should be
+ignored.  The read data will be present on the third read cycle.
+
+                                            Table 2: X-Series/BigSpace Data Register Common Registers
+
+|Address       |Name                     |Function                                                       |Do Not Test       |Alt FPGA Name              |
+|0x00          |TEST                     |Port/Dist CPLD Test Register                                   |                  |                           |
+|0x01          |REV_RESET                |Port/Dist CPLD Revision and Reset Register                     |Skip              |                           |
+|0x02          |UFM_SETUP                |Port/Dist CPLD UFM (Flash Memory) Setup Register               |Skip              |                           |
+|0x03          |UFM_WDAT                 |Port/Dist CPLD UFM (Flash Memory) Write Data Register          |Skip              |                           |
+|0x04          |UFM_RDAT                 |Port/Dist CPLD UFM (Flash Memory) Read Data Register           |Skip              |                           |
+|0x05          |ATTEN                    |Port/Dist CPLD Attenuator 0 Register                           |Skip              |                           |
+|0x06          |DET_ENA                  |Port/Dist CPLD Detect Enable pins                              |Skip              |                           |
+|0x08          |PWR_ENA                  |Port/Dist CPLD Power Enable pins                               |Skip              |                           |
+|0x09          |ADC_CONF                 |Port/Dist CPLD ADC A Configuration Register                    |Skip              |                           |
+|0x0A          |ADC_DAT                  |Port/Dist CPLD ADC A Read Data Register                        |Skip              |                           |
+|0x1F          |INVENTORY                |!-Internal Use Only-! Port/Dist Inventory EEPROM Register      |Skip              |                           |
+
+
+<Register size=16>
+
+1: TEST
+This register resides in the Port/Dist Module CPLD.  (0x00)
+Minimum MSB Gated clocks required for a write to this register: 70
+Generic 16-bit test register for any read/write accesses
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |TEST: Generic 16-bit test register for any read/write accesses                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+2: REV_RESET
+This register resides in the Port/Dist Module CPLD.  (0x01)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |W         |0                 |RESET: 1: If write 1, Hard Reset of entire cpld will occur (self clearing)                      |
+|[14]            |WE        |0                 |UFMCLK_WE:                                                                                      |
+|[13]            |RW        |0                 |UFMCLK:  0=UFM Clock OFF, 1=UFM Clock ON                                                        |
+|[12:11]         |R         |                  |RESERVED                                                                                        |
+|[10:8]          |R         |0                 |MODREV: 1=Raven Port or Dist or RF32 Port module                                                |
+|                |          |                  |0 - RF32 Dist Mux                                                                               |
+|                |          |                  |1 - RF32 Port Module                                                                            |
+|                |          |                  |2 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |3 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |4 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |5 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |6 - Raven Dist Mux                                                                              |
+|                |          |                  |7 - Raven Port Module                                                                           |
+|                |          |                  |8 - Cardinal Dist Mux                                                                           |
+|                |          |                  |9 - Cardinal Port Module                                                                        |
+|                |          |                  |A-F - TBD                                                                                       |
+|[7:0]           |R         |0                 |REV: Revision of the CPLD                                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+3: UFM_SETUP
+This register resides in the Port/Dist Module CPLD.  (0x02)
+Minimum MSB Gated clocks required for a write to this register: 70
+The flash memory is a write once, read many times, erase a couple thousand times memory.  Once a location is written, if there is a need to
+write to the same location again, the entire memory must be erased prior to re-writing that same location.  There are 512, 16-bit locations of
+data available for storage.
+
+When writing to this register, the reading (bit13) writing (bit12) and erasing (bit11) must be done individually or harm may occur to the Flash
+memory.  The busy indicator (bit15) notifies the controller when it is safe to issue a new command. (Another read, write, or erase).  Issuing a
+new command prior to busy being removed could harm the device. (Erase takes approximately 500mS, write approximately 100uS)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |UFM_BUSY: 1: UFM is busy, no new commands allowed                                               |
+|[14]            |R         |0                 |UFM_DV: 1: After issuing a read, bit will be set when data is valid                             |
+|[13]            |W         |0                 |UFM_RD_REQ:                                                                                     |
+|                |          |                  |1: Request to Read from UFM (after bit[14] becomes set by CPLD, data will be available in       |
+|                |          |                  |register 0x046) (self clearing)                                                                 |
+|[12]            |W         |0                 |UFM_WR_REQ:                                                                                     |
+|                |          |                  |1: Request to Write to UFM (needs data to be already written in register 0x045, up to 100uS to  |
+|                |          |                  |complete) (self clearing)                                                                       |
+|[11]            |W         |0                 |UFM_ER_REQ:                                                                                     |
+|                |          |                  |1: Request to Erase entire User space in UFM (up to 500mS to complete) (self clearing)          |
+|                |          |                  |The Flash memory is partitioned into 2 sectors.  Erasing both sectors is required to fully erase|
+|                |          |                  |the flash.  The MSbit of the address field selects the sector of memeory.                       |
+|[10]            |R         |                  |RESERVED                                                                                        |
+|[9]             |W         |0                 |UFM_ADDR_WE:                                                                                    |
+|[8:0]           |RW        |0                 |UFM_ADDR: Address to read or write the UFM                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+4: UFM_WDAT
+This register resides in the Port/Dist Module CPLD.  (0x03)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |UFM_WDAT: Data to Write to UFM during a write cycle                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+5: UFM_RDAT
+This register resides in the Port/Dist Module CPLD. (0x04)
+Minimum MSB Gated clocks required for a write to this register: Not Applicable (N/A)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |RF32PD_UFM_RDAT: Data returned from a UFM Read cycle (Not valid until Data valid bit set in     |
+|                |          |                  |register 0x002)                                                                                 |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+6: ATTEN
+This register resides in the Port/Dist Module CPLD.  (0x05)
+Minimum MSB Gated clocks required for a write to this register: 70
+A write to this register will update Attenuator(s). A read will read back data mirrored in the CPLD of what was last written to the
+attenuator(s).
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |RW        |0                 |ATEN8_LE: 1 - Attenuator O_DSA_8_LE will be written                                             |
+|[14]            |RW        |0                 |ATEN7_LE: 1 - Attenuator O_DSA_7_LE will be written                                             |
+|[13]            |RW        |0                 |ATEN6_LE: 1 - Attenuator O_DSA_6_LE will be written                                             |
+|[12]            |RW        |0                 |ATEN5_LE: 1 - Attenuator O_DSA_5_LE will be written                                             |
+|[11]            |RW        |0                 |ATEN4_LE: 1 - Attenuator O_DSA_4_LE will be written                                             |
+|[10]            |RW        |0                 |ATEN3_LE: 1 - Attenuator O_DSA_3_LE will be written                                             |
+|[9]             |RW        |0                 |ATEN2_LE: 1 - Attenuator O_DSA_2_LE will be written                                             |
+|[8]             |RW        |0                 |ATEN1_LE: 1 - Attenuator O_DSA_1_LE will be written                                             |
+|[7]             |R         |                  |RESERVED                                                                                        |
+|[6:0]           |RW        |0                 |ATEN_DAT: Data for Attenuator(s) (DSA_DAT)                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+7: DET_ENA
+This register resides in the Port/Dist Module CPLD.  (0x06)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:6]          |R         |                  |RESERVED                                                                                        |
+|[5]             |W         |0                 |DETEN_WE: write enable for bits [4:0]                                                           |
+|[4]             |RW        |0                 |DETECT_5:                                                                                       |
+|[3]             |RW        |0                 |DETECT_4:                                                                                       |
+|[2]             |RW        |0                 |DETECT_3:                                                                                       |
+|[1]             |RW        |0                 |DETECT_2:                                                                                       |
+|[0]             |RW        |0                 |DETECT_1:                                                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+8: PWR_ENA
+This register resides in the Port/Dist Module CPLD. (0x08)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:12]         |R         |                  |RESERVED                                                                                        |
+|[11]            |WE        |0                 |PWR6_WE:                                                                                        |
+|[10]            |RW        |0                 |PWR6:                                                                                           |
+|[9]             |WE        |0                 |PWR5_WE:                                                                                        |
+|[8]             |RW        |0                 |PWR5:                                                                                           |
+|[7]             |WE        |0                 |PWR4_WE:                                                                                        |
+|[6]             |RW        |0                 |PWR4:                                                                                           |
+|[5]             |WE        |0                 |PWR3_WE:                                                                                        |
+|[4]             |RW        |0                 |PWR3:                                                                                           |
+|[3]             |WE        |0                 |PWR2_WE:                                                                                        |
+|[2]             |RW        |0                 |PWR2:                                                                                           |
+|[1]             |WE        |0                 |PWR1_WE:                                                                                        |
+|[0]             |RW        |0                 |PWR1:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+9: ADC_CONF
+This register resides in the Port/Dist Module CPLD.  (0x09)
+Minimum MSB Gated clocks required for a write to this register: 1000
+
+A write to this register will:
+1) Initiate a Convert for read data (Data is not stored in the ADC_DAT)
+2) Update the ADC configuration with the contents of this register.
+A read of this register is the mirror contents of the AD7949 stored in the RF32PD.
+If bit 13 is written to a 0, the actual ADC7949 configuration register will not be updated until bit 13 is written to a 1 again.  The contents
+in this register will update, though.
+
+A write to this register automatically writes to the ADC twice by the firmware.  (Four times if this was the first write after an initial power
+  up)ls
+
+Back to back writes are not allowed to this register without up to 30uS between write commands.  If the time has not elapsed, the second write
+  may not occur. (No damage to the interface or ADC)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |R         |                  |RESERVED                                                                                        |
+|[13]            |RW        |0                 |CONFIG_UPDATE:                                                                                  |
+|                |          |                  |0 = keep current configuration settings.                                                        |
+|                |          |                  |1 = overwrite contents of register. (Suggested)                                                 |
+|[12:10]         |RW        |0                 |CHAN_CONFIG:                                                                                    |
+|                |          |                  |0/1 = Bipolar Diff Pairs (data in 2's compl)                                                    |
+|                |          |                  |2 = Bipolar, Inx reference to COM =Vref/2 (data in 2's compl)                                   |
+|                |          |                  |3 = Temperature Sensor                                                                          |
+|                |          |                  |4/5 = Unipolar diff pairs (data in binary)                                                      |
+|                |          |                  |6 = Unipolar, Inx referenced to COM=GND (data in binary)                                        |
+|                |          |                  |7 = Unipolar, Inx ref to GND (data in binary) (Suggested)                                       |
+|[9:7]           |RW        |0                 |CHAN_SEL:                                                                                       |
+|                |          |                  |Input channel selection in binary fashion.                                                      |
+|                |          |                  |0=IN0, 1=IN1 .... 6=IN6, 7=IN7                                                                  |
+|[6]             |RW        |0                 |BANDWIDTH:                                                                                      |
+|                |          |                  |0 = 1/4 of BW, uses an additional series resistor to further bandwidth limit the noise. Maximum |
+|                |          |                  |throughput must also be reduced to 1/4.                                                         |
+|                |          |                  |1 = full BW. (Suggested)                                                                        |
+|[5:3]           |RW        |0                 |REF_BUF_SEL:                                                                                    |
+|                |          |                  |Selection of internal, external, external buffered, and enabling of the on-chip temperature     |
+|                |          |                  |sensor.                                                                                         |
+|                |          |                  |0-internal ref = 2.5V                                                                           |
+|                |          |                  |1-internal ref = 4.096V (Suggested)                                                             |
+|[2:1]           |RW        |0                 |SEQUENCER:                                                                                      |
+|                |          |                  |Allows for scanning channels in an IN0 to IN 7:0 fashion.                                       |
+|                |          |                  |0 = disable (Suggested)                                                                         |
+|[0]             |RW        |0                 |READ_CONFIG:                                                                                    |
+|                |          |                  |0 = (NOT CURRENTLY SUPPORTED) read back current configuration at end of data.                   |
+|                |          |                  |1 = do not read back contents of configuration. (Suggested)                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+10: ADC_DAT
+This register resides in the Port/Dist Module CPLD. (0x0A)
+Minimum MSB Gated clocks required for a write to this register: 1000
+
+A write to this register will request a sample from the ADC_A then if bit 13 of RF32PD_ADCCONFA is 1, the update to the ADC will occur.
+
+When reading from this register, the data is only valid if bits 15 + 14 are at a logic high state.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |SOFTINIT:                                                                                       |
+|                |          |                  |1: Software Initialization complete                                                             |
+|                |          |                  |0: need to write to register 0x09 then 0x0A for a proper initialization.                        |
+|[14]            |R         |0                 |DATVAL:                                                                                         |
+|                |          |                  |1 : Data is valid for current sample if bit 15 is set as well                                   |
+|                |          |                  |0: Data is not yet valid for current sample                                                     |
+|[13:0]          |R         |0                 |DATA: ADC Data returned when DATVAL and SOFTINIT is asserted                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+11: INVENTORY
+
+!!!!! FOR LTXC INTERNAL USE - DEBUG ONLY !!!!!
+
+Minimum MSB Gated clocks required for a write to this register: 70 (0x1F)
+Writes to this register should be made only from the MSB FPGA generated via writes to registers 0x10-0x17 in the MSB register map.
+Direct writes or reads to/from this register are for debug use only by LTXC.
+
+!!!!! FOR LTXC INTERNAL USE - DEBUG ONLY !!!!!
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:2]          |R         |                  |RESERVED                                                                                        |
+|[1]             |R         |0                 |EEPROM_SCL: Serial clock to Inventory EEPROM - LTXC Internal use                                |
+|[0]             |R         |0                 |EEROM_SDA: Serial Data to Inventory EEPROM - LTXC Internal use                                  |
+
+
+</BitField>
+</Register>
+</Module>
+
+4 Register Map 0x10-0x1E - 5 Bit Address/16 Bit Data
+
+
+<Module name=P, prefix=RFP, kind=bigSpace>
+Any read from the Port CPLD will require 1 additional consecutive read (3 total) than the MSB. The data from the first 2 reads should be
+ignored.  The read data will be present on the third read cycle.
+
+                                           Table 3: X-Series/BigSpace Data Register Port Only Registers
+
+|Address       |Name                     |Function                                                       |Do Not Test       |Alt FPGA Name              |
+|0x10          |SWITCH_A                 |Port/Dist CPLD Switch A control                                |Skip              |                           |
+|0x11          |SWITCH_B                 |Port/Dist CPLD Switch B control                                |Skip              |                           |
+|0x12          |SWITCH_C                 |Port/Dist CPLD Switch C control                                |Skip              |                           |
+|0x13          |SWITCH_D                 |Port/Dist CPLD Switch D control                                |Skip              |                           |
+|0x14          |SWITCH_E                 |Port/Dist CPLD Switch E control                                |Skip              |                           |
+|0x15          |SWITCH_F                 |Port/Dist  CPLD Switch F control                               |Skip              |                           |
+|0x16          |SWITCH_G                 |Port/Dist CPLD Switch G control                                |Skip              |                           |
+|0x17          |SWITCH_H                 |Port/Dist CPLD Switch H control                                |Skip              |                           |
+|0x18          |DIGIPOT0                 |Port/Dist CPLD Digital Potentiometer 0 Register                |Skip              |                           |
+|0x19          |DIGIPOT1                 |Port/Dist t CPLD Digital Potentiometer 1 Register              |Skip              |                           |
+|0x1A          |ANA_MUX                  |Port/Dist CPLD Analog Mux pins                                 |Skip              |                           |
+
+
+<Register size=16>
+
+12: SWITCH_A
+This register resides in the Port/Dist Module CPLD.  (0x10)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:10]         |R         |                  |RESERVED                                                                                        |
+|[9]             |WE        |0                 |NOISE_ON_WE:                                                                                    |
+|[8]             |RW        |0                 |NOISE_ON                                                                                        |
+|[7]             |WE        |0                 |SWA_1_WE: write enable for bits [6:4]                                                           |
+|[6]             |RW        |1                 |SW01:                                                                                           |
+|[5]             |RW        |1                 |SW15:                                                                                           |
+|[4]             |RW        |1                 |SW16:                                                                                           |
+|[3]             |WE        |0                 |SWA_0_WE: write enable for bits [3:0]                                                           |
+|[2]             |RW        |1                 |SW10:                                                                                           |
+|[1]             |RW        |1                 |SW17:                                                                                           |
+|[0]             |RW        |1                 |SW18:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+13: SWITCH_B
+This register resides in the Port/Dist Module CPLD.  (0x11)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:12]         |R         |                  |RESERVED                                                                                        |
+|[11]            |WE        |0                 |GRP_WE: write enable for bits [10:8]                                                            |
+|[10]            |RW        |1                 |SW11:                                                                                           |
+|[9]             |RW        |1                 |SW12:                                                                                           |
+|[8]             |RW        |1                 |SW19:                                                                                           |
+|[7]             |WE        |0                 |SW09_WE:                                                                                        |
+|[6]             |RW        |1                 |SW09:                                                                                           |
+|[5]             |WE        |0                 |SW02_WE:                                                                                        |
+|[4]             |RW        |1                 |SW02:                                                                                           |
+|[3]             |WE        |0                 |SW08_WE:                                                                                        |
+|[2]             |RW        |1                 |SW08:                                                                                           |
+|[1]             |WE        |0                 |SW04_WE:                                                                                        |
+|[0]             |RW        |1                 |SW04:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+14: SWITCH_C
+This register resides in the Port/Dist Module CPLD.  (0x12)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |WE        |0                 |SWC_3_WE: write enable for bits [14:12]                                                         |
+|[14]            |RW        |1                 |SW20:                                                                                           |
+|[13]            |RW        |1                 |SW21:                                                                                           |
+|[12]            |RW        |1                 |SW22:                                                                                           |
+|[11]            |WE        |0                 |SWC_2_WE: write enable for bits [10:8]                                                          |
+|[10]            |RW        |1                 |SW23:                                                                                           |
+|[9]             |RW        |1                 |SW24:                                                                                           |
+|[8]             |RW        |1                 |SW25:                                                                                           |
+|[7]             |WE        |0                 |SWC_1_WE: write enable for bits [6:4]                                                           |
+|[6]             |RW        |1                 |SW26:                                                                                           |
+|[5]             |RW        |1                 |SW27:                                                                                           |
+|[4]             |RW        |1                 |SW28:                                                                                           |
+|[3]             |WE        |0                 |SWC_0_WE: write enable for bits [2:0]                                                           |
+|[2]             |RW        |1                 |SW29:                                                                                           |
+|[1]             |RW        |1                 |SW30:                                                                                           |
+|[0]             |RW        |1                 |SW31:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+15: SWITCH_D
+This register resides in the Port/Dist Module CPLD.  (0x13)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:6]          |R         |                  |RESERVED                                                                                        |
+|[5]             |WE        |0                 |SW32_WE:                                                                                        |
+|[4]             |RW        |1                 |SW32:                                                                                           |
+|[3]             |WE        |0                 |SW33_WE                                                                                         |
+|[2]             |RW        |1                 |SW33:                                                                                           |
+|[1]             |WE        |0                 |SW34_WE                                                                                         |
+|[0]             |RW        |1                 |SW34:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+16: SWITCH_E
+This register resides in the Port/Dist Module CPLD.  (0x14)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |WE        |0                 |SW35_WE:                                                                                        |
+|[14]            |RW        |1                 |SW35                                                                                            |
+|[13]            |WE        |0                 |SW36_WE:                                                                                        |
+|[12]            |RW        |1                 |SW36                                                                                            |
+|[11]            |WE        |0                 |SW37_WE:                                                                                        |
+|[10]            |RW        |1                 |SW37                                                                                            |
+|[9]             |WE        |0                 |SW38_WE:                                                                                        |
+|[8]             |RW        |1                 |SW38                                                                                            |
+|[7]             |WE        |0                 |SW07_WE:                                                                                        |
+|[6]             |RW        |1                 |SW07                                                                                            |
+|[5]             |WE        |0                 |SW06_WE:                                                                                        |
+|[4]             |RW        |1                 |SW06                                                                                            |
+|[3]             |WE        |0                 |SW05_WE:                                                                                        |
+|[2]             |RW        |1                 |SW05                                                                                            |
+|[1]             |WE        |0                 |SW03_WE                                                                                         |
+|[0]             |RW        |1                 |SW03:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+17: SWITCH_F
+This register resides in the Port/Dist Module CPLD.  (0x15)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |R         |                  |RESERVED                                                                                        |
+|[13]            |WE        |0                 |SWF_3_WE: write enable for bits [12:11]                                                         |
+|[12]            |RW        |1                 |SW39                                                                                            |
+|[11]            |RW        |1                 |SW40                                                                                            |
+|[10]            |WE        |0                 |SWF_2_WE: write enable for bits [9:8]                                                           |
+|[9]             |RW        |1                 |SW41                                                                                            |
+|[8]             |RW        |1                 |SW42                                                                                            |
+|[7]             |WE        |0                 |SWF_1_WE: write enable for bits [6:4]                                                           |
+|[6]             |RW        |1                 |SW43                                                                                            |
+|[5]             |RW        |1                 |SW44                                                                                            |
+|[4]             |RW        |1                 |SW45                                                                                            |
+|[3]             |WE        |0                 |SWF_0_WE: write enable for bits [2:0]                                                           |
+|[2]             |RW        |1                 |SW46                                                                                            |
+|[1]             |RW        |1                 |SW47                                                                                            |
+|[0]             |RW        |1                 |SW48                                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+18: SWITCH_G
+This register resides in the Port/Dist Module CPLD.  (0x16)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:5]          |R         |                  |RESERVED                                                                                        |
+|[4]             |WE        |0                 |SW49_WE:                                                                                        |
+|[3]             |RW        |1                 |SW49                                                                                            |
+|[2]             |WE        |0                 |SWF_2_WE: write enable for bits [1:0]                                                           |
+|[1]             |RW        |1                 |SW50                                                                                            |
+|[0]             |RW        |1                 |SW51                                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+19: SWITCH_H
+This register resides in the Port/Dist Module CPLD.  (0x17)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |WE        |0                 |SWH_3_WE: write enable for bits [14:13]                                                         |
+|[14]            |RW        |1                 |SW52                                                                                            |
+|[13]            |RW        |1                 |SW53                                                                                            |
+|[12]            |WE        |0                 |SWH_2_WE: write enable for bits [11:10]                                                         |
+|[11]            |RW        |1                 |SW54                                                                                            |
+|[10]            |RW        |1                 |SW55                                                                                            |
+|[9]             |WE        |0                 |SWH_1_WE: write enable for bits [7:5]                                                           |
+|[8]             |R         |0                 |Reserved                                                                                        |
+|[7]             |RW        |1                 |SW56                                                                                            |
+|[6]             |RW        |1                 |SW57                                                                                            |
+|[5]             |RW        |1                 |SW58                                                                                            |
+|[4]             |WE        |0                 |SWH_0_WE: write enable for bits [3:0]                                                           |
+|[3]             |RW        |0                 |SW13_V2                                                                                         |
+|[2]             |RW        |0                 |SW13_V1                                                                                         |
+|[1]             |RW        |0                 |SW14_V2                                                                                         |
+|[0]             |RW        |1                 |SW14_V1                                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+20: DIGIPOT0
+(0x18)
+A write to this register will update potentiometer 0 with the contents of this register. A read is the mirror contents stored in the CPLD.
+Minimum MSB Gated clocks required for a write to this register: 6500
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:10]         |R         |                  |RESERVED                                                                                        |
+|[9]             |RW        |0                 |DP0_RDACBIT: RDAC sub-address select bit                                                        |
+|                |          |                  |1 : Channel 2, 0 : Channel 1                                                                    |
+|[8]             |RW        |0                 |DP0_SHUTDOWN:                                                                                   |
+|                |          |                  |1: Shutdown causes an open circuit at Terminal A while shorting the wiper to Terminal B. This   |
+|                |          |                  |operation yields almost 0 ohm in rheostat mode or 0 V in potentiometer mode. It does not change |
+|                |          |                  |the contents of the wiper register.                                                             |
+|[7:0]           |RW        |0                 |DP0_SCALE: Data Byte to write to digital Potentiometer                                          |
+|                |          |                  |0xFF : Full Scale 0x80 : Mid Scale 0x00 : Zero Scale                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+21: DIGIPOT1
+(0x19)
+A write to this register will update potentiometer 1 with the contents of this register. A read is the mirror contents stored in the CPLD.
+Minimum MSB Gated clocks required for a write to this register: 6500
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:10]         |R         |                  |RESERVED                                                                                        |
+|[9]             |RW        |0                 |DP1_RDACBIT: RDAC sub-address select bit                                                        |
+|                |          |                  |1 : Channel 2, 0 : Channel 1                                                                    |
+|[8]             |RW        |0                 |DP1_SHUTDOWN:                                                                                   |
+|                |          |                  |1: Shutdown causes an open circuit at Terminal A while shorting the wiper to Terminal B. This   |
+|                |          |                  |operation yields almost 0 ohm in rheostat mode or 0 V in potentiometer mode. It does not change |
+|                |          |                  |the contents of the wiper register.                                                             |
+|[7:0]           |RW        |0                 |DP1_SCALE: Data Byte to write to digital Potentiometer                                          |
+|                |          |                  |0xFF : Full Scale 0x80 : Mid Scale 0x00 : Zero Scale                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+22: ANA_MUX
+This register resides in the Port/Dist Module CPLD.   (0x1A)
+Only 1 Mux enable should be enabled at any point in time otherwise board contention will occur in rev0 of port module.  -- Minimum MSB Gated
+clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |                  |RESERVED                                                                                        |
+|[14]            |WE        |0                 |ANAMUX_C_WE: write enable for bits [13:10]                                                      |
+|[13]            |RW        |1                 |ANAMUX_EN_C:                                                                                    |
+|                |          |                  |1: Disable Output                                                                               |
+|                |          |                  |0: Enable Output                                                                                |
+|[12:10]         |RW        |0                 |ANAMUX_A_C:                                                                                     |
+|                |          |                  |0: CH1 Select                                                                                   |
+|                |          |                  |1: CH2 Select                                                                                   |
+|                |          |                  |.....                                                                                           |
+|                |          |                  |7: CH8 Select                                                                                   |
+|[9]             |WE        |0                 |ANAMUX_B_WE: write enable for bits [8:5]                                                        |
+|[8]             |RW        |1                 |ANAMUX_EN_B:                                                                                    |
+|                |          |                  |1: Disable Output                                                                               |
+|                |          |                  |0: Enable Output                                                                                |
+|[7:5]           |RW        |0                 |ANAMUX_A_B:                                                                                     |
+|                |          |                  |0: CH1 Select                                                                                   |
+|                |          |                  |1: CH2 Select                                                                                   |
+|                |          |                  |.....                                                                                           |
+|                |          |                  |7: CH8 Select                                                                                   |
+|[4:0]           |R         |                  |RESERVED                                                                                        |
+
+
+</BitField>
+</Register>
+</Module>
+</Fpga>
+
+
+
+     PLD PORT
+
+
+1 Package
+
+
+                                               Figure 1- CPLD Port : TQFP Package Outline, 144 Pin
+
+                                                                      [pic]
+
+
+     System Block Diagram
+
+
+     FPGA to CPLD Interface
+
+The FPGA to CPLD interface is a 4 bit interface consisting of the following nets:
+|Name                      |Description                                                                                                                   |
+|fpgaclk                   |Gated clock that is used for the data in the interface and to allow for the cpld to propagate any write to a peripheral device|
+|                          |to completion.                                                                                                                |
+|reset_n                   |Soft reset of communication logic inside the cpld and any other needed logic in cpld.                                         |
+|Data1(fpga_dat)           |Bi-directional Data bit 1 between fpga and the cpld                                                                           |
+|Data0(cpld_dat)           |Bi-directional Data bit 0 between fpga and the cpld                                                                           |
+
+See Module Support Board Specification for detailed information
+
+
+     Power up
+
+
+1 CPLD (MAXII)
+
+
+1 CPLD Power On Procedure
+
+(From Altera MAXII Device Handbook, p.69) MAX II devices have POR (Power On Reset) circuits to monitor VCCINT and VCCIO voltage levels during
+power-up. The POR circuit monitors these voltages, triggering download from the non-volatile configuration flash memory (CFM) block to the SRAM
+logic, maintaining tri-state of the I/O pins (with weak pull-up resistors enabled) before and during this process. When the MAX II device enters
+user mode, the POR circuit releases the I/O pins to user functionality.
+[pic]
+
+2 CPLD State of IOs during power up
+
+For MAXII IOs, during program mode, the IOs are in a tristate with a weak pull-up.  This was tested in the laboratory on a MAXII-evaluation
+card.  Figure 3 shows core2.5v on top signal and a pin that is pulled low for normal operation (user mode).  Notice how it is temporarily driven
+high during the program cycle.  Also note that there is reflection of the input power dip on the output IO.  Figure 2 shows a pin that is pulled
+high for user mode.  The same reflection is present in this IO as well.
+                                                                      [pic]
+
+                                                       Figure 2 - Max2 High IO on power-up
+
+                                                                      [pic]
+
+                                                        Figure 3 - Max2 Low IO on power-up
+
+It is a recommendation that any IO that is required to drive a logic low from power-up is required to override the (5K to 25K)Ohm default pull-
+up resistor present in the MaxII CPLD during programming by adding and appropriate pull down resistor to ground. Recommendation is 1K.  This
+would generate up to a 0.55V level and require an additional 3.3mA when the output needs to drive 3.3V.  IOs on 3.3VCMOS can drive either up to
+4mA or up to 8mA.
+
+3 CPLD Power (VCC) ramp and dip-free requirements
+
+(From Altera MAXII Errata Sheet, p2) The MAX II devices may not power-up and enter user mode correctly for either of the following conditions:
+   1) VCCINT rises slower than the times shown in Table 4.
+   2) VCCINT rise profile exhibits any non-monotonic dips or noise within the voltage regions as shown in Table 4.
+
+                                                   Table 4 - MAXII Power rise time requirements
+
+|Device and VCCINT Operating                       |Recommended VCCINT Rise Time                      |Recommended POR Dip/Noise                         |
+|Voltage                                           |                                                  |Free Window                                       |
+|MAX II (3.3V VCCINT)                              |Less than (or equal to) 1.0 ms                    |1.5-1.8V                                          |
+
+
+4 CPLD Power usage
+
+During programming,
+the EPM1270 CPLD uses approximately 91mA (55mA core + 0.3mA*120,IOs)
+the EPM570 CPLD uses approximately 79mA (55mA core + 0.3mA*80,IOs)
+
+Active power varies per configuration and current used through IOs.  Altera provides a power estimation tool that can be run on a completed
+design that uses switching rates to approximate power consumption.
+
+5 CPLD Decoupling Guideline
+
+(From Altera MAXII Development Kit Schematics) Each VCCINT/GNDINT and VCCIO/GNDIO pair should be decoupled with a 0.1 uF capacitor.
+
+6 Peripheral AD5243/AD5248 (Digital Potentiometer)
+
+Because the ESD protection diodes limit the voltage compliance at the A, B, and W terminals (see Figure 4), it is important to power VDD/GND
+before applying voltage to the A, B, and W terminals; otherwise, the diode is forward-biased such that VDD is powered unintentionally and may
+affect the rest of the user's circuit. The ideal power-up sequence is in the following order: GND, VDD, digital inputs, and then VA, VB, and VW.
+The relative order of powering VA, VB, VW, and the digital inputs is not important, as long as they are powered after VDD/GND.
+                                                                      [pic]
+
+                                      Figure 4 - AD5243/AD5248 Maximum Terminal Voltages Set by VDD and GND
+
+
+
+
+      7 Peripheral AD7949 (ADC)
+
+At power-up, the CFG register is undefined and two dummy conversions are required to update the register. To preload the CFG register with a
+factory setting, hold DIN high for two conversions.
+
+8 Peripheral PE43703 (RF Digital Attenuator)
+
+The PE43703 will always initialize to the maximum attenuation setting (31.75 dB) on power-up for
+both the serial-addressable and latched-parallel modes of operation and will remain in this setting
+until the user latches in the next programming word. In direct-parallel mode, the DSA can be
+preset to any state within the 31.75 dB range by pre-setting the parallel control pins prior to powerup.
+In this mode, there is a 400-?s delay between the time the DSA is powered-up to the time the desired state is set. During this power-up delay,
+the device attenuates to the maximum attenuation setting (31.75 dB) before defaulting to the user defined state. If the control pins are left
+floating in this mode during power-up, the device will default to the minimum attenuation setting (insertion loss state).
+
+9 Peripheral PE42552 (Switch)
+
+No power up requirements specified by data sheet.
+
+
+
+2 JTAG Pins
+
+
+VCC = VCC_IO of the FPGA/CPLD
+TDI should have 10KOhm pull up to VCC_IO
+TMS should have 10KOhm pull up to VCC_IO
+TCK should have 1KOhm pull down to GND
+Pinout of connector is as follows (pin 1 is top left TCK, pin 2 = top right GND, pin 3=TDO, etc)
+
+[pic]
+
+
+
+     Design Files
+
+All design files are archives in SVN at location:
+http://dmdfw.milpitas.credence.com/svn/diamond/trunk/xseries/instrument/rf32
+
+1 Directory Structure
+
+
+Under rf32 top directory
+|Level                   |Description                                                                                                              |
+|doc                     |Documentation Directory                                                                                                  |
+|common_rtl              |Verilog RTL used in cpld_port, cpld_th3, and fpga                                                                        |
+|cpld_port               |Port and Distribution module CPLDs                                                                                       |
+|  rtl                   |Verilog RTL for cpld_port                                                                                                |
+|  par                   |Place and Route with STA for cpld_port                                                                                   |
+|cpld_th3                |Test Housing 3 CPLD                                                                                                      |
+|  rtl                   |Verilog RTL for cpld_th3                                                                                                 |
+|  par                   |Place and Route with STA for cpld_th3                                                                                    |
+|eval_board              |MSB emulation on the Altera Cyclone3 Evaluation Board                                                                    |
+|  rtl                   |Verilog RTL for eval board                                                                                               |
+|  par                   |Place and Route with STA for eval board                                                                                  |
+|fpga                    |Module Support Board FPGA                                                                                                |
+|  rtl                   |Verilog RTL for msb fpga                                                                                                 |
+|  par                   |Place and Route with STA for msb fpga                                                                                    |
+|lib                     |Simulation models and Altera macros (FIFOs, etc)                                                                         |
+|sim                     |Simulation directory (tests MSB FPGA with 4 th3, 2 ports, 2 dists)                                                       |
+|  work                  |Simulation working directory (run scripts)                                                                               |
+|  tests                 |Simulation test files                                                                                                    |
+
+
+2 To synthesize TH3 CPLD
+
+Load Altera quartus 2 9.1 or later.
+Load project files from rf32/cpld_th3/par
+Use timing analyzer to confirm meet timing in multiple process corners.
+
+3 To synthesize Port/Dist CPLD
+
+Load Altera quartus 2 9.1 or later.
+Load project files from rf32/cpld_port/par
+Use timing analyzer to confirm meet timing in multiple process corners.
+
+4 To run system simulation
+
+From rf32/sim/work:
+Modelsim: vsim -do run_modelsim.do
+NC verilog: run_nc
+
+
+     Use Models
+
+
+1 Time Completion Latency Requirements (Modules)
+
+Requirements for the register RF32 Modules in regards to time completion latency requirements are the following.  If a register is not listed in
+this section, no time completion latency requirements exist.
+
+1 User Flash Memory Control Register (reg 0x02)
+
+No minimum time between register reads or writes required.
+There is a busy bit that needs to be polled for prior command completion, before issuing a new write, read or erase memory command.
+
+2 Power Enables (reg 0x08)
+
+No minimum time between register reads or writes required.
+There is a TBD settling time for the regulator to fully turn on.
+
+3 A/D Converter Registers (reg 0x09, 0x0A)
+
+* No minimum time between register reads or writes required.
+* Exception under not intended use model of writing to the configuration register multiple times back to back with different configuration data
+(<20uS apart), may not get intended final configuration.
+* After configure ADC and then request a sample from the ADC, the data is returned with valid bits that acknowledge valid data from the ADC.  A
+polling read loop may be required.   (The data valid bit is cleared after any configuration of read sample request and is only set after read
+data is present)
+
+4 Switches (multiple registers)
+
+No minimum time between register reads or writes required.
+The settling time for the various switches can be up to 50uS.
+
+5 Digital Potentiometers (reg 0x18, 0x19)
+
+No minimum time between register reads or writes required.
+The settling time for writing to this register (to updating the DigiPot) can be up to 200uS.
+
+6 EEPROM Registers (0x0x01F)
+
+TBDuS is required between consecutive reads or writes from this register as per legacy x-series requirements.
+
+
+2 Example Software Driver Routines
+
+Some sample low level driver routines are explained in this section to describe hardware's intent of use of the register map.
+
+Example Driver Routines are maintained in the Module Support Board (MSB) FPGA Specification User Models section, Example Software Driver
+Routines

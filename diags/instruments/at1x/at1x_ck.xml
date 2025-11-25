@@ -1,0 +1,624 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+	<Group Name="AT1xChecker">
+		<Attribute>Check</Attribute>
+		<ExtName>AT1x Checker</ExtName>
+		<Description>Task data for AT1x checker</Description>
+		<Parent>Root</Parent>
+		<Order>490</Order>
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>at1x_DCV</Value> </Parameter>
+		<STDF>at1x_ck</STDF>
+		<HWType>AT1x</HWType>
+		<TesterType>PHX</TesterType>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+	<Task Name="AT1xChecker_Board_ID">
+		<ExtName>Board ID Ck</ExtName>
+		<Description>Displays the board ID</Description>
+		<Parent>AT1xChecker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_Cleanup">
+		<ExtName>Clean Up</ExtName>
+		<Description>Resets the hardware after a reset or abort</Description>
+		<Parent>AT1xChecker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Order>990</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>ChkCleanup</Value> </Parameter>
+	</Task>
+
+ 	<Task Name="AT1xChecker_LoadDefaultCal">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>LoadDefaultCal</ExtName>
+        	<Description>This task loads default calfactors to hardware</Description>
+		<Parent>AT1xChecker</Parent>
+		<Order>5</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_LoadDefaultCal</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_HVAUTHZD_Enable">
+		<Attribute>Mandatory</Attribute>
+		<ExtName>HVAUTHZD Enable</ExtName>
+		<Description>Enable High Voltage Supply</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>7</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_HVAuthzdEnable</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose, HVSupplyDelay</Value>
+		</Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="HVSupplyDelay"> <Type>Float</Type> <Value>100e-3</Value> </Parameter> 
+	</Task>
+
+	<Group Name="AT1xChecker_CommonTests">
+		<ExtName>Common Instrument Checker</ExtName>
+		<Description>Checker tasks common to all instruments</Description>
+		<Parent>AT1xChecker</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+	</Group>
+
+	<Task Name="AT1xChecker_CommonTests_Cpi_LoadPort_Test">
+		<Parent>AT1xChecker_CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_CommonTests_Temp_Sensor_Test">
+		<ExtName>Temperature Sensor Chk</ExtName>
+		<Description>Test to verify operation of the on-board temperature sensors</Description>
+		<Parent>AT1xChecker_CommonTests</Parent>
+		<Order>20</Order>
+		<Limits Name="INLET_LIM">  <Type>Float</Type> <Expect>30.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>55.0</HighLimit> </Limits>
+		<Limits Name="OUTLET_LIM"> <Type>Float</Type> <Expect>35.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>65.0</HighLimit> </Limits>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_CommonTests_Data_Seq_Mem_Test">
+		<Parent>AT1xChecker_CommonTests</Parent>
+		<ExtName>Data Sequencer Memory Chk</ExtName>
+		<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_CommonTests_Dma_Burst_Test">
+		<Parent>AT1xChecker_CommonTests</Parent>
+		<ExtName>DMA Burst Write/Read Chk</ExtName>
+		<Description>Test to verify DMA burst write and read</Description>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dma_Burst_Test</Value> </Parameter>
+		<Order>50</Order>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>AddrSeed,Verbose</Value> </Parameter>
+		<Parameter Name="AddrSeed"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Group Name="AT1xChecker_AT1x_Checker_Tasks">
+		<ExtName>AT1x Instrument Checker</ExtName>
+		<Description>Checker tasks for AT1x</Description> 
+		<Parent>AT1xChecker</Parent>
+		<Order>20</Order>
+	</Group>
+
+	<Task Name="AT1xChecker_Power_Monitor_Test">
+		<ExtName>Power Monitor Chk</ExtName>
+		<Description>Test the onboard power spplies and monitor circuit</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_PowerMonitorTest</Value> </Parameter>
+		<Limits Name="LimitP0V9">  <Type>Float</Type> <Expect>0.887</Expect> <LowLimit>0.754</LowLimit> <HighLimit>0.976</HighLimit> </Limits>
+		<Limits Name="LimitP1V5">  <Type>Float</Type> <Expect>1.479</Expect> <LowLimit>1.257</LowLimit> <HighLimit>1.627</HighLimit> </Limits>
+		<Limits Name="LimitP2V5">  <Type>Float</Type> <Expect>2.465</Expect> <LowLimit>2.095</LowLimit> <HighLimit>2.711</HighLimit> </Limits>
+		<Limits Name="LimitP1V8">  <Type>Float</Type> <Expect>1.775</Expect> <LowLimit>1.508</LowLimit> <HighLimit>1.952</HighLimit> </Limits>
+		<Limits Name="LimitP15V">  <Type>Float</Type> <Expect>2.155</Expect> <LowLimit>1.832</LowLimit> <HighLimit>2.371</HighLimit> </Limits>
+		<Limits Name="LimitN15V">  <Type>Float</Type> <Expect>2.000</Expect> <LowLimit>1.700</LowLimit> <HighLimit>2.200</HighLimit> </Limits>
+		<Limits Name="LimitP3V3">  <Type>Float</Type> <Expect>3.267</Expect> <LowLimit>2.777</LowLimit> <HighLimit>3.594</HighLimit> </Limits>
+		<Limits Name="LimitP1V0">  <Type>Float</Type> <Expect>0.990</Expect> <LowLimit>0.842</LowLimit> <HighLimit>1.089</HighLimit> </Limits>
+		<Limits Name="LimitP5V">   <Type>Float</Type> <Expect>4.950</Expect> <LowLimit>4.208</LowLimit> <HighLimit>5.446</HighLimit> </Limits>
+		<Limits Name="LimitN3V5">  <Type>Float</Type> <Expect>0.467</Expect> <LowLimit>0.397</LowLimit> <HighLimit>0.513</HighLimit> </Limits>
+		<Limits Name="LimitP32V">  <Type>Float</Type> <Expect>2.813</Expect> <LowLimit>2.391</LowLimit> <HighLimit>3.094</HighLimit> </Limits>
+		<Limits Name="LimitHV_MON_On">  <Type>Float</Type> <Expect>3.201</Expect> <LowLimit>2.721</LowLimit> <HighLimit>3.521</HighLimit> </Limits>
+		<Limits Name="LimitHV_MON_Off">  <Type>Float</Type> <Expect>0.769</Expect> <LowLimit>0.653</LowLimit> <HighLimit>0.846</HighLimit> </Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose, HVSupplyOnDelay, HVSupplyOffDelay</Value>
+		</Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="HVSupplyOnDelay"> <Type>Float</Type> <Value>100e-3</Value> </Parameter>
+		<Parameter Name="HVSupplyOffDelay"> <Type>Float</Type> <Value>200e-3</Value> </Parameter> 
+	</Task>
+
+	<Task Name="AT1xChecker_AT1x_Checker_Tasks_DataBusTest">
+		<ExtName>Databus Chk</ExtName>
+		<Description>Tests a subset of registers</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TestCrossTalkMethod,Verbose</Value> </Parameter>
+		<!-- TestCrossTalkMethod = 0   : No cross talk test
+		                         = 1   : Use DMA on other pins
+					 = 2   : Use single read per resource
+		-->
+		<Parameter Name="TestCrossTalkMethod"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_RegisterTest</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_AT1x_EventBus_Ch">
+		<ExtName>Event Bus Chk</ExtName>
+		<Description>Test CPIQ FPGA and AT1x FPGA event bus communication.</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>40</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_EventBus</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_SlmsSharedBus_Chk">
+		<ExtName>SLMS Shared Bus Chk</ExtName>
+		<Description>Test the SLMS Shared Bus</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>100</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_SlmsSharedBus</Value>
+		</Parameter>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, FvDelay, LinDrvForceHi, LinDrvForceLo</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_AT1x_CalSwitches">
+		<ExtName>Cal Switches Chk</ExtName>
+		<Description>Test the Cal Switches by using the THCTL voltage and current sources.</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>110</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_CalSwitches</Value> </Parameter>
+		<Limits Name="TransientOpen">    <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+		<Limits Name="KdcCalSegCalOpen"> <Type>Int</Type> <Expect>0</Expect> <LowLimit>0</LowLimit> <HighLimit>0</HighLimit> </Limits>
+		<Limits Name="CalOpen">          <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+		<Limits Name="SegCalOpen">       <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+		<Limits Name="KdcOpen">          <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+		<Limits Name="ThctlFiVopen">   <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="BlfClosed">      <Type>Float</Type> <Expect>0.05</Expect> <LowLimit>-1.45</LowLimit> <HighLimit>1.55</HighLimit> </Limits>
+		<Limits Name="BlsClosed">      <Type>Float</Type> <Expect>0.05</Expect> <LowLimit>-1.45</LowLimit> <HighLimit>1.55</HighLimit> </Limits>
+		<Limits Name="BhfCalHfClosed"> <Type>Float</Type> <Expect>0.05</Expect> <LowLimit>-1.45</LowLimit> <HighLimit>1.55</HighLimit> </Limits>
+		<Limits Name="BhfOpen">        <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="CalHfOpen">      <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="BhsCalHsClosed"> <Type>Float</Type> <Expect>0.05</Expect> <LowLimit>-1.45</LowLimit> <HighLimit>1.55</HighLimit> </Limits>
+		<Limits Name="BhsOpen">        <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="CalHsOpen">      <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="CalAttenHsAttenHfClosed"> <Type>Float</Type> <Expect>0.05</Expect> <LowLimit>-1.45</LowLimit> <HighLimit>1.55</HighLimit> </Limits>
+		<Limits Name="CalAttenHsOpen">          <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="AttenHfOpen">             <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="CmLoadClosed">            <Type>Float</Type> <Expect>0.98</Expect> <LowLimit>-0.52</LowLimit> <HighLimit>2.48</HighLimit> </Limits>
+		<Limits Name="CmLoadOpen">              <Type>Float</Type> <Expect>5.5</Expect> <LowLimit>3.5</LowLimit> <HighLimit>7.5</HighLimit> </Limits>
+		<Limits Name="VopenDelta">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-50e-3</LowLimit> <HighLimit>50e-3</HighLimit> </Limits>
+		<Limits Name="VclosedDelta">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-100e-3</LowLimit> <HighLimit>100e-3</HighLimit> </Limits>
+		<Limits Name="Vclamp">        <Type>Float</Type> <Expect>15.6</Expect> <LowLimit>14.3</LowLimit> <HighLimit>16.9</HighLimit> </Limits>
+
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, ThctlAvgCount, TdThreshold, ThctlVSource, SlmsVForce, ThctlBigISource, ThctlSmallISource, NumTestPoints, WfmsAvgCount, VLinLow, VLinHigh, VclosedDeltaMax, VopenBaseLimit, VclosedBaseLimit</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="ThctlAvgCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="TdThreshold"> <Type>Float</Type> <Value>2.5</Value> </Parameter>
+		<Parameter Name="ThctlVSource"> <Type>Float</Type> <Value>5.0</Value> </Parameter>
+		<Parameter Name="SlmsVForce"> <Type>Float</Type> <Value>27.0</Value> </Parameter>
+		<Parameter Name="ThctlBigISource"> <Type>Float</Type> <Value>1e-3</Value> </Parameter>
+		<Parameter Name="ThctlSmallISource"> <Type>Float</Type> <Value>1e-6</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>56</Value> </Parameter>
+		<Parameter Name="WfmsAvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="VLinLow"> <Type>Float</Type> <Value>14.5</Value> </Parameter>
+		<Parameter Name="VLinHigh"> <Type>Float</Type> <Value>20.0</Value> </Parameter>
+		<Parameter Name="VclosedDeltaMax"> <Type>Float</Type> <Value>50e-3</Value> </Parameter>
+		<Parameter Name="VopenBaseLimit"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+		<Parameter Name="VclosedBaseLimit"> <Type>Float</Type> <Value>2.5</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_AT1x_LinDigital">
+		<ExtName>LIN Digital Chk</ExtName>
+		<Description>Test the LIN Diginal Signaling and Switches by using the FPGA registers to check LDR drive and receive pins via a loopback configuration.</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>120</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_LinDigital</Value> </Parameter>
+		<Limits Name="HighLevel"> <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+		<Limits Name="LowLevel">  <Type>Int</Type> <Expect>0</Expect> <LowLimit>0</LowLimit> <HighLimit>0</HighLimit> </Limits>
+		<Limits Name="LinReceiveVoh"> <Type>Float</Type> <Expect>3.3</Expect> <LowLimit>1.3</LowLimit> <HighLimit>5.3</HighLimit> </Limits>
+		<Limits Name="LinLoadedVoh"> <Type>Float</Type> <Expect>1.65</Expect> <LowLimit>0.9</LowLimit> <HighLimit>2.4</HighLimit> </Limits>
+		<Limits Name="LinLoadedDeltaVoh"> <Type>Float</Type> <Expect>-1.65</Expect> <LowLimit>-2.4</LowLimit> <HighLimit>-0.9</HighLimit> </Limits>
+		<Limits Name="LinLdrOpenVoh"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.75</LowLimit> <HighLimit>0.75</HighLimit> </Limits>
+		<Limits Name="LinLdrOpenDeltaVoh"> <Type>Float</Type> <Expect>1.65</Expect> <LowLimit>0.9</LowLimit> <HighLimit>2.4</HighLimit> </Limits>
+		<Limits Name="LinDigOpenVoh"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.75</LowLimit> <HighLimit>0.75</HighLimit> </Limits>
+		<Limits Name="LinDigOpenDeltaVoh"> <Type>Float</Type> <Expect>1.65</Expect> <LowLimit>0.9</LowLimit> <HighLimit>2.4</HighLimit> </Limits>
+		<Limits Name="LinReceiveVol"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+		<Limits Name="SlmsLvOpenRiseFall"> <Type>Float</Type> <Expect>120e-9</Expect> <LowLimit>20e-9</LowLimit> <HighLimit>220e-9</HighLimit> </Limits>
+		<Limits Name="SlmsLvClosedRiseFall"> <Type>Float</Type> <Expect>165e-9</Expect> <LowLimit>65e-9</LowLimit> <HighLimit>265e-9</HighLimit> </Limits>
+		<Limits Name="SlmsLvClosedOpenRiseFall"> <Type>Float</Type> <Expect>45e-9</Expect> <LowLimit>15e-9</LowLimit> <HighLimit>75e-9</HighLimit> </Limits>
+
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, FvDelay, RangeSwitchDelay, ConnectDelay, WfmsAvgCount, TimingAvgCount, LinVHigh, LinVLow, Samples, Resolution, RequiredMeasCount, MaxSkipMeasCount</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="FvDelay"> <Type>Float</Type> <Value>0.16e-3</Value> </Parameter>
+		<Parameter Name="RangeSwitchDelay"> <Type>Float</Type> <Value>2.3e-3</Value> </Parameter>
+		<Parameter Name="ConnectDelay"> <Type>Float</Type> <Value>0.65e-3</Value> </Parameter>
+		<Parameter Name="WfmsAvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="TimingAvgCount"> <Type>Int</Type> <Value>10</Value> </Parameter>
+		<Parameter Name="LinVHigh"> <Type>Float</Type> <Value>7.0</Value> </Parameter>
+		<Parameter Name="LinVLow"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="Samples"> <Type>Int</Type> <Value>8000</Value> </Parameter>
+		<Parameter Name="Resolution"> <Type>Float</Type> <Value>20e-9</Value> </Parameter>
+                <Parameter Name="RequiredMeasCount"> <Type>Int</Type> <Value>10</Value> </Parameter>
+		<Parameter Name="MaxSkipMeasCount"> <Type>Int</Type> <Value>20</Value> </Parameter>
+	</Task>
+	
+	<Task Name="AT1xChecker_AT1x_CanResistorSwitches">
+		<ExtName>CAN Resistor Switches Chk</ExtName>
+		<Description>Use LIN drive from odd/even channels pairs to test CAN resistor switches connectivity</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>130</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_CanResistorSwitches</Value> </Parameter>
+		<Limits Name="OddLinMeasVoltage">  <Type>Float</Type> <Expect>7.0</Expect> <LowLimit>4.0</LowLimit> <HighLimit>10.0</HighLimit> </Limits>
+		<Limits Name="Can60RVoltageDiff">  <Type>Float</Type> <Expect>3.3</Expect> <LowLimit>2.8</LowLimit> <HighLimit>3.8</HighLimit> </Limits>		
+		<Limits Name="Can180RVoltageDiff">  <Type>Float</Type> <Expect>0.34</Expect> <LowLimit>0.09</LowLimit> <HighLimit>0.59</HighLimit> </Limits>
+		<Limits Name="Can60RMeasVoltage">  <Type>Float</Type> <Expect>3.7</Expect> <LowLimit>1.2</LowLimit> <HighLimit>6.2</HighLimit> </Limits>		
+		<Limits Name="Can180RMeasVoltage">  <Type>Float</Type> <Expect>4.03</Expect> <LowLimit>1.53</LowLimit> <HighLimit>6.53</HighLimit> </Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, FvDelay, RangeSwitchDelay, ConnectDelay, AvgCount, LinDrvChangeDelay, LinDrvLow, LinDrvHigh</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="FvDelay"> <Type>Float</Type> <Value>0.16e-3</Value> </Parameter> <!-- 0.16 msec -->
+		<Parameter Name="RangeSwitchDelay"> <Type>Float</Type> <Value>2.3e-3</Value> </Parameter> <!-- 2.3 msec -->
+		<Parameter Name="ConnectDelay"> <Type>Float</Type> <Value>0.65e-3</Value> </Parameter> <!-- 0.65 msec -->
+		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter> 
+		<Parameter Name="LinDrvChangeDelay"> <Type>Float</Type> <Value>1.0e-3</Value> </Parameter> <!-- 0.65 msec -->
+		<Parameter Name="LinDrvLow"> <Type>Float</Type> <Value>0.0</Value> </Parameter> 
+		<Parameter Name="LinDrvHigh"> <Type>Float</Type> <Value>7.0</Value> </Parameter>	
+	</Task>
+
+	<Task Name="AT1xChecker_AT1x_CentralAttenuator">
+		<ExtName>Central Attenuator Chk</ExtName>
+		<Description>Test the divider on the central cal subsystem</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>140</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_CentralAttenuator</Value> </Parameter>
+		<Limits Name="AttenDiv">  <Type>Float</Type> <Expect>10.56</Expect> <LowLimit>9.56</LowLimit> <HighLimit>11.56</HighLimit> </Limits>
+		<Limits Name="AttenOffset">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+		<Limits Name="NoAttenGain">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.5</LowLimit> <HighLimit>1.5</HighLimit> </Limits>
+		<Limits Name="NoAttenOffset">  <Type>Float</Type> <Expect>0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, ThctlAvgCount, AttenBaseLimit, NoAttenBaseLimit, CalcBaseLimit, CalcPctLimit, NumTestPoints, PosTpLow, PosTpMid, PosTpHigh, NegTpLow, NegTpMid, NegTpHigh</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="ThctlAvgCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="AttenBaseLimit"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+		<Parameter Name="NoAttenBaseLimit"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+		<Parameter Name="CalcBaseLimit"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+		<Parameter Name="CalcPctLimit"> <Type>Float</Type> <Value>0.0</Value> </Parameter>  <!-- 0% -->
+    		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="PosTpLow"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="PosTpHigh"> <Type>Float</Type> <Value>8.0</Value> </Parameter>
+		<Parameter Name="NegTpLow"> <Type>Float</Type> <Value>-8.0</Value> </Parameter>
+    		<Parameter Name="NegTpHigh"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_SLMS_FV_Chk">
+		<ExtName>SLMS FV Chk</ExtName>
+		<Description>Test SLMS FV by forcing voltage with DAC and measuring voltage with THCTL</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>150</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_ForceVoltage</Value>
+		</Parameter>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, ThctlAvgCount, NumTestPoints, AttenBaseLimit, AttenPctLimit, NoAttenBaseLimit, NoAttenPctLimit, PosTpLow, PosTpMid, PosTpHigh, NegTpLow, NegTpMid, NegTpHigh</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="ThctlAvgCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="AttenBaseLimit">  <Type>Float</Type> <Value>0.2</Value> </Parameter>
+		<Parameter Name="AttenPctLimit">   <Type>Float</Type> <Value>0.005</Value> </Parameter>  <!-- 0.5% -->
+		<Parameter Name="NoAttenBaseLimit"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+		<Parameter Name="NoAttenPctLimit">  <Type>Float</Type> <Value>0.05</Value> </Parameter>  <!-- 5% -->
+		<Parameter Name="PosTpLow">  <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="PosTpMid">  <Type>Float</Type> <Value>17.09293</Value> </Parameter>
+    		<Parameter Name="PosTpHigh"> <Type>Float</Type> <Value>50.0</Value> </Parameter>
+		<Parameter Name="NegTpLow">  <Type>Float</Type> <Value>-50.0</Value> </Parameter>
+		<Parameter Name="NegTpMid">  <Type>Float</Type> <Value>-17.09606</Value> </Parameter>
+    		<Parameter Name="NegTpHigh"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_SLMS_MI_Chk">
+		<ExtName>SLMS MI Chk</ExtName>
+		<Description>Test SLMS MI by forcing voltage with DAC and measuring current with SLMS</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>160</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_MeasureCurrent</Value>
+		</Parameter>
+		<Limits Name="CalPathRes"> <Type>Float</Type> <Expect>45.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>85.0</HighLimit> </Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, MiAvgCount, NumTestPoints, MiBaseLimit, MiPctLimit, MvBaseLimit, PosTpLow, PosTpMid, PosTpHigh, NegTpLow, NegTpMid, NegTpHigh</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="MiAvgCount"> <Type>Int</Type> <Value>4</Value> </Parameter>
+    		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="MiBaseLimit"> <Type>Float</Type> <Value>0.0005</Value> </Parameter>
+		<Parameter Name="MiPctLimit"> <Type>Float</Type> <Value>0.05</Value> </Parameter>  <!-- 5% -->
+		<Parameter Name="MvBaseLimit"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+		<Parameter Name="PosTpLow"> <Type>Float</Type> <Value>-1.0e-3</Value> </Parameter>
+    		<Parameter Name="PosTpHigh"> <Type>Float</Type> <Value>12.0e-3</Value> </Parameter>
+		<Parameter Name="NegTpLow"> <Type>Float</Type> <Value>-12.0e-3</Value> </Parameter>
+    		<Parameter Name="NegTpHigh"> <Type>Float</Type> <Value>1.0e-3</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_WFMS_MV_Chk">
+		<ExtName>WFMS MV Chk</ExtName>
+		<Description>Test WFMS MV by forcing voltage with SLMS DAC and measuring voltage with WFMS</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>170</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_MeasureVoltage</Value>
+		</Parameter>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, ThctlAvgCount, WfmsAvgCount, Resolution, WfmsMvBaseLimit, WfmsMvPctLimit, NumTestPoints, Tp1, Tp2, Tp3</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="WfmsAvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="Resolution"> <Type>Float</Type> <Value>20e-9</Value> </Parameter>
+		<Parameter Name="WfmsMvBaseLimit"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+		<Parameter Name="WfmsMvPctLimit"> <Type>Float</Type> <Value>0.05</Value> </Parameter>  <!-- 5% -->
+    		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+    		<Parameter Name="Tp1"> <Type>Float</Type> <Value>1.0</Value> </Parameter>
+    		<Parameter Name="Tp2"> <Type>Float</Type> <Value>14.0</Value> </Parameter>
+    		<Parameter Name="Tp3"> <Type>Float</Type> <Value>27.0</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_TransientDetect_Chk">
+		<ExtName>Transient Detect Chk</ExtName>
+		<Description>Test Transient Detect by forcing voltage with DAC and check for the voltage latch</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>180</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_TransientDetect</Value>
+		</Parameter>
+    		<Limits Name="Tp1"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>-2.0</HighLimit> </Limits>
+    		<Limits Name="Tp2"> <Type>Float</Type> <Expect>21.0</Expect> <LowLimit>21.0</LowLimit> <HighLimit>17.54947</HighLimit> </Limits>
+    		<Limits Name="Tp3"> <Type>Float</Type> <Expect>14.0</Expect> <LowLimit>17.54947</LowLimit> <HighLimit>14.0</HighLimit> </Limits>
+    		<Limits Name="Tp4"> <Type>Float</Type> <Expect>50.0</Expect> <LowLimit>56.5</LowLimit> <HighLimit>43.5</HighLimit> </Limits>
+    		<Limits Name="Tp5"> <Type>Float</Type> <Expect>-14.0</Expect> <LowLimit>-14.0</LowLimit> <HighLimit>-17.55268</HighLimit> </Limits>
+    		<Limits Name="Tp6"> <Type>Float</Type> <Expect>-21.0</Expect> <LowLimit>-17.55268</LowLimit> <HighLimit>-21.0</HighLimit> </Limits>
+    		<Limits Name="Tp7"> <Type>Float</Type> <Expect>-50.0</Expect> <LowLimit>-43.5</LowLimit> <HighLimit>-56.5</HighLimit> </Limits>
+    		<Limits Name="TpSwitch"> <Type>Float</Type> <Expect>-50.0</Expect> <LowLimit>-53.5</LowLimit> <HighLimit>-53.501</HighLimit> </Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, NumTestPoints, TestSwitches</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>7</Value> </Parameter>
+    		<Parameter Name="TestSwitches"> <Type>Int</Type> <Value>1</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_LinDriveLevel_Chk">
+		<ExtName>LIN Drive Chk</ExtName>
+		<Description>Test LIN Drive Level by forcing voltage with DAC and check for the voltage latch</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>190</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_LinDriveLevel</Value>
+		</Parameter>
+    		<Limits Name="Tp1"> <Type>Float</Type> <Expect>4.25</Expect> <LowLimit>4.25</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+    		<Limits Name="Tp2"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+    		<Limits Name="Tp3"> <Type>Float</Type> <Expect>16.258084</Expect> <LowLimit>16.258084</LowLimit> <HighLimit>12.5</HighLimit> </Limits>
+    		<Limits Name="Tp4"> <Type>Float</Type> <Expect>10.00501</Expect> <LowLimit>12.5</LowLimit> <HighLimit>10.00501</HighLimit> </Limits>
+    		<Limits Name="Tp5"> <Type>Float</Type> <Expect>28.0</Expect> <LowLimit>28.0</LowLimit> <HighLimit>23.5</HighLimit> </Limits>
+    		<Limits Name="Tp6"> <Type>Float</Type> <Expect>22.0</Expect> <LowLimit>23.5</LowLimit> <HighLimit>22.0</HighLimit> </Limits>
+    		<Limits Name="Tp7"> <Type>Float</Type> <Expect>22.0</Expect> <LowLimit>22.0</LowLimit> <HighLimit>11.0</HighLimit> </Limits>
+    		<Limits Name="TpSwitch"> <Type>Float</Type> <Expect>22.0</Expect> <LowLimit>11.0</LowLimit> <HighLimit>22.1</HighLimit> </Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, NumTestPoints, TestSwitches</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>7</Value> </Parameter>
+    		<Parameter Name="TestSwitches"> <Type>Int</Type> <Value>1</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_DutIo_Chk">
+		<ExtName>DUT IO Connect Chk</ExtName>
+		<Description>Test the DUT IO Connect Check</Description>
+		<Parent>AT1xChecker</Parent>
+		<Order>200</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_DutIoCheck</Value>
+		</Parameter>
+		<Loadboard>MAINSTREET</Loadboard>
+		<Attribute>Connect_ck</Attribute> 
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, AvgCount, LinDrvForceHi, LinDrvForceLo, DutResExpect, DcResExpect, DigResExpect, DutResBaseLimit, DcResBaseLimit, DigResBaseLimit, DutVhighExpect, DcVhighExpect, DigVhighExpect, VlowExpect, VmeasBaseLimit</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>5</Value> </Parameter>
+    		<Parameter Name="LinDrvForceHi"> <Type>Float</Type> <Value>5.0</Value> </Parameter>
+    		<Parameter Name="LinDrvForceLo"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="DutResExpect"> <Type>Float</Type> <Value>52.0</Value> </Parameter>
+    		<Parameter Name="DcResExpect"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+    		<Parameter Name="DigResExpect"> <Type>Float</Type> <Value>52.0</Value> </Parameter>
+    		<Parameter Name="DutResBaseLimit"> <Type>Float</Type> <Value>10.0</Value> </Parameter>
+    		<Parameter Name="DcResBaseLimit"> <Type>Float</Type> <Value>3.0</Value> </Parameter>
+    		<Parameter Name="DigResBaseLimit"> <Type>Float</Type> <Value>10.0</Value> </Parameter>
+		<Parameter Name="DutVhighExpect"> <Type>Float</Type> <Value>0.47</Value> </Parameter>
+		<Parameter Name="DcVhighExpect"> <Type>Float</Type> <Value>0.02</Value> </Parameter>
+		<Parameter Name="DigVhighExpect"> <Type>Float</Type> <Value>0.47</Value> </Parameter>
+		<Parameter Name="VlowExpect"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="VmeasBaseLimit"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_LinCapacitance_Chk">
+		<ExtName>LIN Capacitance Chk</ExtName>
+		<Description>Test LIN termination capacitance by using the WFMS to measure rise/fall times of LIN waveform</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>210</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_LinCapacitance</Value>
+		</Parameter>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, Samples, Resolution, AvgCount, NumTestPoints, VhighExpect, VlowExpect, VhighVlowBaseLimit, RiseTime1nfExpect, RiseTime10nfExpect, RiseTimePctLimit, RequiredMeasCount, MaxSkipMeasCount</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="Samples"> <Type>Int</Type> <Value>8000</Value> </Parameter>
+		<Parameter Name="Resolution"> <Type>Float</Type> <Value>20e-9</Value> </Parameter>
+		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="VhighExpect"> <Type>Float</Type> <Value>25.0</Value> </Parameter>
+		<Parameter Name="VlowExpect"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="VhighVlowBaseLimit"> <Type>Float</Type> <Value>3.0</Value> </Parameter>
+                <Parameter Name="RiseTime1nfExpect"> <Type>Float</Type> <Value>1.8e-6</Value> </Parameter>
+                <Parameter Name="RiseTime10nfExpect"> <Type>Float</Type> <Value>13.9e-6</Value> </Parameter>
+                <Parameter Name="RiseTimePctLimit"> <Type>Float</Type> <Value>0.5</Value> </Parameter> <!-- 50% -->
+                <Parameter Name="RequiredMeasCount"> <Type>Int</Type> <Value>10</Value> </Parameter>
+		<Parameter Name="MaxSkipMeasCount"> <Type>Int</Type> <Value>20</Value> </Parameter>
+	</Task>
+
+        <Task Name="AT1xChecker_AT1x_CanCapacitor_Chk">
+		<ExtName>CAN Capacitor Chk</ExtName>
+		<Description>Test CAN capacitance and switches by generating a step using the LIN high/low switch in even channels while looking for a coupled step with the transient in odd channels.</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>220</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_CanCapacitor</Value>
+		</Parameter>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, LinDrvVhigh, LinDrvVlow, Threshold</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+                <Parameter Name="LinDrvVhigh"> <Type>Float</Type> <Value>28.0</Value> </Parameter>
+		<Parameter Name="LinDrvVlow"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="Threshold"> <Type>Float</Type> <Value>3.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_AT1x_ClampVoltage">
+		<ExtName>Clamp Voltage Chk</ExtName>
+		<Description>Measure clamp voltages using various methods (SLMS force voltage, THCTL current source, and WFMS MV to measure clamp voltage).</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>230</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_ClampVoltage</Value> </Parameter>
+		<Limits Name="ClampAt29V"> <Type>Float</Type> <Expect>29.7</Expect> <LowLimit>26.7</LowLimit> <HighLimit>32.7</HighLimit> </Limits>
+		<Limits Name="ClampAtNeg1p8V"> <Type>Float</Type> <Expect>-2.5</Expect> <LowLimit>-4.0</LowLimit> <HighLimit>-1.0</HighLimit> </Limits>
+		<Limits Name="ClampAt12p5V"> <Type>Float</Type> <Expect>13.2</Expect> <LowLimit>10.2</LowLimit> <HighLimit>16.2</HighLimit> </Limits>
+		<Limits Name="ClampAt6p8V"> <Type>Float</Type> <Expect>7.5</Expect> <LowLimit>4.5</LowLimit> <HighLimit>10.5</HighLimit> </Limits>
+
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, FvDelay, RangeSwitchDelay, ConnectDelay, WfmsAvgCount, TdReadAvgCount, SlmsVForce, ThctlISource, LinVHigh, LinVLow, DebugSearchEnable, DebugSearchOptions</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="FvDelay"> <Type>Float</Type> <Value>2.3e-3</Value> </Parameter>
+		<Parameter Name="RangeSwitchDelay"> <Type>Float</Type> <Value>2.3e-3</Value> </Parameter>
+		<Parameter Name="ConnectDelay"> <Type>Float</Type> <Value>0.65e-3</Value> </Parameter>
+		<Parameter Name="WfmsAvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="TdReadAvgCount"> <Type>Int</Type> <Value>21</Value> </Parameter>
+		<Parameter Name="SlmsVForce"> <Type>Float</Type> <Value>35.0</Value> </Parameter>
+		<Parameter Name="ThctlISource"> <Type>Float</Type> <Value>-5e-3</Value> </Parameter>
+		<Parameter Name="LinVHigh"> <Type>Float</Type> <Value>20.0</Value> </Parameter>
+		<Parameter Name="LinVLow"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="DebugSearchEnable">  <Type>Bool</Type>  <Value>FALSE</Value> </Parameter>
+		<Parameter Name="DebugSearchOptions"> <Type>Int</Type>   <Value>65535</Value>    </Parameter>
+	</Task>
+	
+	<Task Name="AT1xChecker_AT1x_HVAuthzdConnect">
+		<ExtName>HVAUTHZD Connect Chk</ExtName>
+		<Description>Check the HVAUTHZD signal from the backplane</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>240</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>AT1x_HVAuthzdConnect</Value> </Parameter>
+		<Limits Name="InitialBpHVAuthzd"> <Type>Int</Type> <Expect>0</Expect> <LowLimit>0</LowLimit> <HighLimit>0</HighLimit> </Limits>
+		<Limits Name="HighSDUBpHVAuthzd"> <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+		<Limits Name="LowInitialBPHVAuthzd"> <Type>Int</Type> <Expect>0</Expect> <LowLimit>0</LowLimit> <HighLimit>0</HighLimit> </Limits>
+        
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>DcvMode, Verbose, RegDelay</Value>
+		</Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="RegDelay"> <Type>Float</Type> <Value>0.0e-3</Value> </Parameter>
+	</Task>
+
+	<Task Name="AT1xChecker_HVAUTHZD_Disable">
+		<Attribute>Mandatory</Attribute>
+		<ExtName>HVAUTHZD Disable</ExtName>
+		<Description>Disable High Voltage Supply</Description>
+		<Parent>AT1xChecker_AT1x_Checker_Tasks</Parent>
+		<Order>970</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>AT1x_HVAuthzdDisable</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value>
+		</Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+</TaskDescription>

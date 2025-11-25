@@ -1,0 +1,122 @@
+Unison:U1.0:S4.1;
+
+__Bin evResetBin {
+  __Result = __False;
+  __CheckOverFlow = __True;
+  __Color = 0;
+}
+__Flow main {
+  OnStart = main_OnStart;
+  OnReset = evDefaultReset;
+  __LoopNotify = __False;
+}
+__SubFlow main_OnStart {
+}
+__SubFlow evDefaultReset {
+  __Node[0] = __FlowNode {
+    __XCoord = (-1,-1);
+    __TestID = "9";
+    __Exec = evResetBin;
+  }
+  __StartState = 0;
+}
+__TestProg my_test {
+  __ParamCheck = 0;
+  __OperatorVariable[0] = op_out;
+  __OperatorVariable[1] = op_in;
+  __OperatorVariable[2] = Test_Category;
+  __AdapterBoard = my_bd;
+  __Flow = main;
+  __PatternMap = DefaultPatternMap;
+  __BinMap = Simple_BM;
+  __Mode = 0x00000000, 0x00000000, 0x00000001;
+  __CollectTestSummaryInfo = __True;
+  __UniformDlogUnitsScaling = __False;
+  __FunctionalFails = 1;
+  __IOStreamList[0] {
+    __IOStreamType = DataViewIO;
+    __IOStreamCode = 0x00001bff;
+  }
+  __LotTypeSummary = "Lot";
+  __ReportSummary = "Final";
+}
+
+__PinType SharedNullPin {
+    __Type = NullPin;
+}
+__PinType my_pt {
+  __Type = AnalogPin;
+  __Direction = Bidirect;
+}
+__AdapterBoard my_bd {
+  __Pin { __Name = pin1P; __XCoord = (  0,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __TesterChannel[1] = @AWGMW1P;   __TesterChannel[2] = @AWGMW3P; }
+  }
+  __Pin { __Name = pin2P; __XCoord = (100,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __TesterChannel[1] = @AWGMW2P;   __TesterChannel[2] = @AWGMW4P; }
+  }
+  __Pin { __Name = pin1N; __XCoord = (200,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __TesterChannel[1] = @AWGMW1N;  __TesterChannel[2] = @AWGMW3N; }
+  }
+  __Pin { __Name = pin2N; __XCoord = (300,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __TesterChannel[1] = @AWGMW2N;   __TesterChannel[2] = @AWGMW4N; }
+  }
+  __Pin { __Name = pin3P; __XCoord = (  0,0); __Shape = 16; __PinType = SharedNullPin;
+        __Connection[0] { __TesterChannel[1] = AWGMW29P;   __TesterChannel[2] = AWGMW30P; }
+  }
+  __Pin { __Name = P0; __XCoord = (400,0); __Shape = 16; __PinType = pwt_pt;
+    __Connection[0] { __TesterChannel[1] = 0; __TesterChannel[2] = 96; }
+  }
+  __MaxSite = 2;
+  __SyncToConfig = __True;
+}
+
+__PinGroup pinGroupP {
+  __Group = __Expression { __String = "pin1P+pin2P"; }
+}
+__PinGroup pinGroupN {
+  __Group = __Expression { __String = "pin1N+pin2N"; }
+}
+__PinGroup pinGroupPN {
+  __Group = __Expression { __String = "pin1P+pin1N+pin2P+pin2N"; }
+}
+__PinGroup pinGroupNullPins {
+  __Group = __Expression { __String = "pin3P"; }
+}
+
+__OperatorVariable op_out {
+  __Comment = "";
+  __Expression = __Expression { __String = "#"; __Mode = Output; }
+  __Direction = Output;
+  __Value = "TRUE";
+  __UserMode = Production;
+}
+__OperatorVariable op_in {
+  __Comment = "";
+  __Expression = __Expression { __String = "FALSE"; }
+  __UserMode = Production;
+}
+__BinMap Simple_BM {
+  __Bin evResetBin = 0;
+}
+__PatternMap DefaultPatternMap {
+}
+__OperatorVariable Test_Category {
+  __Comment = "";
+  __Expression = __Expression { __String = "1"; }
+  __UserMode = Production;
+}
+
+__SyncTable SyncTable1 {
+  __SyncRow mySyncRef {
+    __SyncType = __Expression { __String = "SyncType:Pin"; }
+    __SourcePin = __Expression { __String = "P0"; }
+    __DestinationPins = __Expression { __String = "pinGroupPN"; }
+  }
+}
+
+__ExternalRef {
+  __Type = __UnitTestLibrary;
+  __Path = "./";
+  __Cache = dspAwgmwLIB.utso;
+}

@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="RLY">
+    <segment>
+      SPIBUS
+    </segment>
+    <page>
+      MTX
+    </page>
+    <address>
+      0x20
+    </address>
+    <resource_mask>
+      0-63
+    </resource_mask>
+    <size>
+      16
+    </size>
+    <register_description>
+      Fifo'd Resource based SmartMatrix Node control register                             
+          This controls one SmartMatrix node, with a mask-enable for each relay control bit.  Each transaction updates the delay accumulator with the
+          largest change delay based on what bits actually changed. Each bit has an associated change to 1 or change to 0 delay value, provided by the
+          DSEL register.  The resource selection allows multiple nodes to be programmed in parallel.
+          There is a fifo in front of this for accumulating a sequence of relay and SW programmed wait transactions.  Transactions to this register do not
+          wait for the delay.  The SW must control writes to this register to assure the FIFO is not over-flowed.
+          Group reads of are undefined.  Reads are only valid for single resource (node) selection.  Reads transactions do not go in the Fifo and if
+          performed with an active Fifo will return undetermined results and set the F_ERR bit.
+          This register triggers feedback to the SpiIP BUSY, DELAY, F_OVF, F_25, F_50, F_ERR status bits.
+    </register_description>
+    <bit_field name="DATA_WE" column="1">
+      <bit_mask>
+        0xFF00
+      </bit_mask>
+      <bitrange>
+        15:8
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Data per-bit writeEnable
+      </field_description>
+    </bit_field>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0x00FF
+      </bit_mask>
+      <bitrange>
+        7:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        relay control / state.
+            Bit[3:0] = PortD..A
+            Bit[5,4] = AltB,A
+            Bit[7,6] = MiscY,X
+      </field_description>
+    </bit_field>
+  </register>

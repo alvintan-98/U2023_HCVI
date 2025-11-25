@@ -1,0 +1,172 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_DRV_CFG">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICHB
+    </page>
+    <address>
+      0x400104
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Drive configuration Register
+    </register_description>
+    <bit_field name="PE_SEL_D" column="1">
+      <bit_mask>
+        0x0000000F
+      </bit_mask>
+      <bitrange>
+        3:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_SEL_D[0]  Select DATA_MY/DATA_NEXT as channel data path source
+            PE_SEL_D[1]  Select EN_MY/EN_NEXT as channel enable path source
+            PE_SEL_D[2]  Select both DATA_MY or DATA_NEXT as channel data source
+            PE_DRV_CFG[3]   enables CPU write in PE_DRV_CFG[2:0]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_SEL_SV_EN" column="1">
+      <bit_mask>
+        0x00000030
+      </bit_mask>
+      <bitrange>
+        5:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_SEL_SV_EN[4] =1 enables high speed RT_SV_EN as control signal for
+            enable PPMU path to DOUT
+            PE_SEL_SV_EN[4] =0 enables high speed SV as control signal for enable
+            PPMU path to DOUT
+            PE_DRV_CFG[5] enables CPU write in PE_DRV_CFG[4]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_FAST_HIZ_EN" column="1">
+      <bit_mask>
+        0x000000C0
+      </bit_mask>
+      <bitrange>
+        7:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ---------------------------------------------------------
+            PE_FAST_HIZ_EN[0]! SV! EN_EXT_SENS! PE_HIZ_OVRD! HIZ Mode
+            -----------------!---!------------!------------!---------
+            0        ! X !    X       !     X      ! Slow HIZ
+            X        ! X !    1       !     X      ! Slow HIZ
+            X        ! 1 !    X       !     0      ! Slow HIZ
+            1        ! 0 !    0       !     X      ! Fast HIZ
+            1        ! X !    0       !     1      ! Fast HIZ
+            In Fast HiZ, the driver maintains low leakage between VEE
+            and VCC. For DOUT voltages more positive than VCC, the
+            high speed driver starts to turn on. Driver transition times
+            going into and out of high impedance are quicker and more
+            accurate when the driver is in Fast HiZ mode than when in
+            Slow HiZ mode.
+            Slow HiZ is automatically selected anytime the PPMU or
+            external FET switches are enabled. In addition, this wider
+            voltage mode may be forced by the CPU port setting Fast-
+            HiZ-En = 0.
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_HIZ_OVRD" column="1">
+      <bit_mask>
+        0x00000300
+      </bit_mask>
+      <bitrange>
+        9:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        New for Venus 2.  Slow HiZ is automatically selected anytime
+            the PPMU or external FET switches are enabled, unless overridden
+            by the HiZ-Override function.  See truth table for PE_FAST_HIZ_EN
+            for details of operation.
+            PE_DRV_CFG[7] enables CPU write in PE_DRV_CFG[6]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_SEL_EN_OR" column="1">
+      <bit_mask>
+        0x00000C00
+      </bit_mask>
+      <bitrange>
+        11:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ----------------------------
+            PE_SEL_EN_OR[0] ! CH_DATA
+            ----------------!--------------
+            0        ! DATA
+            1        ! DATA OR EN
+            The DATA and EN signals of each channel are combined in
+            an OR gate, and that gate? output may be selected as that
+            channel? data signal to the driver. In this configuration, the
+            timing resources behind the DATA and EN pins may be
+            combined to create patterns with twice as many edges as
+            would otherwise be possible.
+            All signal combinations are independent and there are no
+            restrictions to how and when the signals may be combined.
+            PE_DRV_CFG[11] enables CPU write in PE_DRV_CFG[10]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_XOR" column="1">
+      <bit_mask>
+        0x0000E000
+      </bit_mask>
+      <bitrange>
+        15:13
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        --------------------------
+            PE_XOR[1:0]!Ch Data Source
+            -----------!------------------
+            00      !Ch Data Pattern
+            01      !Inversed Ch Data Pattern*
+            1X      !Ch Data Pattern XOR En0
+            The Data and Enable signals from one channel may be
+            combined via an XOR gate, which allows the timing
+            resources behind the Data and Enable inputs to combine into
+            more complex patterns.
+            PE_DRV_CFG[15] enables CPU write in PE_DRV_CFG[14:13]
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,2532 @@
+
+
+
+<Fpga name=DCTM>
+
+1 HYDRA Register Summary
+
+  Below are the DCTMx registers which are 16 bit data types and include the standard system registers.
+<Module name=CS_0, prefix=rev0, kind=bigSpace>
+  General Registers for all channels
+  CS = 0 (0x000-0x01F) System registers
+|Address         |Name                             |Function                                          |Do Not Test       |Alt FPGA Name           |
+|0x000           |DCTM_bdid                        |HYDRA Board ID Register                           |                  |                        |
+|0x001           |DCTM_bdeeprom                    |Accesses NVRAM for board type and revision info   |                  |                        |
+|0x004           |DCTM_Bd_bcnt_h                   |Board Burst Count High Register                   |                  |                        |
+|0x005           |DCTM_Bd_bcnt_l                   |Board Burst Count Low Register                    |                  |                        |
+|0x009           |DCTM_brd_csr                     |HYDRA Board Control Register                      |                  |                        |
+|0x010           |DCTM_sync_trg_mode               |HYDRA Sync Bus trigger mode                       |                  |                        |
+|0x011           |DCTM_sync_drv                    |HYDRA Syncbus bus enable Register                 |                  |                        |
+|0x012           |DCTM_sync_rcv                    |HYDRA Syncbus bus enable Register                 |                  |                        |
+|0x013           |DCTM_sync_test                   |Sync bus self test register                       |                  |                        |
+|0x014           |DCTM_sync_read                   |Sync bus read register                            |                  |                        |
+|0x015           |DCTM_audio_sync_drv              |HYDRA Audio Syncbus bus enable Register, deleted  |                  |                        |
+|                |                                 |in rev 40, moved its content to reg 0x082         |                  |                        |
+
+
+<Register size=16>
+
+1 :DCTM_bdid
+
+A 16 bit read ONLY register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[14]            |R         |0           |Board_Manufacturer:                                                                                         |
+|                |          |            |0 - If manufactured by LTX.                                                                                 |
+|                |          |            |1 - If manufactured by any third party manufacturer.                                                        |
+|[13:0]          |R         |0x463       |Board_ID:                                                                                                   |
+|                |          |            |If LTX manufactured                                                                                         |
+|                |          |            |This data field identifies the board part number.  It contains the 4 middle numbers of the LTX part number. |
+|                |          |            |I.e. The middle 4 digits of the board part number will be stored in this field.  I.e. If the board part     |
+|                |          |            |number is 956-1123-00, the middle digits of 1123 decimal will be stored in this field.                      |
+|                |          |            |else if Third Party manufacturer:                                                                           |
+|                |          |            |Bit [13..7] identifies up to 128 different vendors.                                                         |
+|                |          |            |Bit [6..0] vendor specific                                                                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+2 :DCTM_bdeeprom
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |FPGA_Revision: FPGA revision number                                                                         |
+|[7]             |R         |0           |Brd_I2C_Read_Data: EEPROM readback data                                                                     |
+|[6:3]           |          |            |RESERVED                                                                                                    |
+|[2]             |RW        |0           |Brd_I2C_Write_Enable:                                                                                       |
+|                |          |            |I2C write enable for board ID EEprom and thermometer.                                                       |
+|                |          |            |0 - Write Disabled                                                                                          |
+|                |          |            |1 - Write Enabled                                                                                           |
+|                |          |            |Note. The output signal must be inverted in the FPGA.                                                       |
+|[1]             |RW        |0           |Brd_I2C_Sclk:                                                                                               |
+|                |          |            |I2C serial clock for board ID EEprom and thermometer.  Must write alternating 1 and 0 to clock devices.  See|
+|                |          |            |bit 0.                                                                                                      |
+|[0]             |RW        |0           |Brd_I2C_Write_Data:                                                                                         |
+|                |          |            |I2C write data for the boards ID EEprom and thermometer.  See device specs for details.   Atmel AT24C164,   |
+|                |          |            |2Kx8 EEProm and Maxim DS1621 temperature sensor.                                                            |
+|                |          |            |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+3 :DCTM_Bd_bcnt_h
+
+A 16 bit read/write register. Part of the burst write/read counter. Program the high half first and then the low half. The Burst Count is
+programmed as N-1 of the desired number of 16-bit words to be burst.  This register stays the same after a burst has been completed.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CNTH: High half of the burst write/read counter                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+4 :DCTM_Bd_bcnt_l
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CNTL: Low half of the burst write/read counter                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+5 :DCTM_brd_csr
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:14]         |R         |0           |Board_rev_indicator:                                                                                        |
+|                |          |            |11 - rev 02                                                                                                 |
+|                |          |            |10 - rev 03                                                                                                 |
+|[13]            |R         |0           |ACTM: 1 - ACTM is present     0 - ACTM is not present                                                       |
+|[12]            |R         |1           |INIT_DONE: 1 - DDR2 Initialization for Data Training Completed                                              |
+|[11:10]         |          |            |RESERVED                                                                                                    |
+|[9]             |R         |1           |LOCK10: 1 - 10MHz PLL for DDR2 logic is locked                                                              |
+|[8]             |R         |1           |LOCK33: 1 - 33MHz PLL for non-DDR2 logic is locked                                                          |
+|[7]             |R         |0           |Bit7: Write 1 to clear specialty IO cable missing error.                                                    |
+|                |          |            |Read - specialty IO cable missing error.                                                                    |
+|                |          |            |1 - specialty IO cable was missing for some time or has been missing                                        |
+|                |          |            |0 - specialty IO cable has been present                                                                     |
+|[6]             |RW        |0           |Bit6:                                                                                                       |
+|                |          |            |1 - specialty IO cable missing                                                                              |
+|                |          |            |0 - specialty IO cable present                                                                              |
+|[5]             |R         |0           |Bit5: Write 1 to clear dut site power error                                                                 |
+|                |          |            |Read - dut site power error                                                                                 |
+|                |          |            |1 - dut site power was off for some time or has been off                                                    |
+|                |          |            |0 - dut site power has been on                                                                              |
+|[4]             |RW        |0           |Bit4: 1 - Dut site power off                                                                                |
+|                |          |            |0 - dut site power on                                                                                       |
+|[3:2]           |          |            |RESERVED                                                                                                    |
+|[1]             |R         |0           |RST_INTF: 1 - Reset Interface between DCTM and ACTM, generates reset pulse to the actm fpga. Only the       |
+|                |          |            |modules controlling the TX/RX bus data and control. signals are affected.                                   |
+|[0]             |R         |0           |RST_DC_FPGA: 1 - generate a pulse to reset DC FPGA                                                          |
+|                |          |            |Does not reset DC FPGA 33MHz clock input PLL                                                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+6 :DCTM_sync_trg_mode
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |0           |Bit14: SyncBus Line 8 Trigger Mode                                                                          |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |0           |Bit12: SyncBus Line 7 Trigger Mode                                                                          |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10: SyncBus Line 6 Trigger Mode                                                                          |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: SyncBus Line 5 Trigger Mode                                                                           |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: SyncBus Line 4 Trigger Mode                                                                           |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: SyncBus Line 3 Trigger Mode                                                                           |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: SyncBus Line 2 Trigger Mode                                                                           |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: SyncBus Line 1 Trigger Mode:                                                                          |
+|                |          |            |0 - edge trigger.                                                                                           |
+|                |          |            |1 - level trigger.                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+7 :DCTM_sync_drv
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |0           |Bit14: SyncBus Line 8 Drive Enable (Clock and Trigger)                                                      |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |0           |Bit12: SyncBus Line 7 Drive Enable (Clock and Trigger)                                                      |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10: SyncBus Line 6 Drive Enable (Clock and Trigger)                                                      |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: SyncBus Line 5 Drive Enable (Clock and Trigger)                                                       |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: SyncBus Line 4 Drive Enable (Clock and Trigger)                                                       |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: SyncBus Line 3 Drive Enable (Clock and Trigger)                                                       |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: SyncBus Line 2 Drive Enable (Clock and Trigger)                                                       |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: SyncBus Line 1 Drive Enable (Clock and Trigger)                                                       |
+|                |          |            |0 - Disable SyncBus line 1 backplane drivers.                                                               |
+|                |          |            |1 - Enable SyncBus line 1 backplane drivers.                                                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+8 :DCTM_sync_rcv
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |0           |Bit14: SyncBus Line 8 Receive Enable (Clock and Trigger)                                                    |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |0           |Bit12: SyncBus Line 7 Receive Enable (Clock and Trigger)                                                    |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10:SyncBus Line 6 Receive Enable (Clock and Trigger)                                                     |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: SyncBus Line 5 Receive Enable (Clock and Trigger)                                                     |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6:SyncBus Line 4 Receive Enable (Clock and Trigger)                                                      |
+|[5]             |W         |0           |WE4:Write enable for bit 4.                                                                                 |
+|[4]             |RW        |0           |Bit4: SyncBus Line 3 Receive Enable (Clock and Trigger)                                                     |
+|[3]             |W         |0           |WE2:Write enable for bit 2.                                                                                 |
+|[2]             |RW        |0           |Bit2:SyncBus Line 2 Receive Enable (Clock and Trigger)                                                      |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0:SyncBus Line 1 Receive Enable (Clock and Trigger)                                                      |
+|                |          |            |0 - Disable SyncBus line 1 backplane receivers.                                                             |
+|                |          |            |1 - Enable SyncBus line 1 backplane receivers.                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+9 :DCTM_sync_test
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |RW        |0           |TRG: Trigger from FPGA when FPGA is the sync bus master                                                     |
+|[7:0]           |RW        |0           |CLK: Clock from FPGA when FPGA is the sync bus master                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+10 :DCTM_sync_read
+
+A 16 bit read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |RD_TRG: Read 8 sync trigger lines.                                                                          |
+|[7:0]           |R         |0           |RD_CLK: Read 8 sync clock lines.                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+11 :DCTM_audio_sync_drv
+
+DELETED in Rev 40. A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE1412: Write Enable                                                                                        |
+|[14:12]         |RW        |0           |B1412: Selects unmodified trigger signal from SyncBus Trigger [8..1] to drive on to the signal L_syn_trac[8]|
+|                |          |            |to the actm . Nominally channel 4 trigger selection.                                                        |
+|                |          |            |N - selects Trigger[N+1] for N 0 to 7                                                                       |
+|[11]            |W         |0           |WE108: Write Enable                                                                                         |
+|[10:8]          |RW        |0           |B108: Selects unmodified trigger signal from SyncBus Trigger [8..1] to drive on to the signal L_syn_trac:   |
+|                |          |            |L_syn_trac[7] to the actm . Nominally channel 3 trigger selection.                                          |
+|                |          |            |N - selects Trigger[N+1] for N 0 to 7                                                                       |
+|[7]             |W         |0           |WE64: Write Enable                                                                                          |
+|[6:4]           |RW        |0           |B64: Selects unmodified trigger signal from SyncBus Trigger [8..1] to drive on to the signal L_syn_trac[6]  |
+|                |          |            |to the actm . Nominally channel 2 trigger selection.                                                        |
+|                |          |            |N - selects Trigger[N+1] for N 0 to 7                                                                       |
+|[3]             |W         |0           |WE20: Write Enable                                                                                          |
+|[2:0]           |RW        |0           |B20: Selects unmodified trigger signal from SyncBus Trigger [8..1] to drive on to the signal L_syn_trac[5]  |
+|                |          |            |to the actm . Nominally channel 1 trigger selection.                                                        |
+|                |          |            |N - selects Trigger[N+1] for N 0 to 7                                                                       |
+
+
+</BitField>
+</Register>
+</Module>
+
+<Module name=CS_1, prefix=rev0, kind=bigSpace>
+  CS = 1 (0x020-0x03F) Memory related registers
+|Address         |Name                                    |Function                                    |Do Not Test       |Alt FPGA Name           |
+|0x020           |DCTM_cpu_start_addr_w1                  |CPU Memory start address register           |                  |                        |
+|0x021           |DCTM_cpu_start_addr_w0                  |CPU memory start address register           |                  |                        |
+|0x022           |DCTM_cpu_cur_addr_w1                    |CPU Memory current address register         |                  |                        |
+|0x023           |DCTM_cpu_cpu_addr_w0                    |CPU memory current address register         |                  |                        |
+|0x025           |DCTM_mem_dat_w0                         |CPU memory data                             |                  |                        |
+|0x026           |DCTM_lcb_rd_cnt_w1                      |CPU Number of Reads remaining               |                  |                        |
+|0x027           |DCTM_lcb_rd_cnt_w0                      |CPU Number of Reads remaining               |                  |                        |
+|0x028           |DCTM_lcb_wr_cnt_w1                      |CPU Number of writes remaining              |                  |                        |
+|0x029           |DCTM_lcb_wr_cnt_w0                      |CPU Number of writes remaining              |                  |                        |
+|0x02A           |DCTM_mem_misc                           |Memory miscellaneous, (write, memory select |                  |                        |
+|                |                                        |mux, channel idle)                          |                  |                        |
+|0x02B           |DCTM_mem_status                         |Memory overflow status bits.                |                  |                        |
+|0x02C           |DCTM_checksum_w1                        |ACTM/DCTM Interface Checksum Value          |                  |                        |
+|0x02D           |DCTM_checksum_w0                        |ACTM/DCTM Interface Checksum Value          |                  |                        |
+|0x030           |DCTM_ch_start_addr_w1                   |Channel memory starting address             |                  |                        |
+|0x031           |DCTM_ch_start_addr_w0                   |Channel memory starting address             |                  |                        |
+|0x032           |DCTM_ch_cur_addr_w1                     |Channel memory current address              |                  |                        |
+|0x033           |DCTM_ch_cur_addr_w0                     |Channel memory current address              |                  |                        |
+|0x03F           |DCTM_brd_test                           |Burst read test                             |                  |                        |
+
+
+<Register size=16>
+
+12 :DCTM_cpu_start_addr_w1
+
+A 32 bit write/read register (0x020, 0x021). This address is the start address for CPU memory write and read. Write to this address will load
+DCTM_CPU_CUR_ADDR too.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |MEM_STRT1: CPU memory start address                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+13 :DCTM_cpu_start_addr_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |MEM_STRT0: CPU memory start address                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+14 :DCTM_cpu_cur_addr_w1
+
+A 32 bit read register (0x022, 0x023). This register increments every time CPU memory write or read occurs.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |MEM_CUR1: CPU current memory address                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+15 :DCTM_cpu_cpu_addr_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |MEM_CUR0: CPU current memory address                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+16 :DCTM_mem_dat_w0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |MEM_DATA: CPU memory data                                                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+17 :DCTM_lcb_rd_cnt_w1
+
+A 32 bit read register (0x026, 0x027). This register reflects the number of expected reads remaining for length specified after reading memory.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |MEM_DADA_LCB1: CPU memory data                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+18 :DCTM_lcb_rd_cnt_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |MEM_DADA_LCB0: CPU memory data                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+19 :DCTM_lcb_wr_cnt_w1
+
+A 32 bit read register (0x028, 0x029). This register reflects the number of expected writes remaining for length specified after reading memory.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |WR_REM1: number of writes remaining                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+20 :DCTM_lcb_wr_cnt_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |WR_REM0: number of writes remaining                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+21 :DCTM_mem_misc
+
+A 16 bit write/read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:12]         |R         |0           |IDLE: 1 - Channel is not sampling (is idle)                                                                 |
+|[11:6]          |          |            |RESERVED                                                                                                    |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |1           |LCB_MUX:                                                                                                    |
+|                |          |            |0 - internal memory                                                                                         |
+|                |          |            |1 - external memory                                                                                         |
+|[3:1]           |          |            |RESERVED                                                                                                    |
+|[0]             |W         |0           |WR_MEM: 1 - execute a write to memory                                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+22 :DCTM_mem_status
+
+A 16 bit read only register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:6]          |R         |0           |RESERVED                                                                                                    |
+|[5]             |R         |0           |RFIFO_OV_CPU: 1 - (sticky) CPU Read FIFO overflow detected                                                  |
+|                |          |            |Set if external, Cleared when switch to Internal memory                                                     |
+|[4]             |R         |0           |WFIFO_OV_CPU: 1 - (sticky) CPU Write FIFO overflow detected                                                 |
+|                |          |            |Set if external, Cleared when switch to Internal memory                                                     |
+|[3]             |R         |0           |CH4_FIFO_OV: 1 - (sticky) measure CH4 FIFO overflow detected                                                |
+|                |          |            |Set if external, Cleared when switch to Internal memory                                                     |
+|[2]             |R         |0           |CH3_FIFO_OV: 1 - (sticky) measure CH3 FIFO overflow detected                                                |
+|                |          |            |Set if external, Cleared when switch to Internal memory                                                     |
+|[1]             |R         |0           |CH2_FIFO_OV: 1 - (sticky) measure CH2 FIFO overflow detected                                                |
+|                |          |            |Set if external, Cleared when switch to Internal memory                                                     |
+|[0]             |R         |0           |CH1_FIFO_OV: 1 - (sticky) measure CH1 FIFO overflow detected                                                |
+|                |          |            |Set if external, Cleared when switch to Internal memory                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+23 :DCTM_checksum_w1
+
+A 32 bit read register for debug usage (0x02C, 0x02D). This register reflects the checksum generated from the last ACTM DDR2 Memory Data read
+(burst or single).  Checksum is generated by taking the first 16-bit data sample and storing (upper 16-bits are 0). Any future (if burst) data
+is added by left shifting by 1 bit the checksum (wrapping when necessary) then adding the new 16-bit data pattern.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |CH_SUM_DCTM_W1: Checksum from DCTM.  Value should always match the ACTM Checksum registers                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+24 :DCTM_checksum_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |CH_SUM_DCTM_W0: Checksum from DCTM.  Value should always match the ACTM Checksum registers                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+25 :DCTM_ch_start_addr_w1
+
+A 32 bit write/read register (0x030, 0x031).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |Starting_address1: External memory address location                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+26 :DCTM_ch_start_addr_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |Starting_address0: External memory address location                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+27 :DCTM_ch_cur_addr_w1
+
+A 32 bit read register (0x032, 0x033).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |Current_address1: next sample address to be written to memory                                               |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+28 :DCTM_ch_cur_addr_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |Current_address0: next sample address to be written to memory                                               |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+29 :DCTM_brd_test
+
+A 16 bit burst read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |BTEST: Burst read this register to test burst read. The read back data should be 1, 2, ..., N, where N is   |
+|                |          |            |the burst length, N-1 is the programmed value of Reg 0x4 and 5.                                             |
+
+
+</BitField>
+</Register>
+</Module>
+
+
+<Module name=CS_2, prefix=rev0, kind=bigSpace>
+  CS = 2 (0x040-0x05F) Board level registers
+|Address         |Name                                     |Function                               |Do Not Test       |Alt FPGA Name             |
+|0x040           |DCTM_chan_sel                            |HYDRA Channel Register                 |                  |                          |
+|0x041           |DCTM_misc_reg                            |Misceneous controls                    |                  |                          |
+|0x042           |DCTM_thmd_temp                           |Temperature sensor in thermal module   |                  |                          |
+|0x043           |DCTM_vref_dac_data                       |Vref dac data                          |                  |                          |
+|0x044           |DCTM_THMD_FREQ_ADDR                      |Thermal THMD output Control            |                  |                          |
+|0x045           |DCTM_tp_cntl_reg                         |Test Point Control Register            |                  |                          |
+|0x046           |DCTM_vref2_dac_data                      |Data register for the second reference |                  |                          |
+|                |                                         |dac                                    |                  |                          |
+|0x048           |DCTM_sg_busy                             |Signal generator start for all         |                  |                          |
+|                |                                         |channels, delete in REV30              |                  |                          |
+|0x049           |DCTM_meas_csr                            |Measure trigger for all channels,      |                  |                          |
+|                |                                         |delete in REV30                        |                  |                          |
+|0x04A           |DCTM_THMD_ACCUM_W1                       |Thermal Accumulation                   |                  |                          |
+|0x04B           |DCTM_THMD_ACCUM_W0                       |Thermal Accumulation                   |                  |                          |
+|0x04C           |DCTM_THMD_SETPOINT                       |Thermal Setpoint Filter Gain           |                  |                          |
+|0x04D           |DCTM_THMD_CLAMP                          |Thermal Clamp                          |                  |                          |
+|0x04E           |DCTM_THMD_BYPASS                         |Thermal Bypass                         |                  |                          |
+|0x058           |DCTM_dc_dasp                             |Spare registers for spare bits between |                  |                          |
+|                |                                         |DC/ACTM                                |                  |                          |
+|0x059           |DCTM_scb_addr                            |Scb address bits from previous         |                  |                          |
+|                |                                         |transaction                            |                  |                          |
+|0x05A           |DCTM_txd_comm                            |Command and address data on TXD        |                  |                          |
+|0x05B           |DCTM_txd_data                            |data on TXD                            |                  |                          |
+|0x05C           |DCTM_rxd_comm                            |Command and address data on RXD        |                  |                          |
+|0x05D           |DCTM_rxd_data                            |data on RXD                            |                  |                          |
+|0x05E           |DCTM_any_reg                             |Read only register for debugging any   |                  |                          |
+|                |                                         |register                               |                  |                          |
+|0x05F           |DCTM_test_reg                            |Test register                          |                  |                          |
+
+
+<Register size=16>
+
+30 :DCTM_chan_sel
+
+A 16 bit read/write register. When accessing channel registers (0x080-0x0ff), this register determines which channel to access.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:3]          |          |            |RESERVED                                                                                                    |
+|[2]             |W         |0           |WE: Write enable for bit 1..0.                                                                              |
+|[1:0]           |RW        |0           |Channel_index: when address channel registers (0x0A0-0x1FF)                                                 |
+|                |          |            |00 - channel 1                                                                                              |
+|                |          |            |01 - channel 2                                                                                              |
+|                |          |            |10 - channel 3                                                                                              |
+|                |          |            |11 - channel 4                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+31 :DCTM_misc_reg
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE_BF1: Write enable for BF1                                                                                |
+|[14]            |RW        |0           |BugFix1_enable: set to 1 for REV0 DCTM cards that  require inversion of certainly relay control bits.       |
+|[13]            |W         |0           |WE_BF2: Write enable for BF2                                                                                |
+|[12]            |RW        |0           |BugFix2_enable: set to 1 to compensate for swapped bits 10/11 and 14/15 of Specialty IO Cable Shift Register|
+|                |          |            |Chain.Table 5                                                                                               |
+|[11]            |R         |0           |SBL_SR: Cable shift register chain needs update, make before break constraints make the shifted in data     |
+|                |          |            |different from logic restricted user' programmed data. This means make before break is not done yet.        |
+|[10]            |R         |0           |BP_SR: Backplane shift register chain needs update, make before break constraints make the shifted in data  |
+|                |          |            |different from logic restricted user' programmed data. This means make before break is not done yet.        |
+|[9]             |R         |0           |SIO_SR: Specialty IO cable shift register chain state machine busy                                          |
+|[8]             |R         |0           |BP_SM_BUSY: Backplane shift register chain state machine busy                                               |
+|[7]             |RW        |0           |SIO_SELFTEST: Specialty IO cable shift register chain self test fail flag                                   |
+|                |          |            |Write 1 - clear the flag; Read - flag                                                                       |
+|[6]             |RW        |0           |BP_SR_SELFTEST: Backplane shift register chain self test fail flag                                          |
+|                |          |            |Write 1 - clear the flag; Read - flag                                                                       |
+|[5]             |W         |0           |WE_TC: Write enable for TC                                                                                  |
+|[4]             |RW        |0           |TC: Thermal module temperature connection - NOTE. this bit is not implemented in the firmware               |
+|[3]             |RW        |0           |TC_SELFTEST: Thermal module shift register chain self test fail flag                                        |
+|                |          |            |Write 1 - clear the flag; Read - flag                                                                       |
+|[2]             |RW        |0           |ACTM_IO_SR: ACTM IO shift register chain self test fail flag:                                               |
+|                |          |            |Write 1 - clear the flag; Read - flag                                                                       |
+|[1:0]           |          |            |RESERVED                                                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+32 :DCTM_thmd_temp
+
+A 16 bit read register. This register is the thermal module temperature sensor data.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:12]         |          |            |RESERVED                                                                                                    |
+|[11:0]          |R         |0           |TM_DATA: Thermal module  ADC ADS7822 data                                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+33 :DCTM_vref_dac_data
+
+A 16 bit read/write register (0x043). This DAC shares the same chip select line with the other ref DAC (reg 0x46) and shares the same data line
+with channel 1 coarse DAC.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |DAC_Data: DAC Data                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+34 :DCTM_THMD_FREQ_ADDR
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE_PERIOD: Write enable for PERIOD                                                                          |
+|[14:13]         |RW        |0           |PERIOD: Period of THMD CON output to heater                                                                 |
+|                |          |            |0=16.284KHz,  1=32.568KHz,                                                                                  |
+|                |          |            |2=65.136KHz,  3=130.272KHz                                                                                  |
+|[12]            |W         |0           |WE: Write enable for DUTY_OVER and DUTY_HI                                                                  |
+|[11]            |RW        |0           |DUTY: 1=Override Thermal circuit with DUTY_HI value; 0-Use Thermal Filter Circuit                           |
+|[10:0]          |RW        |0           |DO: When DUTY_OVER=1, this is the percentage of time THMD CON output to heater circuit is on. (Duty Cycle)  |
+|                |          |            |When DUTY_OVER=0, this is the output of the THMD Filter logic that shows the calculated value of THMD CON.  |
+|                |          |            |Bit11  1 -RW;  0 - R                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+35 :DCTM_tp_cntl_reg
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |R         |0           |C3_DLYTP: C3_DLYTP input signal.                                                                            |
+|[14]            |R         |0           |C3_ACQTP: C3_ACQTP input signal.                                                                            |
+|[13]            |W         |0           |WE_TP1_mux: Write enable for TP1_mux                                                                        |
+|[12:8]          |RW        |0           |TP1_mux: Test Point 1 Source Select Mux.  The source selected by this field of this register selects the    |
+|                |          |            |signal driven onto external Test Point 1, which is C3_meas_delay.                                           |
+|                |          |            |0 - DCTM channel 1 meas_delay                                                                               |
+|                |          |            |1 - DCTM channel 2 meas_delay                                                                               |
+|                |          |            |2 - DCTM channel 3 meas_delay                                                                               |
+|                |          |            |3 - DCTM channel 4 meas_delay                                                                               |
+|                |          |            |4 - DCTM channel 1 meas_acquire                                                                             |
+|                |          |            |5 - DCTM channel 2 meas_acquire                                                                             |
+|                |          |            |6 - DCTM channel 3 meas_acquire                                                                             |
+|                |          |            |7 - DCTM channel 4 meas_acquire                                                                             |
+|                |          |            |8 - ACTM signal actp1                                                                                       |
+|                |          |            |9 - ACTM signal actp2                                                                                       |
+|                |          |            |10 - drive 0                                                                                                |
+|                |          |            |11 - drive 1                                                                                                |
+|                |          |            |12 to 31 - drive 0                                                                                          |
+|[7:6]           |          |            |RESERVED                                                                                                    |
+|[5]             |W         |0           |WE_TP2_mux: Write enable for TP2_mux                                                                        |
+|[4:0]           |RW        |0           |TP2_mux: Test Point 2 Source Select Mux.  The source selected by this field of this register selects the    |
+|                |          |            |signal driven onto external Test Point 2, which is C3_meas_acquire.                                         |
+|                |          |            |0 - DCTM channel 1 meas_delay                                                                               |
+|                |          |            |1 - DCTM channel 2 meas_delay                                                                               |
+|                |          |            |2 - DCTM channel 3 meas_delay                                                                               |
+|                |          |            |3 - DCTM channel 4 meas_delay                                                                               |
+|                |          |            |4 - DCTM channel 1 meas_acquire                                                                             |
+|                |          |            |5 - DCTM channel 2 meas_acquire                                                                             |
+|                |          |            |6 - DCTM channel 3 meas_acquire                                                                             |
+|                |          |            |7 - DCTM channel 4 meas_acquire                                                                             |
+|                |          |            |8 - ACTM signal actp1                                                                                       |
+|                |          |            |9 - ACTM signal actp2                                                                                       |
+|                |          |            |10 - drive 0                                                                                                |
+|                |          |            |11 - drive 1                                                                                                |
+|                |          |            |12 to 31 - drive 0                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+36 :DCTM_vref2_dac_data
+
+A 16 bit read/write register. This ref select shift register shares the same chip select line with the other ref DAC (reg 0x43) and shares the
+same data line with channel 2 coarse DAC. Therefore, it gets initialized to 0x8000, the same as channel 2 coarse DAC after board reset. It is
+all right here since bits 15..8 are not used and we want to 0x00 to be sent to this shift register during initialization.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |          |            |RESERVED                                                                                                    |
+|[7:0]           |RW        |0           |TM_REF_SEL: Thermal module Ref select Shift register data                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+37 :DCTM_sg_busy
+
+A 16 bit read/write register. DELETED IN REV30, moved to 0x0AB
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable                                                                                          |
+|[14]            |RW        |0           |Bit14: Same as Ch1 SG Busy                                                                                  |
+|[13:12]         |          |            |RESERVED                                                                                                    |
+|[11]            |W         |0           |WE10: Write enable                                                                                          |
+|[10]            |RW        |0           |Bit10: Same as Ch1 SG Busy                                                                                  |
+|[7]             |W         |0           |WE6: Write enable                                                                                           |
+|[6]             |RW        |0           |Bit6: Same as Ch1 SG Busy                                                                                   |
+|[5:4]           |          |            |RESERVED                                                                                                    |
+|[3]             |W         |0           |WE2: Write enable                                                                                           |
+|[2]             |RW        |0           |Bit2: Signal generator busy, set by software, cleared by FPGA                                               |
+|                |          |            |1 - signal generator is enabled.                                                                            |
+|                |          |            |0 - signal generation is done for ramp generation or has finished one cycle for triangular waveform.        |
+|[1:0]           |          |            |RESERVED                                                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+38 :DCTM_meas_csr
+
+A 16 bit read/write register. DELETED IN REV30, moved to 0x080
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:12]         |RW        |0           |B1512: Same as ch1_meas_csr                                                                                 |
+|[11:8]          |RW        |0           |B118: Same as ch1_meas_csr                                                                                  |
+|[7:4]           |RW        |0           |B74: Same as ch1_meas_csr                                                                                   |
+|[3:0]           |RW        |0           |STAT:                                                                                                       |
+|                |          |            |Bit3 - WE write enable for bit 2                                                                            |
+|                |          |            |Bit2 - meas_busy, set by software, cleared by FPGA upon completion of measurement when cap_count matches    |
+|                |          |            |cap_length.                                                                                                 |
+|                |          |            |1 - measurement is going on, not enough sample taken yet.                                                   |
+|                |          |            |0 - measurement is done. Write 0 will stop measurement                                                      |
+|                |          |            |Bit1 - flag 1,                                                                                              |
+|                |          |            |Read 1 - meas step pulses got ignored because the measure interface is busy.                                |
+|                |          |            |Write 1 - Clear the flag                                                                                    |
+|                |          |            |Bit0 - flag 0                                                                                               |
+|                |          |            |Read 1 - meas step pulses got ignored because enough data have been captured                                |
+|                |          |            |Write 1 - Clear the flag                                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+39 :DCTM_THMD_ACCUM_W1
+
+A 32 bit register (0x04A, 0x04B).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE_DIVBY: Write enable for DIVBY                                                                            |
+|[14:13]         |          |            |RESERVED                                                                                                    |
+|[12:8]          |RW        |0           |DIVBY: Divide Accumulation by 2^DIVBY                                                                       |
+|[7]             |W         |0           |WE1916: Write enable for ACCUM [19..16]                                                                     |
+|[6:4]           |          |            |RESERVED                                                                                                    |
+|[3:0]           |RW        |0           |NUM_H: Number of ADC data points to accumulate.  (+1). Bits [19..16]                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+40 :DCTM_THMD_ACCUM_W0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |NUM_L: Number of ADC data points to accumulate.  (+1). Bits [15..0]                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+41 :DCTM_THMD_SETPOINT
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE_HIGHGAIN: Write Enable for HIGHGAIN                                                                      |
+|[14]            |RW        |0           |HIGHGAIN1: 1=HIGH IIR Filter1 has gain of 16x, 0=HIGH IIR Filter1 has gain of 8x                            |
+|[13]            |RW        |0           |HIGHGAIN2: 1=HIGH IIR Filter2 has gain of 16x, 0=HIGH IIR Filter2 has gain of 8x                            |
+|[12]            |W         |0           |WE_SETPOINT: Write Enable for SETPOINT                                                                      |
+|[11:0]          |RW        |0           |SETPOINT: Setpoint to determine difference from incoming ADC Thermal Data                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+42 :DCTM_THMD_CLAMP
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |          |            |RESERVED                                                                                                    |
+|[7]             |W         |0           |WE_CL_DIVBY: Write Enable for CL_DIVBY                                                                      |
+|[6:5]           |          |            |RESERVED                                                                                                    |
+|[4:0]           |RW        |0           |CL_DIVBY: First Stage of Clamp, Divide Value by 2^CL_DIVBY                                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+43 :DCTM_THMD_BYPASS
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE12: Write Enable for bits [12]                                                                            |
+|[14:13]         |          |            |RESERVED                                                                                                    |
+|[12]            |RW        |0           |B12: 1=Add Square Root Function to THMD overrun duty cycle value                                            |
+|[11]            |W         |0           |WE60: Write Enable For bits[6..0]                                                                           |
+|[10:7]          |          |            |RESERVED                                                                                                    |
+|[6]             |RW        |0           |BP_DELTA: 1=Bypass Delta Function in THMD Filter                                                            |
+|[5]             |RW        |0           |BP_ACC: 1=Bypass Accumulation Function in THMD Filter                                                       |
+|[4]             |RW        |0           |BP_DIV: 1=Bypass Divider Function in THMD Filter                                                            |
+|[3]             |RW        |0           |BP_FILT1: 1=Bypass First Filter Stage in THMD Filter                                                        |
+|[2]             |RW        |0           |BP_FILT2: 1=Bypass Second Filter Stage in THMD Filter                                                       |
+|[1]             |RW        |0           |BP_CLAMP: 1=Bypass Clamp Stage in THMD Filter                                                               |
+|[0]             |RW        |0           |BP_SQROOT: 1=Bypass Square Root in THMD Filter                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+44 :DCTM_dc_dasp
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:13]         |          |            |RESERVED                                                                                                    |
+|[12:8]          |R         |0           |RD_ADSP: Read only, adsp can be read back here.                                                             |
+|[7:5]           |          |            |RESERVED                                                                                                    |
+|[4:0]           |RW        |0           |WR_ADSP: Write to DASP here, the same data should be in the corresponding ACTM registers                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+45 :DCTM_scb_addr
+
+A 16 bit read register. This register is a debugging register. It contains the scb address bits on the backplane.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |PREV_SCB_ADDR: Previous scb address read back                                                               |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+46 :DCTM_txd_comm
+
+A 16 bit read register. This register is a debugging register. It contains the last command and address data sent over to the Audio FPGA on the
+TXD bus.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |CMD_AUDIO: Command  sent from the transmitter to the audio FPGA                                             |
+|[7:0]           |R         |0           |ADDR_L_AUDIO: Lower 8 bits of the address sent by the transmitter to the audio FPGA                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+47 :DCTM_txd_data
+
+A 16 bit read register. This register is a debugging register. It contains the last data sent over to the Audio FPGA on the TXD bus.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: data sent from the transmitter to the audio FPGA                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+48 :DCTM_rxd_comm
+
+A 16 bit read register. This register is a debugging register. It contains the last command and address data received by the DC FPGA on the RXD
+bus.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |CMD: Command  received by the receiver from the audio FPGA                                                  |
+|[7:0]           |R         |0           |ADDR: Lower 8 bits of the address received by the receiver from the audio FPGA                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+49 :DCTM_rxd_data
+
+A 16 bit read register. This register is a debugging register. It contains the last data received by the DC FPGA on the RXD bus.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: data  received by the receiver from  the audio FPGA                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+50 :DCTM_any_reg
+
+A 16 bit read register. This register is a spare debugging register. Any internal register can be routed to this register and be debugged.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |data: Any register                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+51 :DCTM_test_reg
+
+A 16 bit read/write register. This register is a self test register. The user can access this register to test whether the FPGA is functioning.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |data: Self test data                                                                                        |
+
+
+</BitField>
+</Register>
+</Module>
+
+<Module name=CS_3, prefix=rev0, kind=bigSpace>
+  CS = 3 (0x060-0x07F) Shift registers
+|Address         |Name                                    |Function                                    |Do Not Test       |Alt FPGA Name           |
+|0x060           |DCTM_glb_thmd_sr                        |global thermal module shift register chain  |                  |                        |
+|0x061           |DCTM_glb_thmd_sr_read                   |global thermal module shift register chain  |                  |                        |
+|                |                                        |read back                                   |                  |                        |
+|0x064           |DCTM_sr_bkpl_ch_reg0                    |Channel DC switch controls at backplane     |                  |                        |
+|0x065           |DCTM_sr_bkpl_ch_reg1                    |Channel DC switch controls at backplane     |                  |                        |
+|0x066           |DCTM_sr_bkpl_reg2                       |global DC switch controls at backplane      |                  |                        |
+|0x067           |DCTM_sr_bkpl_reg3                       |global DC switch controls at backplane      |                  |                        |
+|0x069           |DCTM_sr_cabl_ch_reg0                    |Channel DC switch controls at SI cable      |                  |                        |
+|0x06A           |DCTM_sr_cabl_ch_reg1                    |Channel DC switch controls at SI cable      |                  |                        |
+|0x06B           |DCTM_sr_cabl_ch_reg2                    |Channel DC switch controls at SI cable      |                  |                        |
+|0x06C           |DCTM_sr_cabl_reg3                       |global DC switch controls at SI cable       |                  |                        |
+|0x06E           |DCTM_sr_iocon_ch_reg0                   |Channel DUT IO switch controls              |                  |                        |
+|0x070           |DCTM_sr_bkpl_read_0                     |backplane shift register chain read back    |                  |                        |
+|0x071           |DCTM_sr_bkpl_read_1                     |backplane shift register chain read back    |                  |                        |
+|0x072           |DCTM_sr_bkpl_read_2                     |backplane shift register chain read back    |                  |                        |
+|0x073           |DCTM_sr_bkpl_read_3                     |backplane shift register chain read back    |                  |                        |
+|0x076           |DCTM_sr_cabl_read_0                     |Specialty cable shift register chain read   |                  |                        |
+|                |                                        |back                                        |                  |                        |
+|0x077           |DCTM_sr_cabl_read_1                     |Specialty cable shift register chain read   |                  |                        |
+|                |                                        |back                                        |                  |                        |
+|0x078           |DCTM_sr_cabl_read_2                     |Specialty cable shift register chain read   |                  |                        |
+|                |                                        |back                                        |                  |                        |
+|0x079           |DCTM_sr_cabl_read_3                     |Specialty cable shift register chain read   |                  |                        |
+|                |                                        |back                                        |                  |                        |
+|0x07A           |DCTM_sr_cabl_read_4                     |Specialty cable shift register chain read   |                  |                        |
+|                |                                        |back                                        |                  |                        |
+|0x07C           |DCTM_sr_iocon_read_0                    |Channel DUT IO switch controls read back    |                  |                        |
+|0x07D           |DCTM_sr_iocon_read_1                    |Channel DUT IO switch controls read back    |                  |                        |
+
+
+<Register size=16>
+
+52 :DCTM_glb_thmd_sr
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:9]          |          |            |RESERVED                                                                                                    |
+|[8]             |W         |0           |WE: Write enable                                                                                            |
+|[7:0]           |RW        |0           |data: C3_GLB_INST_S_PWRMON_A[7..0]                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+53 :DCTM_glb_thmd_sr_read
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |          |            |RESERVED                                                                                                    |
+|[7:0]           |RW        |0           |data: Read back of shift register chip 0.  Writing 0x03 to this field causes the shift register chain to be |
+|                |          |            |updated.                                                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+54 :DCTM_sr_bkpl_ch_reg0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:12]         |          |            |RESERVED                                                                                                    |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10: C3_CHX_DSRC_R_AB12_BHF or C3_CHX_DSRC_R_AB34_BHF                                                     |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: C3_CHX_DSRC_R_AB12_BLF or C3_CHX_DSRC_R_AB34_BLF                                                      |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |1           |Bit6: C3_CHX_DSRC_O_DSHS_BHS_N                                                                              |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |1           |Bit4: C3_CHX_DSRC_O_DSLS_BLS_N                                                                              |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: C3_CHX_DSRC_R_DSHF_BHF                                                                                |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: C3_CHX_DSRC_R_DSLF_BLF                                                                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+55 :DCTM_sr_bkpl_ch_reg1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE1413: Write enable for bits 14..13 - (Fab3 and beyond)                                                    |
+|[14]            |RW        |0           |Bit14: 1 - Override C3_CHX_DMTR_O_BMH_DMHD to bit[13]                                                       |
+|                |          |            |0 - C3_CHX_DMTR_O_BMH_DMHD = inverted bit[2]                                                                |
+|[13]            |RW        |0           |Bit13: C3_CHX_DMTR_O_BMH_DMHD (Fab3 and beyond)                                                             |
+|                |          |            |When Bit[14] is set, this value will be placed on the scan chain instead of the inversion of bit[2].  Make  |
+|                |          |            |before Break will not be applied to this bit during override mode                                           |
+|[12]            |W         |0           |WE1110: Write enable for bits 11:10 - (Fab3 and beyond)                                                     |
+|[11]            |RW        |0           |Bit11: 1 - Override C3_CHX_DMTR_O_BML_DMLD to bit[10]                                                       |
+|                |          |            |0 - C3_CHX_DMTR_O_BML_DMLD = inverted bit[0]                                                                |
+|[10]            |RW        |0           |Bit10: C3_CHX_DMTR_O_BML_DMLD (Fab3 and beyond)                                                             |
+|                |          |            |When Bit[11] is set, this value will be placed on the scan chain instead of the inversion of bit[0].  Make  |
+|                |          |            |before Break will not be applied to this bit during override mode                                           |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |1           |Bit8: C3_CHX_DSRC_O_DSDZ_BDZ_N                                                                              |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: C3_CHX_DMTR_R_AB12_BMH or C3_CHX_DMTR_R_AB34_BMH                                                      |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: C3_CHX_DMTR_R_AB12_BML or                                                                             |
+|                |          |            |C3_CHX_DMTR_R_AB34_BML                                                                                      |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |1           |BIT2: C3_CHX_DMTR_O_BMH_DMHD_N                                                                              |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |1           |Bit0: C3_CHX_DMTR_O_BML_DMLD_N                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+56 :DCTM_sr_bkpl_reg2
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |0           |Bit14: C3_GLB_R_AB2_HPML                                                                                    |
+|[13]            |W         |0           |WE13: Write enable for bit 13.                                                                              |
+|[12]            |RW        |0           |Bit12: C3_GLB_R_AB1_HPMH                                                                                    |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10: C3_GLB_BKPL_R_CAL_34401_FH_HPMH                                                                      |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: C3_GLB_BKPL_R_CAL_34401_FL_HPML                                                                       |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: C3_GLB_BKPL_R_AB4                                                                                     |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: C3_GLB_BKPL_R_AB3                                                                                     |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: C3_GLB_BKPL_R_AB2                                                                                     |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: C3_GLB_BKPL_R_AB1                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+57 :DCTM_sr_bkpl_reg3
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |0           |Bit14: O8                                                                                                   |
+|[13]            |W         |0           |WE12: Write enable for bit 13.                                                                              |
+|[12]            |RW        |0           |Bit12: O7                                                                                                   |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10: O6                                                                                                   |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: O5                                                                                                    |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: C3_GLB_AB3_AB4                                                                                        |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: C3_GLB_AB1_AB2                                                                                        |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: C3_GLB_R_AB4_HPML                                                                                     |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: C3_GLB_R_AB3_HPMH                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+58 :DCTM_sr_cabl_ch_reg0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:12]         |          |            |RESERVED                                                                                                    |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |0           |Bit10: C3_CHX_DSRC_R_AB12_CHF or C3_CHX_DSRC_R_AB34_CHF (FAB 03 does not allow a write to this bit)         |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |0           |Bit8: C3_CHX_DSRC_R_AB12_CLF or C3_CHX_DSRC_R_AB34_CLF (FAB 03 does not allow a write to this bit)          |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |1           |Bit6: C3_CHX_DSRC_O_DSHS_CHS_N (FAB 03 does not allow a write to this bit)                                  |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |1           |Bit4: C3_CHX_DSRC_O_DSLS_CLS_N (FAB 03 does not allow a write to this bit)                                  |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: C3_CHX_DSRC_R_DSHF_CHF (FAB 03 does not allow a write to this bit)                                    |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: C3_CHX_DSRC_R_DSLF_CLF (FAB 03 does not allow a write to this bit)                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+59 :DCTM_sr_cabl_ch_reg1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:10]         |          |            |RESERVED                                                                                                    |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |1           |Bit8: C3_CHX_DSRC_O_DSDZ_CDZ _N (FAB 03 does not allow a write to this bit)                                 |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: C3_CHX_DMTR_R_AB12_CMH or C3_CHX_DMTR_R_AB34_CMH (FAB 03 does not allow a write to this bit)          |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: C3_CHX_DMTR_R_AB12_CML or C3_CHX_DMTR_R_AB34_CML (FAB 03 does not allow a write to this bit)          |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |1           |Bit2: C3_CHX_DMTR_O_CMH_DMHD_N (FAB 03 does not allow a write to this bit)                                  |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |1           |Bit0: C3_CHX_DMTR_O_CML_DMLD_N (FAB 03 does not allow a write to this bit)                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+60 :DCTM_sr_cabl_ch_reg2
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |1           |BIT14: C3_GLB_O_DSHS4_DMHD3_N for channel 1                                                                 |
+|                |          |            |C3_GLB_O_DSHS4_DMHD3_N for channel 3                                                                        |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |1           |Bit12: C3_GLB_O_DSLS2_DMLD1_N  for channel 1                                                                |
+|                |          |            |C3_GLB_O_DSLS4_DMLD3_N for channel 3                                                                        |
+|[11:10]         |          |            |RESERVED                                                                                                    |
+|[9]             |W         |0           |WE8: Write enable.                                                                                          |
+|[8]             |RW        |1           |Bit8: C3_CHX_DMTR_O_HPML_DMLD_N                                                                             |
+|[7]             |W         |0           |WE6: Write enable.                                                                                          |
+|[6]             |RW        |1           |Bit6: C3_CHX_DSRC_O_HPML_DSLS_N                                                                             |
+|[5]             |W         |0           |WE4: Write enable.                                                                                          |
+|[4]             |RW        |1           |Bit4: C3_CHX_DMTR_O_HPMH_DMHD_N                                                                             |
+|[3]             |W         |0           |WE2: Write enable.                                                                                          |
+|[2]             |RW        |1           |Bit2: C3_CHX_DSRC_O_HPMH_DSHS_N                                                                             |
+|[1]             |W         |0           |WE0: Write enable.                                                                                          |
+|[0]             |RW        |1           |Bit0: C3_CHX_DSRC_O_HPMH_DSVM _N                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+61 :DCTM_sr_cabl_reg3
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:10]         |          |            |RESERVED                                                                                                    |
+|[9]             |W         |0           |WE8: Write enable for bit 2.                                                                                |
+|[8]             |RW        |1           |Bit8: C3_O_GLB_CAL_HPMH_N                                                                                   |
+|[7]             |W         |0           |WE6: Write enable for bit 2.                                                                                |
+|[6]             |RW        |1           |Bit6: C3_O_GLB_CAL_HPML_N                                                                                   |
+|[5]             |W         |0           |WE4: Write enable for bit 2.                                                                                |
+|[4]             |RW        |1           |Bit4: C3_GLB_CABL_O_CAL_3458A_FH_HPMH_N                                                                     |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |1           |Bit2: C3_GLB_CABL_O_CAL_3458A_FL_HPML_N                                                                     |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |1           |Bit0: C3_GLB_CABL_O_HPML_GND_N                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+62 :DCTM_sr_iocon_ch_reg0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |0           |Bit14: BKP_AMH_x                                                                                            |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |0           |Bit12: BKP_AML_x                                                                                            |
+|[11]            |W         |0           |WE10: Write enable for bit 12.                                                                              |
+|[10]            |RW        |1           |Bit10: SIO_AMH_x - (FAB 03 does not allow a write to this bit)                                              |
+|[9]             |W         |0           |WE8: Write enable.                                                                                          |
+|[8]             |RW        |1           |Bit8: SIO_AML_x - (FAB 03 does not allow a write to this bit)                                               |
+|[7]             |W         |0           |WE6: Write enable.                                                                                          |
+|[6]             |RW        |0           |Bit6: BKP_AFH_x                                                                                             |
+|[5]             |W         |0           |WE4: Write enable.                                                                                          |
+|[4]             |RW        |0           |Bit4: BKP_AFL_x                                                                                             |
+|[3]             |W         |0           |WE2: Write enable.                                                                                          |
+|[2]             |RW        |1           |BIT2: SIO_AFH_x - (FAB 03 does not allow a write to this bit)                                               |
+|[1]             |W         |0           |WE0: Write enable.                                                                                          |
+|[0]             |RW        |1           |Bit0: SIO_AFL_x - (FAB 03 does not allow a write to this bit)                                               |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+63 :DCTM_sr_bkpl_read_0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_bkpl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_bkpl_read_1-3 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+64 :DCTM_sr_bkpl_read_1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_bkpl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_bkpl_read_1-3 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+65 :DCTM_sr_bkpl_read_2
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_bkpl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_bkpl_read_1-3 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+66 :DCTM_sr_bkpl_read_3
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_bkpl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_bkpl_read_1-3 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+67 :DCTM_sr_cabl_read_0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_cabl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_cabl_read_1-4 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+68 :DCTM_sr_cabl_read_1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_cabl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_cabl_read_1-4 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+69 :DCTM_sr_cabl_read_2
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_cabl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_cabl_read_1-4 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+70 :DCTM_sr_cabl_read_3
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_cabl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_cabl_read_1-4 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+71 :DCTM_sr_cabl_read_4
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip.  For DCTM_dc_sr_cabl_read_0, writing a 0x03 to this field causes  |
+|                |          |            |the shift register chain to be updated.  All other addresses, DCTM_dc_sr_cabl_read_1-4 are read only.       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+72 :DCTM_sr_iocon_read_0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of ACTM interface shift register chips                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of ACTM interface shift register chips.  For DCTM_dc_sr_iocon_read_0, writing a 0x03 to   |
+|                |          |            |this field causes the shift register chain to be updated.  All other addresses, DCTM_dc_sr_iocon_read_1 is  |
+|                |          |            |read only.                                                                                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+73 :DCTM_sr_iocon_read_1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of ACTM interface shift register chips                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of ACTM interface shift register chips.  For DCTM_dc_sr_iocon_read_0, writing a 0x03 to   |
+|                |          |            |this field causes the shift register chain to be updated.  All other addresses, DCTM_dc_sr_iocon_read_1 is  |
+|                |          |            |read only.                                                                                                  |
+
+
+</BitField>
+</Register>
+</Module>
+
+
+
+
+
+     2 Channel Registers in DC FPGA
+
+<Module name=CS_4, prefix=rev0, kind=bigSpace>
+  Channel Registers in DC FPGA (0x080-0x0FF)
+  CS = 4 (0x080-0x09F) Channel registers, general
+|Address         |Name                                    |Function                                    |Do Not Test       |Alt FPGA Name           |
+|0x080           |DCTM_ch_csr                             |Channel control and status register         |                  |                        |
+|0x081           |DCTM_ch_trk_hld                         |Channel track and hold circuit control      |                  |                        |
+|                |                                        |register.                                   |                  |                        |
+|0x082           |DCTM_ch_sync_sel                        |HYDRA sync trigger select for               |                  |                        |
+|                |                                        |sync_trac[5..8]                             |                  |                        |
+|0x088           |DCTM_ch_st_sg_freq_div_w1               |Bit 31..16 Frequency of self test step      |                  |                        |
+|                |                                        |trigger for signal generator                |                  |                        |
+|0x089           |DCTM_ch_st_sg_freq_div                  |Bit 15..0 Frequency of self test step       |                  |                        |
+|                |                                        |trigger for signal generator                |                  |                        |
+|0x08A           |DCTM_ch_st_sg_step_num_w1               |Bit 31..16 Number of self test step triggers|                  |                        |
+|                |                                        |for signal generator                        |                  |                        |
+|0x08B           |DCTM_ch_st_sg_step_num                  |Bit 15..0 Number of self test step triggers |                  |                        |
+|                |                                        |for signal generator                        |                  |                        |
+|0x08C           |DCTM_ch_st_meas_freq_div_w1             |Bit 31..16 Frequency of self test step      |                  |                        |
+|                |                                        |trigger for measurement                     |                  |                        |
+|0x08D           |DCTM_ch_st_meas_freq_div                |Bit 15..0 Frequency of self test step       |                  |                        |
+|                |                                        |trigger for measurement                     |                  |                        |
+|0x08E           |DCTM_ch_st_meas_step_num_w1             |Bit 31..16 Number of self test step triggers|                  |                        |
+|                |                                        |for measurement                             |                  |                        |
+|0x08F           |DCTM_ch_st_meas_step_num                |Bit 15..0 Number of self test step triggers |                  |                        |
+|                |                                        |for measurement                             |                  |                        |
+
+
+<Register size=16>
+
+1 :DCTM_ch_csr
+
+A 16 bit read/write register. This is the channel control and status register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |RW        |0           |SR_CH_SELF_TEST_FAIL:                                                                                       |
+|                |          |            |Write - clear flag                                                                                          |
+|                |          |            |Read - Shift register chain self test fail flag                                                             |
+|[14]            |R         |1           |CH_SR_SM_BUSY: Channel shift register chain state machine busy                                              |
+|[13]            |RW        |0           |High_Measure_Over_range_flag:                                                                               |
+|                |          |            |Read 1 - a measurement value of 0x1ffff  was detected while busy, but not during delay time                 |
+|                |          |            |Write 1 to clear the flag                                                                                   |
+|[12]            |RW        |0           |High_Measure_Under_range_flag:                                                                              |
+|                |          |            |Read 1 - a measurement value of 0x20000  was detected while busy, but not during delay time                 |
+|                |          |            |Write 1 to clear the flag                                                                                   |
+|[11]            |RW        |0           |Low_Measure_Over_range_flag:                                                                                |
+|                |          |            |Read 1 - a measurement value of 0x1ffff  was detected while busy, but not during delay time                 |
+|                |          |            |Write 1 to clear the flag                                                                                   |
+|[10]            |RW        |0           |Low_Measure_Under_range_flag:                                                                               |
+|                |          |            |Read 1 - a measurement value of 0c20000  was detected while busy, but not during delay time                 |
+|                |          |            |Write 1 to clear the flag                                                                                   |
+|[9]             |RW        |0           |Bit9: Read 1 - meas step pulses got ignored because the measure interface is busy.                          |
+|                |          |            |Write 1 - Clear the flag                                                                                    |
+|[8]             |RW        |0           |Bit8: Read 1 - meas step pulses got ignored because enough data have been captured                          |
+|                |          |            |Write 1 - Clear the flag                                                                                    |
+|[7]             |RW        |0           |Bit7: Measure_warning: measurement was done while both local Kelvin and remote Kelvin were closed. Write 1  |
+|                |          |            |to clear.                                                                                                   |
+|[6]             |R         |0           |MBB: channel shift register chain needs update, make before break constraints make the shifted in data      |
+|                |          |            |different from logic restricted user' programmed data. This means make before break is not done yet.        |
+|[5]             |W         |0           |WE4: Write enable                                                                                           |
+|[4]             |RW        |0           |Bit4: meas_busy, set by software, cleared by FPGA upon completion of measurement when cap_count matches     |
+|                |          |            |cap_length.                                                                                                 |
+|                |          |            |1 - measurement is going on, not enough sample taken yet.                                                   |
+|                |          |            |0 - measurement is done. Write 0 will stop measurement                                                      |
+|[3]             |W         |0           |WE2: Write enable                                                                                           |
+|[2]             |RW        |0           |Bit2: Self test measurement enable: allow system clock to pass and to generate pulses for measure step      |
+|                |          |            |trigger, set by user, cleared by FPGA.  If using infinite mode, writing low stops the pulse generation.     |
+|[1]             |W         |0           |WE0: Write enable                                                                                           |
+|[0]             |RW        |0           |Bit0: Self test signal generator enable: allow system clock to pass and to generate pulses for signal       |
+|                |          |            |generator step trigger, set by user, cleared by FPGA.  If using infinite mode, writing low stops the pulse  |
+|                |          |            |generation.                                                                                                 |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+2 :DCTM_ch_trk_hld
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable                                                                                          |
+|[14]            |RW        |0           |Disable:  Setting this bit disables the Track and Hold circuit for this channel.  Track and Hold is enabled |
+|                |          |            |by default.                                                                                                 |
+|[13:9]          |          |            |RESERVED                                                                                                    |
+|[8]             |W         |0           |WE70: Write enable                                                                                          |
+|[7:0]           |RW        |0x84        |Time:  This value is the time duration of the hold part of the Track and Hold circuit.  Time is measured    |
+|                |          |            |with 30ns resolution.  If the Track and Hold circuit is enabled, when the range is changed,                 |
+|                |          |            |DCTM_CH_DSRC_SR_CHAN_REG0 bits[9..8], with the signal generator as the source of DAC data, DCTM_CH_SG_CNTL  |
+|                |          |            |bit[14], both the coarse and fine DACs and the range relays will be updated so that new calibration values  |
+|                |          |            |are applied to the value in the DAC according to the range.  While this occurs, the Track and Hold circuit  |
+|                |          |            |maintains the previous voltage until the new calibrated voltage is available.                               |
+|                |          |            |Hold is delayed  for approximately 1us while the new calibrated value is calculated.  Then, Hold is asserted|
+|                |          |            |while the new range is shifted into the relay chain and the new DAC value is programmed into the DACs.  Hold|
+|                |          |            |then remains asserted for an additional (Time * 30ns) to allow for settling time of the DACs.  In the       |
+|                |          |            |default case this is (0x84 * 30ns) = 3.96us.                                                                |
+|                |          |            |Reprogramming this field, Time, changes the time that Hold is asserted to allow the DACs to settle.         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+3 :DCTM_ch_sync_sel
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:4]          |          |            |RESERVED                                                                                                    |
+|[3]             |W         |0           |WE20: Write Enable                                                                                          |
+|[2:0]           |RW        |0x84        |SEL: Selects unmodified trigger signal from SyncBus Trigger [8..1] to drive on to the signal L_syn_trac[5]  |
+|                |          |            |to the actm . Nominally channel 1 trigger selection.                                                        |
+|                |          |            |N selects Trigger[N+1] for N from 0 to 7                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+4 :DCTM_ch_st_sg_freq_div_w1
+
+A 32 bit read/write register (0x088, 0x089).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: 1 self test signal generator step trigger pulse every N(st_sg_freq_div) system clock cycles, program N-1|
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+5 :DCTM_ch_st_sg_freq_div
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: 1 self test signal generator step trigger pulse every N(st_sg_freq_div) system clock cycles, program N-1|
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+6 :DCTM_ch_st_sg_step_num_w1
+
+A 32 bit read/write register (0x08A, 0x08B).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: generate N (st_sg_step_no) self test signal generator step triggers, program N, not N-1.  Setting to    |
+|                |          |            |0xFFFF_FFFF will enable infinite mode operation.                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+7 :DCTM_ch_st_sg_step_num
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: generate N (st_sg_step_no) self test signal generator step triggers, program N, not N-1.  Setting to    |
+|                |          |            |0xFFFF_FFFF will enable infinite mode operation.                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+8 :DCTM_ch_st_meas_freq_div_w1
+
+A 32 bit read/write register (0x08C, 0x08D).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: 1 self test measure step trigger pulse every N(st_meas_freq_div) system clock cycles, program N-1       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+9 :DCTM_ch_st_meas_freq_div
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: 1 self test measure step trigger pulse every N(st_meas_freq_div) system clock cycles, program N-1       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+10 :DCTM_ch_st_meas_step_num_w1
+
+A 32 bit read/write register (0x08E, 0x08F).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: generate N (st_sg_step_no) self test measure step triggers, program N, not N-1.  Setting to 0xFFFF_FFFF |
+|                |          |            |will enable infinite mode operation.                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+11 :DCTM_ch_st_meas_step_num
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |ST: generate N (st_sg_step_no) self test measure step triggers, program N, not N-1.  Setting to 0xFFFF_FFFF |
+|                |          |            |will enable infinite mode operation.                                                                        |
+
+
+</BitField>
+</Register>
+</Module>
+
+
+<Module name=CS_5, prefix=rev0, kind=bigSpace>
+  CS = 5 (0x0A0-0x0BF) Channel registers, stable source
+|Address         |Name                                    |Function                                    |Do Not Test       |Alt FPGA Name           |
+|0x0A0           |DCTM_ch_sg_mode                         |Signal generator start and step modes       |                  |                        |
+|0x0A1           |DCTM_ch_sg_cf_index                     |Index of calibration factors for signal     |                  |                        |
+|                |                                        |generator                                   |                  |                        |
+|0x0A2           |DCTM_ch_sg_cf_data_w1                   |Bit 31..16 of calibration factor data for   |                  |                        |
+|                |                                        |signal generator                            |                  |                        |
+|0x0A3           |DCTM_ch_sg_cf_data_w0                   |Bit 15..0 of calibration factor data for    |                  |                        |
+|                |                                        |signal generator                            |                  |                        |
+|0x0A4           |DCTM_ch_sg_strt_value_w1                |Bit 31..16 Stable source signal generator   |                  |                        |
+|                |                                        |start value                                 |                  |                        |
+|0x0A5           |DCTM_ch_sg_strt_value_w0                |Bit 15..0 Stable source signal generator    |                  |                        |
+|                |                                        |start value                                 |                  |                        |
+|0x0A6           |DCTM_ch_sg_pts_slope_w1                 |Bit 31..16 Stable source signal generator   |                  |                        |
+|                |                                        |points per slope                            |                  |                        |
+|0x0A7           |DCTM_ch_sg_pts_slope_w0                 |Bit 15..0 Stable source signal generator    |                  |                        |
+|                |                                        |points per slope                            |                  |                        |
+|0x0A8           |DCTM_ch_sg_step_value_w2                |Bit 47..32 Stable source signal generator   |                  |                        |
+|                |                                        |step value                                  |                  |                        |
+|0x0A9           |DCTM_ch_sg_step_value_w1                |Bit 31..16 Stable source signal generator   |                  |                        |
+|                |                                        |step value                                  |                  |                        |
+|0x0AA           |DCTM_ch_sg_step_value_w0                |Bit 15..0 Stable source signal generator    |                  |                        |
+|                |                                        |step value                                  |                  |                        |
+|0x0AB           |DCTM_ch_sg_cntl                         |Signal generator controls                   |                  |                        |
+|0x0AE           |DCTM_ch_sg_cm_dac                       |Common mode dac 8830 data register          |                  |                        |
+|0x0AF           |DCTM_ch_cm_cal_dac                      |Common mode calibration dac data            |                  |                        |
+|0x0B0           |DCTM_ch_tc_cors_8831                    |Data register for course DAC for CPU access |                  |                        |
+|0x0B1           |DCTM_ch_tc_fine_8830                    |Data register for fine DAC for CPU access   |                  |                        |
+|0x0B2           |DCTM_ch_ss_w2                           |Bit 47..32 of stable source value           |                  |                        |
+|0x0B3           |DCTM_ch_ss_w1                           |Bit 31..16 of stable source value           |                  |                        |
+|0x0B4           |DCTM_ch_ss_w0                           |Bit 15..0 of stable source value            |                  |                        |
+|0x0B5           |DCTM_ch_ss_cors_8831                    |Coarse DAC 8831 code generated by signal    |                  |                        |
+|                |                                        |generator                                   |                  |                        |
+|0x0B6           |DCTM_ch_ss_fine_8830                    |fine DAC 8830 code generated by signal      |                  |                        |
+|                |                                        |generator                                   |                  |                        |
+|0x0B7           |DCTM_ch_coarse_trkhld                   |Coarse Track and Hold Setup Register        |                  |                        |
+
+
+<Register size=16>
+
+12 :DCTM_ch_sg_mode
+
+A 16 bit read/write register. This register selects the signal generator start and step trigger sources.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |          |            |RESERVED                                                                                                    |
+|[14]            |W         |0           |WEM: Write enable for bit 13..12                                                                            |
+|[13:12]         |RW        |0           |Mode: Signal generator step trigger mode                                                                    |
+|                |          |            |00 - disable                                                                                                |
+|                |          |            |01 - self test mode                                                                                         |
+|                |          |            |10 - cpu start trigger (debugging purpose)                                                                  |
+|                |          |            |11 - sync bus start trigger mode                                                                            |
+|[11]            |W         |0           |WET: Write enable for bit 10:8                                                                              |
+|[10:8]          |RW        |0           |Trigger:                                                                                                    |
+|                |          |            |000 - Sync_trig[1] for signal generator step trigger                                                        |
+|                |          |            |001 - Sync_trig[2] for signal generator step trigger                                                        |
+|                |          |            |010 - Sync_trig[3] for signal generator step trigger                                                        |
+|                |          |            |011 - Sync_trig[4] for signal generator step trigger                                                        |
+|                |          |            |100 - Sync_trig[5] for signal generator step trigger                                                        |
+|                |          |            |101 - Sync_trig[6] for signal generator step trigger                                                        |
+|                |          |            |110 - Sync_trig[7] for signal generator step trigger                                                        |
+|                |          |            |111 - Sync_trig[8] for signal generator step trigger                                                        |
+|[7:0]           |          |            |RESERVED                                                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+13 :DCTM_ch_sg_cf_index
+
+A 16 bit read/write register. This register indexes the calibration factor registers for the signal generator. To program any calibration
+factor, write the calibration factor index to this register and then write the date to the calibration data registers.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WEP: Write enable for bits 14:12                                                                            |
+|[14]            |RW        |0           |PTRD: Pointer to calibration factor ram that is the equivelant of the differential mode setting, in         |
+|                |          |            |DCTM_ch_dsrc_sr_chan_reg0 bit6]  This pointer is  used when cpu writes the ram                              |
+|[13:12]         |RW        |0           |PTRR: Pointer to calibration factor ram that is the equivelant of the range setting in                      |
+|                |          |            |DCTM_ch_dsrc_sr_chan_reg0 bits[9..8] . This pointer value is used when cpu writes the ram.                  |
+|[11]            |W         |0           |WEI: Write enable for bit 10..0                                                                             |
+|[10:0]          |RW        |0           |Index_of_calibration_factors:                                                                               |
+|                |          |            |0x0 - 0x1FF cal factor index                                                                                |
+|                |          |            |0x7FD  ss_offset                                                                                            |
+|                |          |            |0x7FE  ss_gain                                                                                              |
+|                |          |            |0x7FF  dac_match_gain                                                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+14 :DCTM_ch_sg_cf_data_w1
+
+A 32 bit read/write register (0x0A2, 0x0A3). DCTM_CH_SG_CF_DATA_w1. Left justified. Writing to the higher half first and then to the lower half
+writes the whole 32 bit data to the calibration register indexed by the calibration factor index register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CF: Stable source signal generator calibration factor                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+15 :DCTM_ch_sg_cf_data_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CF: Stable source signal generator calibration factor                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+16 :DCTM_ch_sg_strt_value_w1
+
+A 32 bit read/write register (0x0A4, 0x0A5). DCTM_CH_SG_STRT_VALUE_w1. Left justified. This register decides the start value of a ramp signal
+generator. Program the higher half first and then the lower half.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |SV: Stable source ramp signal generator start value                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+17 :DCTM_ch_sg_strt_value_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |SV: Stable source ramp signal generator start value                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+18 :DCTM_ch_sg_pts_slope_w1
+
+A 32 bit read/write register (0x0A6, 0x0A7). DCTM_CH_SG_PTS_SLOPE_w1. This register decides how many rises in a ramp or the upper slope of a
+triangular waveform. Program the higher half first and then the lower half.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |P: N is how many rises in the ramp, program N, not N-1                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+19 :DCTM_ch_sg_pts_slope_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |P: N is how many rises in the ramp, program N, not N-1                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+20 :DCTM_ch_sg_step_value_w2
+
+A 48 bit read/write register (0x0A8, 0x0A9, 0x0AA). DCTM_CH_SG_STEP_VALUE_w2. Left justified. This register decides the step of the ramp signal.
+Program the lowest word last.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |SV: Step value of the ramp signal                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+21 :DCTM_ch_sg_step_value_w1
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |SV: Step value of the ramp signal                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+22 :DCTM_ch_sg_step_value_w0
+
+DCTM_CH_SG_STEP_VALUE_w0
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |SV: Step value of the ramp signal                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+23 :DCTM_ch_sg_cntl
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14                                                                               |
+|[14]            |RW        |0           |Bit14: Coarse and fine DAC 8830s' data code is from                                                         |
+|                |          |            |0 - Reg 0x0B0 and 0x0B1                                                                                     |
+|                |          |            |1 - signal generator                                                                                        |
+|[13:10]         |          |            |RESERVED                                                                                                    |
+|[9]             |W         |0           |WE8: Write enable                                                                                           |
+|[8]             |RW        |0           |Signal_generator_busy: set by software, cleared by FPGA                                                     |
+|                |          |            |1 - signal generator is enabled.                                                                            |
+|                |          |            |0 - signal generation is done for ramp generation or has finished one cycle for triangular waveform. Write 0|
+|                |          |            |will stop the signal generator.                                                                             |
+|[7:4]           |RW        |0           |Signal_calibration_flags:                                                                                   |
+|                |          |            |Write 1 - clear the corresponding flag                                                                      |
+|                |          |            |Read 1                                                                                                      |
+|                |          |            |Bit  7 - add_maincal_overflow flag                                                                          |
+|                |          |            |Bit  6 - add_ss_offset_overflow flag                                                                        |
+|                |          |            |Bit  5 - mult_dac_gain_overflow flag                                                                        |
+|                |          |            |Bit  4 - mult_ss_gain_overflow flag                                                                         |
+|[3]             |          |            |RESERVED                                                                                                    |
+|[2]             |RW        |0           |Signal_generator_adder_overflowed:                                                                          |
+|                |          |            |Write 1 - clear the overflow                                                                                |
+|                |          |            |Read  - overflow indicator                                                                                  |
+|[1]             |W         |0           |WE0: Write enable                                                                                           |
+|[0]             |RW        |0           |Bit0: 0 - ramp;  1 - triangle                                                                               |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+24 :DCTM_ch_sg_cm_dac
+
+A 16 bit read/write register. This register is the common mode DAC data. Writing to this register programs the common mode DAC 8830.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |data: Common mode DAC data                                                                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+25 :DCTM_ch_cm_cal_dac
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:12]         |RW        |0           |DAC7811_OPCODE: 0x1 = Load new Data into DAC                                                                |
+|[11:0]          |RW        |0           |data: DAC Data                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+26 :DCTM_ch_tc_cors_8831
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |data: DAC Data                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+27 :DCTM_ch_tc_fine_8830
+
+A 16 bit read/write register. Writing this register will update the coarse DAC and the fine DAC with the written data and tc_cors_8831 register
+content.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |data: DAC Data                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+28 :DCTM_ch_ss_w2
+
+A 16 bit read register (0x0B2, 0x0B3, 0x0B4). Left justified.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |SV4732: Stable source value 47..32                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+29 :DCTM_ch_ss_w1
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |SV3116: Stable source value 31..16                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+30 :DCTM_ch_ss_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |SV150: Stable source value 15..0                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+31 :DCTM_ch_ss_cors_8831
+
+A 16 bit read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: DAC Data                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+32 :DCTM_ch_ss_fine_8830
+
+A 16 bit read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: DAC Data                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+33 :DCTM_ch_coarse_trkhld
+
+A 16 bit read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write Enable for bit 14                                                                               |
+|[14]            |RW        |0           |TH: 1 - Track and Hold is enabled (on) , if 0 - is off                                                      |
+|[13:9]          |          |            |RESERVED                                                                                                    |
+|[8]             |W         |0           |WE70: Write enable for bits 7..0                                                                            |
+|[7:0]           |RW        |0x22        |HOLD: For each value in this register, when track and hold is  enabled, on every coarse (or fine) dac       |
+|                |          |            |update, hold will be held by the number of 30nS clocks specified in this register.  Default: 0x22 (34       |
+|                |          |            |decimal) is 1.02uS  Drives FPGA output pin: C3_chx_dsrc_s_cdac_hold_n                                       |
+
+
+</BitField>
+</Register>
+</Module>
+
+<Module name=CS_6, prefix=rev0, kind=bigSpace>
+  CS = 6 (0x0C0-0x0DF) Channel registers, relay/switch shift register chains
+|Address         |Name                                    |Function                                    |Do Not Test       |Alt FPGA Name           |
+|0x0C6           |DCTM_ch_dsrc_sr_chan_reg0               |Channel DC stable source switch controls in |                  |                        |
+|                |                                        |channel                                     |                  |                        |
+|0x0C7           |DCTM_ch_dsrc_sr_chan_reg1               |Channel DC stable source switch controls in |                  |                        |
+|                |                                        |channel                                     |                  |                        |
+|0x0C9           |DCTM_ch_dmtr_sr_chan_reg0               |Channel DC meter switch controls in channel |                  |                        |
+|0x0CA           |DCTM_ch_dmtr_sr_chan_reg1               |Channel DC meter switch controls in channel |                  |                        |
+|0x0D0           |DCTM_ch_sr_read_0                       |Channel DC shift register read back         |                  |                        |
+|0x0D1           |DCTM_ch_sr_read_1                       |Channel DC shift register read back         |                  |                        |
+
+
+<Register size=16>
+
+34 :DCTM_ch_dsrc_sr_chan_reg0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:11]         |          |            |RESERVED                                                                                                    |
+|[10]            |W         |0           |WE98: Write enable for bit 9..8                                                                             |
+|[9:8]           |RW        |0           |Bit98: C3_CHX_DSRC_S_V_RNG[1..0]                                                                            |
+|                |          |            |00 - 1.375V range                                                                                           |
+|                |          |            |01 - 2.75 Range                                                                                             |
+|                |          |            |10 - 5.5 Range                                                                                              |
+|                |          |            |11 - 11V Range                                                                                              |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |0           |Bit6: C3_CHX_DSRC_S_DIFF_MODE_N                                                                             |
+|                |          |            |0 - connect source in full-differential mode                                                                |
+|                |          |            |1 - connect source in Pseudo-differential mode                                                              |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |0           |Bit4: C3_CHX_DSRC_S_DSCM_GND_N                                                                              |
+|                |          |            |0 - connect source common-mode to ground                                                                    |
+|                |          |            |1 - connect source common-mode to the CM DAC                                                                |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |0           |Bit2: C3_CHX_DSRC_S_FINE_BUCK_N                                                                             |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |0           |Bit0: C3_CHX_DSRC_S_DAC1_COARSE_DAC2_FINE_N                                                                 |
+|                |          |            |0 = Coarse DAC drives coarse voltage value, Fine DAC drives fine voltage value                              |
+|                |          |            |1 = Coarse DAC drives fine voltage value, Fine DAC drives coarse voltage value                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+35 :DCTM_ch_dsrc_sr_chan_reg1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:6]          |          |            |RESERVED                                                                                                    |
+|[5]             |W         |0           |WE4: Write enable for bit 4                                                                                 |
+|[4]             |RW        |1           |Bit4: C3_CHX_DSRC_O_DSHF_DSHS_N, logic restricted                                                           |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |1           |Bit2: C3_CHX_DSRC_O_DSLF_DSLS_N, logic restricted                                                           |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |1           |Bit0: C3_CHX_DSRC_O_DSDZ_AGND_N, logic restricted                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+36 :DCTM_ch_dmtr_sr_chan_reg0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |1           |Bit14: C3_CHX_DMTR_O_DMLP_GND_N, logic restricted                                                           |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |1           |Bit12: C3_CHX_DMTR_O_DMHP_DMLP_N, logic restricted                                                          |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |1           |Bit10: C3_CHX_DMTR_O_DMHD_DMLD_N                                                                            |
+|[9]             |W         |0           |WE8: Write enable                                                                                           |
+|[8]             |RW        |            |C3_CHX_DMTR_S_FILT_OFF: 0 - filter on; 1 - filter off                                                       |
+|[7]             |          |            |RESERVED                                                                                                    |
+|[6]             |W         |0           |WE54: Write enable                                                                                          |
+|[5:4]           |RW        |0           |Bit54: C3_CHX_DMTR_S_STG2_A1, C3_CHX_DMTR_S_STG2_A0                                                         |
+|                |          |            |00 - x1 (use for 200mV, 11V ranges)                                                                         |
+|                |          |            |01 - x1 (not used)                                                                                          |
+|                |          |            |10 - x2 (use for 100mV range)                                                                               |
+|                |          |            |11 - x10 (use for 20mV range)                                                                               |
+|[3]             |W         |0           |WE2: Write enable                                                                                           |
+|[2]             |RW        |0           |C3_CHX_DMTR_S_STG1_X10: Stage 1 Gain x 10                                                                   |
+|                |          |            |0 - x 1                                                                                                     |
+|                |          |            |1 - x 10                                                                                                    |
+|[1]             |W         |0           |WE0: Write enable                                                                                           |
+|[0]             |RW        |1           |C3_CHX_DMTR_S_11VATT:  22 V range attenuator                                                                |
+|                |          |            |0 - x 1                                                                                                     |
+|                |          |            |1 - x 2/11                                                                                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+37 :DCTM_ch_dmtr_sr_chan_reg1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |W         |0           |WE14: Write enable for bit 14.                                                                              |
+|[14]            |RW        |1           |Bit14: C3_CHX_DMTR_O_DMHD_DMHP_N, logic restricted                                                          |
+|[13]            |W         |0           |WE12: Write enable for bit 12.                                                                              |
+|[12]            |RW        |1           |Bit12: C3_CHX_DMTR_O_DMLD_DMLP_N, logic restricted                                                          |
+|[11]            |W         |0           |WE10: Write enable for bit 10.                                                                              |
+|[10]            |RW        |1           |Bit10: C3_CHX_DMTR_O_DSCM_DMHD_N                                                                            |
+|[9]             |W         |0           |WE8: Write enable for bit 8.                                                                                |
+|[8]             |RW        |1           |Bit8: C3_CHX_DMTR_O_DSCM_DMLD_N                                                                             |
+|[7]             |W         |0           |WE6: Write enable for bit 6.                                                                                |
+|[6]             |RW        |1           |Bit6: C3_CHX_DMTR_O_DSHS_DMHP_N                                                                             |
+|[5]             |W         |0           |WE4: Write enable for bit 4.                                                                                |
+|[4]             |RW        |1           |Bit4: C3_CHX_DMTR_O_DSLS_DMLP_N                                                                             |
+|[3]             |W         |0           |WE2: Write enable for bit 2.                                                                                |
+|[2]             |RW        |1           |Bit2: C3_CHX_DMTR_O_DSLS_DMHD_N                                                                             |
+|[1]             |W         |0           |WE0: Write enable for bit 0.                                                                                |
+|[0]             |RW        |1           |Bit0: C3_CHX_DMTR_O_DSHS_DMLD_N                                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+38 :DCTM_ch_sr_read_0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip. For DCTM_ch_sr_read_0, writing 0x03 to this field causes the shift|
+|                |          |            |register chain to be updated.  The addresses, DCTM_ch_sr_read_1 is read only                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+39 :DCTM_ch_sr_read_1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:8]          |R         |0           |SR: Read back of shift register chip                                                                        |
+|[7:0]           |RW        |0           |SR_UPD: Read back of shift register chip. For DCTM_ch_sr_read_0, writing 0x03 to this field causes the shift|
+|                |          |            |register chain to be updated.  The addresses, DCTM_ch_sr_read_1 is read only                                |
+
+
+</BitField>
+</Register>
+</Module>
+
+
+<Module name=CS_7, prefix=rev0, kind=bigSpace>
+  CS = 7 (0x0C0-0x0DF) Channel registers, relay/switch shift register chains
+|Address         |Name                                    |Function                                    |Do Not Test       |Alt FPGA Name           |
+|0x0E1           |DCTM_ch_meas_trig                       |Measurement start trigger setting register  |                  |                        |
+|0x0E2           |DCTM_ch_data_div                        |Divisor of data                             |                  |                        |
+|0x0E4           |DCTM_ch_cap_delay_w1                    |Bit 31..16 of delay after trigger           |                  |                        |
+|0x0E5           |DCTM_ch_cap_delay_w0                    |Bit 15..0 of delay after trigger            |                  |                        |
+|0x0E6           |DCTM_ch_cap_length_w1                   |Capture length                              |                  |                        |
+|0x0E7           |DCTM_ch_cap_length_w0                   |Capture length                              |                  |                        |
+|0x0E8           |DCTM_ch_point_avg_w1                    |RESERVED                                    |                  |                        |
+|0x0E9           |DCTM_ch_point_avg_w0                    |Average number of samples for one point of  |                  |                        |
+|                |                                        |measure data                                |                  |                        |
+|0x0EA           |DCTM_ch_cap_count_w1                    |Count of captured data entries pushed into  |                  |                        |
+|                |                                        |memory                                      |                  |                        |
+|0x0EB           |DCTM_ch_cap_count_w0                    |Count of captured data entries pushed into  |                  |                        |
+|                |                                        |memory                                      |                  |                        |
+|0x0EC           |DCTM_ch_meas_data_hi_w1                 |Bit 17..2 of hi measure data                |                  |                        |
+|0x0ED           |DCTM_ch_meas_data_hi_w0                 |Bit 1..0 of hi measure data, left justified |                  |                        |
+|0x0EE           |DCTM_ch_meas_data_lo_w1                 |Bit 17..2 of lo measure data                |                  |                        |
+|0x0EF           |DCTM_ch_meas_data_lo_w0                 |Bit 1..0 of lo measure data, left justified |                  |                        |
+|0x0FF           |DCTM_ch_test_reg                        |Channel test register                       |                  |                        |
+
+
+<Register size=16>
+
+40 :DCTM_ch_meas_trig
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15]            |          |            |RESERVED                                                                                                    |
+|[14]            |W         |0           |WE1312: Write enable for bit 13-12                                                                          |
+|[13:12]         |RW        |0           |DCMSTM: DC measurement step trigger mode                                                                    |
+|                |          |            |00 -  disable all triggers                                                                                  |
+|                |          |            |01 - self test step trigger                                                                                 |
+|                |          |            |10 - cpu step trigger                                                                                       |
+|                |          |            |11 - sync bus step trigger  mode                                                                            |
+|[11]            |W         |0           |WE108: Write enable for bit 10-8                                                                            |
+|[10:8]          |RW        |0           |SBSEL: Sync bus select for DC measurement step trigger:                                                     |
+|                |          |            |000 - Sync_trig[1]                                                                                          |
+|                |          |            |001 - Sync_trig[2]                                                                                          |
+|                |          |            |010 - Sync_trig[3]                                                                                          |
+|                |          |            |011 - Sync_trig[4]                                                                                          |
+|                |          |            |100 - Sync_trig[5]                                                                                          |
+|                |          |            |101 - Sync_trig[6]                                                                                          |
+|                |          |            |110 - Sync_trig[7]                                                                                          |
+|                |          |            |111 - Sync_trig[8]                                                                                          |
+|[7]             |W         |0           |WE6: Write enable for acq                                                                                   |
+|[6]             |RW        |0           |Acquire_Mode:  When this bit is set, instead of averaging the number of points as  indicated in             |
+|                |          |            |DCTM_CH_POINT_AVG_w0, that number of points is instead captured to memory.  All points stored are guaranteed|
+|                |          |            |to be successive measurements.  When this bit is cleared, points will be averaged.                          |
+|[5]             |W         |0           |WE0: Write enable for bits 4-0                                                                              |
+|[4:0]           |RW        |0           |Time: This field controls the amount of Idle time between successive samples and as a result also controls  |
+|                |          |            |the conversion rate.                                                                                        |
+|                |          |            |The amount of idle time between successive samples is idle_cnt * 30ns.                                      |
+|                |          |            |The total conversion time is 1020ns + (idle_cnt * 30ns).                                                    |
+|                |          |            |The maximum conversion time is 1020ns + (31 * 30ns) = 1950ns                                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+41 :DCTM_ch_data_div
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |data: Right shift accumulated measure data N bits                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+42 :DCTM_ch_cap_delay_w1
+
+A 16 bit read/write register. How many samples will be skipped before average.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |delay: Capture delay Bit 31:16, N, not N-1                                                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+43 :DCTM_ch_cap_delay_w0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |delay: Capture delay Bit 15..0                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+44 :DCTM_ch_cap_length_w1
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CL1: Capture length, program N, not N-1                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+45 :DCTM_ch_cap_length_w0
+
+A 16 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CL0: Capture length, program N, not N-1                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+46 : DCTM_ch_point_avg_w1
+
+A 32 bit read/write register (0x0E8, 0x0E9).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |          |            |RESERVED                                                                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+47 : DCTM_ch_point_avg_w0
+
+A 32 bit read/write register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |1           |PAVG: Point average number, N, not N-1                                                                      |
+|                |          |            |If this register is written to 0 the internal state machine will treat it as 1 and collect 1 point          |
+|                |          |            |This register also sets the number of acquisitions in acquire mode, see 0x0E1, DCTM_CH_MEAS_TRIG            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+48 : DCTM_ch_cap_count_w1
+
+A 16 bit read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CNT: Count of captured data entries, N, not N-1                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+49 :DCTM_ch_cap_count_w0
+
+A 16 bit read register.
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |RW        |0           |CNT: Count of captured data entries, N, not N-1                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+50 : DCTM_ch_meas_data_hi_w1
+
+A 32 bit read register (0x0EC, 0x0ED).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: Hi Meas data bit 31-16.  Bits[17-16] are the high two bits of the 18-bit conversion.  Bit[17] is sign |
+|                |          |            |extended so that Bits[31-17] will always read the same value.  Meas_data_w1 is latched for every completed  |
+|                |          |            |conversion while this register is not being read, so that it reflects the latest conversion completed before|
+|                |          |            |being read.  Reading Meas_data_w1 also causes Meas_data_w0 to be latched with bits[15-0] of the latest      |
+|                |          |            |conversion data so that it can be read after Meas_data_w1 to recreate the full 18-bit conversion data.      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+51 :DCTM_ch_meas_data_hi_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: Hi Meas data bit 15-0.  Bits[15-0] are the low 16 bits of the 18-bit conversion.   Reading Bits[17-16]|
+|                |          |            |of the conversion from Meas_data_w1 will cause bits[15-0] if that same conversion to be latched into        |
+|                |          |            |Meas_data_w0 so that together the latest 18-bit conversion can be recreated.                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+52 :DCTM_ch_meas_data_lo_w1
+
+A 32 bit read register (0x0EE, 0x0EF).
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: Lo Meas data bit 31..16.  Bits[17..16] are the high two bits of the 18-bit conversion.  Bit[17] is    |
+|                |          |            |sign extended so that Bits[31..17] will always read the same value.  Meas_data_w1 is latched for every      |
+|                |          |            |completed conversion while this register is not being read, so that it reflects the latest conversion       |
+|                |          |            |completed before being read.  Reading Meas_data_w1 also causes Meas_data_w0 to be latched with bits[15..0]  |
+|                |          |            |of the latest conversion data so that it can be read after Meas_data_w1 to recreate the full 18-bit         |
+|                |          |            |conversion data.                                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+53 :DCTM_ch_meas_data_lo_w0
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |data: Lo Meas data bit 15..0.  Bits[15..0] are the low 16 bits of the 18-bit conversion.   Reading          |
+|                |          |            |Bits[17..16] of the conversion from Meas_data_w1 will cause bits[15..0] if that same conversion to be       |
+|                |          |            |latched into Meas_data_w0 so that together the latest 18-bit conversion can be recreated.                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+54 : DCTM_ch_test_reg
+
+<BitField>
+
+|Bit Field       |R/W       |RESET       |DESCRIPTION                                                                                                 |
+|[15:0]          |R         |0           |Channel_test_register: test register                                                                        |
+
+
+</BitField>
+</Register>
+</Module>
+</Fpga>
+
+
+
+
+
+     Registers in Audio FPGA (0x100-0x1FF)
+
+

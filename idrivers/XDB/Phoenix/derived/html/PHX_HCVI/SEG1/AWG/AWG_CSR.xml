@@ -1,0 +1,290 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="AWG_CSR">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      AWG
+    </page>
+    <address>
+      0x400
+    </address>
+    <resource_mask>
+      0,2..3
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Generation Configuration
+    </register_description>
+    <bit_field name="TR_ERR" column="1">
+      <bit_mask>
+        0x00060000
+      </bit_mask>
+      <bitrange>
+        18:17
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        `Overflow' errors (errors are cleared by writing 3)
+            0: No trigger error
+            1: Start trigger received while AWG_CSR.RUN = 1 :
+            Start trigger received while the waveform generator is running is ignored. This error is only valid in CPU start or external start mode.
+            2: Trigger received less than 4 us after previous trigger :
+            If a trigger is received within 4 us of the previous trigger, the trigger is ignored. This situation is an error because the minimum DAC update interval is 4 us. This error is only valid in external step trigger mode.
+            3: Trigger received when AWG is idle :
+            Triggers received when the AWG is idle are ignored. This error is only valid in external start or step modes. In CPU start mode, if a start trigger is received while the waveform generator is not armed, it will be ignored, but a trigger error will not be recorded.
+      </field_description>
+    </bit_field>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: AWG not busy  -  the AWG is idle
+            1: AWG busy  -  the AWG is armed or running (see ARM and RUN bits below)
+            The busy bit goes low when the requested number of points and loops has been generated or the AWG_CSR.RUN bit is written to 0.
+      </field_description>
+    </bit_field>
+    <bit_field name="NUM_LOOPS_EN_WE" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="NUM_LOOPS_EN" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This field indicates whether the AWG generates a specified number of loops, or runs continuously until manually stopped
+            0: Continuously generate DAC samples until the AWG_CSR.RUN bit is written to 0
+            1: The total number of waveforms generated is specified in  AWG_NUM_LOOPS. After this number of loops is reached, the waveform output value is no longer updated.
+      </field_description>
+    </bit_field>
+    <bit_field name="TR_WE" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="TR" column="1">
+      <bit_mask>
+        0x00001C00
+      </bit_mask>
+      <bitrange>
+        12:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Event bus sync line number for user event bus trigger
+            0: Select trigger line 0
+            1: Select trigger line 1
+            ...
+            7: Select trigger line 7
+      </field_description>
+    </bit_field>
+    <bit_field name="TYPE_WE" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="TYPE" column="1">
+      <bit_mask>
+        0x00000180
+      </bit_mask>
+      <bitrange>
+        8:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Type of waveform to be generated
+            00: Ramp
+            01: Sine
+            10: Arbitrary
+            11: Triangle
+      </field_description>
+    </bit_field>
+    <bit_field name="TR_SRC_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="TR_SRC" column="1">
+      <bit_mask>
+        0x00000030
+      </bit_mask>
+      <bitrange>
+        5:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Trigger Source
+            0: CPU start trigger  -  Successive DAC samples are generated at frequency of AWG_TRG_TIMER. Internal timer starts running when AWG_CSR.RUN is written to 1 and AWG_CSR.ARM is 1.
+            1: External start trigger  -  Successive DAC samples are generated at frequency of AWG_TRG_TIMER. Internal timer starts running when external trigger is received and AWG_CSR.ARM is 1.
+            2: External step trigger  -  One DAC sample is generated per trigger (step mode). Trigger number selected in AWG_CSR.TR
+            3: Reserved
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM_WE" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: The waveform generator ignores the internal timer, external triggers and the AWG_CSR.RUN bit
+            1: The waveform generator is ready to be started (see AWG_CSR.RUN)
+            The ARM bit is cleared when number of samples has been generated, or when AWG_CSR.RUN is written to 0.
+      </field_description>
+    </bit_field>
+    <bit_field name="RUN_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="RUN" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: The AWG has not been started
+            1: The AWG has been started. The AWG must be armed before it can be started.
+            Writing AWG_CSR.RUN to 1. ARM and RUN bits can be written simultaneously (only when TR_SRC=0)
+            Reads back 1 when started by external trigger
+            This bit can be written to 0 to immediately stop the AWG.
+            If AWG_CSR.NUM_LOOPS_EN == 1, this bit will be automatically cleared when the AWG has generated all of its requested samples.
+      </field_description>
+    </bit_field>
+  </register>

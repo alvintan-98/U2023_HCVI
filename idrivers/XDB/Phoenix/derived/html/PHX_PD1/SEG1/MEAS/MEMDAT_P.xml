@@ -1,0 +1,127 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="MEMDAT_P">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x228
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Internal memory MEMDAT hydrant pointer and number of 
+          MEMDAT_P is the pointer for the MEMDAT hydrant for internal firmware measurement memory.  The RDSIZE field can be used to specify the number
+          of 32-bit measurement items that are to be read back.  In 320- and 240-channel modes (set using the ADC_CFG register) memory is organized with
+          1K data items per channel.  For 160-channel mode, 2K items per channel and for 80-channel mode, 4K items per channel. (80-CHANNEL AND 240-
+          CHANNEL MODES NOT SUPPORTED IN FIRMWARE).  Note that the RDSIZE field limits the number of measurements per channel to 1024.  For larger
+          measurement sizes the RDSIZE_ALT register should be used instead of the MEMDAT_P register RDSIZE field.  Also note that the RDSIZE_ALT
+          register has an ENABLE bit.  If the ENABLE bit in RDSIZE_ALT is set to a '1', then the RDSIZE_ALT register will be used and the RDSIZE field
+          of MEMDAT_P will be ignored.
+          In 80-channel mode, instrument channel 1 occupies the address space 0 - 4095.  Instrument channel 2 occupies the address space 4096 - 8191.
+          Instrument channel 3 occupies the addres space 8192 - 12287.  And so on, through all 80 instrument channels.  (80-CHANNEL MODE NOT SUPPORTED
+          IN FIRMWARE).
+          In 160-channel mode, instrument channel 1 occupies the address space 0 - 2047.  Instrument channel 2 occupies the address space 2048 - 4095.
+          Instrument channel 3 occupies the address space 4096 - 6143.  And so on, through all 160 instrument channels.
+          240-channel mode has the same memory organization as 320-channel mode, as described below.  In this mode, there are really 320 instrument
+          channels in exactly the same way as for 320-channel mode.  However, channels corresponding to individual ADC channels 6 and 7 have invalid
+          data. e.g., ADC channels 0 - 5 have valid measurement data; ADC channels 6 -7 have invalid data; ADC channels 8 - 13 have valid measurement
+          data; ADC channels 14 and 15 have invalid data, etc. (240-CHANNEL MODE NOT SUPPORTED IN FIRMWARE).
+          In 320-channel mode, instrument channel 1 occupies the address space 0 - 1023.  Instrument channel 2 occupies the address space 1024 - 2047.
+          Instrument channel 3 occupies the address space 2048 - 3071.  And so on, through all 320 instrument channels.
+          The mapping of instrument channels to ADC channels is as follows:
+          . 80-Channel Mode (ADC_MODE==3) (NOT SUPPORTED):
+          o Instrument has channels 1 through 80.  Instrument Channel ii maps to ADC input (ii-1)%2 on ADC  device index (int) (ii-1)/2.  For example,
+          Instrument Channel 69 maps to ADC input 0 on ADC device 34.
+          . 160-Channel Mode (ADC_MODE==2):
+          o Instrument has channels 1 through 160.  Instrument Channel ii maps to ADC input (ii-1)%4 on ADC  device index (int) (ii-1)/4.  For example,
+          Instrument Channel 124 maps to ADC input 3 on ADC device 30.
+          . 240-Channel Mode (ADC_MODE==1) (NOT SUPPORTED):
+          o Instrument has channels 1 through 240.  Instrument Channel ii maps to ADC input (ii-1)%6) on ADC  device index (int) (ii-1)/6.  For example,
+          Instrument Channel 189 maps to ADC input 2 on ADC device 31.
+          . 320-Channel Mode (ADC_MODE==2):
+          o Instrument has channels 1 through 320.  Instrument Channel ii maps to ADC input (ii-1)%8) on ADC  device index (int) (ii-1)/8.  For example,
+          Instrument Channel 290 maps to ADC input 1 on ADC device 36.
+          The RDSIZE field and RDSIZE apply only to read operations.  It is ignored for write operations.  For a read operation, RDSIZE specifies the
+          number of items read from a channels address space.  For example, if RDSIZE is set to 53 and ADR is written with 0, subsequent read operations
+          would read 53 items from channel 0 (addresses 0 - 52) followed by 53 items for channel 1 (addresses 1024 - 1076, in 320-channel mode),
+          followed by 53 items for channel 2 (addresses 2048 - 3000, in 320-channel mode), and so on, through all available channels.
+          The RDSIZE field should not be set to form a value greater than 1024.  The PDIG FPGA will not check for a valid value in the RDSIZE fields and
+          a value greater than that allowed will cause undefined behavior.  Any limit checking of the RDSIZE field is the responsibility of software.
+    </register_description>
+    <bit_field name="RDSIZE_WE" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the RDSIZE field.
+      </field_description>
+    </bit_field>
+    <bit_field name="RDSIZE" column="1">
+      <bit_mask>
+        0x7FF00000
+      </bit_mask>
+      <bitrange>
+        30:20
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        The number of measurement items to be read back for each channel.  If the ENABLE bit in the
+            RDSIZE_ALT register is set to a '1', then this field, RDSIZE, will be ignore and instead, the contents of
+            the RDSIZE_ALT register will be used to specify the number of measurement items to be read back.  NOTE: 0
+            IS AN ILLEGAL VALUE FOR THIS FIELD.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADR_WE" column="1">
+      <bit_mask>
+        0x00080000
+      </bit_mask>
+      <bitrange>
+        19:19
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ADR field.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADR" column="1">
+      <bit_mask>
+        0x0007FFFF
+      </bit_mask>
+      <bitrange>
+        18:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Starting address for measurement data readback using the MEMDAT hydrant, or for writing from the CPU.
+      </field_description>
+    </bit_field>
+  </register>

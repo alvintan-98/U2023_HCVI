@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="STATICMEMADC">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      DPS16_BI
+    </page>
+    <address>
+      0x100000
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PCI Address 0x100000 - 0x17FFFC (by 16)
+          This is a 256 K by 16 bit memory connected for 32 bit transfers only.  The memory is for ADC data.  The upper half of the word is always
+          thrown away. All data in memory is best represented as 32 bits which makes this interface clumsy. It is provided for diagnostics only.
+          The ADC data device/messaging start/stop address range is 0x0-0x1FFFF.
+          The storage of ADC data is described in the following section. The formats described have a data granularity of one 16 bit static memory
+          location. The data happens to be organized such that it is multiples of two locations within the body of data, but this may not always be the
+          case in the future. The overall storage provided is 128K 16 bit locations.
+          ADC Data Format in Static Memory
+          ADC data is currently written into static memory in two forms. There is an accumulated form and a non accumulated form. In addition 16
+          templates are available to select timing. Selection of both is done in the ADC convert command (ADCCtrlRegister). Conversions can be initiated
+          with a local bus instruction (CmdWritePterReg) or with a messaging instruction (see setting Temperature Detectors). In all cases ADC data is
+          stored in 32 bit form. In all cases this is 2 mantissa bits, 16 bits of ADC data, and 14 bits for accumulation on the MSB side. In non
+          accumulated mode these bits read 0.
+          Data in non accumulated form is as follow:
+          |Word Index Content                       |Content                                                            |
+          |0                                        |Record Word Length, including the length word itself. This equals 2|
+          |                                         |+ (16 x 2 x (the repeat count))                                    |
+          |1                                        |Template. A 16 bit identifier. Only the lower 4 bits are used.     |
+          |N                                        |ADC Data. The number of words of data is 16 x 2 x (the repeat      |
+          |                                         |count). All 16 ADCs are included. The by 2 is described in the     |
+          |                                         |preceding paragraph. The by 16 is the 16 ADCs.                     |
+          Packing of ADC data is the high word goes to the high address and is adjacent in address space. ADC data from the 16 ADCs of any one
+          conversion is then adjacent. ADC data of different conversions is then adjacent.
+          Data in accumulated form is as follows:
+          |Word Index            |Content                                                                        |
+          |0                     |Record Word Length, including the length word itself. This equals 2 + (16 x 2) |
+          |1                     |Template. A 16 bit identifier. Only the lower 4 bits are used.                 |
+          |N                     |ADC Data. The number of words of data  is 16 x 2. All 16 ADCs are included. The|
+          |                      |by 2 is described in the preceding paragraph. The by 16 is the 16 ADCs.        |
+          Packing of ADC data is the high word goes to the high address and is adjacent in address space. ADC data from the 16 ADCs of any one
+          conversion is then adjacent. ADC data of different conversions is summed in the accumulators resulting in only one value.
+    </register_description>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ADC Data
+      </field_description>
+    </bit_field>
+  </register>

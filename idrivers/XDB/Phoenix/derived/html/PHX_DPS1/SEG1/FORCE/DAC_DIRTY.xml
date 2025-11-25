@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DAC_DIRTY">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      FORCE
+    </page>
+    <address>
+      0x310
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DAC dirty status                           
+          Any write to DAC_V/I_REF registers asserts the corresponding dirty bit in this register indicating the correspoinding DAC needs updateing.
+          Meanwhile, the BUSY bit in DAC_CSR register of that channel is asserted as well as the PWR_BUSY bit in PWR_CSR register indiciating power
+          calculation is in progress. During this period, the write to the DAC_V/I_REF registers are shadowed by F/W. F/W waits the power calculation to
+          be valid and within power limit, then starts the serialization to update the DACs with dirty bits set and clears the dirty bits. Not that the
+          BUSY bit in DAC_CSR register stays asserted until all serialization is complete. Once the DAC serialization starts, it continues regardless if
+          other DAC writes cause the power calculation to go busy again. This can be a long and arduous process for Vref due to the slew rate feature.
+          If the power calculation causes an overpower condition to occur, no DACs with dirty bits will be updated, and the BUSY bit in DAC_CSR register
+          will remain true. If subsequent writes cause the overpower to go away, DACs with dirty bits will get updated at that time. If all dirty bits
+          are cleared and all DAC serialization is done, the BUSY bit in DAC_CSR register gets cleared.
+    </register_description>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        bit  represents the DIRTY status of corresponding voltage force DAC channel (bit [15] for voltage
+            Control bits - 15:0
+            force DAC channel 16 and bit [0] for voltage force DAC channel 1) and bit [31:16] represents the DIRTY
+            status of the corresponding current clamp DAC channel (bit [31] for current clamp DAC channel 16 and bit
+            [16] for current clamp DAC channel 1)
+      </field_description>
+    </bit_field>
+  </register>

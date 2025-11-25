@@ -1,0 +1,275 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_CSR">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      PMU
+    </page>
+    <address>
+      0x70C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE control and status
+          Changes to the MV_HV_RNG  is is responded to globally by all PE channels within the segment. Prior to executing a MV_HV_RNG change,  SW must ensure that STATUS.PE_BUSY is deasserted.  SW must again poll for PE_BUSY to deassert after a MV_HV_RNG change before any additional changes to the instrument Unison inputs may be performed.
+    </register_description>
+    <bit_field name="SCK_DIS_WE" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="SCK_DIS" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Disable the SPI clock to the PMU device. This is for debug only. Setting this to 1 is not normal operation and the PMU DAC levels will not be maintained. This bit is primarily used by DCV and reduces noise during measurement, but since it allows PMU DAC levels to drift, is not as useful outside of DCV.
+            The FPGA now actively suppresses the PE SPI clock around ADC convert pulses whenever a measurement is being taken. This feature can be disabled using SCK_OFF_DIS (below).
+      </field_description>
+    </bit_field>
+    <bit_field name="SCK_OFF_DIS_WE" column="1">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="SCK_OFF_DIS" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Disable the automatic suppression of SPI clock to the PMU device during measurement. Setting this to 1 will increase noise during measurement.
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_DEV_WE" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_DEV" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Indicates the PE ASIC device  in use
+            0  -  Triton
+            1  -  Mt. Evans
+            Determines value of MON_SHIFT programmed to the PE ASIC
+            Triton : 2.5V is b1111 in MI mode, b1010 in MV mode
+            Mt. Evans : 2.5V  (b1010) in MV mode, 5V (b1111) in MI mode
+            Note: The update for Mt Evans to change MON_SHIFT value depending on measure mode breaks backward compatibility with Triton. This is not an issue since there are no Triton chips populated on instruments.
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_CAL_UNF_OVF" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ORed of UNF_OVF field of all PE_..._COR registers. A "1" in this field indicates at least one of the individual calibrated values was larger than 18 bits and saturated at the min or max value. This bit is sticky.
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_BUSY" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit is asserted high when the Pin Electronics control interface is in the process of updating the Pin Electronics configuration (GND_DGS switch, K_ADC switch, or K_PMU switch states, or PE ASIC registers). It is asserted high from when a PE register is written that results in a PE configuration update and is deasserted low when the configuration update is complete and all switches and DACs have settled.
+      </field_description>
+    </bit_field>
+    <bit_field name="DAC_BUSY" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Reports whether or not DAC updates are complete and settled.
+            0 ... No DAC updates are in progress and the DAC outputs have all settled.
+            1 ... DAC updates are in progress or DAC output has not settled.
+            Note that the logical OR of this bit and the COMM_BUSY bit is reported in the PDIG_STATUS register as the PE_BUSY bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="COMM_BUSY" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Reports whether data transfer with the PE is in progress or not.
+            0 ... Data transfer with the PE is in progress.
+            1 ... No data transfer with the PE is in progress
+            Note that the logical OR of this bit and the DAC_BUSY bit is reported in the PDIG_STATUS register as the PE_BUSY bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_CAL_INH_WE" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write-enable for the PE_CAL_INH bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_CAL_INH" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Bypass PE Calibration
+            0: Calibration enabled; 1: Calibration bypassed
+      </field_description>
+    </bit_field>
+    <bit_field name="MV_HV_RNG_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write-enable for the MV_RANGE bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="MV_HV_RNG" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Specifies the measure voltage operation range when the instrument is in the -2V to +25V MODE. Note that the measure voltage operation range is specified in the per-pin PE_PMU_RANGE register when the instrument is in the -12.5V to +12.5V MODE.
+            0 ... -2V to +25V (Low Precision Measurement  -  via PMU MON pin)
+            1 ... 0V to +25V (High  Precision Measurement  -  via K_ADC switch)
+            Note that this register only has an effect when the CONTROL.MODE bit is set to select instrument MODE 2; -2V to +25V. When the selected CONTROL.MODE is 1 (-12.5V to +12.5V) this register has no effect.
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,23 @@
+//==============================================================================
+// ddd.h 
+//==============================================================================
+
+#include "asl.h"
+#include "function.h"
+
+void ddd_user_init(test_function& func);
+
+// ***********************************************************
+
+void initialize_ddd(short test_entry,test_function& func,char **function_name)
+{
+	ddd_user_init(func);
+}
+
+// ***********************************************************
+
+void setup_ddd(test_function &func,char **function_name,char *heading_line,unsigned short *want_print,char manual_setup)
+{
+}
+
+// ***********************************************************

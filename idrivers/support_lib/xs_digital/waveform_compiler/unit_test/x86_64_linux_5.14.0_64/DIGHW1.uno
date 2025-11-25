@@ -1,0 +1,36 @@
+Unison:U0.2:S4.3;
+
+Pattern DIGHW1 {
+Type Logic;
+PinList = "AllPins";
+PinUsage "AllPins" = FX;
+AliasMap WFCompilerAliasMap;
+
+/* [MX][    FX1   ][              FX2                 ][   FXHS   ] Currently FXHS is FX2 */
+/* [            HWM           ][         HDM          ][    HWM   ] HWM or HDM Mode */
+/* DDDMDDDDDDDDMMMMDDDDDDDDMMMMDDDDDDDDDDDDDDDDDMMMMMMMDDDDDDDDMMMM DIG or MSD */
+/*                             222222233333334422233344             HDM Mode */
+
+/* PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP */
+/* 0000000000000000000000000000000000000000000000000000000000000000 */
+/* 0000000000111111111122222222223333333333444444444455555555556666 */
+/* 0123456789012345678901234567890123456789012345678901234567890123 */
+
+  *ZoSNZoSNZoSNSoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSN* W00;
+  *zOZozOZozOZoXOZozOZozOZozOZozOZozOZozOZozOZozOZozOZozOZozOZozOZo* W00;
+  *NnzONnzONnzOXnzONnzONnzONnzONnzONnzONnzONnzONnzONnzONnzONnzONnzO* W00;
+  *osNnosNnosNnXsNnosNnosNnosNnosNnosNnosNnosNnosNnosNnosNnosNnosNn* W00;
+  *OSosOSosOSosXSosOSosOSosOSosOSosOSosOSosOSosOSosOSosOSosOSosOSos* W00;
+  *nZOSnZOSnZOSXZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOS* W00;
+  *sznZsznZsznZXznZsznZsznZsznZsznZsznZsznZsznZsznZsznZsznZsznZsznZ* W00;
+  *SNszSNszSNszXNszSNszSNszSNszSNszSNszSNszSNszSNszSNszSNszSNszSNsz* W00;
+  *ZoSNZoSNZoSNXoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSNZoSN* W01;
+  *zOZozOZozOZoXOZozOZozOZozOZozOZozOZozOZozOZozOZozOZozOZozOZozOZo* W01;
+  *NnzONnzONnzOXnzONnzONnzONnzONnzONnzONnzONnzONnzONnzONnzONnzONnzO* W01;
+  *osNnosNnosNnXsNnosNnosNnosNnosNnosNnosNnosNnosNnosNnosNnosNnosNn* W01;
+  *OSosOSosOSosXSosOSosOSosOSosOSosOSosOSosOSosOSosOSosOSosOSosOSos* W01;
+  *nZOSnZOSnZOSXZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOSnZOS* W01;
+  *sznZsznZsznZXznZsznZsznZsznZsznZsznZsznZsznZsznZsznZsznZsznZsznZ* W01;
+  *SNszSNszSNszXNszSNszSNszSNszSNszSNszSNszSNszSNszSNszSNszSNszSNsz* W01;
+}
+

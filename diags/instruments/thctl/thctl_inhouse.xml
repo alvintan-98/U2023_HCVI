@@ -1,0 +1,137 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+   <Group Name="ThctlChecker.Thctl_Internal_Tasks">
+    <!-- TOOLS -->
+    <ExtName>THCTL Internal Checker Tasks</ExtName>
+    <Description>Misc tasks for LTXC internal use.</Description> 
+        <Library>thctl.so</Library>
+    <Parent>ThctlChecker</Parent>
+    <Order>20</Order>
+    </Group>
+
+    <Task Name="ThctlChecker.Thctl_Internal_Tasks.PdbTest">
+        <!-- TOOLS -->
+        <ExtName>PDB Chk</ExtName>
+        <Attribute>Engineering,Characterization</Attribute>
+        <Description>Debugging tests for Diags Persistent Database.  It tests different combinations of failing pins.
+Since it intentionally logs failures, it should not be run as part of the "normal" diag suite. 
+After running the test, results should be examined in 1) the dataviewer, 2) SMC+ "detailed" window,
+and 3) the PDB XML file in $LTX_TESTER/user_data. 
+To loop the test as fast as possible, make sure no other tasks (including init and cleanup) are selected.
+</Description>
+        <Class>PdbTestTask</Class>
+        <Parent>ThctlChecker.Thctl_Internal_Tasks</Parent>
+        <Order>10</Order>
+    </Task>
+
+    <Task Name="ThctlChecker.Thctl_Internal_Tasks.GpibMisc3">
+      <ExtName>GPIB 48V Power Cycle Chk</ExtName>
+      <Description>
+Connect Bin24 to an opto-coupler control with its switch in series with the 48V enable.
+Set char parameters as a hex number without the 0x prefix.
+For example, 8 for power off 
+Clear (-1) for power on 
+Use the sleep char params to set the needed delays.
+      </Description>
+        <Attribute>Engineering</Attribute>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <Parent>ThctlChecker.Thctl_Internal_Tasks</Parent>
+        <Order>20</Order>
+        <Loadboard>Optional</Loadboard>
+        <Class>Gpib48VPowerCycle</Class>
+        <Library>thctl.so</Library>
+    </Task>
+
+    <Task Name="ThctlChecker.Thctl_Internal_Tasks.cmiService">
+      <ExtName>cmiService Chk</ExtName>
+      <Description>Forks a new process and runs cmiService.  Output will
+      appear in dataviewer.  Does not dlog pass/fail results.</Description>
+        <Attribute>Engineering</Attribute>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+        <Order>30</Order>
+        <Loadboard>Optional</Loadboard>
+        <Class>CmiServiceTask</Class>
+        <Parent>ThctlChecker.Thctl_Internal_Tasks</Parent>
+        <Library>thctl.so</Library>
+    </Task>
+
+	<Group Name="THCTL_Utility">
+		<!-- TOOLS -->
+		<ExtName>THCTL Utilities</ExtName>
+		<Description>THCTL Utility tasks</Description>
+		<Parent>Root</Parent>
+		<Order>15</Order>
+        <Library>thctl.so</Library>
+        <STDF>thctl_ck</STDF>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <Class>SequencerTestTask</Class>
+		<Attribute>Tool,Check</Attribute>
+	</Group>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.TestSequencer">
+        <!-- TOOLS -->
+        <ExtName>Data Seq Chk</ExtName>
+        <Attribute>Engineering</Attribute>
+        <Description>Debugging tests for the Data Sequencer on THCTL DC resources.</Description>
+        <Class>SequencerTestTask</Class>
+        <Parent>THCTL_Utility</Parent>
+        <Order>10</Order>
+    </Task>
+
+    <Group Name="ThctlCheckerPost">
+        <Attribute>Check</Attribute>
+        <ExtName>THCTL Post Checker</ExtName>
+        <Description>Task data for diag SUTs</Description>
+        <Parent>Root</Parent>
+        <Class>StandardDiagTask</Class>
+        <Library>libsystem.so</Library>
+        <Order>9999</Order>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <STDF>thctl_ck</STDF>
+        <!-- SPR 140448 Loadboard attribute a hack to make THCTL run first -->
+        <Loadboard>Optional</Loadboard>
+    </Group>
+
+    <Task Name="ThctlCheckerPost.GpibMisc1">
+      <ExtName>GPIB Loadboard Down Chk</ExtName>
+      <Description>
+Use the IEEE interface to drive the LTX prober/handler interface box to drive the remote dongle of the loadboard up/down motor.
+Connect the following :
+Bin21 to FREEZE N, P to +5 
+Bin22 to LOAD N, P to +5 
+Bin23 to UNLOAD N, P to +5 
+Set char parameters as a hex number without the 0x prefix.
+For example, 3 for loadboard down, or 5 for loadboard up 
+      </Description>
+        <Attribute>Engineering</Attribute>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <Parent>ThctlCheckerPost</Parent>
+        <Loadboard>Removed</Loadboard>
+        <Class>GpibLoadboardDown</Class>
+        <Library>thctl.so</Library>
+        <Order>9000</Order>
+    </Task>
+
+    <Task Name="ThctlCheckerPost.BasicTests.GpibMisc3a">
+      <ExtName>GPIB Loadboard Up Chk</ExtName>
+      <Description>
+Use the IEEE interface to drive the LTX prober/handler interface box to drive the remote dongle of the loadboard up/down motor.
+Connect the following :
+Bin21 to FREEZE N, P to +5 
+Bin22 to LOAD N, P to +5 
+Bin23 to UNLOAD N, P to +5 
+Set char parameters as a hex number without the 0x prefix.
+For example, 3 for loadboard down, or 5 for loadboard up 
+      </Description>
+        <Attribute>Engineering</Attribute>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <Parent>ThctlCheckerPost</Parent>
+        <Loadboard>MAINSTREET</Loadboard>
+        <Class>GpibLoadboardUp</Class>
+        <Library>thctl.so</Library>
+        <Order>9010</Order>
+    </Task>
+
+</TaskDescription>
+

@@ -1,0 +1,425 @@
+
+/***************************************************************************
+	Copyright (C) Trillium A Division of LTX 1989. All rights reserved.
+
+	Module: tpa_main.c - The server that runs on the TPA.
+
+	Created: Futien Chen (submitted by Don Organ - June 27, 1989)
+
+        Revision History:
+        ~~~~~~~~~~~~~~~~~
+        00-03-01  jhj     LTXun07690: Changed to derive keys from tcids.
+
+ ***************************************************************************/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <sys/time.h>
+#include <c_varieties.h>
+#include <tr_sw_test.h>
+#include <sun_dvma.h>
+#include <boot_io.h>
+#include <tpa.h>
+#include <tpa_bus.h>
+#include <mtplib/tcid.hxx>
+#include <mtplib/mtbf_log.hxx>
+
+#include <string.h>
+#include <unistd.h>
+
+#include <force_trap.h>
+
+#include <rtts_stubs.h>
+
+/***************************************************************************
+    THIS IS SEPARATE FROM THE MAIN FOR THE ONES FOR THE TC AND SIMULATIOR
+    BECAUSE THIS IS NOT Sun4OS C++
+ ***************************************************************************/
+
+/* function declartions */
+EXTERN_CXX_FUNCTION( void init_tpa_globals , (int physical_tpa_number, int tcid));
+EXTERN_CXX_FUNCTION( void delete_tpa_global_objects , (void));
+EXTERN_CXX_FUNCTION( int tr_main , (int argc, char *argv[]));
+extern void tr_sw_test_summary ();
+EXTERN_FUNCTION( void tpa_exit, (int sig));
+extern void ev_configure_tpa_hardware();
+
+int physical_tpa_number = -1;
+int tester_tcid = EVX_TESTER_TCID;
+
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/shm.h>
+
+static void SetupArgs(int argc, char *argv[]);
+
+
+/*-------------------------------------------
+	main()
+  -------------------------------------------*/
+
+int
+main (int argc, char *argv[])
+{
+    physical_tpa_number = 0;	      
+
+    SetupArgs(argc, argv);
+
+    /* Copy from tpasim_main.cxx */
+    /* posix code */
+    sigset_t mask;
+    sigfillset(&mask);
+    //sigdelset(&mask,SIGALRM); //don't block SIGALRM - used for usleep, sleep
+    sigdelset(&mask,SIGSTOP);
+    sigdelset(&mask,SIGTSTP);
+    sigdelset(&mask,SIGCONT);
+    sigdelset(&mask,SIGINT);
+    sigdelset(&mask,SIGQUIT);
+    sigdelset(&mask,SIGBUS);
+    sigdelset(&mask,SIGILL);
+    sigdelset(&mask,SIGSEGV);
+    sigdelset(&mask,SIGTERM);
+    sigdelset(&mask,SIGFPE);
+    sigdelset(&mask,SIGUSR1);
+    sigdelset(&mask,SIGUSR2);
+    /* end of posix code */
+
+    /* setup signal handling */
+    signal(SIGHUP,   tpa_exit);
+    signal(SIGINT,   tpa_exit);
+    signal(SIGQUIT,  tpa_exit);
+    signal(SIGILL,   tpa_exit);
+    signal(SIGBUS,   tpa_exit);
+    signal(SIGSEGV,  tpa_exit);
+    signal(SIGTERM,  tpa_exit);
+    signal(SIGFPE,   tpa_exit);
+    signal(SIGUSR1,  SIG_IGN);
+    signal(SIGUSR2,  SIG_IGN);
+
+    /* posix code */
+    sigprocmask(SIG_SETMASK,&mask,NULL);
+    sigprocmask(SIG_BLOCK,NULL,NULL);
+    /* end of posix code */
+		
+    struct stat buf;
+    if (stat("/tmp/TPA_SERVER_PID", &buf) != -1) {
+        int fd = open("/tmp/TPA_SERVER_PID", O_RDONLY, 0777);
+        if (fd > -1) {
+            char Line[100];
+            Line[0] = '\0';
+            read(fd, Line, 100);
+            int pid = atoi(Line);
+            close(fd);
+            // fprintf(stderr," Looking for %d ...\n", pid);
+            if (kill(pid, SIGCONT) == 0) {
+	      //this indicate the old tpa server is still running, just let it continue and terminate this one
+                return(-1);
+            } // else fprintf(stderr,"Not Found... \n");
+        }
+    } 
+    
+  	if( getenv("DEBUG_TPA_SERVER") != NULL)
+ 	{
+ 		fprintf(stderr,"TPA_SERVER Paused waiting 20 sec... attach workshop?\n");
+ 		sleep(20);
+ 	}
+
+    init_tpa_globals (physical_tpa_number, tester_tcid);
+    umask(0);
+    int fd = open("/tmp/TPA_SERVER_PID", O_WRONLY | O_CREAT, 0777);
+    if (fd > -1) {
+        char Line[100];
+        sprintf(Line, "%d\n", getpid());
+        write(fd, Line, strlen(Line));
+        close(fd);
+    } else {
+        fprintf(stderr,"ERROR: Cannot open /tmp/TPA_SERVER_PID");
+    }
+    ev_configure_tpa_hardware();       /* Configure the VME hardware that tpa uses */
+    ev_tpa_t_mask_ltx_interrupt(TRUE); /* turn interrupt mask on */
+    ev_tpa_t_mask_trillium_interrupt(TRUE);    /* turn interrupt mask on */
+
+    tr_main (argc, argv);	
+
+    if (tr_sw_test_program) {
+	tr_sw_test_summary();
+    }
+
+    tpa_exit(0);
+    return 0;
+}
+
+static const char *sig_messages[] = {
+	  "TPA server signal :NONE      0    filler only, should not see\n",
+          "TPA server signal :SIGHUP    1    hangup\n",
+          "TPA server signal :SIGINT    2    interrupt\n",
+          "TPA server signal :SIGQUIT   3*   quit\n",
+          "TPA server signal :SIGILL    4*   illegal instruction\n",
+          "TPA server signal :SIGTRAP   5*   trace trap\n",
+          "TPA server signal :SIGABRT   6*   abort (generated by abort(3) routine)\n",
+          "TPA server signal :SIGEMT    7*   emulator trap\n",
+          "TPA server signal :SIGFPE    8*   arithmetic exception\n",
+          "TPA server signal :SIGKILL   9    kill (cannot be caught, blocked, or ignored)\n",
+          "TPA server signal :SIGBUS    10*  bus error\n",
+          "TPA server signal :SIGSEGV   11*  segmentation violation\n",
+          "TPA server signal :SIGSYS    12*  bad argument to system call\n",
+          "TPA server signal :SIGPIPE   13   write on a pipe or other socket with no one to read it\n",
+          "TPA server signal :SIGALRM   14   alarm clock\n",
+          "TPA server signal :SIGTERM   15   software termination signal\n",
+          "TPA server signal :SIGURG    16@  urgent condition present on socket\n",
+          "TPA server signal :SIGSTOP   17+  stop (cannot be caught, blocked, or ignored)\n",
+          "TPA server signal :SIGTSTP   18+  stop signal generated from keyboard\n",
+          "TPA server signal :SIGCONT   19@  continue after stop\n",
+          "TPA server signal :SIGCHLD   20@  child status has changed\n",
+          "TPA server signal :SIGTTIN   21+  background read attempted from control terminal\n",
+          "TPA server signal :SIGTTOU   22+  background write attempted to control terminal\n",
+          "TPA server signal :SIGIO     23@  I/O is possible on a descriptor (see fcntl(2V))\n",
+          "TPA server signal :SIGXCPU   24   cpu time limit exceeded (see getrlimit(2))\n",
+          "TPA server signal :SIGXFSZ   25   file size limit exceeded (see getrlimit(2))\n",
+          "TPA server signal :SIGVTALRM 26   virtual time alarm (see getitimer(2))\n",
+          "TPA server signal :SIGPROF   27   profiling timer alarm (see getitimer(2))\n",
+          "TPA server signal :SIGWINCH  28@  window changed (see termio(4) and win(4S))\n",
+          "TPA server signal :SIGLOST   29*  resource lost (see lockd(8C))\n",
+          "TPA server signal :SIGUSR1   30   user-defined signal 1\n",
+          "TPA server signal :SIGUSR2   31   user-defined signal 2\n",
+};
+
+void
+tpa_exit(int sig)
+{
+    /*
+     * TIP:  Messages printed to stderr appear on the console so a
+     *       `xterm -C' is needed to see them.
+     */
+
+    //if (!rt_st) {
+      if (sig != 0)
+	    fputs(sig_messages[sig], stderr);
+        unlink("/tmp/TPA_SERVER_PID");
+	unlink(GetTpaServerNode());
+    //}
+
+        if (tr_sp != NULL) // && !rt_st)
+	tr_sp->change_keys[EVg_SIM_ONLINE] = FALSE ;   /* Note that this thing is off */
+
+    if (tr_sp != NULL) tr_sp->change_keys[EVg_SIM_ONLINE] = FALSE ;   /* Note that this thing is off */
+    int shmid = shmget ((key_t)SHMEM_BASE(tester_tcid)+HW_TPA_KEY_OFFSET, 1, 0);
+    if (shmid != -1) {
+        (void) shmctl (shmid, IPC_RMID, NULL);
+    }
+
+    /*
+     * This error logging code mimics routine ev_mtbfErrorLog() in
+     * /vobs/dtv/rtm/evx_commands.cxx.  Not using that routine due to link problems.
+     */
+    if ((sig != 0)       &&  // LTXun05067 tools reported as crashing with signal 0
+	(sig != SIGHUP)  &&  // ignore hangups
+	(sig != SIGINT)  &&  // ignore processing these signals too, they  
+	(sig != SIGTERM) &&  // indicate normal tool exits.
+	(sig != SIGCONT)) {  // LTXun06163 tools reporting crashing with SIGCONT
+
+	char tester_name[PATH_MAX] = "";
+	const char *object_name = "tpa_server_sparc";
+	const char *event_name = "crash";
+   const char *sig_buf = evx_signal_name(sig);
+	char target_name[PATH_MAX] = "";
+	char ltx_path[PATH_MAX] = "";
+	char comment[100];
+	STS sts;
+
+	char *tname = getenv("LTX_TESTER");
+	if (tname != NULL)
+	    strcat(tester_name, tname);
+
+	char *tarname = getenv("TARGET_NAME");
+	if (tarname != NULL)
+	    strcpy(target_name, tarname);
+
+	char *troot = getenv("TESTER_ROOT");
+	if (troot != NULL) 
+	    sprintf(ltx_path, "%s/", troot);
+	char *tester = getenv("TESTER");
+	if (tester != NULL)
+	    strcat(ltx_path, tester);
+  
+	sprintf(comment, "%s Abnormal Exit %s (%d)", object_name, sig_buf, sig);
+
+	log_event(tester_name, event_name, sig_buf, object_name, ltx_path, &sts);
+	if (!sts.ok())
+	    fprintf(stderr, "ERROR tpa_exit: log_event %s %s: %s\n",
+		    object_name, sig_buf, sts.msg());
+
+	log_event_detail(tester_name, object_name, target_name, NULL, comment, &sts);
+	if (!sts.ok())
+	    fprintf(stderr, "ERROR tpa_exit: log_event_detail %s %s: %s\n",
+		    object_name, sig_buf, sts.msg());
+
+    } /* error logging */
+
+    delete_tpa_global_objects ();	/* before calling exit (), delete the global objects */
+    exit(sig);		/* say bye-bye */
+}
+
+static double clock1_timeval = 0;
+#include <time.h>
+
+int boot_routine(signed int routine_id, void *arg, void *ret)
+{
+	
+	int returnval = 0;
+	switch(routine_id) {
+		case SRAM_READ:
+		case SRAM_WRITE:
+		case TPA_CONFIG:
+		case CACHE_ENABLE:
+		case CACHE_DISABLE:
+		case VME_INTER:
+		case SET_PAT:
+			break;
+		case VSB_PEEK:
+				*((int *) ret) = 1;
+				returnval = 1;
+			break;
+		case CLKD_READ:
+		{
+			double val = 0.0;
+		        struct timeval tval;
+			gettimeofday(&tval, NULL);
+			val = (double) tval.tv_usec;
+			val += (double) tval.tv_sec * 1e6;
+			*((double *) ret) = val;
+			returnval = 1;
+		}
+			break;
+		case READ_CLOCK:
+		{
+			double val = 0.0;
+		        struct timeval tval;
+			gettimeofday(&tval, NULL);
+			val = (float) tval.tv_usec;
+			val += (float) tval.tv_sec * 1e6;
+			*((float *) ret) = val;
+			returnval = 1;
+		}
+			break;
+		case CLK1_SET:
+		{
+			float val = 0.0;
+		        struct timeval tval;
+			gettimeofday(&tval, NULL);
+			val = (double) tval.tv_usec;
+			val += (double) tval.tv_sec * 1e6;
+			clock1_timeval = val + *((double *) ret);
+			returnval = 1;
+		}
+			break;
+		case CLK1_STOP:
+		{
+			clock1_timeval = 0.0;
+			returnval = 1;
+		}
+			break;
+		case CLK1_READ:
+		{
+			float val = 0.0;
+		        struct timeval tval;
+			gettimeofday(&tval, NULL);
+			val = (double) tval.tv_usec;
+			val += (double) tval.tv_sec * 1e6;
+			*((double *) ret) = (clock1_timeval-val < 0.0 ? 0.0 :  clock1_timeval-val);
+			returnval = 1;
+		}
+			break;
+		case CKSUM_BLK:
+		{
+		 
+			int cnt = *((int *) ret);
+			unsigned int *ptr = (unsigned int *) arg;
+			volatile unsigned int Sum;
+			Sum = 0;
+			for(; cnt > 0 && ptr != (unsigned int *) 0; cnt-- ) {
+				Sum = Sum + *(ptr++);
+			}
+			Sum = ~Sum;
+			if (!Sum) {
+				Sum = (unsigned int) &ptr;
+			}
+			returnval = 1;
+		}
+			break;
+		case READ_CHAR:
+				*((char *) ret) = getchar();
+				returnval = 1;
+			break;
+		case WRITE_CHAR:
+				putchar(*((char *)arg));
+				returnval = 1;
+			break;
+	}
+
+	return returnval;
+
+}
+ 
+
+int (*ev_boot_routine)(...) = (int (*)(...)) boot_routine;
+
+
+char __ReSpawnTpaServerName[1024];
+char __ReSpawnArgsData[20][1024];
+char *__ReSpawnArgs[20];
+int __ReSpawnNum = 0;
+ 
+static void
+SetupArgs(int argc, char *argv[])
+{
+        strncpy(__ReSpawnTpaServerName, argv[0], 1024);
+        TR_DEBUG1(TPA_MAIN, BIT_0, 0,"TpaServerName is %s", __ReSpawnTpaServerName);
+        int cnt = 0;
+        for( cnt = 0; cnt < argc && cnt < 20; cnt++) {
+                TR_DEBUG2(TPA_MAIN, BIT_0, 0 , "Argv[%d] is %s", cnt, argv[cnt]);
+                if (strncmp(argv[cnt], "--SP", 4) == 0) { /* ReSpawn number */
+                        __ReSpawnNum = atoi(&(argv[cnt][4])) + 1;
+                        sprintf(__ReSpawnArgsData[cnt], "--SP%d\0", __ReSpawnNum);
+                        __ReSpawnArgs[cnt] = &(__ReSpawnArgsData[cnt][0]);
+                } else {
+                        strncpy(__ReSpawnArgsData[cnt], argv[cnt], 1024);
+                        __ReSpawnArgs[cnt] = &(__ReSpawnArgsData[cnt][0]);
+                }
+        }
+        if (__ReSpawnNum == 0) {
+                __ReSpawnNum++;
+                sprintf(__ReSpawnArgsData[cnt], "--SP%d\0", __ReSpawnNum);
+                __ReSpawnArgs[cnt] = &(__ReSpawnArgsData[cnt][0]);
+                cnt++;
+        }
+        __ReSpawnArgs[cnt] = (char *) 0;
+        TR_DEBUG1(TPA_MAIN, BIT_0, 0,"__ReSpawnNum == %d", __ReSpawnNum);
+}
+ 
+#define MaxSpawnNum     50      /* Something is wrong if done 50 time */
+void evReSpawnTPA()
+{
+        tr_sp->change_keys[EVg_SIM_ONLINE] = FALSE ;    /* Note that this thing is off */
+ 	unlink("/tmp/TPA_SERVER_PID");
+ 
+	delete_tpa_global_objects ();	/* before calling exit () or execvp (), delete the global objects */
+        if (__ReSpawnNum < MaxSpawnNum) {
+                fprintf(stderr,"Restarting TPA server... %d Tpa = %s \n",  __ReSpawnNum, EV_NS(__ReSpawnTpaServerName));
+                if (execvp(__ReSpawnTpaServerName, __ReSpawnArgs) == -1)  {
+                        perror("execvp");
+                        exit(-1);
+                }
+        } else {
+                fprintf(stderr,"TPA server restarted %d times already...",
+                        MaxSpawnNum);
+                fprintf(stderr,"Enough is Enough. Bye!\n");
+                exit(-1);
+        }
+}

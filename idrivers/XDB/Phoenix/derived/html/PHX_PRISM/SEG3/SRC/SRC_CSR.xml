@@ -1,0 +1,504 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="SRC_CSR">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      SRC
+    </page>
+    <address>
+      0x600
+    </address>
+    <resource_mask>
+      0,4..7
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      SRC CSR                                                  
+          Control &amp; Status register
+    </register_description>
+    <bit_field name="CFRX_INVALID" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Set when either DBG_SRC_DDS_CFRx register is written with a non-defrault value.   This bit
+            will only be cleared when all 3 DBG_SRC_DDS_CFRx values set to their default.
+      </field_description>
+    </bit_field>
+    <bit_field name="CFRX_DIRTY" column="1">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit indicates that the CFRX register(s) have been modified, but a TONE Sequence has not
+            been initiated so that the AD9910 DDS CFRx registers are coherent with the values in the DBG_SRC_DDS_CFRx
+            registers.
+      </field_description>
+    </bit_field>
+    <bit_field name="DDS_FREQ_OVR" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that the current Frequency Tuning Word (FTW) being executed in a Single Tone or Multi-tone
+            sequence exceeds 200MHz (i.e. FTW greater than 0x2FAF0800).
+            This is a sticky bit that may be cleared by SW by writing a '1' to this bit or will be cleared by FW when
+            ARM transitions from 0 to 1.
+            This bit will be OR'd with other SEQ Error bits and reported in Global Control.STAT. SRC_SEQ_ERR bit
+      </field_description>
+    </bit_field>
+    <bit_field name="DDS_ASF_CAL_UNF_OVF" column="1">
+      <bit_mask>
+        0x08000000
+      </bit_mask>
+      <bitrange>
+        27:27
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that an Overflow/Underflow condition was detected while applying Calibration correction to the
+            AD9910 DDS ASF value (also seen in SRC_TONE_ASF_COR register).  This is a sticky bit that will be set
+            whenever an UNF/OVF condition is detected and can be cleared by SW by writing a '1' to this bit or will be
+            cleared by FW when ARM transitions from 0 to 1.
+            The Global Control.STAT.DDS_ASF_UNF_OVF will report the value of this bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="BP_NEXT_EN_WE" column="1">
+      <bit_mask>
+        0x04000000
+      </bit_mask>
+      <bitrange>
+        26:26
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="BP_NEXT_EN" column="1">
+      <bit_mask>
+        0x02000000
+      </bit_mask>
+      <bitrange>
+        25:25
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enables/Disables BP events for SRC Sequence Next Trigger
+            0 - Disabled
+            1 - Enabled
+            Note: See Table 4 for Start/Next Trigger mapping for AWG CH1/CH2
+      </field_description>
+    </bit_field>
+    <bit_field name="BP_START_EN_WE" column="1">
+      <bit_mask>
+        0x01000000
+      </bit_mask>
+      <bitrange>
+        24:24
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="BP_START_EN" column="1">
+      <bit_mask>
+        0x00800000
+      </bit_mask>
+      <bitrange>
+        23:23
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enables/Disables  BP events for SRC Sequence Start Trigger
+            0 - Disabled
+            1 - Enabled
+            Note: See Table 4 for Start/Next Trigger mapping for AWG CH1/CH2
+      </field_description>
+    </bit_field>
+    <bit_field name="SEQ_MEM_OVR" column="1">
+      <bit_mask>
+        0x00400000
+      </bit_mask>
+      <bitrange>
+        22:22
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted if the SRC_TONE_SEQ_CTRL.NUM_STEPS value causes the SRC_TONE_SEQ memory pointer to
+            wrap back to address 0 for an active Tone profile.
+            Note: The SRC Sequence will continue until the current step number is equal to the NUM_STEPS specified.
+            This bit will be OR'd with other TRIG Error bits and reported in Global Control.STAT. SRC_SEQ_ERR bit
+            This is a sticky bit.  Write '1' to this bit location to clear or will be cleared by FW when ARM
+            transitions from 0 to 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="STRT_TRIG_ERR" column="1">
+      <bit_mask>
+        0x00200000
+      </bit_mask>
+      <bitrange>
+        21:21
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Assserted when a Start Trigger or SW_STRT_TRG is received while running a SRC sequence and
+            expecting a Next Trigger or SW_NXT_TRIG.  This bit will be OR'd with other TRG Error bits and reported in
+            Global Control.STAT. SRC_SEQ_ERR bit
+            This is a sticky bit.  Write '1' to this bit location to clear or will be cleared by FW when ARM
+            transitions from 0 to 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="NXT_TRIG_ERR" column="1">
+      <bit_mask>
+        0x00100000
+      </bit_mask>
+      <bitrange>
+        20:20
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted when a Next Trigger or SW_NXT_TRG occurs when expecting a Start Trigger or
+            SW_STRT_TRIG.
+            This bit will be OR'd with other TRIG Error bits and reported in Global Control.STAT. SRC_SEQ_ERR bit
+            This is a sticky bit.  Write '1' to this bit location to clear or will be cleared by FW when ARM
+            transitions from 0 to 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="TRIG_WHEN_BUSY" column="1">
+      <bit_mask>
+        0x00080000
+      </bit_mask>
+      <bitrange>
+        19:19
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted when a Start/Next Trigger (or SW_STRT_TRIG/SW_NXT_TRIG) occurs while DPBUSY is
+            asserted.
+            This bit will be OR'd with other TRG Error bits and reported in Global Control.STAT. SRC_SEQ_ERR bit
+            This is a sticky bit.  Write '1' to this bit location to clear or will be cleared by FW when ARM
+            transitions from 0 to 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="TRIG_NOT_ARMED" column="1">
+      <bit_mask>
+        0x00040000
+      </bit_mask>
+      <bitrange>
+        18:18
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted when either a Start/Next trigger (or SW_STRT_TRG/SW_NXT_TRG) is detected when the
+            SRC is not ARMED.
+            This bit will be OR'd with other TRG Error bits and reported in Global Control.STAT. SRC_SEQ_ERR bit
+            This is a sticky bit.  Write '1' to this bit location to clear or will be cleared by FW when ARM
+            transitions from 0 to 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="DDS_ASF_CAL_DIS_WE" column="1">
+      <bit_mask>
+        0x00020000
+      </bit_mask>
+      <bitrange>
+        17:17
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="DDS_ASF_CAL_DIS" column="1">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Disable CAL to AD9910 DDS (both DC and AC cal)
+            NOTE: Enable only after SRC_DDS_ASF CAL memory initialized.
+      </field_description>
+    </bit_field>
+    <bit_field name="SW_NXT_TRIG" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A write to this bit will result in a pulse being sent to instruct the SRC Sequencer to
+            initiate the Next Tone in the sequence.
+      </field_description>
+    </bit_field>
+    <bit_field name="SW_STRT_TRIG" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A write to this bit will result in a pulse being sent to START a Tone Sequence.  If the ARM
+            bit is active then, the START pulse will be sent immediately. If the CPU writes to to this bit when the
+            Tone controller FSM is in the 'Running' state, then the SW_STRT_TRIG will be be ignored.
+      </field_description>
+    </bit_field>
+    <bit_field name="RUN_ST" column="1">
+      <bit_mask>
+        0x00000F00
+      </bit_mask>
+      <bitrange>
+        11:8
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        TONE Controller FSM state:
+            0x0 - IDLE
+            0x1- CFRx
+            0x2- CFRx_NXT
+            0x3 - CFRX_WT
+            0x4 - SEQ_STRT
+            0x5 - PROF0
+            0x6 - PROF0_NXT
+            0x7 - PROF0_WT
+            0x8 - TRIG_WT
+            0x9 - SEQ_WT
+            0xA - TERM
+            0xB - TERM_WT
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM_WE" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0 - Not ARMED for either Single Tone or Tone sequence
+            1 -  ARMED
+            SW write ARM=1 at same time as TONE_EN=1. A tone sequence may not be Triggered unless ARM is set.
+            FW will clear ARM once the final Trigger is recognized.
+            (NOTE: SW may Re-ARM sequencer at any pont during a Sequence and FW must detect, re-evaluate Sequence
+            Start Address &amp; Number of Steps, and initiate new sequence). The transition of ARM from 0 to 1 will clear
+            the following SRC_CSR status bits: DDS_FREQ_OVR, DDS_ASF_CAL_UNF_OVR,SEQ_MEM_OVR, STRT_TRIG_ERR,
+            NXT_TRIG_ERR, TRIG_WHEN_BUSY, TRIG_NOT_ARMED.
+      </field_description>
+    </bit_field>
+    <bit_field name="TONE_EN_WE" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="TONE_EN" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Tone Sequence Enable
+            0 - Tone Sequencer is put in IDLE state.  DDS is configured with
+            SRC_TONE_TERM_PROF* (termination profile) value.
+            1 - Single/Multi Tone Sequence is enabled. When written to '1', the SRC_SEQ
+            will configure the AD9910 DDS with the first Profile value
+            (CFRx/FTW/POW/ASF)
+      </field_description>
+    </bit_field>
+    <bit_field name="SEQ_BUSY" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This status bit will be asserted when TONE_EN==1 and ARM==1 and will remain asserted until
+            ARM==0.
+            (Note: ARM may be deasserted by SW or by FW when the NUM_STEPS in a Tone Sequence have been completed)
+      </field_description>
+    </bit_field>
+    <bit_field name="DPBUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted when the DDS CFRx or Prof0 register(s) being  written to the AD9910 (SPI Interface). The
+            CFRx registers updates are done immediately after SRC_CSR_TONE_EN is asserted.  Prof0 updates are done
+            after an ARM/Re-ARM condition is detected, or (if ARM remains asserted) after a START/NEXT trigger event.
+            When SRC_CSR_TONE_EN becomes deasserted,  the DDS Prof0 will be updated with the Termination Prof0 value
+            (SRC_TONE_TERM_PROF0_H/L)
+            This is also bit is also duplicated in the STAT_SRC_SPI_BUSY bit.
+      </field_description>
+    </bit_field>
+  </register>

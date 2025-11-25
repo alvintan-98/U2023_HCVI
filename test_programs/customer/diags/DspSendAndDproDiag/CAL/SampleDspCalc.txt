@@ -1,0 +1,433 @@
+/*
+*********************************************************
+*********************************************************
+
+               SMS WAVEFORM MODULE
+
+This file contains the various waveform definitions for 
+the tests done in the SMS example program.  This file is
+meant to be used as a template for real test programs.
+
+*********************************************************
+*********************************************************
+*/
+
+// DEFINE VARIABLES FOR SINEWAVE TESTS
+
+Export Float input_amplitude = 1.0 ;
+Export Float input_frequency = 10000 ;
+Export Float source_sample_rate = 1.0e6 ;
+Export Float measure_sample_rate = 1.0e6 ;
+Export Float measure_bandwidth = 50.0e3 ;
+Export Float measured_amplitude ;
+Export Float gain_error ;
+Export Float thd ;
+Export Float snr ;
+Export Float bin ;
+Export Float temp_array[257] ;
+Export Float temp_array_256[256] ;
+Float bin2 ;
+Float bin3 ;
+Float element_array[2] ;
+
+
+// DEFINE VARIABLE FOR MULTITONE TEST
+
+Export Float ref_amplitude ;
+Export Float ref_gain ;
+Export Float tone1_gain ;
+Export Float tone2_gain ;
+
+
+// DEFINE VARIABLES FOR ARBITRARY DATA TEST
+
+//Export Float arbitrary_data[512] ;
+
+
+// DEFINE VARIABLES FOR LINEARITY TEST
+
+Export Float output_array_256[256] ;
+Export Float dac_dnl ;
+Export Float dac_inl ;
+Export Float dac_gain ;
+Export Float dac_offset ;
+
+
+// DEFINE VARIABLES USED FOR RISE/FALL TIME TESTS
+
+Export Float rise_fall_array[256] ;
+Export Float rise_fall_sample_period ;
+Export Float rise_time ;
+Export Float fall_time ;
+
+Export    Float    init_value ;
+Export    Float    end_value ;
+Export    Float    pp_value ;
+Export    Float    margin = 0.2 ;                       // This makes it 10-90%
+Export    Float    diff_array[256] ;
+Export    Float    begin_index ;
+Export    Float    end_index ;
+
+
+/*
+*********************************************************
+/////////////////////////////////////////////////////////
+
+          DEFINE CALCULATIONS FIRST
+
+The calculations want to be defined first (after the 
+variables) becuase they must be interpreted before they
+are referenced in any measure function.  The calcs are
+followed (in order) by sources and measures, states, and 
+sequences (if used)
+
+/////////////////////////////////////////////////////////
+*********************************************************
+*/
+
+
+/* 
+**************************************************************
+
+                GAIN, THD AND NOISE ROUTINE
+
+This routine will take 512 measured samples and will
+calculate gain error, thd, and signal to noise.
+
+Before entering this routine, the user should have done a 
+power_fft into 'temp_array' and set 'bin' and 'input_amplitude'
+**************************************************************
+*/
+
+Calc Gain_thd_noise_512{ 
+
+        // CALCULATE GAIN ERROR 
+
+    vp_pick(temp_array, bin +1, 1, element_array, 1, 1, 1) ;  // get the fundamental
+    measured_amplitude = sqr(element_array[1]) ;
+    gain_error = 20. * log (measured_amplitude / input_amplitude) ;
+
+         // NOW DO THD
+
+    bin2 = bin * 2 ;
+    bin3 = bin * 3 ;
+    vp_pick(temp_array, bin2+1, 1, element_array, 1, 1, 1) ;
+    vp_pick(temp_array, bin3+1, 1, element_array, 2, 1, 1) ;
+    vp_sum(thd, element_array, 1, 2) ;
+    thd = 20. * log ( measured_amplitude / sqr(thd)) ;
+
+      // SET FUNDAMENTAL, HARMONICS AND DC TO ZERO FOR NOISE TEST
+
+    element_array[1] = 0. ;
+    vp_pick(element_array, 1, 1, temp_array, bin+1, 1, 1) ;  
+    vp_pick(element_array, 1, 1, temp_array, bin2+1, 1, 1) ;  
+    vp_pick(element_array, 1, 1, temp_array, bin3+1, 1, 1) ; 
+    vp_pick(element_array, 1, 1, temp_array, 1, 1, 1) ; 
+         
+      // NOW DO NOISE
+
+    vp_sum(snr, temp_array, 1, 256) ;
+    snr = 20*log (measured_amplitude / sqr(snr) ) ;
+
+}
+
+//////////////////////////////////////////////////////////////////
+    
+/* 
+**************************************************************
+
+            DNL, INL ROUTINE USING ENDPOINTS
+
+This routine will take 256 measurements from a DAC and will
+calculate gain, offset, dnl and inl.  The ideal line is based
+on endpoints
+
+'ouput_array_256' must be set before entering
+**************************************************************
+*/
+
+Calc DNL_INL_8bit_DAC_endpoints{ 
+
+    Float     min_output ;
+    Float     max_output ;
+    Float     avg_lsb ;
+    Float     inl_line[256] ;
+    Float     straight_line[256] ;
+    Float     dnl_min_max[2] ;
+    Float     inl_min_max[2] ;
+
+
+    // FIND GAIN AND OFFSET
+
+    dac_gain = (output_array_256[256] - output_array_256[1]) / 256. ;
+    dac_offset = output_array_256[1] ;
+
+ 
+    // FIND DIFFERENCE IN ADJACENT CODES and DNL
+
+    temp_array_256[1:255] = output_array_256[2:256] - output_array_256[1:255] ;
+    temp_array_256[256] = 0. ;
+
+    avg_lsb = avg(temp_array_256[1:255]) ;
+    avg_lsb = avg_lsb + 0.000000001 ;         // make sure it's not zero
+    
+    temp_array_256 = temp_array_256 - avg_lsb ;       // center around zero
+
+    vp_minv(dnl_min_max[1], temp_array_256,1,255) ;  // find min value (can be <0)
+    vp_maxv(dnl_min_max[2], temp_array_256,1,255) ;  // find max value
+
+    dnl_min_max = abs(dnl_min_max) ;                   // make both positive
+    vp_maxv(dac_dnl, dnl_min_max,1,2) ;                // and take the biggest one
+
+    dac_dnl = dac_dnl / avg_lsb ;   // put in units of LSBs
+
+
+    // GET STRAIGHT LINE TO MATCH MEASURED LINE'S ENDPOINTS AND CALCULATE INL
+
+    vp_line(output_array_256[1],output_array_256[256],straight_line,1,256) ;
+
+    inl_line = output_array_256 - straight_line ;
+
+    vp_minv(inl_min_max[1], inl_line,1,256) ;
+    vp_maxv(inl_min_max[2], inl_line,1,256) ;
+
+    inl_min_max = abs(inl_min_max) ;
+    vp_maxv(dac_inl, inl_min_max,1,2) ;
+
+    dac_inl = dac_inl / avg_lsb ;   // put in units of LSBs
+
+}
+
+//////////////////////////////////////////////////////////////////
+    
+/* 
+**************************************************************
+
+            DNL, INL ROUTINE USING BEST FIT
+
+This routine will take 256 measurements from a DAC and will
+calculate gain, offset, dnl and inl.  The ideal line is based
+on a best fit.
+
+'ouput_array_256' must be set before entering
+**************************************************************
+*/
+
+Calc DNL_INL_8bit_DAC_best_fit{ 
+
+    Float     min_output ;
+    Float     max_output ;
+    Float     avg_lsb ;
+    Float     inl_line[256] ;
+    Float     straight_line[256] ;
+    Float     X_data[256] ;
+    Float     X_data_squared[256] ;
+    Float     x_mean ;
+    Float     y_mean ;
+    Float     xy_sum ;
+    Float     x_sq_sum ;
+    Float     m ;
+    Float     b ;
+    Float     dnl_min_max[2] ;
+    Float     inl_min_max[2] ;
+
+ 
+    // FIND DIFFERENCE IN ADJACENT CODES and DNL
+
+    temp_array_256[1:255] = output_array_256[2:256] - output_array_256[1:255] ;
+    temp_array_256[256] = 0. ;
+
+    avg_lsb = avg(temp_array_256[1:255]) ;
+    avg_lsb = avg_lsb + 0.000000001 ;         // make sure it's not zero
+    
+    temp_array_256 = temp_array_256 - avg_lsb ;       // center around zero
+
+    vp_minv(dnl_min_max[1], temp_array_256,1,1023) ;  // find min value (can be <0)
+    vp_maxv(dnl_min_max[2], temp_array_256,1,1023) ;  // find max value
+
+    dnl_min_max = abs(dnl_min_max) ;                  // make both positive
+    vp_maxv(dac_dnl, dnl_min_max,1,2) ;               // and take the biggest one
+
+    dac_dnl = dac_dnl / avg_lsb ;                     // put in units of LSBs
+
+
+    // FIND GAIN AND OFFSET
+
+    dac_gain = (output_array_256[256] - output_array_256[1]) / 256. ;
+    dac_offset = output_array_256[1] ;
+
+
+    // NOW GET BEST FIT LINE AND DO INL
+
+    vp_line(1,256,X_data,1,256) ;            // Make the X axis data
+    vp_sqr(X_data,1,X_data_squared,1,256) ;  // and square it
+
+    x_mean = avg(X_data) ;                   // get the mean of the X and Y data
+    y_mean = avg_lsb ;
+    
+    xy_sum = avg(X_data * output_array_256); // take the average of the product of x*y
+    x_sq_sum = avg(X_data_squared) ;         // now average the squared X axis points
+    
+    m = (xy_sum - (x_mean * y_mean))/(x_sq_sum - x_mean ^2. + 0.000000000001) ; // calc slope
+    b = y_mean - m * x_mean ;                // calc offset
+    
+    straight_line = X_data * m + b ;         // and make the best fit line
+
+    inl_line = output_array_256 - straight_line ;   // subtract lines
+
+    vp_minv(inl_min_max[1], inl_line,1,256) ;       // find min and max
+    vp_maxv(inl_min_max[2], inl_line,1,256) ;
+
+    inl_min_max = abs(inl_min_max) ;                // take abs and see which is bigger
+    vp_maxv(dac_inl, inl_min_max,1,2) ;
+
+    dac_inl = dac_inl / avg_lsb ;                   // put in units of LSBs
+
+}
+
+
+
+//////////////////////////////////////////////////////////////////
+    
+/* 
+**************************************************************
+
+                  RISE TIME ROUTINE
+
+This routine will take 256 samples and calculate rise time.  It
+assumes the measure waveform has a single rising edge in it
+
+'rise_fall_array' and 'rise_fall_sample_period' must be set 
+before entering
+**************************************************************
+*/
+
+Calc Rise_time{
+/*
+    Float    init_value ;
+    Float    end_value ;
+    Float    pp_value ;
+    Float    margin = 0.1 ;                       // This makes it 10-90%
+    Float    diff_array[256] ;
+    Float    begin_index ;
+    Float    end_index ;
+*/
+Float abs_diff_array[256] ;
+
+    init_value = rise_fall_array[1] ;
+    end_value = rise_fall_array[256] ;
+    pp_value = end_value - init_value ;
+
+    diff_array = rise_fall_array - (init_value + (margin * pp_value)) ; // subtract low threshold ;
+    abs_diff_array = abs(diff_array) ;                // make everything > zero
+    vp_mini(begin_index,abs_diff_array,1,256) ;       // and find location of minimum point
+    
+    diff_array = rise_fall_array - (end_value - (margin * pp_value)) ; // high threshold ;
+    abs_diff_array = abs(diff_array) ;                
+    vp_mini(end_index,abs_diff_array,1,256) ;
+
+    rise_time = (end_index - begin_index) * rise_fall_sample_period ;
+
+}
+
+//////////////////////////////////////////////////////////////////
+    
+/* 
+**************************************************************
+
+                  FALL TIME ROUTINE
+
+This routine will take 256 samples and calculate fall time.  It
+assumes the measure waveform has a single falling edge in it
+
+'rise_fall_array' and 'rise_fall_sample_period' must be set 
+before entering
+**************************************************************
+*/
+
+Calc Fall_time{
+
+    Float    init_value ;
+    Float    end_value ;
+    Float    pp_value ;
+    Float    margin = 0.1 ;                      // This makes it 10-90%
+    Float    diff_array[256] ;
+    Float    begin_index ;
+    Float    end_index ;
+
+    init_value = rise_fall_array[1] ;
+    end_value = rise_fall_array[256] ;
+    pp_value = init_value - end_value ;
+
+    // SUBTRACT THRESHOLD VOLTAGES FROM SAMPLE ARRAY AND FIND INDICES OF MINIMUM VALUES
+
+    diff_array = rise_fall_array - (init_value + ((1.-margin) * pp_value)) ; // high threshold ;
+    diff_array = abs(diff_array) ;                // make everything > 0
+    vp_mini(begin_index,diff_array,1,256) ;       // and find where the minimum value is
+
+    diff_array = rise_fall_array - (init_value + (margin * pp_value)) ; // low threshold ;
+    diff_array = abs(diff_array) ;                
+    vp_mini(end_index,diff_array,1,256) ;
+    
+    fall_time = (end_index - begin_index) * rise_fall_sample_period ;
+
+}
+
+
+/*
+*********************************
+****** OTHER EXAMPLE CODE *******
+*********************************
+
+/////////////////////////////////////////////////////////////
+
+// Example of Calculations which can be done in the SMS
+// Note that all of the vp_* calls can be used as well.
+
+Calc calc1{
+
+     Float lclCalcVar1 = 4.0;
+
+     dft(result_array, sample_array, 2, 64, integer(var1));
+     array1[1:10] = 3 * -array2^array3^(1/var1) + 3;
+     array4[31:35] = 2 * array1[6:10] + var1 / array3[1:5];
+     var3 = 2 * var1 - var2/float(var3);
+     var2 = 3.14 * array1[1] / ( array2[2] + 5.0 );
+     array2[36:40] = 2 * array2[31] + 3 * array22[32] * -var2;
+     }
+
+Calc calc2{
+
+     farray_freq  = fft(farray_time);
+     farray_time = inverse_fft(farray_freq);
+     farray_pwr = power_fft(float(darray_time));
+     farray_mag = mag_fft(farry_time) );
+
+     farray_fvm = fvm(farray_time, 64, 4 );
+
+     fvar_avg = avg(farray_time);
+
+     fvar_rms = rms(farray_time);
+
+     farray_pol = polar(farray_freq);
+
+     farray_abs = 2 * abs(farray);
+     farray_acs = acs(farray);
+     farray_asn = asn(farray);
+     farray_atn = atn(farray);
+     farray_cos = cos(farray);
+     farray_deg = deg(farray);
+     farray_exp = exp(farray);
+     farray_ln = ln(farray);
+     farray_log = log(farray);
+
+     fvar_max = max(farray);
+     ivar_min = min(integer(farray));
+     farray_rad = rad(farray_deg);
+     farray_sin = sin(farray);
+     farray_sqr = sqr(farray);
+     farray_tan = tan(farray);
+     }
+
+
+*/

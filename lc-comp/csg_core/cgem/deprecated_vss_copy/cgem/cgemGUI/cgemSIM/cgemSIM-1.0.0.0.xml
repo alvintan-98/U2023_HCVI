@@ -1,0 +1,5819 @@
+<?xml version="1.0"?>
+
+<!--
+                           ]]]                               
+                           ][[]                               
+                            ][]                               
+                            ][]                               
+                            ][]                               
+                   ]]]]    ][][]     ]]]]    ]]]                 
+            ]][]  ]]]]]    ][[][]   ]]]]]  ][]][[]]   ]][]        
+     ][[]  ]]][] ]]] ][]  ][] ][]  ]]] ][] ]][][][[  ]][[]]   ][]  
+    [[[[]] ][]]] ][[[[[[ ]]]  ][]  ][[[[[[  ][]  ]]  [[] ]]  ]][[[]
+   ][  ]]  ][    ][]][[[ ][]  ][]  ][]][[[  ][]  ]]  []  ]]  ]]]]][
+  ][]      ][]   [[]     ][]  ][]  [[]      ][]  ]]  ][]      ]][[[[
+  ][]      ][]   ][[     ][]  ][]  ][[      ][]  ]]  ][[     ][]  ]]
+  ][]]  ]  ][]   ]]]]]][  ][]]][[  ]]]]]][  ][]  ]]  ][]] ]] ]][]  ]
+   ][][[]] [[]]   ][[[[]  ][[][[[]  ][[[[] ]][] []]] ][]]]]  ]][[[[
+   ]]]]] ] [[[[    []]]    ][]][[]   []]]  ][[[]][]]  []][    []]]]
+-->
+
+<!DOCTYPE GEMCONF [
+    <!ELEMENT GEMCONF (DEVICE+,EC+,SV+,DV+,CE+,AL+,TB+)>
+       
+    <!--The following is a definition of HSMS Device parameters. -->
+    <!ELEMENT DEVICE (prm)>
+    <!ELEMENT prm       EMPTY>
+    
+    <!--DeviceID:       Specifies the SECS Device ID. It can be a decimal value between 0 and 32767.-->
+    <!--NetPort:        Specifies the TCP port number at which GEM Equipment waits for on HSMS link.-->
+    <!--MsgBufferSize:  Specifies the initial size of message buffers (in terms of bytes), allocated by HSMS driver of GEM Equipment and used for sending and receiving SECS II messages.-->
+    <!--MsgBuffersCount:Specifies the initial number of message buffers allocated by HSMS driver of GEM Equipment and used for sending and receiving SECS II messages.-->
+    <!--MaxSpooledCount:Specifies the maximum number of messages, which can be stored in the spool file.-->
+    <!--T3:             Specifies the HSMS-SS T3 Reply Timeout as a value from 1 to 120 seconds. This sets the time HSMS driver will wait after sending a Primary Data message with W-Bit "1" (reply expected) before giving up and assuming that the expected Reply Data message will not arrive. When a T3 timeout occurs, HSMS driver will automatically send the S9F9 Transaction Timeout error message.-->
+    <!--T7:             Specifies the maximum time that the Equipment will wait to receive the HSMS Select.req control message from the Host after a TCP/IP connection has been established.-->
+    <!--DevCFG:         Specifies the name of the equipment specific configuration file.-->
+    <!ATTLIST prm
+        DeviceID        NMTOKEN #REQUIRED
+        NetPort         NMTOKEN #REQUIRED
+        MsgBufferSize   NMTOKEN #REQUIRED
+        MsgBuffersCount NMTOKEN #REQUIRED
+        MaxSpooledCount NMTOKEN #REQUIRED
+        T3              NMTOKEN #REQUIRED
+        T7              NMTOKEN #REQUIRED
+        DevCFG          NMTOKEN #REQUIRED
+    >
+
+    <!--The following is a definition of an Equipment Constant(EC)-->
+    <!ELEMENT EC (ECParam)>
+
+    <!--Name:           Specifies the unique name assigned to each EC. This name is used to refer an appropriate object from the application.-->
+    <!ATTLIST EC 
+        Name            ID #REQUIRED
+    >
+    <!ELEMENT ECParam   EMPTY>
+    
+    <!--Id:             Specifies the unique number assigned to each Equipment Constant(ECID).-->
+    <!--RefName:        Specifies the ECNAME parameter that is used in the Equipment Constant Namelist (ECN) message (S2F29W / S2F30).-->
+    <!--AccessType:     Specifies whether Host can have access to a certain Variable or not. If the AccessType value is public, the Host can access this Variable. Otherwise, if the value is private, only the Equipment can access the Variable.-->
+    <!--BuiltType:      Several Variables are built-in to CGEM, which means that they are strictly required by CGEM. The BuiltType parameter can have one of the two possible values: "built-in" or "user-def".-->
+    <!--DataType:       Represents the data type of Variable. It can have one of the following values: 
+    
+                            L   List (not applicable for EC, can be used with SV and DV)
+                            A   ASCII string
+                            B   Binary
+                            J   JIS-8 (unsupported)
+                            I1  1-byte signed integer
+                            I2  2-byte signed integer
+                            I4  4-byte signed integer
+                            I8  8-byte signed integer
+                            U1  1-byte unsigned integer
+                            U2  2-byte unsigned integer
+                            U4  4-byte unsigned integer
+                            U8  8-byte unsigned integer
+                            F4  4-byte floating-point
+                            F8  8-byte floating-point
+                            BOOLEAN  Boolean-->
+    <!--Value:          Represents the default initial value of an EC. At startup, the initial value for Equipment Constant will be read from a separate file, which represents an EC non-volatile memory file, overwriting the Value, specified in the configuration file. If the Value does not exist in the non-volatile memory file, the Value parameter will be taken from the configuration file.-->
+    <!--Count:          Specifies the data item array count. It defines the minimum and maximum limits on the number of elements a Variable is allowed to contain. Example: "12..16"  a Variable can not contain less than 12 nor more than 16 elements. "12"  a Variable must always contain exactly 12 elements.-->
+    <!--Units:          Specifies the units of measurement for the Variable.-->
+    <!--DefValue:       Specifies the ECDEF parameter that is used in the Equipment Constant Namelist (ECN) message (S2F29W / S2F30).-->
+    <!--MinValue:       Specifies the lower limit on the value of an EC. It is used as ECMIN parameter in the Equipment Constant Namelist (ECN) message (S2F29W / S2F30) and also used to verify update values.-->
+    <!--MaxValue:       Specifies the upper limit on the value of an EC. It is used as ECMAX parameter in the Equipment Constant Namelist (ECN) message (S2F29W / S2F30) and also used to verify update values.-->
+    <!--EquipNotify:    This parameter can have one of the two possible values: "yes" or "no". If the value is "yes", the application will be notified, when the Host updates the EC value. Otherwise no notification will be received.-->
+    <!ATTLIST ECParam 
+        Id              NMTOKEN #REQUIRED
+        RefName         ID #REQUIRED
+        AccessType      (private|public) "public"
+        BuiltType       (built-in|user-def) "user-def"
+        DataType        (A|B|J|I1|I2|I4|U1|U2|U4|U8|F4|F8|BOOLEAN) #REQUIRED
+        Value           CDATA #REQUIRED
+        Count           CDATA #REQUIRED
+        Units           CDATA #IMPLIED
+        DefValue        CDATA #REQUIRED
+        MinValue        CDATA #IMPLIED
+        MaxValue        CDATA #IMPLIED
+        EquipNotify     (no|yes) "no"
+    >
+    
+    <!--The following is a definition of a Status Variable(SV)-->
+    <!ELEMENT SV (SVParam)>
+    
+    <!--Name:           Specifies the unique name assigned to each SV. This name is used to refer an appropriate object from the application.-->
+    <!ATTLIST SV 
+        Name            ID #REQUIRED
+    >
+    <!ELEMENT SVParam   EMPTY>
+    
+    <!--Id:             Specifies the unique number assigned to each Status Variable(SVID).-->
+    <!--RefName:        Specifies the SVNAME parameter that is used in the Status Variable Namelist Request (SVNR) message (S1F11W / S1F12).-->
+    <!--AccessType:     Specifies whether Host can have access to a certain Variable or not. If the AccessType value is public, the Host can access this Variable. Otherwise, if the value is private, only the Equipment can access the Variable.-->
+    <!--BuiltType:      Several Variables are built-in to CGEM, which means that they are strictly required by CGEM. The BuiltType parameter can have one of the two possible values: "built-in" or "user-def".-->
+    <!--DataType:       Represents the data type of Variable. It can have one of the following values: 
+    
+                            L   List (not applicable for EC, can be used with SV and DV)
+                            A   ASCII string
+                            B   Binary
+                            J   JIS-8 (unsupported)
+                            I1  1-byte signed integer
+                            I2  2-byte signed integer
+                            I4  4-byte signed integer
+                            I8  8-byte signed integer
+                            U1  1-byte unsigned integer
+                            U2  2-byte unsigned integer
+                            U4  4-byte unsigned integer
+                            U8  8-byte unsigned integer
+                            F4  4-byte floating-point
+                            F8  8-byte floating-point
+                            BOOLEAN  Boolean-->
+    <!--Value:          Represents the default initial value of a SV.-->
+    <!--Count:          Specifies the data item array count. It defines the minimum and maximum limits on the number of elements a Variable is allowed to contain. Example: "12..16"  a Variable can not contain less than 12 nor more than 16 elements. "12"  a Variable must always contain exactly 12 elements.-->
+    <!--Units:          Specifies the units of measurement for the Variable.-->
+    <!--LimitsMin:      Specifies the minimum boundary value for limits monitoring for the SV variable (optional). This value must be consistent with the Value format.-->
+    <!--LimitsMax:      Specifies the maximum boundary value for limits monitoring for the SV variable (optional). This value must be consistent with the Value format.-->
+    <!--CELimits:       Specifies the Collection Event to be signaled, when the value of the Variable crosses any Limits Monitoring boundary (optional).-->
+    <!--                If one of these parameters is specified, then the other two should be specified as well and hence the Status Variable is eligible for Limits Monitoring.-->
+    <!ATTLIST SVParam 
+        Id              NMTOKEN #REQUIRED
+        RefName         ID #REQUIRED
+        AccessType      (private|public) "public"
+        BuiltType       (built-in|user-def) "user-def"
+        DataType        (L|A|B|J|I1|I2|I4|U1|U2|U4|U8|F4|F8|BOOLEAN) #REQUIRED
+        Value           CDATA #REQUIRED
+        Count           CDATA #REQUIRED
+        Units           CDATA #IMPLIED
+        LimitsMin       CDATA #IMPLIED
+        LimitsMax       CDATA #IMPLIED
+        CELimits        CDATA #IMPLIED
+    >
+    
+    <!--Definition of Data Variables-->
+    <!ELEMENT DV (DVParam)>
+    
+    <!--Name:           Specifies the unique name assigned to each DV. This name is used to refer an appropriate object from the application.-->
+    <!ATTLIST DV 
+        Name            ID #REQUIRED
+    >
+    <!ELEMENT DVParam   EMPTY>
+    
+    <!--Id:             Specifies the unique number assigned to each Data Variable(VID).-->
+    <!--RefName:        Specifies the DVNAME parameter that is used in the Status Variable Namelist Request (SVNR) message (S1F11W / S1F12) and Discrete Variable Data Send (DVS) message (S6F3W / S6F4).-->
+    <!--AccessType:     Specifies whether Host can have access to a certain Variable or not. If the AccessType value is public, the Host can access this Variable. Otherwise, if the value is private, only the Equipment can access the Variable.-->
+    <!--BuiltType:      Several Variables are built-in to CGEM, which means that they are strictly required by CGEM. The BuiltType parameter can have one of the two possible values: "built-in" or "user-def".-->
+    <!--DataType:       Represents the data type of Variable. It can have one of the following values: 
+    
+                            L   List (not applicable for EC, can be used with SV and DV)
+                            A   ASCII string
+                            B   Binary
+                            J   JIS-8 (unsupported)
+                            I1  1-byte signed integer
+                            I2  2-byte signed integer
+                            I4  4-byte signed integer
+                            I8  8-byte signed integer
+                            U1  1-byte unsigned integer
+                            U2  2-byte unsigned integer
+                            U4  4-byte unsigned integer
+                            U8  8-byte unsigned integer
+                            F4  4-byte floating-point
+                            F8  8-byte floating-point
+                            BOOLEAN  Boolean-->
+    <!--Value:          Represents the default initial value of a DV.-->
+    <!--Count:          Specifies the data item array count. It defines the minimum and maximum limits on the number of elements a Variable is allowed to contain. Example: "12..16"  a Variable can not contain less than 12 nor more than 16 elements. "12"  a Variable must always contain exactly 12 elements.-->
+    <!--Units:          Specifies the units of measurement for the Variable.-->
+    <!ATTLIST DVParam 
+        Id              NMTOKEN #REQUIRED
+        RefName         ID #REQUIRED
+        AccessType      (private|public) "public"
+        BuiltType       (built-in|user-def) "user-def"
+        DataType        (L|A|B|J|I1|I2|I4|U1|U2|U4|U8|F4|F8|BOOLEAN) #REQUIRED
+        Value           CDATA #REQUIRED
+        Count           CDATA #REQUIRED
+        Units           CDATA #IMPLIED
+    >
+    
+    <!--The following is a definition of a Collection Event(CE)-->
+    <!ELEMENT CE (CEParam)>
+    
+    <!--Name:           Specifies the unique name assigned to each CE. This name is used to refer an appropriate object from the application.-->
+    <!ATTLIST CE 
+        Name            ID #REQUIRED
+    >
+    <!ELEMENT CEParam   EMPTY>
+    
+    <!--Id:             Specifies the unique number assigned to each Collection Event(CEID).-->
+    <!--BuiltType:      Several Collection Events are built-in to CGEM, which means that they are strictly required by CGEM. The BuiltType parameter can have one of the two possible values: "built-in" or "user-def".-->
+    <!ATTLIST CEParam 
+        Id              NMTOKEN #REQUIRED
+        BuiltType       (built-in|user-def) "user-def"
+    >
+    
+    <!--The following is a definition of an Alarm-->
+    <!ELEMENT AL (ALParam)>
+    
+    <!--Name:           Specifies the unique name assigned to each Alarm. This name is used to refer an appropriate object from the application.-->
+    <!ATTLIST AL 
+        Name            ID #REQUIRED
+    >
+    <!ELEMENT ALParam   EMPTY>
+    
+    <!--Id:             Specifies the unique number assigned to each Alarm(ALID).-->
+    <!--BuiltType:      Several Alarms are built-in to CGEM, which means that they are strictly required by CGEM. The BuiltType parameter can have one of the two possible values: "built-in" or "user-def".-->
+    <!--ALCD:           Specifies the Alarm Code byte(ALCD), which has the following structure: 
+    
+                            bit 8 = 1 means alarm set
+                            bit 8 = 0 means alarm cleared
+                            bit 7-1 is alarm category
+                            0 = Not used
+                            1 = Personal safety
+                            2 = Equipment safety
+                            3 = Parameter control warning
+                            4 = Parameter control error
+                            5 = Irrecoverable error
+                            6 = Equipment status warning
+                            7 = Attention flags
+                            8 = Data integrity
+                            >8 = Other categories
+                            9-63 Reserved-->
+    <!--ALTX:           Specifies the alarm text with maximum 40 characters.-->
+    <!--CEON:           Specifies the collection-event-on, that the application uses to indicate On-Event. The On-Event for the Alarm occurs with the transition of the Alarm state from Off to On.-->
+    <!--CEOFF:          Specifies the collection-event-off, that the application uses to indicate Off-Event. The Off-Event for the Alarm occurs with the transition of the Alarm state from On to Off.-->
+    <!ATTLIST ALParam 
+        Id              NMTOKEN #REQUIRED
+        BuiltType       (built-in|user-def) "user-def"
+        ALCD            NMTOKEN #REQUIRED
+        ALTX            CDATA #REQUIRED
+        CEON            IDREF #REQUIRED
+        CEOFF           IDREF #REQUIRED
+    >
+    
+    <!--The following is a definition of a Table-->
+    <!ELEMENT TB (ATTRS,COLS,ROWS)>
+    
+    <!--Name:           Specifies the table type with maximum 40 characters. The table type definition includes specification of a reserved text string that begins with the string "Table". The ASCII version of table type text string characters is restricted to the characters from 0x20 through 0x7E, excluding the following characters: the "greater than" symbol ">", the colon ":", the question mark "?", the asterisk "*" and the tilde "~". The space character (0x20) may not be used as the first or last character.-->
+    <!--Id:             Specifies the table identifier. It is a text string. The identifier is used to identify a specific instance of a given table type and should be unique for all tables of a given type. The ASCII version of table identifier text string characters is restricted to the characters from 0x20 through 0x7E, excluding the following characters: the "greater than" symbol ">", the colon ":", the question mark "?", the asterisk "*", and the tilde "~". The space character may not be used as the first or last character.-->
+    <!ATTLIST TB 
+        Type            NMTOKEN #REQUIRED
+        Id              NMTOKEN #REQUIRED
+    >
+    
+    <!ELEMENT ATTRS     (ATTR)*>
+    
+    <!ELEMENT ATTR      EMPTY>
+
+    <!--Name:           Specifies the unique name of the attribute.-->
+    <!--DataType:       Represents the data type of the attribute. It can have one of the following values: 
+    
+                            L   List (not applicable for EC, can be used with SV and DV)
+                            A   ASCII string
+                            B   Binary
+                            J   JIS-8 (unsupported)
+                            I1  1-byte signed integer
+                            I2  2-byte signed integer
+                            I4  4-byte signed integer
+                            I8  8-byte signed integer
+                            U1  1-byte unsigned integer
+                            U2  2-byte unsigned integer
+                            U4  4-byte unsigned integer
+                            U8  8-byte unsigned integer
+                            F4  4-byte floating-point
+                            F8  8-byte floating-point
+                            BOOLEAN  Boolean-->
+    <!--Count:          Specifies the data item array count. It defines the minimum and maximum limits on the number of elements an attribute value is allowed to contain. Example: "12..16" an attribute value can not contain less than 12 nor more than 16 elements. "12" an attribute value must always contain exactly 12 elements.-->
+    <!--Value:          Represents the default initial value of an attribute.-->
+    <!ATTLIST ATTR 
+        Name            CDATA #REQUIRED
+        DataType        (L|A|B|J|I1|I2|I4|U1|U2|U4|U8|F4|F8|BOOLEAN) #REQUIRED
+        Count           CDATA #REQUIRED
+        Value           CDATA #REQUIRED
+    >
+    
+    <!ELEMENT COLS      (COL)+>
+    <!ELEMENT COL       EMPTY>
+    
+    <!--Name:           Specifies the unique name of the table "column element".-->
+    <!--DataType:       Represents the data type of the "column element". It can have one of the following values: 
+    
+                            L   List (not applicable for EC, can be used with SV and DV)
+                            A   ASCII string
+                            B   Binary
+                            J   JIS-8 (unsupported)
+                            I1  1-byte signed integer
+                            I2  2-byte signed integer
+                            I4  4-byte signed integer
+                            I8  8-byte signed integer
+                            U1  1-byte unsigned integer
+                            U2  2-byte unsigned integer
+                            U4  4-byte unsigned integer
+                            U8  8-byte unsigned integer
+                            F4  4-byte floating-point
+                            F8  8-byte floating-point
+                            BOOLEAN  Boolean-->
+    <!--Count:          Specifies the data item array count. It defines the minimum and maximum limits on the number of elements a "column element" value is allowed to contain. Example: "12..16" a "column element" value can not contain less than 12 nor more than 16 elements. "12" a "column element" value must always contain exactly 12 elements.-->
+    <!ATTLIST COL 
+        Name            NMTOKEN #REQUIRED
+        DataType        (L|A|B|J|I1|I2|I4|U1|U2|U4|U8|F4|F8|BOOLEAN) #REQUIRED
+        Count           CDATA #REQUIRED
+    >
+    
+    <!ELEMENT ROWS      (ROW)*>
+    <!ELEMENT ROW       (TBELT)*>
+    
+    <!ELEMENT TBELT     EMPTY>
+    <!--Value:          Represents the value of a "column element".-->
+    <!ATTLIST TBELT 
+        Value           CDATA #REQUIRED
+    >
+]>
+
+<GEMCONF>
+
+    <DEVICE>
+        <prm
+            DeviceID        ="0"
+            NetPort         ="5012"
+            MsgBufferSize   ="131072"
+            MsgBuffersCount ="128"
+            MaxSpooledCount ="128"
+            T3              ="30"
+            T7              ="10"
+            DevCFG          ="cgemSIM.ini"
+        />
+    </DEVICE>
+
+    <EC Name="GemReportType">
+    <!--
+    Controls some aspects of the format of Event Reports sent by this Equipment.
+    
+    FALSE = Normal Event Reports
+    TRUE  = Annotated Event Reports
+    -->
+        <ECParam 
+            Id          ="5" 
+            RefName     ="ReportType" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+
+    <EC Name="GemWBitS6">
+    <!--
+    Controls the W-Bit setting used when sending Stream 6 messages (events, trace).
+    
+    0 = W-Bit not set
+    1 = W-Bit set
+    -->
+        <ECParam 
+            Id          ="6" 
+            RefName     ="WBITS6" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="0"
+            MaxValue    ="1"
+            EquipNotify ="no"
+        />
+    </EC>
+            
+    <EC Name="GemEstabCommTimeout">
+    <!--
+    Time in seconds of how long the Equipment will delay after an unsuccessful Connect Request before sending another. 
+    
+    Valid values are 0-1800.
+    -->
+        <ECParam 
+            Id          ="8" 
+            RefName     ="EstablishCommunicationsTimeout" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U2" 
+            Value       ="30"
+            Count       =""
+            Units       ="s"
+            DefValue    ="30"
+            MinValue    ="0"
+            MaxValue    ="1800"
+            EquipNotify ="no"
+        />
+    </EC>
+        
+    <EC Name="GemInitCommState">
+    <!--
+    Initial (power-up) Communications State.
+    
+    0 = Disabled
+    1 = Enabled
+    -->
+        <ECParam 
+            Id          ="10" 
+            RefName     ="InitCommState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="0"
+            MaxValue    ="1"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemInitControlState">
+    <!--
+    Initial (power-up) Control super-state.
+    
+    1 = Off-Line
+    2 = On-Line
+    -->
+        <ECParam 
+            Id          ="11" 
+            RefName     ="InitControlState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="2"
+            Count       =""
+            Units       =""
+            DefValue    ="2"
+            MinValue    ="1"
+            MaxValue    ="2"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemOfflineSubstate">
+    <!--
+    The default (power-up) offline substate of the Control State Model.
+    
+    1 = Equipment Off-Line
+    2 = Attempt On-Line
+    3 = Host Off-Line
+    -->
+        <ECParam 
+            Id          ="12" 
+            RefName     ="OfflineSubstate" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Count       =""
+            Value       ="3"
+            Units       =""
+            DefValue    ="3"
+            MinValue    ="1"
+            MaxValue    ="3"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemOnlineSubstate">
+    <!--
+    The default (power-up) online substate of the Control State Model.
+    
+    4 = Local
+    5 = Remote
+    -->
+        <ECParam 
+            Id          ="13" 
+            RefName     ="OnlineSubstate" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="4"
+            Count       =""
+            Units       =""
+            DefValue    ="4"
+            MinValue    ="4"
+            MaxValue    ="5"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemOnlineFailed">
+    <!--
+    The default Control State transition when Attempt On-Line fails.
+    
+    1 = Equipment Off-Line
+    3 = Host Off-Line
+    -->
+        <ECParam 
+            Id          ="14" 
+            RefName     ="OnlineFailed" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="1"
+            MaxValue    ="3"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemPollDelay">
+    <!--
+    The time in seconds that the Equipment will delay before sending S1F1 to test the link. 
+    
+    Valid values are 0-1800 (a setting of zero will disable the heartbeat).
+    -->
+        <ECParam 
+            Id          ="15" 
+            RefName     ="PollDelay" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U2" 
+            Value       ="20"
+            Count       =""
+            Units       ="s"
+            DefValue    ="20"
+            MinValue    ="0"
+            MaxValue    ="1800"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemTimeFormat">
+    <!--
+    Determines whether the Equipment reports the date using 4 digits or 2 digits.  
+    
+    0 = Report date using 2 digits for the year, eq. YYMMDDhhmmss.
+    1 = Report date using 4 digits for the year, eq. YYYYMMDDhhmmsscc.  
+    -->
+        <ECParam 
+            Id          ="16" 
+            RefName     ="TimeFormat" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    ="0"
+            MaxValue    ="1"
+            EquipNotify ="no"
+        />
+    </EC>
+            
+    <EC Name="GemWBitS10">
+    <!--
+    Controls the W-Bit setting, used when sending Stream 10 messages.
+    
+    0 = W-Bit not set
+    1 = W-Bit set
+    -->
+        <ECParam 
+            Id          ="19" 
+            RefName     ="WBITS10" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="0"
+            MaxValue    ="1"
+        />
+    </EC>
+                 
+    <EC Name="GemWBitS5">
+    <!--
+    Controls the W-Bit setting used when sending Stream 5 messages(alarm reports).
+    
+    0 = W-Bit not set
+    1 = W-Bit set
+    -->
+        <ECParam 
+            Id          ="20" 
+            RefName     ="WBITS5" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="0"
+            MaxValue    ="1"
+        />
+    </EC>
+        
+    <EC Name="LocalTimeWhenHostSetTime">
+    <!--
+    
+    -->
+        <ECParam 
+            Id          ="24" 
+            RefName     ="LOCALTIMEWHENHOSTSETTIME" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="HostTimeWhenHostSetTime">
+    <!--
+    
+    -->
+        <ECParam 
+            Id          ="25" 
+            RefName     ="HOSTTIMEWHENHOSTSETTIME" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemConfigSpool">
+    <!--
+    Determines whether spooling is enabled or disabled for this Equipment.
+    
+    0 = Disabled
+    1 = Enabled
+    -->
+        <ECParam 
+            Id          ="26" 
+            RefName     ="ConfigSpool" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="0"
+            MaxValue    ="1"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemMaxSpoolTransmit">
+    <!--
+    The maximum number of spooled messages the Equipment will send each time the Host reads the spool.
+    
+    A setting of zero indicates that all spooled messages should be sent.
+    -->
+        <ECParam 
+            Id          ="27" 
+            RefName     ="MaxSpoolTransmit" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemOverwriteSpool">
+    <!--
+    Determines the action to be taken by the Equipment when the Spool file reaches its capacity.
+    
+    TRUE  = Overwrite Spool
+    FALSE = Do Not Overwrite Spool
+    -->
+        <ECParam 
+            Id          ="28" 
+            RefName     ="OverWriteSpool" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+        
+    <EC Name="GemLimitsDelay">
+    <!--
+    The time in seconds this Equipment will delay between checking for Limits Monitoring transitions.
+    -->
+        <ECParam 
+            Id          ="31" 
+            RefName     ="LimitsDelay" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U2" 
+            Value       ="4"
+            Count       =""
+            Units       ="s"
+            DefValue    ="4"
+            MinValue    ="1"
+            MaxValue    ="65535"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemPPDir">
+    <!--
+    
+    -->
+        <ECParam 
+            Id          ="32" 
+            RefName     ="PPDir" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="equipPP"
+            Count       ="1..255"
+            Units       =""
+            DefValue    ="equipPP"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemDSDir">
+    <!--
+    
+    -->
+        <ECParam 
+            Id          ="33" 
+            RefName     ="DSDir" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="equipDS"
+            Count       ="1..255"
+            Units       =""
+            DefValue    ="equipDS"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+   
+    <EC Name="AramsEngTime">
+    <!--
+    Represents accumulated minutes in the ENGINEERING state/substate.
+    -->
+        <ECParam 
+            Id          ="40" 
+            RefName     ="EngTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsEqpName">
+    <!--
+    Represents the user-assigned logical name of the equipment.
+    -->
+        <ECParam 
+            Id          ="41" 
+            RefName     ="EqpName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="SIM"
+            Count       ="1..80"
+            Units       =""
+            DefValue    ="SIM"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsInterruptionCtr">
+    <!--
+    Represents the number of transitions to UNSCHEDULED DOWNTIME from PRODUCTIVE.
+    -->
+        <ECParam 
+            Id          ="42" 
+            RefName     ="InterruptionCtr" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+       
+    <EC Name="AramsNSTime">
+    <!--
+    Accumulated minutes in NON-SCHEDULED TIME state/substate.
+    -->
+        <ECParam 
+            Id          ="43" 
+            RefName     ="NSTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+        
+    <EC Name="AramsPrdTime">
+    <!--
+    Accumulated minutes in PRODUCTIVE state/substate.
+    -->
+        <ECParam 
+            Id          ="45" 
+            RefName     ="PrdTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemReticleIDVerification">
+    <!--
+    Used to indicate whether Reticle ID verification is required.
+    -->
+        <ECParam 
+            Id          ="46" 
+            RefName     ="ReticleIDVerification" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="GemReticleParticleInspection">
+    <!--
+    Used to indicate whether Reticle Particle inspection is required 
+    -->
+        <ECParam 
+            Id          ="47" 
+            RefName     ="ReticleParticleInspection" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+        
+    <EC Name="AramsSbyTime">
+    <!--
+    Accumulated minutes in STANDBY state/substate.
+    -->
+        <ECParam 
+            Id          ="49" 
+            RefName     ="SbyTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsSDTime">
+    <!--
+    Accumulated minutes in SCHEDULED DOWNTIME state/substate.
+    -->
+        <ECParam 
+            Id          ="50" 
+            RefName     ="SDTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsUDTime">
+    <!--
+    Accumulated minutes in UNSCHEDULED DOWNTIME state/substate.
+    -->
+        <ECParam 
+            Id          ="51" 
+            RefName     ="UDTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsEngInterrupt">
+    <!--
+    Enables or disables equipment initiated transitions from ENGINEERING to UNSCHEDULED DOWNTIME when a fault condition is detected.
+    -->
+        <ECParam 
+            Id          ="52" 
+            RefName     ="EngInterrupt" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        /> 
+    </EC>
+    
+    <EC Name="AramsEngRecovery">
+    <!--
+    Enables or disables automatic recovery returning to ENGINEERING from UNSCHEDULED DOWNTIME following an equipment-detected fault that has spontaneously cleared.
+    -->
+        <ECParam 
+            Id          ="53" 
+            RefName     ="EngRecovery" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        /> 
+    </EC>
+        
+    <EC Name="AramsPowerupState">
+    <!--
+    Indicates the powerup (default entry) state when a powerdown occurs during manufacturing time. 
+    
+    2 = STANDBY 
+    5 = UNSCHEDULED DOWNTIME
+    -->
+        <ECParam 
+            Id          ="54" 
+            RefName     ="PowerupState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="5"
+            Count       ="1"
+            Units       =""
+            DefValue    ="5"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+
+    <EC Name="AramsPrdRecovery">
+    <!--
+    Enables or disables the equipment initiated return to PRODUCTIVE following an equipment-detected fault that has cleared without operator intervention.
+    -->
+        <ECParam 
+            Id          ="55" 
+            RefName     ="PrdRecovery" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        /> 
+    </EC>
+    
+    <EC Name="AramsSbyRecovery">
+    <!--
+    Enables or disables the equipment initiated return to STANDBY following an equipment-detected fault that has cleared.
+    -->
+        <ECParam 
+            Id          ="56" 
+            RefName     ="SbyRecovery" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        /> 
+    </EC>
+    
+    <EC Name="AramsSubstateSelect">
+    <!--
+    Enables or disables equipment initiated selection of substates of STANDBY and PRODUCTIVE.
+    -->
+        <ECParam 
+            Id          ="57" 
+            RefName     ="SubstateSelect" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        /> 
+    </EC>
+    
+    <EC Name="DSBufferSize">
+    <!--
+    Represents the maximum size of buffer used in Stream 13 Data Set Transfers.
+    -->
+        <ECParam 
+            Id          ="58" 
+            RefName     ="DSBUFFERSIZE" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="16384"
+            Count       =""
+            Units       ="byte"
+            DefValue    ="4096"
+            MinValue    ="2048"
+            MaxValue    ="262144"
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="TsemOperatorID">
+    <!--
+    Current Operator ID.
+    -->
+        <ECParam 
+            Id          ="60" 
+            RefName     ="OperatorID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            DefValue    =""
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="yes"
+        />
+    </EC>
+    
+    <EC Name="BlockingCESend">
+    <!--
+    0 : don't use blocking event report send; 
+    1 : used blocking event report send
+    -->
+        <ECParam 
+            Id          ="61" 
+            RefName     ="BlockingCESendIntern" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            DefValue    ="1"
+            MinValue    ="0"
+            MaxValue    ="1"
+        />
+    </EC>
+    
+    <EC Name="AramsUserMaintDelayDT">
+    <!--
+    Accumulated minutes in ARAMS UDT/User maintenance delay substate.
+    -->
+        <ECParam 
+            Id          ="62" 
+            RefName     ="UserMaintDelayDT" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsSuppMaintDelayDT">
+    <!--
+    Accumulated minutes in ARAMS UDT/Supplier maintenance delay substate.
+    -->
+        <ECParam 
+            Id          ="63" 
+            RefName     ="SuppMaintDelayDT" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsRepairTime">
+    <!--
+    Accumulated minutes in ARAMS UDT/Repair substate.
+    -->
+        <ECParam 
+            Id          ="64" 
+            RefName     ="RepairTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsOutOfSpecInputDT">
+    <!--
+    Accumulated minutes in ARAMS UDT/Out-of-spec input material substate.
+    -->
+        <ECParam 
+            Id          ="65" 
+            RefName     ="OutOfSpecInputDT" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsFacilitiesRelDT">
+    <!--
+    Accumulated minutes in ARAMS UDT/Facilities-related substate.
+    -->
+        <ECParam 
+            Id          ="66" 
+            RefName     ="FacilitiesRelDT" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       ="min"
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsDTEventCtr">
+    <!--
+    Represents the number of transitions to DOWNTIME.
+    -->
+        <ECParam 
+            Id          ="67" 
+            RefName     ="DTEventCtr" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsEqRelInterruptionCtr">
+    <!--
+    Represents the number of transitions to DOWNTIME from UPTIME state.
+    -->
+        <ECParam 
+            Id          ="68" 
+            RefName     ="EqRelInterruptionCtr" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsFailureCtr">
+    <!--
+    Represents the number of transitions to UNSCHEDULED DOWNTIME state.
+    -->
+        <ECParam 
+            Id          ="69" 
+            RefName     ="FailureCtr" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsEqRelFailureCtr">
+    <!--
+    Represents the number of equipment related transitions to UNSCHEDULED DOWNTIME state.
+    -->
+        <ECParam 
+            Id          ="70" 
+            RefName     ="EqRelFailureCtr" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsARAMSStateNVM">
+    <!--
+    Represents the ARAMSState variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="71" 
+            RefName     ="ARAMSStateNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..4"
+            Units       =""
+            DefValue    =""
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsPowerdownTimeNVM">
+    <!--
+    Represents the PowerdownTime variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="72" 
+            RefName     ="PowerdownTimeNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            DefValue    ="0000000000000000"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsLastPowerdownNVM">
+    <!--
+    Represents the LastPowerdown variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="73" 
+            RefName     ="LastPowerdownNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            DefValue    ="0000000000000000"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsCycleCtrNVM">
+    <!--
+    Represents the AramsCycleCtr variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="74" 
+            RefName     ="CycleCtrNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            DefValue    ="0"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsPrevARAMSStateNVM">
+    <!--
+    Represents the PrevARAMSState variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="75" 
+            RefName     ="PrevARAMSStateNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..4"
+            Units       =""
+            DefValue    =""
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsARAMSAccumResetNVM">
+    <!--
+    Represents the AramsARAMSAccumReset variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="76" 
+            RefName     ="ARAMSAccumResetNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            DefValue    ="0000000000000000"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsARAMSTimestampNVM">
+    <!--
+    Represents the AramsARAMSTimestamp variable value stored in non-volatile memory.
+    -->
+        <ECParam 
+            Id          ="77" 
+            RefName     ="ARAMSTimestampNVM" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            DefValue    ="0000000000000000"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+    
+    <EC Name="AramsPowerdownState">
+    <!--
+    Indicates the state, which is decided as powerdown state(see ARAMS Transition 11). 
+    
+    4 = SCHEDULED DOWNTIME
+    5 = UNSCHEDULED DOWNTIME
+    6 = NON-SCHEDULED TIME
+    -->
+        <ECParam 
+            Id          ="78" 
+            RefName     ="PowerdownState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="5"
+            Count       ="1"
+            Units       =""
+            DefValue    ="5"
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="no"
+        />
+    </EC>
+        
+    <EC Name="SIMLotID">
+    <!--
+    The LotID.
+    -->
+        <ECParam 
+            Id          ="104" 
+            RefName     ="LotID" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..255"
+            Units       =""
+            DefValue    =""
+            MinValue    =""
+            MaxValue    =""
+            EquipNotify ="yes"
+        />
+    </EC>
+    
+    <SV Name="GemMDLN">
+    <!--
+    An ASCII string containing the equipment model.
+    
+    Model number. "SIM"
+    -->
+        <SVParam 
+            Id          ="1000" 
+            RefName     ="MDLN" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="SIM"
+            Count       ="1..6"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSoftRev">
+    <!--
+    An ASCII string containing the equipment software revision number.
+    
+    Software revision number. "3"
+    -->
+        <SVParam 
+            Id          ="1001" 
+            RefName     ="SOFTREV" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="1"
+            Count       ="1..6"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemDateTime">
+    <!--
+    The Equipment current Date and Time in the following format:  YYYYMMDDhhmmsscc.
+    YYYY = year
+    MM   = month
+    DD   = day
+    hh   = hours
+    mm   = minutes
+    ss   = seconds
+    cc   = centiseconds
+    -->
+        <SVParam 
+            Id          ="1003" 
+            RefName     ="CLOCK" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemPreviousProcessState">
+    <!--
+    The Process State in effect before the most recent transition to the current Process State.
+    
+    Possible values are:
+    64 = POWER_OFF
+    65 = GEM_READY
+    66 = INIT
+    67 = INIT_WITH_ALARMS
+    68 = IDLE
+    69 = IDLE_WITH_ALARMS
+    70 = SETTING_UP
+    71 = READY
+    72 = EXECUTING
+    73 = PAUSING
+    74 = PAUSED
+    75 = CHECKING
+    76 = ALARM_PAUSED
+    77 = ABORTING
+    78 = STOPPING
+    -->
+        <SVParam 
+            Id          ="1004" 
+            RefName     ="PreviousProcessState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="64"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemProcessState">
+    <!--
+    The current Process State.
+    
+    Possible values are:
+    64 = POWER_OFF
+    65 = GEM_READY
+    66 = INIT
+    67 = INIT_WITH_ALARMS
+    68 = IDLE
+    69 = IDLE_WITH_ALARMS
+    70 = SETTING_UP
+    71 = READY
+    72 = EXECUTING
+    73 = PAUSING
+    74 = PAUSED
+    75 = CHECKING
+    76 = ALARM_PAUSED
+    77 = ABORTING
+    78 = STOPPING                
+    -->
+        <SVParam 
+            Id          ="1005" 
+            RefName     ="ProcessState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="64"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemAlarmState">
+    <!--
+    The Alarm State now in effect for the most recently transitioned alarm.
+    
+    0 = Alarm transitioned OFF
+    1 = Alarm transitioned ON 
+    -->
+        <SVParam 
+            Id          ="1006" 
+            RefName     ="AlarmState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="2"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemPPExecName">
+    <!--
+    The PPID of the currently selected Process Program.
+    -->
+        <SVParam 
+            Id          ="1007" 
+            RefName     ="PPExecName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemControlState">
+    <!--
+    The current Control State.
+    
+    Possible values are:
+    1 = Off-Line/Equipment Off-Line
+    2 = Off-Line/Attempt On-Line
+    3 = Off-Line/Host Off-Line
+    4 = On-Line/Local
+    5 = On-Line/Remote
+    -->
+        <SVParam 
+            Id          ="1008" 
+            RefName     ="ControlState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemAlarmsEnabled">
+    <!--
+    A list of currently enabled alarms.  
+    -->
+        <SVParam 
+            Id          ="1009" 
+            RefName     ="AlarmsEnabled" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemAlarmsSet">
+    <!--
+    A list of alarms, which are currently in the SET (on) state.
+    -->
+        <SVParam 
+            Id          ="1010" 
+            RefName     ="AlarmsSet" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+        
+    <SV Name="GemEventsEnabled">
+    <!--
+    A list of currently enabled events.
+    -->
+        <SVParam 
+            Id          ="1011" 
+            RefName     ="EventsEnabled" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSpoolState">
+    <!--
+    The current spool state within the POWER ON super-state.
+    
+    1 = Inactive
+    2 = Active
+    -->
+        <SVParam 
+            Id          ="1012" 
+            RefName     ="SpoolState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+                
+    <SV Name="GemSpoolUnloadSubstate">
+    <!--
+    The current spool state within the SPOOL UNLOAD super-state.
+    
+    3 = Purge
+    4 = Transmit
+    5 = No spool output
+    -->
+        <SVParam 
+            Id          ="1013" 
+            RefName     ="SpoolUnloadSubstate" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="5"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSpoolLoadSubstate">
+    <!--
+    The current state within the SPOOL LOAD super-state.
+    
+    6 = Spool Not Full
+    7 = Spool Full
+    -->
+        <SVParam 
+            Id          ="1014" 
+            RefName     ="SpoolLoadSubstate" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="6"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSpoolFullTime">
+    <!--
+    The date and time at which the spool file became full.
+    -->
+        <SVParam 
+            Id          ="1015" 
+            RefName     ="SpoolFullTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSpoolStartTime">
+    <!--
+    The date and time at which the first message was written to the current spool file.
+    -->
+        <SVParam 
+            Id          ="1016" 
+            RefName     ="SpoolStartTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSpoolCountActual">
+    <!--
+    A count of the number of messages actually present on the spool disk, adjusted for any messages, which have been overwritten or otherwise, discarded.
+    -->
+        <SVParam 
+            Id          ="1017" 
+            RefName     ="SpoolCountActual" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemSpoolCountTotal">
+    <!--
+    A count of messages the Equipment attempted to write to the spool disk.  This number includes messages actually present on the spool disk, and also any messages which may have been overwritten or otherwise discarded.
+    -->
+        <SVParam 
+            Id          ="1018" 
+            RefName     ="SpoolCountTotal" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemProcessStateDesc">
+    <!--
+    -->
+        <SVParam 
+            Id          ="1019" 
+            RefName     ="PROCESSSTATEDESC" 
+            AccessType  ="private"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="64:POWER_OFF,65:GEM_READY,66:INIT,67:INIT_WITH_ALARMS,68:IDLE,69:IDLE_WITH_ALARMS,70:SETTING_UP,71:READY,72:EXECUTING,73:PAUSING,74:PAUSED,75:CHECKING,76:ALARM_PAUSED,77:ABORTING,78:STOPPING"
+            Count       ="1..1024"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsARAMSAccumReset">
+    <!--
+    The timestamp of when the seven ARAMS accumulators were last reset to zero.
+    -->
+        <SVParam 
+            Id          ="1020" 
+            RefName     ="ARAMSAccumReset" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsARAMSInfo">
+    <!--
+    Additional information set by the equipment at the time of an ARAMS state transition.
+    -->
+        <SVParam 
+            Id          ="1021" 
+            RefName     ="ARAMSInfo" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..256"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsARAMSState">
+    <!--
+    Code corresponding to currently selected ARAMS state/substate.
+    -->
+        <SVParam 
+            Id          ="1022" 
+            RefName     ="ARAMSState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="5000"
+            Count       ="0..4"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsARAMSText">
+    <!--
+    Descriptive text corresponding to code in ARAMSState.
+    -->
+        <SVParam 
+            Id          ="1023" 
+            RefName     ="ARAMSText" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="   "
+            Count       ="3..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsARAMSTimestamp">
+    <!--
+    Timestamp of last ARAMS state change.
+    -->
+        <SVParam 
+            Id          ="1024" 
+            RefName     ="ARAMSTimestamp" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsCycleCtr">
+    <!--
+    Non-resettable counter of equipment run cycles.
+    -->
+        <SVParam 
+            Id          ="1025" 
+            RefName     ="CycleCtr" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsDowntimeAlarm">
+    <!--
+    Identifier of last alarm or exception triggering an equipment-initiated transition to a downtime state and/or substate.
+    -->
+        <SVParam 
+            Id          ="1026" 
+            RefName     ="DowntimeAlarm" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsDowntimeAlarmText">
+    <!--
+    Text associated with DowntimeAlarm.
+    -->
+        <SVParam 
+            Id          ="1027" 
+            RefName     ="DowntimeAlarmText" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsDowntimeData">
+    <!--
+    Equipment-defined text associated with transitions to downtime state and/or substate.
+    -->
+        <SVParam 
+            Id          ="1028" 
+            RefName     ="DowntimeData" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..256"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsEqpModel">
+    <!--
+    The equipment model.
+    -->
+        <SVParam 
+            Id          ="1029" 
+            RefName     ="EqpModel" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="SIM"
+            Count       ="1..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsEqpSerialNum">
+    <!--
+    Equipment serial number.
+    -->
+        <SVParam 
+            Id          ="1030" 
+            RefName     ="EqpSerialNum" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =" "
+            Count       ="1..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsLastPowerdown">
+    <!--
+    Estimate of last powerdown time.
+    -->
+        <SVParam 
+            Id          ="1031" 
+            RefName     ="LastPowerdown" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsPowerdownTime">
+    <!--
+    Estimate of powerdown time.
+    -->
+        <SVParam 
+            Id          ="1032" 
+            RefName     ="PowerdownTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="0000000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+        
+    <SV Name="GemPPFormat">
+    <!--
+    Indicates the type or types of process programs and recipes that are supported.
+    
+    1 = Unformatted process programs
+    2 = Formatted process programs
+    3 = Both unformatted and formatted process programs
+    4 = Execution recipes
+    5 = Large unformatted process programs
+    6 = Large formatted process programs
+    7 = Both large unformatted and large formatted process programs
+    8 = Large execution recipes
+    -->
+        <SVParam 
+            Id          ="1034" 
+            RefName     ="PPFormat" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsPrdState">
+    <!--
+    The last ARAMS code specified by the user for PRODUCTIVE.
+    -->
+        <SVParam 
+            Id          ="1035" 
+            RefName     ="PrdState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="1000"
+            Count       ="4"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsPrevARAMSState">
+    <!--
+    The ARAMS code corresponding to the ARAMS state/substate that was active immediately preceding the most recent ARAMS state transition.
+    -->
+        <SVParam 
+            Id          ="1036" 
+            RefName     ="PrevARAMSState" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..4"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="GemRcpExecName">
+    <!--
+    The identifier, or a list of identifiers, of currently selected recipes. A zero-length item or list indicates no recipes are currently selected.
+    -->
+        <SVParam 
+            Id          ="1037" 
+            RefName     ="RcpExecName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsSymptomID">
+    <!--
+    A numeric identifier of a symptom selected by the user when requesting the equipment to change states. A value of zero is equivalent to a selection of no symptom.
+    -->
+        <SVParam 
+            Id          ="1038" 
+            RefName     ="SymptomID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="AramsSymptomText">
+    <!--
+    The descriptive text for the symptom selected by the user when requesting the equipment to change states. A zero-length string corresponds to a selection of no symptom.
+    -->
+        <SVParam 
+            Id          ="1039" 
+            RefName     ="SymptomText" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemActiveSites">
+    <!--
+    List of test-sites that are to be tested.
+    -->
+        <SVParam 
+            Id          ="1100" 
+            RefName     ="ActiveSites" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemConfigInfo">
+    <!--
+    Physical configuration information.
+    -->
+        <SVParam 
+            Id          ="1101" 
+            RefName     ="ConfigInfo" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..255"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemDatalogConfig">
+    <!--
+    Datalog Configuration.
+    -->
+        <SVParam 
+            Id          ="1102" 
+            RefName     ="DatalogConfig" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+        
+    <SV Name="TsemDatalogPlanName">
+    <!--
+    Datalog report plan name.
+    -->
+        <SVParam 
+            Id          ="1103" 
+            RefName     ="DatalogPlanName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemDockingStatus">
+    <!--
+    Information on handler or prober docking status.
+    -->
+        <SVParam 
+            Id          ="1104" 
+            RefName     ="DockingStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemEnabledSites">
+    <!--
+    List of test-sites initially enabled at process program download.
+    -->
+        <SVParam 
+            Id          ="1105" 
+            RefName     ="EnabledSites" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemEquipMake">
+    <!--
+    Tool manufacturer.
+    -->
+        <SVParam 
+            Id          ="1106" 
+            RefName     ="EquipMake" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="Credence Systems Corporation"
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemEquipSerialID">
+    <!--
+    Unique Equipment identifier.
+    -->
+        <SVParam 
+            Id          ="1107" 
+            RefName     ="EquipSerialID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemNumberOfHeads">
+    <!--
+    The number of test-heads on the system.
+    -->
+        <SVParam 
+            Id          ="1108" 
+            RefName     ="NumberOfHeads" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="1"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemNumberOfPins">
+    <!--
+    The number of pins for each test-head.
+    -->
+        <SVParam 
+            Id          ="1109" 
+            RefName     ="NumberOfPins" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="3456"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemPPExecVersion">
+    <!--
+    Test program version.
+    -->
+        <SVParam 
+            Id          ="1110" 
+            RefName     ="PPExecVersion" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemProcessProgramID">
+    <!--
+    Process program identifier.
+    -->
+        <SVParam 
+            Id          ="1111" 
+            RefName     ="ProcessProgramID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestBoardCalStatus">
+    <!--
+    Test-board calibration status.
+    -->
+        <SVParam 
+            Id          ="1112" 
+            RefName     ="TestBoardCalStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestBoardID">
+    <!--
+    ID of current test-board.
+    -->
+        <SVParam 
+            Id          ="1113" 
+            RefName     ="TestBoardID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestBoardPosition">
+    <!--
+    A relative location of a test-site on a test-board.
+    -->
+        <SVParam 
+            Id          ="1114" 
+            RefName     ="TestBoardPosition" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       =""
+            Count       ="0..2"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestBoardSiteID">
+    <!--
+    A mapping of a test-site to a physical location on the tester.
+    -->
+        <SVParam 
+            Id          ="1115" 
+            RefName     ="TestBoardSiteID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       ="3"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestBoardStatus">
+    <!--
+    Test-board availability (1 = enabled, 0 = disabled).
+    -->
+        <SVParam 
+            Id          ="1116" 
+            RefName     ="TestBoardStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestBoardType">
+    <!--
+    Type of fixture (test-board, probecard, cable, contactor, etc.).
+    -->
+        <SVParam 
+            Id          ="1117" 
+            RefName     ="TestBoardType" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestHeadID">
+    <!--
+    The ID of the test-head.
+    -->
+        <SVParam 
+            Id          ="1118" 
+            RefName     ="TestHeadID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemTestHeadStatus">
+    <!--
+    The status of test-head.
+    
+    2 = Not Available
+    1 = Enabled 
+    0 = Disabled
+    -->
+        <SVParam 
+            Id          ="1119" 
+            RefName     ="TestHeadStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="2"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+            
+    <SV Name="TsemVirtualConfig">
+    <!--
+    Current Virtual Configuration listing all test-sites used.
+    -->
+        <SVParam 
+            Id          ="1120" 
+            RefName     ="VirtualConfig" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMUnitCountProcessed">
+    <!--
+    The total count of units that were processed in tester.
+    -->
+        <SVParam 
+            Id          ="1121" 
+            RefName     ="UnitCountProcessed" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMHandlerModel">
+    <!--
+    The model number of handler connected to the tester.
+    -->
+        <SVParam 
+            Id          ="1122" 
+            RefName     ="HandlerModel" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..40"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMHandlerID">
+    <!--
+    The ID of handler connected to the tester.
+    -->
+        <SVParam 
+            Id          ="1123" 
+            RefName     ="HandlerID" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..40"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMProberModel">
+    <!--
+    The model number of prober connected to the tester.
+    -->
+        <SVParam 
+            Id          ="1124" 
+            RefName     ="ProberModel" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..40"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMProberID">
+    <!--
+    The ID of prober connected to the tester.
+    -->
+        <SVParam 
+            Id          ="1125" 
+            RefName     ="ProberID" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..40"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMYieldCounter">
+    <!--
+    
+    -->
+        <SVParam 
+            Id          ="1500" 
+            RefName     ="YieldCounter" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="55"
+            Count       =""
+            Units       =""
+            LimitsMin   ="0"
+            LimitsMax   ="100"
+            CELimits    ="Limits"
+        />
+    </SV>
+        
+    <SV Name="SIMTesterSoftwareVersion">
+    <!--
+    Contains the SIM Software version number.
+    -->
+        <SVParam 
+            Id          ="1502" 
+            RefName     ="TesterSoftwareVersion" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..64"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="SIMTesterID">
+    <!--
+    The SIM host computer network name.
+    -->
+        <SVParam 
+            Id          ="1503" 
+            RefName     ="TesterID" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..64"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemCalDate">
+    <!--
+    Date and time of last successful calibration.
+    -->
+        <SVParam 
+            Id          ="1504" 
+            RefName     ="CalDate" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemCalFixtureID">
+    <!--
+    ID of calibration fixture in current configuration.
+    -->
+        <SVParam 
+            Id          ="1505" 
+            RefName     ="CalFixtureID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemCalInterval">
+    <!--
+    Time limit between calibrations.
+    -->
+        <SVParam 
+            Id          ="1506" 
+            RefName     ="CalInterval" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemCalStatus">
+    <!--
+    Status of last calibration.
+    -->
+        <SVParam 
+            Id          ="1507" 
+            RefName     ="CalStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemDiagDate">
+    <!--
+    Date of last diagnostic execution.
+    -->
+        <SVParam 
+            Id          ="1508" 
+            RefName     ="DiagDate" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemDiagFixtureID">
+    <!--
+    ID of diagnostic fixture in current configuration.
+    -->
+        <SVParam 
+            Id          ="1509" 
+            RefName     ="DiagFixtureID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemDiagInterval">
+    <!--
+    Time limit between diagnostics.
+    -->
+        <SVParam 
+            Id          ="1510" 
+            RefName     ="DiagInterval" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="000000000000"
+            Count       ="12..16"
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+    
+    <SV Name="TsemDiagStatus">
+    <!--
+    Status of last diagnostic.
+    -->
+        <SVParam 
+            Id          ="1511" 
+            RefName     ="DiagStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+            LimitsMin   =""
+            LimitsMax   =""
+            CELimits    =""
+        />
+    </SV>
+   
+    <DV Name="TestDV">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2000" 
+            RefName     ="TESTDV" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       ="My test string"
+            Count       ="0..255"
+            Units       =""
+        />
+    </DV>
+
+    <DV Name="GemAlarmId">
+    <!--
+    This variable is valid only upon the setting or clearing of an alarm condition and contains the current alarm identification (ALID), regardless of whether that alarm is enabled for reporting.
+    -->
+        <DVParam 
+            Id          ="2001" 
+            RefName     ="AlarmID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+
+    <DV Name="GemAlarmText">
+    <!--
+    The Alarm Text (ALTX) of the most recently transitioned Alarm.
+    -->
+        <DVParam 
+            Id          ="2002" 
+            RefName     ="AlarmText" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..40"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemECChangedId">
+    <!--
+    The ID of the most recently changed EC.
+    -->
+        <DVParam 
+            Id          ="2003" 
+            RefName     ="ECChangedID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemPPChangeName">
+    <!--
+    The ID of the most recently created, edited or deleted PP 
+    -->
+        <DVParam 
+            Id          ="2004" 
+            RefName     ="PPChangeName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemPPChangeStatus">
+    <!--
+    The action taken on the Process Program named in PPChangeName.
+        
+    1 = Created 
+    2 = Edited 
+    3 = Deleted
+    -->
+        <DVParam 
+            Id          ="2005" 
+            RefName     ="PPChangeStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemPPError">
+    <!--
+    Contains information about a failure to verify a text process program 
+    -->
+        <DVParam 
+            Id          ="2006" 
+            RefName     ="PPError" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..256"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemLimitVariable">
+    <!--
+    Contains the VID for the variable whose value changed monitoring zones.
+    -->
+        <DVParam 
+            Id          ="2007" 
+            RefName     ="LimitVariable" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemEventLimit">
+    <!--
+    Used with the Limits Monitoring capability, it contains the LIMITID of the limit reached or crossed by LimitVariable.
+    -->
+        <DVParam 
+            Id          ="2008" 
+            RefName     ="EventLimit" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="B" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemTransitionType">
+    <!--
+    Used with the Limits Monitoring capability, it defines the direction of the zone transition which has occurred.
+    -->
+        <DVParam 
+            Id          ="2009" 
+            RefName     ="TransitionType" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="B" 
+            Value       ="2"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemOperatorCommand">
+    <!--
+    This data variable is valid in the event the operator issues a command to the equipment. The codes for this variable are equipment-dependent.
+    -->
+        <DVParam 
+            Id          ="2010" 
+            RefName     ="OperatorCommand" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemDataSetName">
+    <!--
+    The name of the Data Set that was uploaded through S7F37, F39, F41, F43; S15F49, F51 transactions that initiated Data Set transfer of large process programs and recipes.
+    -->
+        <DVParam 
+            Id          ="2011" 
+            RefName     ="DataSetName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..512"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemRcpChangeName">
+    <!--
+    The identifier of the recipe affected upon the event of the creation, editing, or deletion of a recipe.
+    -->
+        <DVParam 
+            Id          ="2012" 
+            RefName     ="RcpChangeName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemRcpChangeStatus">
+    <!--
+    The type of change that occurred for the recipe indicated in RcpChangeName.
+    
+    0  = No change
+    1  = Created
+    2  = Updated (modified)
+    3  = Stored (new)
+    4  = Replaced
+    5  = Deleted
+    6  = Copied
+    7  = Renamed
+    >8 = reserved
+    -->
+        <DVParam 
+            Id          ="2013" 
+            RefName     ="RcpChangeStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U1" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemTRATID">
+    <!--
+    Contains the TRATOMICID of the atomic transfer referenced by the event.
+    -->
+        <DVParam 
+            Id          ="2014" 
+            RefName     ="TRATID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemTRJOBIDENT">
+    <!--
+    Contains the TRJOBID for the transfer job referenced by the event.
+    -->
+        <DVParam 
+            Id          ="2015" 
+            RefName     ="TRJOBIDENT" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemTRJOBNM">
+    <!--
+    Contains the TRJOBNAME for the transfer job referenced by the event.
+    -->
+        <DVParam 
+            Id          ="2016" 
+            RefName     ="TRJOBNM" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="GemTRLNK">
+    <!--
+    Contains the TRLNK value for the atomic transfer referenced by the event.
+    -->
+        <DVParam 
+            Id          ="2017" 
+            RefName     ="TRLNK" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemAddress">
+    <!--
+    Address of the reported vector.
+    -->
+        <DVParam 
+            Id          ="2020"
+            RefName     ="Address" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemChannel">
+    <!--
+    Hardware channel or resource identifier.
+    -->
+        <DVParam 
+            Id          ="2021"
+            RefName     ="Channel" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemClassID">
+    <!--
+    Test result class number.
+    -->
+        <DVParam 
+            Id          ="2022"
+            RefName     ="ClassID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemClassName">
+    <!--
+    Test result class name.
+    -->
+        <DVParam 
+            Id          ="2023"
+            RefName     ="ClassName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemCycle">
+    <!--
+    Cycle count for this report.
+    -->
+        <DVParam 
+            Id          ="2024"
+            RefName     ="Cycle" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="U4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemFunctionalResult">
+    <!--
+    Vector of bits indicating pass or fail for each pin.
+    -->
+        <DVParam 
+            Id          ="2025"
+            RefName     ="FunctionalResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="B" 
+            Value       ="0"
+            Count       ="0..1"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemHardBinID">
+    <!--
+    Test result hard-bin number.
+    -->
+        <DVParam 
+            Id          ="2026"
+            RefName     ="HardBinID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemHardBinName">
+    <!--
+    Test result hard-bin name.
+    -->
+        <DVParam 
+            Id          ="2027"
+            RefName     ="HardBinName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemHighLimit">
+    <!--
+    Higher limit for measurement. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2028"
+            RefName     ="HighLimit" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemLowLimit">
+    <!--
+    Lower limit for measurement. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2029"
+            RefName     ="LowLimit" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemPass">
+    <!--
+    True if the test passed.
+    -->
+        <DVParam 
+            Id          ="2030"
+            RefName     ="Pass" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="BOOLEAN" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemPatternName">
+    <!--
+    This must identify the location to which the vector address and cycle count are relative.
+    -->
+        <DVParam 
+            Id          ="2031"
+            RefName     ="PatternName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemPinID">
+    <!--
+    Pin identifier used to identify the pin results in pin result reports.
+    -->
+        <DVParam 
+            Id          ="2032"
+            RefName     ="PinID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemRange">
+    <!--
+    Range used by the measurement unit.
+    -->
+        <DVParam 
+            Id          ="2033"
+            RefName     ="Range" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="F4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemRealResult">
+    <!--
+    Measured value.
+    -->
+        <DVParam 
+            Id          ="2034"
+            RefName     ="RealResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="F4" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSignal">
+    <!--
+    Signal name.
+    -->
+        <DVParam 
+            Id          ="2035"
+            RefName     ="Signal" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSiteID">
+    <!--
+    Test-board test-site number for multisite (parallel) testing.
+    -->
+        <DVParam 
+            Id          ="2036"
+            RefName     ="SiteID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSoftBinID">
+    <!--
+    Test result soft-bin number.
+    -->
+        <DVParam 
+            Id          ="2037"
+            RefName     ="SoftBinID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSoftBinName">
+    <!--
+    Test result soft-bin name.
+    -->
+        <DVParam 
+            Id          ="2038"
+            RefName     ="SoftBinName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSoftwareBuildID">
+    <!--
+    The build ID of this software list element. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2039"
+            RefName     ="SoftwareBuildID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSoftwareName">
+    <!--
+    The name of this software list element (e.g. Solaris, IG9000, etc.) Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2040"
+            RefName     ="SoftwareName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSoftwareType">
+    <!--
+    The type of this software list element (e.g. Operating System, Tool Control System, etc.) Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2041"
+            RefName     ="SoftwareType" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemSoftwareVersion">
+    <!--
+    The version of this software list element. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2042"
+            RefName     ="SoftwareVersion" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemStartTestPortID">
+    <!--
+    Start Test Source (i.e. hand, keyboard, host).
+    -->
+        <DVParam 
+            Id          ="2043"
+            RefName     ="StartTestPortID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTestID">
+    <!--
+    Test identifier used to identify test results. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2044"
+            RefName     ="TestID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTestInstance">
+    <!--
+    Test instance identifier. The combination of TestID and TestInstance should be unique for one execution of the test program.
+    -->
+        <DVParam 
+            Id          ="2045"
+            RefName     ="TestInstance" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTestName">
+    <!--
+    Test Name. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2046"
+            RefName     ="TestName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTestSetup">
+    <!--
+    Setup conditions used for the test. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2047"
+            RefName     ="TestSetup" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTestStatus">
+    <!--
+    Test status of a specific test in the test program
+    
+    List of following values:
+    1 = Pass
+    2 = Fail
+    3 = Both
+    -->
+        <DVParam 
+            Id          ="2048"
+            RefName     ="TestStatus" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTestTime">
+    <!--
+    Test execution time in seconds. 
+    
+    List of F4 values.
+    -->
+        <DVParam 
+            Id          ="2049"
+            RefName     ="TestTime" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       ="0"
+            Count       =""
+            Units       =""
+        />  
+    </DV>
+    
+    <DV Name="TsemTestType">
+    <!--
+    Test type
+    
+    1 = Parametric test
+    2 = Functional test
+    4 = Text test 
+    -->
+        <DVParam 
+            Id          ="2050"
+            RefName     ="TestType" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+  
+    <DV Name="TsemTextResult">
+    <!--
+    Arbitrary string of text.
+    -->
+        <DVParam 
+            Id          ="2051"
+            RefName     ="TextResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..80"
+            Units       =""
+        />  
+    </DV>
+    
+    <DV Name="TsemUnitID">
+    <!--
+    Unit Serial Number.
+    -->
+        <DVParam 
+            Id          ="2052"
+            RefName     ="UnitID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />  
+    </DV>
+    
+    <DV Name="TsemUnits">
+    <!--
+    Electrical units to be measured. Multiple instances of this variable exist.
+    -->
+        <DVParam 
+            Id          ="2053"
+            RefName     ="Units" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />  
+    </DV>
+    
+    <DV Name="TsemTPClassID">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2054"
+            RefName     ="TPClassID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTPHardBinID">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2055"
+            RefName     ="TPHardBinID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTPHardBinClassID">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2056"
+            RefName     ="TPHardBinClassID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTPHardBinName">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2057"
+            RefName     ="TPHardBinName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTPSoftBinID">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2058"
+            RefName     ="TPSoftBinID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTPSoftBinClassID">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2059"
+            RefName     ="TPSoftBinClassID" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTPSoftBinName">
+    <!--
+    
+    -->
+        <DVParam 
+            Id          ="2060"
+            RefName     ="TPSoftBinName" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemDeviceResult">
+    <!--
+    Contains information for all test-sites tested. 
+    
+    Available when EndOfTestCycle is reported.
+    -->
+        <DVParam 
+            Id          ="2061"
+            RefName     ="DeviceResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemFunctionalTestResult">
+    <!--
+    Contains a list of reported results of functional test. Valid in datalog reports.
+    
+    A list of the following values:
+    <L[4]
+        PatternName
+        Address
+        Cycle
+        FunctionalResult
+    >
+    -->
+        <DVParam 
+            Id          ="2062"
+            RefName     ="FunctionalTestResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemParametricTestResult">
+    <!--
+    Contains a list of reported results of parametric test. Valid in datalog reports.
+    
+    A list of the following values:
+    <L[3]
+        PinID
+        RealResult
+        Range
+    >
+    -->
+        <DVParam 
+            Id          ="2063"
+            RefName     ="ParametricTestResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="TsemTextTestResult">
+    <!--
+    Contains a list of reported results of text test. Valid in datalog reports.
+    
+    A list of the following values:
+    TextResult
+    -->
+        <DVParam 
+            Id          ="2064"
+            RefName     ="TextTestResult" 
+            AccessType  ="public"
+            BuiltType   ="built-in"
+            DataType    ="L" 
+            Value       =""
+            Count       =""
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="SIMTesterHardwareVersion">
+    <!--
+    The Hardware Version of SIM. Valid in IDLE and PROCESSING ACTIVE states.
+    -->
+        <DVParam 
+            Id          ="2100" 
+            RefName     ="TesterHardwareVersion" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..64"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="SIMProbeCardID">
+    <!--
+    The ID of Probe Card. Valid in IDLE and PROCESSING ACTIVE states.
+    -->
+        <DVParam 
+            Id          ="2101" 
+            RefName     ="ProbeCardID" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="A" 
+            Value       =""
+            Count       ="0..64"
+            Units       =""
+        />
+    </DV>
+    
+    <DV Name="SIMHandlerTemperature">
+    <!--
+    The current temperature set in handler. Valid upon occurrence of a HandlerTemperatureChange collection event.
+    -->
+        <DVParam 
+            Id          ="2104" 
+            RefName     ="HandlerTemperature" 
+            AccessType  ="public"
+            BuiltType   ="user-def"
+            DataType    ="U2" 
+            Value       ="0"
+            Count       =""
+            Units       ="degC"
+        />
+    </DV>
+        
+    <CE Name="GemControlStateChange">
+    <!--
+    The Control State of the Equipment is changed.
+    -->
+        <CEParam
+            Id          ="1" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemEquipOffline">
+    <!--
+    The Equipment is switched to the Off-Line Control State.
+    -->
+        <CEParam 
+            Id          ="2" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemControlStateLocal">
+    <!--
+    The Control State of the Equipment is changed from REMOTE to LOCAL.
+    -->
+        <CEParam 
+            Id          ="3" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemControlStateRemote">
+    <!--
+    The Control State of the Equipment is changed from LOCAL to REMOTE.
+    -->
+        <CEParam 
+            Id          ="4" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemS10Ack">
+    <!--
+    The Operator has acknowledged a message and an Event Report, if enabled, will be sent to the Host.
+    -->
+        <CEParam 
+            Id          ="5" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+        
+    <CE Name="GemProcessStateChange">
+    <!--
+    The current process state is changed.
+    -->
+        <CEParam 
+            Id          ="13" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+        
+    <CE Name="PowerOff">
+    <!--
+    The GEM session is started.
+    -->
+        <CEParam 
+            Id          ="15" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="GemReady">
+    <!--
+    The Equipment is ready to accept a START-EXEC command from the Host.
+    -->
+        <CEParam 
+            Id          ="16" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Init">
+    <!--
+    Tester initialization started.  The Equipment is loading tester executive.
+    -->
+        <CEParam 
+            Id          ="17" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="InitWithAlarms">
+    <!--
+    An error occurred during the loading of the tester exec.
+    -->
+        <CEParam 
+            Id          ="18" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Idle">
+    <!--
+    The tester executive is loaded, and the tester is waiting for command.
+    -->
+        <CEParam 
+            Id          ="19" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="IdleWithAlarms">
+    <!--
+    An alarm has occurred in the IDLE state.
+    -->
+        <CEParam 
+            Id          ="20" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="SettingUp">
+    <!--
+    The Equipment is loading the selected Process Program.
+    -->
+        <CEParam 
+            Id          ="21" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Ready">
+    <!--
+    The Process Program is loaded.
+    -->
+        <CEParam 
+            Id          ="22" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Executing">
+    <!--
+    The tester is processing the material.
+    -->
+        <CEParam 
+            Id          ="23" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Pausing">
+    <!--
+    The current state is suspending at the completion of the current unit test.
+    -->
+        <CEParam 
+            Id          ="24" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Paused">
+    <!--
+    The PROCESS state has been suspended, and the tester is waiting for a command (RESUME, STOP, or ABORT).
+    -->
+        <CEParam 
+            Id          ="25" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Checking">
+    <!--
+    The tester is checking whether the updates made to the Process Program are valid.
+    -->
+        <CEParam 
+            Id          ="26" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="AlarmPaused">
+    <!--
+    An alarm has occurred in the PROCESS or PROCESS PAUSE states.
+    -->
+        <CEParam 
+            Id          ="27" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Aborting">
+    <!--
+    The tester has received an ABORT command.
+    -->
+        <CEParam 
+            Id          ="28" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Stopping">
+    <!--
+    The tester has been instructed to stop processing.
+    -->
+        <CEParam 
+            Id          ="29" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="POWER-ON">
+    <!--
+    Equipment is powered on.
+    -->
+        <CEParam 
+            Id          ="30" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STARTEXEC-BEGIN">
+    <!--
+    Core software initialization is started on the Equipment.
+    -->
+        <CEParam 
+            Id          ="31" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STARTEXEC-END">
+    <!--
+    Core software initialization is successfully done.
+    -->
+        <CEParam 
+            Id          ="32" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STARTEXEC-FAILED">
+    <!--
+    Core software initialization failed on the Equipment.
+    -->
+        <CEParam 
+            Id          ="33" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STOPEXEC-BEGIN">
+    <!--
+    Core software stopping is started on the Equipment.
+    -->
+        <CEParam 
+            Id          ="34" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STOPEXEC-END">
+    <!--
+    Core software stopping is successfully done on the Equipment.
+    -->
+        <CEParam 
+            Id          ="35" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STOPEXEC-FAILED">
+    <!--
+    A failure occurred during Core software stopping.
+    -->
+        <CEParam 
+            Id          ="36" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPSELECT-BEGIN">
+    <!--
+    The Process Program loading is started.
+    -->
+        <CEParam 
+            Id          ="37" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPSELECT-END">
+    <!--
+    The Process Program loading is done successfully.
+    -->
+        <CEParam 
+            Id          ="38" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPSELECT-FAILED">
+    <!--
+    A failure occurred during the Process Program loading.
+    -->
+        <CEParam 
+            Id          ="39" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="START-BEGIN">
+    <!--
+    The tester received START command to start the processing.
+    -->
+        <CEParam 
+            Id          ="40" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="START-END">
+    <!--
+    The processing on the tester is started.
+    -->
+        <CEParam 
+            Id          ="41" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="START-FAILED">
+    <!--
+    The tester failed to start processing.
+    -->
+        <CEParam 
+            Id          ="42" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STOP-BEGIN">
+    <!--
+    The tester received STOP command to stop the processing.
+    -->
+        <CEParam 
+            Id          ="43" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STOP-END">
+    <!--
+    The processing of testing material is stopped.
+    -->
+        <CEParam 
+            Id          ="44" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="STOP-FAILED">
+    <!--
+    The processing of testing material is failed to stop.
+    -->
+        <CEParam 
+            Id          ="45" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PAUSE-BEGIN">
+    <!--
+    The PAUSE command is received by the Equipment to suspend the processing of material.
+    -->
+        <CEParam 
+            Id          ="46" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PAUSE-END">
+    <!--
+    The processing of material is suspended.
+    -->
+        <CEParam 
+            Id          ="47" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PAUSE-FAILED">
+    <!--
+    A failure occurred while suspending the processing of material.
+    -->
+        <CEParam 
+            Id          ="48" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="RESUME-BEGIN">
+    <!--
+    The RESUME command is received by the Equipment to continue processing of material.
+    -->
+        <CEParam 
+            Id          ="49" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="RESUME-END">
+    <!--
+    The processing of material is resumed.
+    -->
+        <CEParam 
+            Id          ="50" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="RESUME-FAILED">
+    <!--
+    A failure occurred while resuming the processing of material.
+    -->
+        <CEParam 
+            Id          ="51" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ABORT-BEGIN">
+    <!--
+    The tester received ABORT command to abort the processing.
+    -->
+        <CEParam 
+            Id          ="52" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ABORT-END">
+    <!--
+    The processing of material is aborted. 
+    -->
+        <CEParam 
+            Id          ="53" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ABORT-FAILED">
+    <!--
+    The tester failed to abort the processing of material.
+    -->
+        <CEParam 
+            Id          ="54" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="LOT-START">
+    <!--
+    Lot testing started.
+    -->
+        <CEParam 
+            Id          ="55" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="WAFER-START">
+    <!--
+    Wafer testing started.
+    -->
+        <CEParam 
+            Id          ="56" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="WAFER-END">
+    <!--
+    Wafer testing finished.
+    -->
+        <CEParam 
+            Id          ="57" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="LOT-END">
+    <!--
+    Lot testing finished.
+    -->
+        <CEParam 
+            Id          ="58" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="Limits">
+    <!--
+    
+    -->
+        <CEParam 
+            Id          ="59" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="CALIBRATE-BEGIN">
+    <!--
+    Calibration process is started. 
+    -->
+        <CEParam 
+            Id          ="60" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="CALIBRATE-END">
+    <!--
+    Calibration process is finished successfully.
+    -->
+        <CEParam 
+            Id          ="61" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="CALIBRATE-FAILED">
+    <!--
+    Calibration process is finished unsuccessfully.
+    -->
+        <CEParam 
+            Id          ="62" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DEFINE-DATALOG-PLAN-BEGIN">
+    <!--
+    Define datalog plan process is started. 
+    -->
+        <CEParam 
+            Id          ="63" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DEFINE-DATALOG-PLAN-END">
+    <!--
+    Define datalog plan process is finished successfully.
+    -->
+        <CEParam 
+            Id          ="64" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DEFINE-DATALOG-PLAN-FAILED">
+    <!--
+    Define datalog plan process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="65" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DISABLE-SITE-BEGIN">
+    <!--
+    Disable test sites process is started. 
+    -->
+        <CEParam 
+            Id          ="66" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DISABLE-SITE-END">
+    <!--
+    Disable test sites process is finished successfully. 
+    -->
+        <CEParam 
+            Id          ="67" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DISABLE-SITE-FAILED">
+    <!--
+    Disable test sites process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="68" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ENABLE-SITE-BEGIN">
+    <!--
+    Enable test sites process is started. 
+    -->
+        <CEParam 
+            Id          ="69" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ENABLE-SITE-END">
+    <!--
+    Enable test sites process is finished successfully. 
+    -->
+        <CEParam 
+            Id          ="70" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ENABLE-SITE-FAILED">
+    <!--
+    Enable test sites process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="71" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HANDLER-TEMPERATURE-SELECT-BEGIN">
+    <!--
+    Handler Temperature select process is started. 
+    -->
+        <CEParam 
+            Id          ="75" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HANDLER-TEMPERATURE-SELECT-END">
+    <!--
+    Handler Temperature select process is finished successfully. 
+    -->
+        <CEParam 
+            Id          ="76" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HANDLER-TEMPERATURE-SELECT-FAILED">
+    <!--
+    Handler Temperature select process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="77" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="AUTORETEST-BEGIN">
+    <!--
+    Autoretest process is started. 
+    -->
+        <CEParam 
+            Id          ="78" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="AUTORETEST-END">
+    <!--
+    Autoretest process is finished successfully. 
+    -->
+        <CEParam 
+            Id          ="79" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="ActiveSiteChange">
+    <!--
+    An active test site in disabled or enabled. 
+    -->
+        <CEParam 
+            Id          ="80" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="AUTORETEST-FAILED">
+    <!--
+    Autoretest process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="81" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="SUBSTRATE-CLEAR-BEGIN">
+    <!--
+    Substrate clear process is started. 
+    -->
+        <CEParam 
+            Id          ="82" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="SUBSTRATE-CLEAR-END">
+    <!--
+    Substrate clear process is finished successfully. 
+    -->
+        <CEParam 
+            Id          ="83" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="SUBSTRATE-CLEAR-FAILED">
+    <!--
+    Substrate clear process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="84" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HPP-SELECT-BEGIN">
+    <!--
+    Handler process program select process is started. 
+    -->
+        <CEParam 
+            Id          ="85" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HPP-SELECT-END">
+    <!--
+    Handler process program select process is finished successfully. 
+    -->
+        <CEParam 
+            Id          ="86" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HPP-SELECT-FAILED">
+    <!--
+    Handler process program select process is finished unsuccessfully. 
+    -->
+        <CEParam 
+            Id          ="87" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="AUTORETEST-REQUESTED">
+    <!--
+    Handler finishes 'initial testing'. 
+    -->
+        <CEParam 
+            Id          ="88" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="GemECChanged">
+    <!--
+    An Equipment Constant value is changed.
+    -->
+        <CEParam 
+            Id          ="100" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemPPChangeEvent">
+    <!--
+    The Host notifies via this event whether the Operator creates, changes, or deletes a Process Program.
+    -->
+        <CEParam 
+            Id          ="200" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemBadPPDownload">
+    <!--
+    Failure has occurred during the Download process of Process Program.
+    -->
+        <CEParam 
+            Id          ="201" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemOperatorCommandIssued">
+    <!--
+    The Equipment's Operator issues a command.
+    -->
+        <CEParam 
+            Id          ="202" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemSpoolingActivated">
+    <!--
+    A transmission failure has occurred.
+    -->
+        <CEParam 
+            Id          ="203" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemSpoolingDeactivated">
+    <!--
+    The spool has been completely transmitted.
+    -->
+        <CEParam 
+            Id          ="204" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="GemSpoolTransmitFailure">
+    <!--
+    A transmission failure occurred while attempting to send the spool.
+    -->
+        <CEParam 
+            Id          ="205" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="EndOfTestCycle">
+    <!--
+    Test cycle completed.
+    -->
+        <CEParam 
+            Id          ="214" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+   
+    
+    <CE Name="ARAMSStateChange">
+    <!--
+    Corresponds to any ARAMS state change.
+    -->
+        <CEParam 
+            Id          ="300" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans01">
+    <!--
+    Corresponds to transition 1 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="301" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans02">
+    <!--
+    Corresponds to transition 2 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="302" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans03">
+    <!--
+    Corresponds to transition 3 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="303" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans04">
+    <!--
+    Corresponds to transition 4 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="304" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans05">
+    <!--
+    Corresponds to transition 5 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="305" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans06">
+    <!--
+    Corresponds to transition 6 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="306" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans07">
+    <!--
+    Corresponds to transition 7 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="307" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans08">
+    <!--
+    Corresponds to transition 8 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="308" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans09">
+    <!--
+    Corresponds to transition 9 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="309" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans10">
+    <!--
+    Corresponds to transition 10 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="310" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans11">
+    <!--
+    Corresponds to transition 11 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="311" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans12">
+    <!--
+    Corresponds to transition 12 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="312" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="ARAMSTrans13">
+    <!--
+    Corresponds to transition 13 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="313" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+            
+    <CE Name="ARAMSTrans14">
+    <!--
+    Corresponds to transition 14 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="314" 
+            BuiltType   ="built-in"
+        />
+    </CE>            
+    
+    <CE Name="ARAMSTrans15">
+    <!--
+    Corresponds to transition 15 in ARAMS state model.
+    -->
+        <CEParam 
+            Id          ="315" 
+            BuiltType   ="built-in"
+        />
+    </CE>           
+    
+    <CE Name="TsemEnableSite">
+    <!--
+    A previously disabled test-site is enabled.
+    -->
+        <CEParam 
+            Id          ="400" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="TsemDisableSite">
+    <!--
+    A previously enabled test-site is disabled.
+    -->
+        <CEParam 
+            Id          ="401" 
+            BuiltType   ="built-in"
+        />
+    </CE>
+    
+    <CE Name="HandlerCount">
+    <!--
+    
+    -->
+        <CEParam 
+            Id          ="402" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="EndInitialTest">
+    <!--
+    
+    -->
+        <CEParam 
+            Id          ="403" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="HandlerTemperatureChange">
+    <!--
+    The handler temperature is changed.
+    -->
+        <CEParam 
+            Id          ="404" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="DUTResult">
+    <!--
+    The DUT is processed and BIN data is available.
+    -->
+        <CEParam 
+            Id          ="405" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="TesterExecInit01ON">
+    <!--
+    The TesterExecInit01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="700" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="TesterExecInit01OFF">
+    <!--
+    The TesterExecInit01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="701" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="TesterExecDeInit01ON">
+    <!--
+    The TesterExecDeInit01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="702" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="TesterExecDeInit01OFF">
+    <!--
+    The TesterExecDeInit01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="703" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPNotExistON">
+    <!--
+    The PPNotExist alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="704" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="PPNotExistOFF">
+    <!--
+    The PPNotExist alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="705" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPSelectFail01ON">
+    <!--
+    The PPSelectFail01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="706" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="PPSelectFail01OFF">
+    <!--
+    The PPSelectFail01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="707" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="StartFail01ON">
+    <!--
+    The StartFail01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="708" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="StartFail01OFF">
+    <!--
+    The StartFail01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="709" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="StopFail01ON">
+    <!--
+    The StopFail01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="710" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="StopFail01OFF">
+    <!--
+    The StopFail01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="711" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="AbortFail01ON">
+    <!--
+    The AbortFail01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="712" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="AbortFail01OFF">
+    <!--
+    The AbortFail01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="713" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PauseFail01ON">
+    <!--
+    The PauseFail01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="714" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="PauseFail01OFF">
+    <!--
+    The PauseFail01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="715" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="ResumeFail01ON">
+    <!--
+    The ResumeFail01 alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="716" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="ResumeFail01OFF">
+    <!--
+    The ResumeFail01 alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="717" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPDataGetON">
+    <!--
+    The PPDataGet alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="718" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="PPDataGetOFF">
+    <!--
+    The PPDataGet alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="719" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <CE Name="PPValidateON">
+    <!--
+    The PPValidate alarm is switched from CLEAR to SET.
+    -->
+        <CEParam 
+            Id          ="720" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+        
+    <CE Name="PPValidateOFF">
+    <!--
+    The PPValidate alarm is switched from SET to CLEAR.
+    -->
+        <CEParam 
+            Id          ="721" 
+            BuiltType   ="user-def"
+        />
+    </CE>
+    
+    <AL Name="TesterExecInit01">
+    <!--
+    Tester executive initialization error.
+    -->
+        <ALParam
+            Id          ="1"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Tester executive initialization error"
+            CEON        ="TesterExecInit01ON"
+            CEOFF       ="TesterExecInit01OFF"
+        />
+    </AL>
+
+    <AL Name="TesterExecDeInit01">
+    <!--
+    Tester executive deinitialization error.
+    -->
+        <ALParam
+            Id          ="2"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Tester executive deinitialization error"
+            CEON        ="TesterExecDeInit01ON"
+            CEOFF       ="TesterExecDeInit01OFF"
+        />
+    </AL>
+    
+    <AL Name="PPNotExist">
+    <!--
+    Process Program does not exist.
+    -->
+        <ALParam
+            Id          ="3"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Process Program does not exist"
+            CEON        ="PPNotExistON"
+            CEOFF       ="PPNotExistOFF"
+        />
+    </AL>
+        
+    <AL Name="PPSelectFail01">
+    <!--
+    Process Program selection failed.
+    -->
+        <ALParam
+            Id          ="4"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Process Program selection failed"
+            CEON        ="PPSelectFail01ON"
+            CEOFF       ="PPSelectFail01OFF"
+        />
+    </AL>
+    
+    <AL Name="StartFail01">
+    <!--
+    Start failed.
+    -->
+        <ALParam
+            Id          ="5"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Start failed"
+            CEON        ="StartFail01ON"
+            CEOFF       ="StartFail01OFF"
+        />
+    </AL>
+    
+    <AL Name="StopFail01">
+    <!--
+    Stop failed.
+    -->
+        <ALParam
+            Id          ="6"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Stop failed"
+            CEON        ="StopFail01ON"
+            CEOFF       ="StopFail01OFF"
+        />
+    </AL>
+    
+    <AL Name="AbortFail01">
+    <!--
+    Abort failed.
+    -->
+        <ALParam
+            Id          ="7"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Abort failed"
+            CEON        ="AbortFail01ON"
+            CEOFF       ="AbortFail01OFF"
+        />
+    </AL>
+    
+    <AL Name="PauseFail01">
+    <!--
+    Pause failed.
+    -->
+        <ALParam
+            Id          ="8"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Pause failed"
+            CEON        ="PauseFail01ON"
+            CEOFF       ="PauseFail01OFF"
+        />
+    </AL>
+    
+    <AL Name="ResumeFail01">
+    <!--
+    Resume failed.
+    -->
+        <ALParam
+            Id          ="9"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Resume failed"
+            CEON        ="ResumeFail01ON"
+            CEOFF       ="ResumeFail01OFF"
+        />
+    </AL>
+    
+    <AL Name="PPDataGet">
+    <!--
+    Process Program content getting error.
+    -->
+        <ALParam
+            Id          ="10"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Process Program content getting error"
+            CEON        ="PPDataGetON"
+            CEOFF       ="PPDataGetOFF"
+        />
+    </AL>
+    
+    <AL Name="PPValidate">
+    <!--
+    Process Program validation error.
+    -->
+        <ALParam
+            Id          ="11"
+            BuiltType   ="user-def"
+            ALCD        ="7"
+            ALTX        ="Process Program validation error"
+            CEON        ="PPValidateON"
+            CEOFF       ="PPValidateOFF"
+        />
+    </AL>
+    
+    <TB Type = "TableARAMSCode" Id = "Generic">
+    <!--
+    The Generic ARAMS Substate Table.
+    -->
+        <ATTRS>
+        </ATTRS>
+        <COLS>
+            <COL 
+                Name        = "CODE"
+                DataType    = "A"
+                Count       = "4"
+            />
+            <COL 
+                Name        = "TEXT"
+                DataType    = "A"
+                Count       = "3..80"
+            />
+        </COLS>
+        <ROWS>
+            <ROW>
+                <TBELT Value = "0000" />
+                <TBELT Value = "MANUFACTURING"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "1000"/>
+                <TBELT Value = "PRD"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "1100"/>
+                <TBELT Value = "PRD/Regular production"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "1200"/>
+                <TBELT Value = "PRD/Work for third parties"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "1300"/>
+                <TBELT Value = "PRD/Rework"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "1400"/>
+                <TBELT Value = "PRD/Engineering runs"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "2000"/>
+                <TBELT Value = "SBY"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "2100"/>
+                <TBELT Value = "SBY/No operator"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "2200"/>
+                <TBELT Value = "SBY/No product"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "2300"/>
+                <TBELT Value = "SBY/No support tool"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "2400"/>
+                <TBELT Value = "SBY/Associated cluster module down"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "2500"/>
+                <TBELT Value = "SBY/No host"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "3000"/>
+                <TBELT Value = "ENG"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "3100"/>
+                <TBELT Value = "ENG/Process experiments"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "3200"/>
+                <TBELT Value = "ENG/Equipment experiments"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4000"/>
+                <TBELT Value = "SDT"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4100"/>
+                <TBELT Value = "SDT/User maintenance delay"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4200"/>
+                <TBELT Value = "SDT/Supplier maintenance delay"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4300"/>
+                <TBELT Value = "SDT/Preventive maintenance"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4400"/>
+                <TBELT Value = "SDT/Change of consumables"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4500"/>
+                <TBELT Value = "SDT/Setup"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4600"/>
+                <TBELT Value = "SDT/Production test"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "4700"/>
+                <TBELT Value = "SDT/Facilities-related"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5000"/>
+                <TBELT Value = "UDT"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5100"/>
+                <TBELT Value = "UDT/User maintenance delay"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5200"/>
+                <TBELT Value = "UDT/Supplier maintenance delay"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5300"/>
+                <TBELT Value = "UDT/Repair"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5400"/>
+                <TBELT Value = "UDT/Out-of-spec input material"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5500"/>
+                <TBELT Value = "UDT/Change of consumables"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "5600"/>
+                <TBELT Value = "UDT/Facilities-related"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "6000"/>
+                <TBELT Value = "NST"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "6100"/>
+                <TBELT Value = "NST/Unworked shifts"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "6200"/>
+                <TBELT Value = "NST/Equipment installation"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "6300"/>
+                <TBELT Value = "NST/Equipment modifications"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "6400"/>
+                <TBELT Value = "NST/Off-line training"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "6500"/>
+                <TBELT Value = "NST/Shutdown/startup"/>
+            </ROW>
+        </ROWS>
+    </TB>
+    
+    <TB Type = "TableARAMSCode" Id = "Supplier">
+    <!--
+    The supplier defined ARAMS Substate Table.
+    -->    
+        <ATTRS>
+        </ATTRS>
+        <COLS>
+            <COL 
+                Name        = "CODE"
+                DataType    = "A"
+                Count       = "4"
+            />
+            <COL 
+                Name        = "TEXT"
+                DataType    = "A"
+                Count       = "5..80"
+            />
+        </COLS>
+        <ROWS>
+            <ROW>
+                <TBELT Value = "10A0"/>
+                <TBELT Value = "PRD/Loading process program"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "10A1"/>
+                <TBELT Value = "PRD/Testing"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "10A2"/>
+                <TBELT Value = "PRD/Cleanup"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "20A0"/>
+                <TBELT Value = "SBY/Wait for process program load"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "20A1"/>
+                <TBELT Value = "SBY/Wait for resume"/>
+            </ROW>
+            <ROW>
+                <TBELT Value = "20A2"/>
+                <TBELT Value = "SBY/Wait for testing"/>
+            </ROW>
+        </ROWS>
+    </TB>       
+    
+    <TB Type = "TableARAMSSymptom" Id = "Supplier">
+    <!--
+    The supplier defined ARAMS Symptom Table.
+    -->    
+    
+        <ATTRS>
+        </ATTRS>
+        <COLS>
+            <COL 
+                Name        = "ID"
+                DataType    = "U4"
+                Count       = ""
+            />
+            <COL 
+                Name        = "Indicator"
+                DataType    = "A"
+                Count       = "0..4"
+            />
+            <COL 
+                Name        = "Text"
+                DataType    = "A"
+                Count       = "0..80"
+            />
+        </COLS>
+        <ROWS>
+        </ROWS>
+    </TB>    
+    
+</GEMCONF>

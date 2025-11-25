@@ -1,0 +1,19 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// Copyright (C) LTX-Credence Corporation  2014
+//               ALL RIGHTS RESERVED
+//
+////////////////////////////////////////////////////////////////////////////////
+//
+// Author:      Adel Sawaya
+// Module:      GX1FixtureCalTestHUT.cpp
+//
+// Description:
+//      Hardware unit test for testing Fixture Cal for the GX1 instruments.
+//
+////////////////////////////////////////////////////////////////////////////////
+
+#include <unit_test/LtxHutMacros.h>
+
+
+LOAD_RUN_APPLICATION_WITH_UTSO( "GX1FixtureCalTestHUT.una", "GX1FixtureCalTestLIB.utso");

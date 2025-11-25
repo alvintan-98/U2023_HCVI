@@ -1,0 +1,288 @@
+ChangeLog for the Linux device driver for EDT boards
+====================================================
+
+This file contains descriptions of the changes to the EDT Linux
+device driver based on release numbers. The only changes are those for the
+driver itself; changes to individual packages are in the separate files
+CHANGELOG_PDV.txt, CHANGELOG_PCD.txt, etc. 
+
+NOTE: Prior to version 4.1.3.3, logging of changes was incomplete, therefore
+not all of the changes for those earlier versions may be listed here.
+
+Head: 
+-----------------------------------------------
+V. 4.1.9.5 08/10/2007
+-----------------------------------------------
+
+1.  Fixed device driver problem introduced in 4.1.9.2 that
+    was causing system crashes on some 64-bit systems
+
+-----------------------------------------------
+V. 4.1.8.3 08/10/2007
+-----------------------------------------------
+
+1.  New working msdv.bit and dvb_asi.bit files.
+2.  Minor diagnostic fixes to libedt_timing.c and msp430_load.c
+
+
+-----------------------------------------------
+No version specified
+-----------------------------------------------
+
+1.  Fixed debugging printout of buf_args struct. 
+2.  Fixed a few cases where tabs were printing as %I in the kernel log.
+3.  Fixed issue where edt_set_buffer_size() would fail if the size passed 
+    in was equal to the previous buffer size. 
+
+-----------------------------------------------
+V. 4.1.6.7 08/10/2007
+-----------------------------------------------
+
+1.  Add 32-bit compatibility to 64-bit linux.
+
+
+-----------------------------------------------
+V. 4.1.6.5 07/18/2007
+-----------------------------------------------
+
+1.  Change all direct register writes to write-readback to correct a problem
+    on certain computers where a sequence of simple writes was failing.
+    Should not change functionality, but may slow register writes.
+
+
+-----------------------------------------------
+V. 4.1.6.4 07/08/2007
+-----------------------------------------------
+
+1.  Add edt_reg_clearset() and edt_reg_setclear() to perform double-register
+    accesses efficiently (for ETW).
+
+
+-----------------------------------------------
+V. 4.1.5.11 06/13/2007
+-----------------------------------------------
+
+The following changes should not modify driver behaviour
+except to make the driver thread-safe when accessing the
+remote FPGA register set.
+
+1. Critical sections were added where necessary to protect the two-step
+   remote register access method.
+
+2. Remote register writes using EDT_DMA_INTCFG were changed to use
+   EDT_DMA_INTCFG_ONLY to avoid overwriting the remote register offset byte
+   during the two-step remote register access method.
+
+3. Solaris driver code which provides a data buffer to edt_ioctl was
+   ported to edt_lnx.c.  A stack-based data buffer is used for small (<= 32
+   bytes) transactions, and a large single buffer is used for
+   large ioctl transactions.  Hence large ioctl transactions are still thread-unsafe
+   and that will be addressed soon in a later driver. 
+
+-----------------------------------------------------
+V. 4.1.5.10      05/22/2007
+-----------------------------------------------------
+
+Added REMOTE_ADDR register readback to edt_set() that
+was already in place in edt_get().  Fixes bug where
+edt_set() followed by edt_get of a remote xilinx register
+inside a driver critical section set the register to garbage.
+
+-----------------------------------------------------
+V. 4.1.5.9      05/18/2007
+-----------------------------------------------------
+
+Adjusted critical sections with respect to edt_device_ioctl()
+code; was inconsistently covering two-step intfc register accesses.
+
+Also split edt_timeout() into edt_timeout() for normal callback
+and edt_timeout_intr() for pcd interrupt level callback to support
+AbortDMAOnIntr (resolving conflicts with critical sections).
+
+Should not change driver behaviour except to correct intfc register
+access race conditions between interrupt routine and appliction programs.
+
+-----------------------------------------------------
+V. 4.1.5.4      03/30/2007 TESTED FOR PRODUCTION RELEASE
+-----------------------------------------------------
+
+Minor fixes and production testing for customer release
+
+-----------------------------------------------------
+V. 4.1.5.3      03/23/2007
+-----------------------------------------------------
+
+Fixed bug when loading the 4-lane PCI Express camera link board. It was creating 4 channels instead of three.
+
+-----------------------------------------------------
+V. 4.1.4.9      03/09/2007
+-----------------------------------------------------
+
+Added new libsg.c library file for getting and manipulating the scatter-gather
+lists, including a new ioctl call ES_RAW_SGLIST, to completely set the scatter-gather list from user space.
+
+-----------------------------------------------------
+V. 4.1.4.8      02/20/2007
+-----------------------------------------------------
+
+Added reserved pages for EM64T intel processors, because the swiotlb functions
+aren't reliable by themselves.
+
+-----------------------------------------------------
+V. 4.1.4.4      12/20/2006
+-----------------------------------------------------
+
+Added memory leak testing to edt_lnx_kernel.c To use uncomment DEBUG_LEAKS.
+Diagnostics will be printed to the kernel syslog output.
+
+-----------------------------------------------------
+V. 4.1.3.9      10/20/2006
+-----------------------------------------------------
+
+Added a new ioctl call to determine whether to read back each time a
+bit is written programming the interface Xilinx: EDTS_PROG_READBACK and
+EDTG_PROG_READBACK. Speeds up bitload several times.
+
+-----------------------------------------------------
+V. 4.1.3.8      10/20/2006
+-----------------------------------------------------
+
+Fixed a slow memory leak.
+
+Added code to edt_lnx_kernel.c that can search for memory leaks by
+defining "DEBUG_LEAKS". Produces a lot of output.
+
+Fixed edtinit to handle boards with PCI rev # set to non-zero.
+
+-----------------------------------------------------
+V. 4.1.3.7      10/16/2006
+-----------------------------------------------------
+
+Added a field "TraceLevel" to the driver, set using the upper short of
+debug level - this increases the amount of trace information output by
+"trace" command.
+
+Added the idea of persistent buffers - when using the kernel buffers,
+they can be tagged as persistent, meaning they will remain allocated
+when the creating process exits. May be useful for situations where
+kernel memory may get fragmented. To set using setdebug - "setdebug -k
+mp" instead of "setdebug -k m".
+
+-----------------------------------------------------
+V. 4.1.3.3      8/1/2006
+-----------------------------------------------------
+
+The main change in this version is the addition of a new IOCTL to
+provide info on the current dma status of all channels on a board. This
+can be called from the library using edt_get_dma_info().
+
+-----------------------------------------------------
+V. 4.1.2.9      6/16/2006
+-----------------------------------------------------
+
+Fixed bug which caused a small memory leak loading/unloading the
+module. On 2.4.21 there is still a 2-page leak associated with module
+load/unload (other drivers have the same problem). In 2.6 kernels this
+goes away.
+
+-----------------------------------------------------
+V. 4.1.2.8      6/8/2006
+-----------------------------------------------------
+
+Added mmaped kernel buffers, particularly for systems with > 3 GB of
+RAM.  The driver still works with old compiled code as it did before,
+but with the new library file libedt.c the buffers are allocated in the
+kernel and the user space buffers are mapped to that memory. This
+should be more reliable than the old copy method of using kernel
+buffers.
+
+To determine what method the kernel is using for kernel buffers run
+setdebug with the -k option:
+
+setdebug -k q : this returns the current state, either off, mmapped, or
+copy
+
+setdebug -k m : this sets the current state to mmapped
+
+setdebug -k c : this sets the current state to copy
+
+setdebug -k o : this sets the current state to off
+
+One note about kernel buffers - the amount of ring-buffer space is
+coming from a smaller pool than with user-space buffers, so the total
+maximum buffer size is a few hundred megabytes, depending on what else
+is using kernel memory.  Also, the buffer allocated size is currently
+constrained to a multiple of the page size (4096 on x86), so even if
+you request another size the amount allocated and mmapped is a multiple
+of 4096. The memory is allocated as a single buffer in user-space, and
+the ring-buffers are allocated at even intervals within that buffer. It
+is no longer possible to pass in an array of buffer pointers if you are
+using the mmapped buffer method.
+
+-----------------------------------------------------
+V. 4.1.2.7      6/5/2006
+-----------------------------------------------------
+
+This driver has the fval_done method for the PDV fixed for two
+channels.
+
+-----------------------------------------------------
+V. 4.1.2.6      5/26/2006
+-----------------------------------------------------
+
+Fixed DMA routines to return failure when requested size was 0.
+
+-----------------------------------------------------
+V. 4.1.2.5      5/22/2006
+-----------------------------------------------------
+
+Fixed a memory leak when using kernel_buffers
+
+-----------------------------------------------------
+V. 4.1.2.4      4/26/2006
+-----------------------------------------------------
+
+Fixed bug which could cause a crash after hitting Ctrl-C while doing
+DMA.
+
+Also changed the tracing so that all trace info goes to channel 0, and
+setdebug -g puts the channel id in front of each trace line.
+
+Changed edt_get_current_pid to use the current tgid instead of pid, so
+that all threads in a process shared the same id for allocating DMA
+buffers.
+
+-----------------------------------------------------
+V. 4.1.2.2      4/7/2006
+-----------------------------------------------------
+
+Added ids for PCI Express boards to set of PCI ids
+
+-----------------------------------------------------
+V. 4.1.1.8      2/14/2006
+-----------------------------------------------------
+
+Added calls to sys_mlock and sys_munlock for kernels older than 2.6.11,
+so mlock doesn't have to be called as root in user space. The edtinit
+script gets the addresses for these functions from /boot/System.map
+
+-----------------------------------------------------
+V. 4.1.1.6      1/19/2006
+-----------------------------------------------------
+
+Fixed bug in use of swiotlb on EM64T
+
+-----------------------------------------------------
+V. 4.1.1.4      1/19/2006
+-----------------------------------------------------
+
+Removed use of PageReserved bit to lock pages - it led to instability
+with some kernels.
+
+-----------------------------------------------------
+V. 4.0.1.0      10/04/2005
+-----------------------------------------------------
+
+Revamped DMA routines to use sg routines provided in kernel. This
+precludes kernels older than 2.4.18.
+

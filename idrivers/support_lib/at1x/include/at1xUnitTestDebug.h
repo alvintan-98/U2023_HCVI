@@ -1,0 +1,2209 @@
+/*************************************************************************\
+* (c) Copyright 2016-2016, LTX-Credence Corporation                       *
+ *   This computer program includes Confidential, Proprietary Information  *
+ *   and is a trade secret of LTX-Credence.  Unless otherwise agreed to in *
+ *   writing by LTX-Credence, you have no license to use or exploit this   *
+ *   program, and all use, disclosure, and/or reproduction is prohibited   *
+ *   unless authorized in writing by an officer of LTX-Credence.           *
+ *   All Rights Reserved.                                                  *
+ \*************************************************************************/
+#pragma once
+
+#include <RunTimeData.hxx>
+#include <UnisonDriver.h>
+#include <testerbus/manager/TesterBusIf.h>
+#include <testerbus/manager/ThreadInfo.h>
+#include <unit_test/LtxUtso.h>
+
+using namespace UTL;
+using namespace LTXC;
+using namespace Core;
+using namespace TesterBus;
+using namespace XDB;
+using namespace Cosmos;
+using namespace std;
+
+namespace
+{
+
+enum
+{
+    DISPLAY_FORMAT_DEFAULT,
+    DISPLAY_FORMAT_COMMA_SEPARATED
+};
+
+////////////////////////////////////////////////////////////////////////////////
+//  The NEGATIVE macro is useful for qualifying error messages.
+//  When environment variable LTX_UT_ERROR_HANDLER is set to Learn the macro prints
+//  out its argument before it's execution.
+//  for example: the file xxLIB.cpp line
+//      NEGATIVE(VI.SetGuardDisconnectMode(pins, VI_GUARD_FLOATING));
+// produces output:
+//
+//  xxLIB.cpp:1124: error: VI.SetGuardDisconnectMode(pins, VI_GUARD_FLOATING) following by
+//
+//  Warning: Property not found
+//  Property: Guard Disconnect Mode
+//  Driver:  xx
+
+#define NEGATIVE(text) \
+    do \
+    {\
+        if (isLearnMode()) \
+            dprintf("\n%s:%d: error: %s\n", __FILE__, __LINE__, #text); \
+        text;\
+    } while (0)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define VERBOSE(text) \
+    do \
+    {\
+        if (verboseLevel() >=3) \
+            dprintf("%s:%d: info:  %s\n", __FILE__, __LINE__, #text); \
+        text;\
+    } while (0)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define VERBOSE_CHECK(text) \
+    do \
+        {\
+            if (verboseLevel() >=3) \
+                dprintf("%s:%d: info:  %s\n", __FILE__, __LINE__, #text); \
+            int result = text; \
+            CHECK(result);\
+            BREAKPOINT("OnFail", result); \
+        } while (0)
+
+#define VERBOSE_CHECK_TRUE(text) \
+    do \
+        {\
+            if (verboseLevel() >=3) \
+                dprintf("%s:%d: info:  %s\n", __FILE__, __LINE__, #text); \
+            int result = text; \
+            CHECK(result);\
+            BREAKPOINT("OnFail", result); \
+        } while (0)
+
+#define VERBOSE_CHECK_FALSE(text) \
+    do \
+        {\
+            if (verboseLevel() >=3) \
+                dprintf("%s:%d: info:  %s\n", __FILE__, __LINE__, #text); \
+            int result = text; \
+            CHECK(!result);\
+            BREAKPOINT("OnFail", !result); \
+        } while (0)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define DUMP_1(pins,var) \
+    do \
+    { \
+        dprintf("%s:%d: info:  DUMP(%s)\n", __FILE__, __LINE__, #var); \
+        dump(var); \
+    } while (0)
+
+#define DUMP_2(pins,var) \
+    do \
+    { \
+        dprintf("%s:%d: info:  DUMP(%s, %s)\n", __FILE__, __LINE__, #pins, #var); \
+        dump(pins, var); \
+    } while (0)
+
+#define DUMP_(_1, _2,  N, ...) N
+#define DUMP(...) DUMP_(__VA_ARGS__, DUMP_2, DUMP_1)(__VA_ARGS__)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define VERBOSE_CHECK_EQUAL_3(pins, expected, actual) \
+    do \
+    { \
+        VERBOSE_CHECK_TRUE(checkEqual(pins, expected, actual));\
+    }   while(0)
+
+#define VERBOSE_CHECK_EQUAL_2(expected, actual) \
+    do \
+    { \
+        VERBOSE_CHECK_TRUE(checkEqual(expected, actual));\
+    }   while(0)
+
+#define VERBOSE_CHECK_EQUAL_(_1, _2, _3, N, ...) N
+#define VERBOSE_CHECK_EQUAL(...) VERBOSE_CHECK_EQUAL_(__VA_ARGS__, VERBOSE_CHECK_EQUAL_3, VERBOSE_CHECK_EQUAL_2)(__VA_ARGS__)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define VERBOSE_CHECK_CLOSE_4(pins,expected,actual,error) \
+    do \
+    { \
+        if (TestProg.GetDatalogFilter() != DATALOG_FILTER_OFF)  \
+        { \
+            char text[128]; \
+            sprintf(text, "%s:%d", __CLASS_NAME__.c_str(), __LINE__); \
+            TMResultM result = utLog((pins), (actual), (expected)-(error), (expected) + (error), UTL_VOID, text); \
+            CHECK_EQUAL(TM_PASS,result); \
+        } \
+        else \
+        {\
+            VERBOSE_CHECK(checkClose(pins, expected, actual, error));\
+        }\
+    }   while(0)
+
+#define VERBOSE_CHECK_CLOSE_5(pins,expected,actual,error,comment) \
+    do \
+    { \
+        if (TestProg.GetDatalogFilter() != DATALOG_FILTER_OFF)  \
+        { \
+            char text[128]; \
+            sprintf(text, "%s:%d - %s", __CLASS_NAME__.c_str(), __LINE__, (comment)); \
+            TMResultM result = utLog((pins), (actual), (expected)-(error), (expected) + (error), UTL_VOID, text); \
+            CHECK_EQUAL(TM_PASS,result); \
+        } \
+        else \
+        {\
+            if (verboseLevel() >=4) dprintf("%s\n", comment); \
+            VERBOSE_CHECK(checkClose(pins, expected, actual, error));\
+        }\
+    }   while(0)
+
+#define VERBOSE_CHECK_CLOSE_6(pins,expected,actual,error,units, comment) \
+    do \
+    { \
+        if (TestProg.GetDatalogFilter() != DATALOG_FILTER_OFF)  \
+        { \
+            char text[128]; \
+            sprintf(text, "%s:%d - %s", __CLASS_NAME__.c_str(), __LINE__, (comment)); \
+            TMResultM result = utLog((pins), (actual), (expected)-(error), (expected) + (error), units ,text); \
+            CHECK_EQUAL(TM_PASS,result); \
+        } \
+        else \
+        {\
+            if (verboseLevel() >=4) dprintf("%s\n", comment); \
+            VERBOSE_CHECK(checkClose(pins, expected, actual, error));\
+        }\
+    }   while(0)
+
+#define VERBOSE_CHECK_CLOSE_(_1, _2, _3, _4, _5, _6,  N, ...) N
+#define VERBOSE_CHECK_CLOSE(...) VERBOSE_CHECK_CLOSE_(__VA_ARGS__, VERBOSE_CHECK_CLOSE_6, VERBOSE_CHECK_CLOSE_5, VERBOSE_CHECK_CLOSE_4)(__VA_ARGS__)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool isSim()
+{
+    return LTXC::Core::TesterBusIf().isSimMode();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool isTester()
+{
+    return !(isSim());
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool isEUT()
+{
+    return UTL::SYS.GetProgramFileName().Length() == 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool isHUT()
+{
+    return UTL::SYS.GetProgramFileName().Length() != 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool isGcov()
+{
+    static const char *do_gcov = getenv("DO_GCOV");
+    return do_gcov != 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool isLearnMode()
+{
+    static char *tmp = getenv("LTX_UT_ERROR_HANDLER");
+    if (tmp)
+        return true;
+    return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+const char* passFail[] = { "*F*", " P " };
+
+////////////////////////////////////////////////////////////////////////////////
+//NAN has odd behavior - NAN is not equal to anything, including itself
+inline bool isNan(double x)
+{
+    return x != x;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline std::string className(const std::string& prettyFunction)
+{
+    size_t colons = prettyFunction.find("::");
+    if (colons == std::string::npos) return "::";
+    size_t begin = prettyFunction.substr(0, colons).rfind(" ") + 5;
+    size_t end = colons - begin;
+
+    return prettyFunction.substr(begin, end);
+}
+
+#define __CLASS_NAME__ className(__PRETTY_FUNCTION__)
+
+#define dout  if (verboseLevel()>=1) cout
+#define derr  if (verboseLevel()>=1) cout<<__FILE__ << ":" << __LINE__ << ": error: "
+#define dinfo if (verboseLevel()>=1) cout<<__FILE__ << ":" << __LINE__ <<": info: "
+#define dwarn if (verboseLevel()>=1) cout<<__FILE__ << ":" << __LINE__ << ": warning: "
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline string stringVar(const char* name)
+{
+    string result("");
+    OpVar OpVar = OpVar::Find(name);
+    if (OpVar.Valid())
+    {
+        const Expression expr = OpVar.GetContent();
+        if (expr.GetType() == SV_STRING)
+        {
+            result = string(expr.GetStringValue()[*ActiveSites.Begin()]);
+        }
+    }
+
+    return result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool boolVar(const char* name)
+{
+    bool result = true;
+    OpVar OpVar = OpVar::Find(name);
+    if (OpVar.Valid())
+    {
+        const Expression expr = OpVar.GetContent();
+        if (expr.GetType() == SV_BOOL)
+        {
+            result = bool(expr.GetBoolValue()[*ActiveSites.Begin()]);
+        }
+    }
+    return result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline int32_t intVar(const char* name)
+{
+    int result = 0;
+    OpVar OpVar = OpVar::Find(name);
+    if (OpVar.Valid())
+    {
+        const Expression expr = OpVar.GetContent();
+        if (expr.GetType() == SV_INT)
+        {
+            result = int32_t(expr.GetIntValue()[*ActiveSites.Begin()]);
+        }
+    }
+
+    return result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline int32_t verboseLevel()
+{
+    static char *tmp = getenv("VERBOSE");
+    int32_t verboseLevel = intVar("Verbose");
+
+    if (tmp)
+        verboseLevel = max(verboseLevel, (int32_t) strtol(tmp, 0, 10));
+
+    return verboseLevel;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dprintf(const char* format, ...)
+{
+    if (verboseLevel() >= 1)
+    {
+        va_list arglist;
+        va_start(arglist, format);
+        vprintf(format, arglist);
+        va_end(arglist);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void Breakpoint(const char* file, int line, const char* func, const char* label, bool passFlag)
+{
+    char msg[512];
+    char any[512];
+    char byFunc[512];
+    char byLabel[512];
+
+    snprintf(msg, 512, "Breakpoint \"%s\" at TEST(%s):%i", label, func, line);
+
+    snprintf(any, 512, "%s", "Any");
+    if (RunTime.BreakpointActive(any))
+    {
+    }
+
+    snprintf(byFunc, 512, "%s", label);
+    if (RunTime.BreakpointActive(byFunc))
+    {
+    }
+
+    snprintf(byLabel, 512, "TEST(%s)", func);
+    if (RunTime.BreakpointActive(byLabel))
+    {
+    }
+    if (RunTime.BreakpointActive("OnFail") && !passFlag)
+    {
+        cout << msg << endl;
+        RunTime.Breakpoint("OnFail", msg);
+    }
+    else if (boolVar("CompoundBreakpoins"))
+    {
+        if (RunTime.BreakpointActive(byFunc) && RunTime.BreakpointActive(byLabel))
+        {
+            cout << msg << endl;
+            RunTime.Breakpoint(byLabel, msg);
+        }
+        else if (RunTime.BreakpointActive(any))
+        {
+            cout << msg << endl;
+            RunTime.Breakpoint(any, msg);
+        }
+    }
+    else
+    {
+        if (RunTime.BreakpointActive(byFunc))
+        {
+            cout << msg << endl;
+            RunTime.Breakpoint(byFunc, msg);
+        }
+
+        if (RunTime.BreakpointActive(byLabel))
+        {
+            cout << msg << endl;
+            RunTime.Breakpoint(byLabel, msg);
+        }
+    }
+}
+
+inline void Breakpoint(const char* file, int line, const char* func, string label)
+{
+    Breakpoint(file, line, func, label.c_str());
+}
+
+#define BREAKPOINT(name, passFlag)  Breakpoint(__FILE__,__LINE__,__CLASS_NAME__.c_str(),(name), passFlag)
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline string resourceName(PinM pin, SITE siteNo)
+{
+    return (const char*) UTL_GetInternalPinML(pin).GetPinRec(siteNo, 0).GetResourceName();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline uint32_t pinColumnWidthMax(PinML pins)
+{
+    uint32_t szMax = 4;
+    uint32_t sz;
+    uint32_t numPins = pins.GetNumPins();
+    for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+    {
+        sz = strlen((const char*) pins[pinNo].GetName());
+        szMax = max(szMax, sz);
+    }
+    return szMax + 1;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline uint32_t resourceColumnWidthMax(PinML pins, Sites sites = LoadedSites)
+{
+    uint32_t szMax = 9;
+    uint32_t numPins = pins.GetNumPins();
+    for (SiteIter siteItr = LoadedSites.Begin(); (!siteItr.End()); ++siteItr)
+    {
+        SITE siteNo = *siteItr;
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+
+            uint32_t sz = (uint32_t) resourceName(pins[pinNo], siteNo).size();
+            szMax = max(szMax, sz);
+        }
+    }
+    return szMax + 1;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline uint32_t enumColumnWidthMax(BasicEnumM1D var)
+{
+    //uint32_t item = 0;
+    uint32_t szMax = 9;
+    uint32_t sz;
+    uint32_t numPins = var.GetSize();
+
+    for (SiteIter siteItr = LoadedSites.Begin(); (!siteItr.End()); ++siteItr)
+    {
+        SITE siteNo = *siteItr;
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            sz = strlen(strstr(var[pinNo][siteNo].GetText(), "::") + 2);
+            szMax = max(szMax, sz);
+        }
+    }
+
+    return szMax + 1;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void displayPins(PinML pinML, Sites sites = LoadedSites, bool nullPins = false, int fmt = DISPLAY_FORMAT_DEFAULT)
+{
+    uint32_t pinColumnWidth = pinColumnWidthMax(pinML);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pinML, sites);
+    const char *format = "   %-*s";
+
+    if (fmt == DISPLAY_FORMAT_COMMA_SEPARATED) format = "   %-*s,";
+
+    dprintf(format, pinColumnWidth, "Pin");
+    for (SiteIter siteItr = sites.Begin(); (!siteItr.End()); ++siteItr)
+    {
+        SITE siteNo = *siteItr;
+        stringstream s;
+        s << "SITE_" << siteNo;
+        dprintf(format, resourceColumnWidth, s.str().c_str());
+    }
+
+    dprintf("\n");
+    dprintf(format, pinColumnWidth, "---");
+    for (SiteIter siteItr = sites.Begin(); (!siteItr.End()); ++siteItr)
+    {
+        dprintf(format, resourceColumnWidth, "-------");
+    }
+    dprintf("\n");
+
+    uint32_t numPins = pinML.GetNumPins();
+
+    for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+    {
+        stringstream s;
+        PinM pinM = pinML[pinNo];
+        utl_IPinML iPinM = UTL_GetInternalPinML(pinM);
+
+        if (!nullPins && iPinM.GetPinRec(*sites.Begin(), 0).Valid())
+        {
+            s << pinM.GetName();
+
+            dprintf(format, pinColumnWidth, s.str().c_str());
+
+            for (SiteIter siteItr = sites.Begin(); (!siteItr.End()); ++siteItr)
+            {
+                SITE siteNo = *siteItr;
+
+                const utl_PinSRec& pinSrec = iPinM.GetPinRec(siteNo, 0);
+
+                if (pinSrec.Valid()) dprintf(format, resourceColumnWidth, (const char*) pinSrec.GetResourceName());
+                else dprintf(format, resourceColumnWidth, "null");
+            }
+            dprintf("\n");
+        }
+    }
+    dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void displayPins(PinML pins, int fmt)
+{
+    displayPins(pins, LoadedSites, false, fmt);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+class PrologueEpilogue
+{
+public:
+    ////////////////////////////////////////////////////////////////////////////
+    PrologueEpilogue(string fileName, uint32_t lineNo, string testName, int doNotSkipFlag)
+    {
+        mFileName = fileName;
+        mLineNo = lineNo;
+        mTestName = testName;
+        cout << "================================================================" << std::endl;
+
+        if (boolVar(mTestName.c_str()) && doNotSkipFlag)
+        {
+            mEnabled = true;
+            cout << "TEST(" << mTestName << "):" << mLineNo << " begin" << std::endl;
+        }
+        else
+        {
+            mEnabled = false;
+            if (!boolVar(mTestName.c_str())) cout << "TEST(" << mTestName << "):" << mLineNo << " skipping... The test is disabled." << std::endl;
+            else cout << "TEST(" << mTestName << "):" << mLineNo << " skipping... Test is skipped due to negative results of previous tests." << std::endl;
+        }
+    }
+
+    ~PrologueEpilogue()
+    {
+        if (mEnabled)
+        {
+            cout << "TEST(" << mTestName << "):" << mLineNo << " end" << std::endl;
+            cout << endl;
+        }
+    }
+
+public:
+    bool mEnabled;
+    std::string mFileName;
+    uint32_t mLineNo;
+    std::string mTestName;
+};
+
+#define PrintTestName(); \
+    PrologueEpilogue prologueEpilogue(__FILE__, __LINE__, __CLASS_NAME__, true); \
+    if (!prologueEpilogue.mEnabled) return;
+
+////////////////////////////////////////////////////////////////////////////////
+//
+struct BusTracer
+{
+    bool mIsOwner;
+    ////////////////////////////////////////////////////////////////////////////
+
+    BusTracer()
+    {
+        mIsOwner = 0;
+    }
+
+    ~BusTracer()
+    {
+        if (mIsOwner)
+        {
+            Core::TesterBus::TesterItf::disableLog();
+        }
+
+    }
+
+    void on()
+    {
+        if (isHUT() && boolVar("BusTracer"))
+        {
+            if (!Core::TesterBus::TesterItf::isLoggingOn())
+            {
+                Core::TesterBus::TesterItf::enableLog();
+                mIsOwner = true;
+            }
+        }
+    }
+
+    void off()
+    {
+        if (isHUT() && mIsOwner)
+        {
+            Core::TesterBus::TesterItf::disableLog();
+        }
+    }
+};
+
+BusTracer busTracer;
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline UnsignedM1D regRead(PinML pinML, uint32_t regNo, uint32_t mask, uint32_t offset)
+{
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    UnsignedM1D value(pinML.GetNumPins(), -1);
+    uint32_t numPins = pinML.GetNumPins();
+
+    for (SiteIter siteIter = ActiveSites.Begin(); !siteIter.End(); ++siteIter)
+    {
+        SITE siteNo = siteIter.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            const utl_PinSRec& pinSrec = pins.GetFilteredPinRec(siteNo, pinNo);
+
+            if (pinSrec.Valid())
+            {
+                reg.setResource(pinSrec.GetTesterBusResourceItem());
+                value[siteNo][pinNo] = (reg.read(regNo) & mask) >> offset;
+            }
+
+        }
+    }
+    return value;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+// UnsignedM1D
+inline void regWrite(PinML pinML, uint32_t regNo, uint32_t mask, uint32_t offset, UnsignedM1D value)
+{
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    uint32_t numPins = pinML.GetNumPins();
+
+    for (SiteIter siteIter = ActiveSites.Begin(); !siteIter.End(); ++siteIter)
+    {
+        SITE siteNo = siteIter.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            const utl_PinSRec& pinSrec = pins.GetFilteredPinRec(siteNo, pinNo);
+
+            if (pinSrec.Valid())
+            {
+                reg.setResource(pinSrec.GetTesterBusResourceItem());
+                reg.write(regNo, (value[siteNo][pinNo] << offset) & mask);
+            }
+
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// UnsignedM1D
+inline void regWrite(PinML pinML, uint32_t regNo, uint32_t we, uint32_t mask, uint32_t offset, UnsignedM1D value)
+{
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    uint32_t numPins = pinML.GetNumPins();
+
+    for (SiteIter siteIter = ActiveSites.Begin(); !siteIter.End(); ++siteIter)
+    {
+        SITE siteNo = siteIter.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            const utl_PinSRec& pinSrec = pins.GetFilteredPinRec(siteNo, pinNo);
+
+            if (pinSrec.Valid())
+            {
+                reg.setResource(pinSrec.GetTesterBusResourceItem());
+                reg.write(regNo, we | ((value[siteNo][pinNo] << offset) & mask));
+            }
+
+        }
+    }
+}
+////////////////////////////////////////////////////////////////////////////////
+//  uint32_t
+inline void regWrite(PinML pinML, uint32_t regNo, uint32_t mask, uint32_t offset, uint32_t value)
+{
+    regWrite(pinML, regNo, mask, offset, UnsignedM1D(pinML.GetNumPins(), value));
+}
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+// uint32_t
+inline void seqmentRegWrite(PinML pinML, uint32_t regNo, uint32_t mask, uint32_t offset, uint32_t value)
+{
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    for (Core::SegmentRsrcIter segIter(pins.GetFilteredTesterBusResource()); !segIter.atEnd(); ++segIter)
+    {
+        reg.setResource(*segIter);
+        reg.write(regNo, ((value << offset) & mask));
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// uint32_t
+inline void seqmentRegWrite(PinML pinML, uint32_t regNo, uint32_t we, uint32_t mask, uint32_t offset, uint32_t value)
+{
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    for (Core::SegmentRsrcIter segIter(pins.GetFilteredTesterBusResource()); !segIter.atEnd(); ++segIter)
+    {
+        reg.setResource(*segIter);
+        reg.write(regNo, we | ((value << offset) & mask));
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkSegmentRegister(PinML pinML, const char* regName, uint32_t regNo, uint32_t mask, uint32_t offset, UnsignedM1D expectedValues)
+{
+    bool result = true;
+    bool printHeader = true;
+
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    for (Core::SegmentRsrcIter segIter(pins.GetFilteredTesterBusResource()); !segIter.atEnd(); ++segIter)
+    {
+        reg.setResource(*segIter);
+        unsigned int value = (reg.read(regNo) & mask) >> offset;
+        
+        utl_IPinML segPins(pins);
+        segPins.FilterToTesterBusRsrc(*segIter);
+        for (utl_IPinMLIter piter = segPins.Begin(); !piter.End(); piter++)
+        {
+            const utl_PinSRec& pinSrec = (*piter);
+            if (pinSrec.Valid())
+            {
+                bool pass;
+                SITE siteNo = pinSrec.GetSite();
+                uint32_t expectedValue = expectedValues[siteNo][pinSrec.GetPinIndex()];
+
+                pass = (value == expectedValue);
+                result &= pass;
+
+                if (!pass || verboseLevel() >= 4)
+                {
+                    uint32_t pinColumnWidth = pinColumnWidthMax(pinML);
+                    uint32_t resourceColumnWidth = resourceColumnWidthMax(pinML);
+                    uint32_t registerColumnWidth = max((uint32_t) 10, (uint32_t) strlen(regName));
+
+                    if (printHeader)
+                    {
+                        dprintf("Check register:\n");
+                        dprintf("    %-*s%5s %-*s %-*s  %10s %6s %10s %10s %5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", registerColumnWidth, "register", "mask", "shift", "actual", "expected", "P/F");
+                        dprintf("    %-*s%5s %-*s %-*s  %10s %6s %10s %10s %5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", registerColumnWidth, "--------", "----", "-----", "------", "--------", "---");
+
+                        printHeader = false;
+                    }
+                    dprintf("    %-*s%5d %-*s %-*s  0x%08x %6d 0x%08x 0x%08x %5s\n",
+                            pinColumnWidth, (const char*) pinSrec.GetPinName(),
+                            siteNo,
+                            resourceColumnWidth, (const char*) pinSrec.GetResourceName(),
+                            registerColumnWidth, regName,
+                            mask,
+                            offset, value, expectedValue, passFail[pass]);
+                }
+            }
+        }
+    }
+    if (!printHeader)
+        dprintf("\n");
+    return result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkSegmentRegister(PinML pinML, const char* regName, uint32_t regNo, uint32_t mask, uint32_t offset, uint32_t expected)
+{
+    return checkSegmentRegister(pinML, regName, regNo, mask, offset, UnsignedM1D(pinML.GetNumPins(), expected));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define  CHECK_SEGMENT_REGISTER(pins,reg,mask,offset,expected) VERBOSE_CHECK_TRUE(checkSegmentRegister(pins, #reg,reg, mask, offset, expected))
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkRegister(PinML pinML, const char* regName, uint32_t regNo, uint32_t mask, uint32_t offset, UnsignedM1D expectedValues)
+{
+    bool result = true;
+    bool printHeader = true;
+    set<int> slots;
+
+    utl_IPinML pins = UTL_GetInternalPinML(pinML);
+    Register &reg = TesterBusIf().getThreadInfo().getHWContext().getRegister();
+
+    uint32_t numPins = pinML.GetNumPins();
+
+    for (SiteIter siteIter = ActiveSites.Begin(); !siteIter.End(); ++siteIter)
+    {
+        SITE siteNo = siteIter.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            const utl_PinSRec& pinSrec = pins.GetFilteredPinRec(siteNo, pinNo);
+
+            if (pinSrec.Valid())
+            {
+                bool pass;
+                reg.setResource(pinSrec.GetTesterBusResourceItem());
+                uint32_t value = (reg.read(regNo) & mask) >> offset;
+                uint32_t expectedValue = expectedValues[siteNo][pinSrec.GetPinIndex()];
+
+                pass = (value == expectedValue);
+                result &= pass;
+
+                if (!pass || verboseLevel() >= 4)
+                {
+                    uint32_t pinColumnWidth = pinColumnWidthMax(pinML);
+                    uint32_t resourceColumnWidth = resourceColumnWidthMax(pinML);
+                    uint32_t registerColumnWidth = max((uint32_t) 10, (uint32_t) strlen(regName));
+
+                    if (printHeader)
+                    {
+                        dprintf("Check register:\n");
+                        dprintf("    %-*s%5s %-*s %-*s  %10s %6s %10s %10s %5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", registerColumnWidth, "register", "mask", "shift", "actual", "expected", "P/F");
+                        dprintf("    %-*s%5s %-*s %-*s  %10s %6s %10s %10s %5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", registerColumnWidth, "--------", "----", "-----", "------", "--------", "---");
+
+                        printHeader = false;
+                    }
+                    dprintf("    %-*s%5d %-*s %-*s  0x%08x %6d 0x%08x 0x%08x %5s\n",
+                            pinColumnWidth, (const char*) pinSrec.GetPinName(),
+                            siteNo,
+                            resourceColumnWidth, (const char*) pinSrec.GetResourceName(),
+                            registerColumnWidth, regName,
+                            mask,
+                            offset, value, expectedValue, passFail[pass]);
+                }
+            }
+
+        }
+    }
+    if (!printHeader)
+        dprintf("\n");
+    return result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkRegister(PinML pinML, const char* regName, uint32_t regNo, uint32_t mask, uint32_t offset, uint32_t expected)
+{
+    return checkRegister(pinML, regName, regNo, mask, offset, UnsignedM1D(pinML.GetNumPins(), expected));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+#define  CHECK_REGISTER(pins,reg,mask,offset,expected) VERBOSE_CHECK_TRUE(checkRegister(pins, #reg,reg, mask, offset, expected))
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline TMResultM utLog(PinML Pins, FloatM1D TestValue, FloatM1D LowLimit, FloatM1D HighLimit, StringS Units, const char* text)
+{
+    int numPins = Pins.GetNumPins();
+    for (SiteIter siteItr = ActiveSites.Begin(); !siteItr.End(); ++siteItr)
+    {
+        SITE siteNo = *siteItr;
+        for (int pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            double a = LowLimit[siteNo][pinNo];
+            double b = HighLimit[siteNo][pinNo];
+            LowLimit[siteNo][pinNo] = min(a, b);
+            HighLimit[siteNo][pinNo] = max(a, b);
+        }
+    }
+    return UTL_DLOG::Value(Pins, TestValue, LowLimit, HighLimit, Units, text, UTL_VOID);
+}
+////////////////////////////////////////////////////////////////////////////////
+//
+inline TMResultM utLog(PinML Pins, FloatM1D TestValue, double LowLimit, double HighLimit, StringS Units, const char* text)
+{
+    return utLog(Pins, TestValue, FloatM1D(Pins.GetNumPins(), LowLimit), FloatM1D(Pins.GetNumPins(), HighLimit), Units, text);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline TMResultM utLog(PinML Pins, FloatS TestValue, double LowLimit, double HighLimit, StringS Units, const char* text)
+{
+    return utLog(Pins, FloatM1D(Pins.GetNumPins(), (double) TestValue), LowLimit, HighLimit, Units, text);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+template<class T>
+
+inline void dump(vector<T> samples)
+{
+    dprintf("   %7s%14s\n", "sample", "   value");
+    dprintf("   %7s%14s\n", "------", "--------");
+
+    for (uint32_t sampleNo = 0; sampleNo < samples.size(); sampleNo++)
+    {
+        cout << "    " << setw(7) << sampleNo << setw(14) << samples[sampleNo] << endl;
+    }
+    cout << endl;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinML pins, BoolM1D value)
+{
+    static const char* enumNames[] = { "FALSE", "TRUE" };
+
+    uint32_t numPins = pins.GetNumPins();
+
+    uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+    dprintf("   %-*s%5s %-*s %7s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "value");
+    dprintf("   %-*s%5s %-*s %7s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "-----");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            dprintf("   %-*s%5d %-*s %7s\n",
+                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                    siteNo,
+                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                    enumNames[value[siteNo][pinNo] != 0]);
+        }
+        if (numPins > 1) dprintf("\n");
+    }
+    if (numPins == 1) dprintf("\n");
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+inline void dump(PinML pins, IntM1D value)
+{
+    uint32_t numPins = pins.GetNumPins();
+
+    uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+    dprintf("   %-*s%5s %-*s%27s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "value");
+    dprintf("   %-*s%5s %-*s%27s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "---------- --------------");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            int val = value[siteNo][pinNo];
+
+            dprintf("   %-*s%5d %-*s  %10d ( 0x%08x ) \n",
+                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                    siteNo,
+                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                    val, val);
+        }
+        if (numPins > 1) dprintf("\n");
+    }
+    if (numPins == 1) dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinML pins, UnsignedM1D value)
+{
+    uint32_t numPins = pins.GetNumPins();
+
+    uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+    dprintf("   %-*s%5s %-*s%27s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "value");
+    dprintf("   %-*s%5s %-*s%27s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "---------- --------------");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            int val = value[siteNo][pinNo];
+
+            dprintf("   %-*s%5d %-*s  %10u ( 0x%08x ) \n",
+                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                    siteNo,
+                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                    val, val);
+        }
+        if (numPins > 1) dprintf("\n");
+    }
+    if (numPins == 1) dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinML pins, FloatM2D samples)
+{
+    uint32_t numPins = pins.GetNumPins();
+    uint32_t numSamples = samples.GetSize(1);
+
+    if (numPins)
+    {
+        uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+        uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+        dprintf("   %-*s%5s %-*s%6s%14s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "sample", "value");
+        dprintf("   %-*s%5s %-*s%6s%14s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "-----");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                    {
+                        dprintf("   %-*s%5d %-*s%6d%14.6g\n",
+                                pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                                siteNo,
+                                resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                                sampleNo, samples[siteNo][pinNo][sampleNo]);
+                    }
+                    if (numSamples > 1) dprintf("\n");
+                }
+            }
+            if (numPins > 1) dprintf("\n");
+        }
+        if (numPins == 1 && ActiveSites.GetNumSites() > 1) dprintf("\n");
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinM pin, FloatM1D samples)
+{
+    uint32_t numPins = 1;
+    uint32_t numSamples = samples.GetSize(1);
+
+    uint32_t pinColumnWidth = pinColumnWidthMax(pin);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pin);
+
+    dprintf("    %-*s%5s %-*s%6s%14s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "sample", "value");
+    dprintf("    %-*s%5s %-*s%6s%14s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "-----");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+            {
+                dprintf("    %-*s%5d %-*s%6d%14.6g\n",
+                        pinColumnWidth, (const char*) pin.GetName(),
+                        siteNo,
+                        resourceColumnWidth, resourceName(pin, siteNo).c_str(),
+                        sampleNo, samples[siteNo][sampleNo]);
+            }
+            if (numSamples > 1) dprintf("\n");
+        }
+    }
+
+    if (numPins == 1 && ActiveSites.GetNumSites() > 1) dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinML pins, FloatM1D value)
+{
+    uint32_t numPins = pins.GetNumPins();
+
+    uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+    dprintf("   %-*s%5s %-*s%14s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "value");
+    dprintf("   %-*s%5s %-*s%14s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "-----");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            dprintf("   %-*s%5d %-*s%14.6g\n",
+                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                    siteNo,
+                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                    value[siteNo][pinNo]);
+        }
+        if (numPins > 1) dprintf("\n");
+    }
+    if (numPins == 1) dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(BasicEnumM1D value)
+{
+    uint32_t size = value.GetSize(1);
+    uint32_t enumColumnWidth = enumColumnWidthMax(value);
+    dprintf("   %4s%5s%-*s\n", "No", "site", enumColumnWidth, "value");
+    dprintf("   %4s%5s%-*s\n", "--", "----", enumColumnWidth, "-----");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t no = 0; no < size; no++)
+        {
+            dprintf("   %4d%5d %-*s\n", no, siteNo,
+                    enumColumnWidth, strstr(value[no][siteNo].GetText(), "::") + 2);
+        }
+        if (size > 1) dprintf("\n");
+    }
+    if (size == 1) dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinML pins, BasicEnumM1D value)
+{
+    uint32_t numPins = pins.GetNumPins();
+    uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+    uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+    uint32_t enumColumnWidth = enumColumnWidthMax(value);
+
+    dprintf("   %-*s%5s %-*s%-*s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", enumColumnWidth, "value");
+    dprintf("   %-*s%5s %-*s%-*s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", enumColumnWidth, "-----");
+
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            dprintf("   %-*s%5d %-*s%-*s\n",
+                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                    siteNo,
+                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                    enumColumnWidth, strstr(value[pinNo][siteNo].GetText(), "::") + 2);
+        }
+        if (numPins > 1) dprintf("\n");
+    }
+    if (numPins == 1) dprintf("\n");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinM pin, BoolM value)
+{
+    dump(pin, BoolM1D(1, value));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinM pin, IntM value)
+{
+    dump((PinML) pin, IntM1D(1, value));
+}
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinM pin, UnsignedM value)
+{
+    dump((PinML) pin, UnsignedM1D(1, value));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinM pin, FloatM value)
+{
+    dump(pin, FloatM1D(1, value));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline void dump(PinM pin, TMResultM value)
+{
+    dump(pin, TMResultM1D(1, value));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// FloatM no pins
+inline bool checkClose(FloatM expected, FloatM actual, FloatM tolerance)
+{
+    bool pass = true;
+    ////////////////////////////////////////////////////////////////////////////
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        double val = actual[siteNo];
+        double lo = expected[siteNo] - tolerance[siteNo];
+        double hi = expected[siteNo] + tolerance[siteNo];
+        pass = pass && (lo <= val) && (val <= hi);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        dprintf("   %5s%14s%14s%10s%5s\n", "site", "actual", "expected", "+/-", "P/F");
+        dprintf("   %5s%14s%14s%10s%5s\n", "----", "------", "--------", "---", "---");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            double val = actual[siteNo];
+            double lo = expected[siteNo] - tolerance[siteNo];
+            double hi = expected[siteNo] + tolerance[siteNo];
+
+            bool result = (lo <= val) && (val <= hi);
+
+            dprintf("   %5d%14.6g%14.6g%10.3e%5s\n", siteNo, (double) val, (double) expected[siteNo], (double) tolerance[siteNo], passFail[result]);
+        }
+        dprintf("\n");
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// FloatM1D
+inline bool checkClose(PinML pins, FloatM1D expected, FloatM1D actual, FloatM1D tolerance)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+
+    if (numPins)
+    {
+        ////////////////////////////////////////////////////////////////////////////
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    double val = actual[siteNo][pinNo];
+                    double lo = expected[siteNo][pinNo] - fabs(tolerance[siteNo][pinNo]);
+                    double hi = expected[siteNo][pinNo] + fabs(tolerance[siteNo][pinNo]);
+
+                    //make sure we will not compare nan values
+                    if (((lo == lo) || (val == val))) pass = pass && (lo <= val) && (val <= hi);
+                }
+            }
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        if (!pass || verboseLevel() >= 4)
+        {
+            uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+            uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+            dprintf("    %-*s%5s %-*s%14s%14s%10s%10s%5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "actual", "expected", "+/-", "diff", "P/F");
+            dprintf("    %-*s%5s %-*s%14s%14s%10s%10s%5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "--------", "---", "----", "---");
+
+            for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+            {
+                SITE siteNo = it.GetValue();
+
+                for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+                {
+                    if (pins[pinNo].GetChannelName(siteNo) != "")
+                    {
+                        double val = actual[siteNo][pinNo];
+                        double lo = expected[siteNo][pinNo] - fabs(tolerance[siteNo][pinNo]);
+                        double hi = expected[siteNo][pinNo] + fabs(tolerance[siteNo][pinNo]);
+
+                        //make sure we will not compare nan values
+                        bool result = true;
+                        if (((lo == lo) || (val == val))) result = (lo <= val) && (val <= hi);
+
+                        dprintf("    %-*s%5d %-*s%14.6g%14.6g%10.2e%10.2e%5s\n",
+                                pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                                siteNo,
+                                resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                                val, expected[siteNo][pinNo], tolerance[siteNo][pinNo], expected[siteNo][pinNo] - val, passFail[result]);
+                    }
+
+                }
+                if (numPins > 1) dprintf("\n");
+            }
+            if (numPins == 1 && ActiveSites.GetNumSites() > 1) dprintf("\n");
+        }
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// FloatM2D
+inline bool checkClose(PinML pins, FloatM2D expected, FloatM2D actual, FloatM2D tolerance)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+    uint32_t numSamples = expected.GetSize(1);
+
+    if (numPins)
+    {
+        ////////////////////////////////////////////////////////////////////////////
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                    {
+                        double val = actual[siteNo][pinNo][sampleNo];
+                        double lo = expected[siteNo][pinNo][sampleNo] - fabs(tolerance[siteNo][pinNo][sampleNo]);
+                        double hi = expected[siteNo][pinNo][sampleNo] + fabs(tolerance[siteNo][pinNo][sampleNo]);
+
+                        if (!isNan(lo) || !isNan(val)) pass = pass && (lo <= val) && (val <= hi);
+                    }
+                }
+            }
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        if (!pass || verboseLevel() >= 5)
+        {
+            uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+            uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+            dprintf("    %-*s%5s %-*s%6s%14s%14s%10s%10s%5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "sample", "actual", "expected", "+/-", "diff", "P/F");
+            dprintf("    %-*s%5s %-*s%6s%14s%14s%10s%10s%5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "-------", "-------", "---", "-----", "---");
+
+            for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+            {
+                SITE siteNo = it.GetValue();
+
+                for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+                {
+                    if (pins[pinNo].GetChannelName(siteNo) != "")
+                    {
+                        for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                        {
+                            double val = actual[siteNo][pinNo][sampleNo];
+                            double lo = expected[siteNo][pinNo][sampleNo] - fabs(tolerance[siteNo][pinNo][sampleNo]);
+                            double hi = expected[siteNo][pinNo][sampleNo] + fabs(tolerance[siteNo][pinNo][sampleNo]);
+
+                            int result = true;
+                            if (!isNan(lo) || !isNan(val)) result = (lo <= val) && (val <= hi);
+
+                            dprintf("    %-*s%5d %-*s%6d%14.6g%14.6g%10.2e%10.2e%5s\n",
+                                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                                    siteNo,
+                                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                                    sampleNo, val, expected[siteNo][pinNo][sampleNo], tolerance[siteNo][pinNo][sampleNo], expected[siteNo][pinNo][sampleNo] - val, passFail[result]);
+                        }
+                        if (numSamples > 1) dprintf("\n");
+                    }
+                }
+                if (numPins > 1) dprintf("\n");
+            }
+            if (numPins == 1 && ActiveSites.GetNumSites() > 1) dprintf("\n");
+        }
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// FloatM2D
+inline bool checkClose(PinML pins, FloatM1D expected, FloatM2D actual, FloatM1D tolerance)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+    uint32_t numSamples = actual.GetSize(1);
+
+    if (numPins)
+    {
+        ////////////////////////////////////////////////////////////////////////////
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                    {
+                        double val = actual[siteNo][pinNo][sampleNo];
+                        double lo = expected[siteNo][pinNo] - fabs(tolerance[siteNo][pinNo]);
+                        double hi = expected[siteNo][pinNo] + fabs(tolerance[siteNo][pinNo]);
+
+                        int pass = true;
+                        if (!isNan(lo) || !isNan(val) || !isNan(hi)) pass = pass && (lo <= val) && (val <= hi);
+                    }
+                }
+            }
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        if (!pass || verboseLevel() >= 4)
+        {
+            uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+            uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+            dprintf("    %-*s%5s %-*s%7s%14s%14s%10s%5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "sample", "actual", "expected", "+/-", "P/F");
+            dprintf("    %-*s%5s %-*s%7s%14s%14s%10s%5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "------", "--------", "---", "---");
+
+            for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+            {
+                SITE siteNo = it.GetValue();
+
+                for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+                {
+                    if (pins[pinNo].GetChannelName(siteNo) != "")
+                    {
+                        for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                        {
+                            double val = actual[siteNo][pinNo][sampleNo];
+                            double lo = expected[siteNo][pinNo] - fabs(tolerance[siteNo][pinNo]);
+                            double hi = expected[siteNo][pinNo] + fabs(tolerance[siteNo][pinNo]);
+
+                            int pass = true;
+                            if (!isNan(lo) || !isNan(val) || !isNan(hi)) pass = pass && (lo <= val) && (val <= hi);
+
+                            dprintf("    %-*s%5d %-*s%7d%14.6g%14.6g%10.2e%5s\n",
+                                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                                    siteNo,
+                                    resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                                    sampleNo, val, expected[siteNo][pinNo], tolerance[siteNo][pinNo], passFail[pass]);
+                        }
+                        if (numSamples > 1) dprintf("\n");
+                    }
+                }
+                if (numPins > 1) dprintf("\n");
+            }
+            if (numPins == 1 && ActiveSites.GetNumSites() > 1) dprintf("\n");
+        }
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(double expected, FloatM measure, double tolerance)
+{
+    return checkClose(FloatM(expected), measure, FloatM(tolerance));
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(double expected, FloatS measure, double tolerance)
+{
+    return checkClose(expected, FloatM(measure), tolerance);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinML pins, FloatM1D expected, FloatM1D measure, double tolerance)
+{
+    return checkClose(pins, expected, measure, FloatM1D(pins.GetNumPins(), tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinM pin, FloatM expected, FloatM measure, double tolerance)
+{
+    return checkClose(pin, FloatM1D(1, expected), FloatM1D(1, measure), FloatM1D(1, tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinML pins, double expected, FloatM1D measure, double tolerance)
+{
+    return checkClose(pins, FloatM1D(pins.GetNumPins(), expected), measure, FloatM1D(pins.GetNumPins(), tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinML pins, double expected, FloatM measure, double tolerance)
+{
+    return checkClose(pins, FloatM1D(pins.GetNumPins(), expected), FloatM1D(pins.GetNumPins(), measure), FloatM1D(pins.GetNumPins(), tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinM pin, double expected, FloatM measure, double tolerance)
+{
+    return checkClose(pin, FloatM1D(1, expected), FloatM1D(1, measure), FloatM1D(1, tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinML pins, FloatM1D expected, FloatM2D actual, double tolerance)
+{
+    return checkClose(pins, expected, actual, FloatM1D(pins.GetNumPins(), tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinML pins, FloatM2D expected, FloatM2D actual, double tolerance)
+{
+    uint32_t numSamples = expected.GetSize(1);
+    return checkClose(pins, expected, actual, FloatM2D(pins.GetNumPins(), numSamples, tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkClose(PinML pins, double expected, FloatM2D actual, double tolerance)
+{
+    uint32_t numSamples = actual.GetSize(1);
+    return checkClose(pins, FloatM2D(pins.GetNumPins(), numSamples, expected), actual, FloatM2D(pins.GetNumPins(), numSamples, tolerance));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// BoolM1D
+inline bool checkEqual(PinML pins, BoolM1D expected, BoolM1D actual)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+
+    ////////////////////////////////////////////////////////////////////////////
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            if (pins[pinNo].GetChannelName(siteNo) != "")
+            {
+                pass = pass && (actual[siteNo][pinNo] == expected[siteNo][pinNo]);
+            }
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        static const char* enumNames[] = { "FALSE", "TRUE" };
+
+        uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+        uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+        dprintf("   %-*s%5s %-*s%9s%9s%5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "actual", "expected", "P/F");
+        dprintf("   %-*s%5s %-*s%9s%9s%5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "--------", "---");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    bool result = actual[siteNo][pinNo] == expected[siteNo][pinNo];
+
+                    dprintf("   %-*s%5d %-*s%9s%9s%5s\n",
+                            pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                            siteNo,
+                            resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                            enumNames[actual[siteNo][pinNo]],
+                            enumNames[expected[siteNo][pinNo]], passFail[result]);
+                }
+            }
+            if (numPins > 1) dprintf("\n");
+        }
+        if (numPins == 1) dprintf("\n");
+    }
+
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, UnsignedM1D expected, UnsignedM1D actual)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+
+    ////////////////////////////////////////////////////////////////////////////
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            if (pins[pinNo].GetChannelName(siteNo) != "")
+            {
+                pass = pass && (actual[siteNo][pinNo] == expected[siteNo][pinNo]);
+            }
+        }
+    }
+
+    if (!pass || verboseLevel() >= 4)
+    {
+        uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+        uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+        dprintf("   %-*s%5s %-*s%14s%14s%5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "actual", "expected", "P/F");
+        dprintf("   %-*s%5s %-*s%14s%14s%5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "--------", "---");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    bool result = actual[siteNo][pinNo] == expected[siteNo][pinNo];
+                    dprintf("   %-*s%5d %-*s%14d%14d%5s\n",
+                            pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                            siteNo,
+                            resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                            actual[siteNo][pinNo], expected[siteNo][pinNo], passFail[result]);
+                }
+            }
+            if (numPins > 1) dprintf("\n");
+        }
+        if (numPins == 1) dprintf("\n");
+    }
+
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, IntM1D expected, IntM1D actual)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+
+    ////////////////////////////////////////////////////////////////////////////
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+
+        for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            if (pins[pinNo].GetChannelName(siteNo) != "")
+            {
+                pass = pass && (actual[siteNo][pinNo] == expected[siteNo][pinNo]);
+            }
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+        uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+        dprintf("   %-*s%5s %-*s%14s%14s%5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "actual", "expected", "P/F");
+        dprintf("   %-*s%5s %-*s%14s%14s%5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "------", "--------", "---");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    bool result = actual[siteNo][pinNo] == expected[siteNo][pinNo];
+                    dprintf("   %-*s%5d %-*s%14d%14d%5s\n",
+                            pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                            siteNo,
+                            resourceColumnWidth, resourceName(pins[pinNo], siteNo).c_str(),
+                            actual[siteNo][pinNo], expected[siteNo][pinNo], passFail[result]);
+                }
+            }
+            if (numPins > 1) dprintf("\n");
+        }
+        if (numPins == 1) dprintf("\n");
+    }
+
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, UnsignedM2D expected, UnsignedM2D actual)
+{
+    bool pass = true;
+    uint32_t numPins = pins.GetNumPins();
+    uint32_t numSamples = expected.GetSize(1);
+
+    if (numPins)
+    {
+        ////////////////////////////////////////////////////////////////////////////
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+            {
+                if (pins[pinNo].GetChannelName(siteNo) != "")
+                {
+                    for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                    {
+                        pass = pass && (actual[siteNo][pinNo][sampleNo] == expected[siteNo][pinNo][sampleNo]);
+                    }
+                }
+            }
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        if (!pass || verboseLevel() >= 5)
+        {
+            uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+            uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+
+            dprintf("    %-*s%6s%-*s%7s%14s%14s%6s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", "sample", "actual", "expected", "P/F");
+            dprintf("    %-*s%6s%-*s%7s%14s%14s%6s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", "----", "--------", "--------", "----");
+
+            for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+            {
+                SITE siteNo = it.GetValue();
+
+                for (uint32_t pinNo = 0; pinNo < numPins; pinNo++)
+                {
+                    if (pins[pinNo].GetChannelName(siteNo) != "")
+                    {
+                        for (uint32_t sampleNo = 0; sampleNo < numSamples; sampleNo++)
+                        {
+                            bool result = (actual[siteNo][pinNo][sampleNo] == expected[siteNo][pinNo][sampleNo]);
+                            dprintf("    %-*s%6s%-*s%7d    0x%08x    0x%08x%6s\n",
+                                    pinColumnWidth, (const char*) pins[pinNo].GetName(),
+                                    siteNo, resourceName(pins[pinNo], siteNo).c_str(),
+                                    sampleNo,
+                                    actual[siteNo][pinNo][sampleNo],
+                                    expected[siteNo][pinNo][sampleNo],
+                                    passFail[result]);
+                        }
+                        if (numSamples > 1) dprintf("\n");
+                    }
+                }
+                if (numPins > 1) dprintf("\n");
+            }
+            if (numPins == 1 && ActiveSites.GetNumSites() > 1) dprintf("\n");
+        }
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(UnsignedM expected, UnsignedM actual)
+{
+    bool pass = true;
+
+    ////////////////////////////////////////////////////////////////////////////
+    for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+    {
+        SITE siteNo = it.GetValue();
+        pass = pass && (actual[siteNo] == expected[siteNo]);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        dprintf("   %6s%14s%14s%6s\n", "site", "actual", "expected", "P/F");
+        dprintf("   %6s%14s%14s%6s\n", "----", "------", "--------", "---");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+            bool result = actual[siteNo] == expected[siteNo];
+
+            dprintf("   %6d%14d%14d%6s\n", siteNo, (int) actual[siteNo], (int) expected[siteNo], passFail[result]);
+        }
+    }
+    dprintf("\n");
+    return pass;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, BasicEnumM1D expected, BasicEnumM1D actual)
+{
+    bool pass = expected == actual;
+
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        uint32_t enumColumnWidth1 = enumColumnWidthMax(actual);
+        uint32_t enumColumnWidth2= enumColumnWidthMax(expected);
+        uint32_t pinColumnWidth = pinColumnWidthMax(pins);
+        uint32_t resourceColumnWidth = resourceColumnWidthMax(pins);
+        uint32_t size = expected.GetSize();
+
+        dprintf("    %-*s%5s %-*s %-*s %-*s %5s\n", pinColumnWidth, "pin", "site", resourceColumnWidth, "resource", enumColumnWidth1, "actual", enumColumnWidth2, "expected", "P/F");
+        dprintf("    %-*s%5s %-*s %-*s %-*s %5s\n", pinColumnWidth, "---", "----", resourceColumnWidth, "--------", enumColumnWidth1, "------", enumColumnWidth2, "--------", "---");
+
+        for (SiteIter it = ActiveSites.Begin(); !it.End(); ++it)
+        {
+            SITE siteNo = it.GetValue();
+
+            for (uint32_t no = 0; no < size; no++)
+            {
+                const char* result = passFail[expected[siteNo][no] == actual[siteNo][no]];
+                dprintf("    %-*s%5d %-*s %-*s %-*s %5s\n",
+                        pinColumnWidth, (const char*) pins[no].GetName(),
+                        siteNo,
+                        resourceColumnWidth, resourceName(pins[no], siteNo).c_str(),
+                        enumColumnWidth1, strstr(actual[no][siteNo].GetText(), "::") + 2,
+                        enumColumnWidth2, strstr(expected[no][siteNo].GetText(), "::") + 2,
+                        result);
+            }
+            if (size > 1) dprintf("\n");
+        }
+        if (size == 1) dprintf("\n");
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, bool expected, BoolM1D actual)
+{
+    return checkEqual(pins, BoolM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, bool expected, BoolM actual)
+{
+    return checkEqual(pin, expected, BoolM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(int expected, UnsignedM actual)
+{
+    return checkEqual(UnsignedM(expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, int32_t expected, UnsignedM1D actual)
+{
+    return checkEqual(pins, UnsignedM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, int32_t expected, UnsignedM actual)
+{
+    return checkEqual(pins, expected, UnsignedM1D(pins.GetNumPins(), actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, int expected, IntM1D actual)
+{
+    return checkEqual(pins, IntM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_COMPARATOR expected, TMUComparatorM1D actual)
+{
+    return checkEqual(pins, TMUComparatorM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, TMU_COMPARATOR expected, TMUComparatorM actual)
+{
+    return checkEqual(pin, expected, TMUComparatorM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_CONNECT_PATH expected, TMUConnectPathM1D actual)
+{
+    return checkEqual(pins, TMUConnectPathM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_CONNECT_PATH expected, TMUConnectPathM actual)
+{
+    return checkEqual(pins, expected, TMUConnectPathM1D(pins.GetNumPins(), actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_TRIGGER_TYPE expected, TMUTriggerTypeM1D actual)
+{
+    return checkEqual(pins, TMUTriggerTypeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, TMU_TRIGGER_TYPE expected, TMUTriggerTypeM actual)
+{
+    return checkEqual(pin, expected, TMUTriggerTypeM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_EDGE_TYPE expected, TMUEdgeTypeM1D actual)
+{
+    return checkEqual(pins, TMUEdgeTypeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, TMU_EDGE_TYPE expected, TMUEdgeTypeM actual)
+{
+    return checkEqual(pin, expected, TMUEdgeTypeM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_MEASURE_TYPE expected, TMUMeasureTypeM1D actual)
+{
+    return checkEqual(pins, TMUMeasureTypeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, TMU_MEASURE_TYPE expected, TMUMeasureTypeM actual)
+{
+    return checkEqual(pin, expected, TMUMeasureTypeM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TMU_STATUS expected, TMUStatusM1D actual)
+{
+    return checkEqual(pins, TMUStatusM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pins, TMU_STATUS expected, TMUStatusM actual)
+{
+    return checkEqual(pins, expected, TMUStatusM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_FORCE_TYPE expected, VIForceTypeM1D actual)
+{
+    return checkEqual(pins, VIForceTypeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, VI_FORCE_TYPE expected, VIForceTypeM actual)
+{
+    return checkEqual(pin, expected, VIForceTypeM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_CONNECT_PATH expected, VIConnectPathM1D actual)
+{
+    return checkEqual(pins, VIConnectPathM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, VI_CONNECT_PATH expected, VIConnectPathM actual)
+{
+    return checkEqual(pin, expected, VIConnectPathM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, UTL::VI_SWITCH_MODE expected, VISwitchModeM1D actual)
+{
+    return checkEqual(pins, VISwitchModeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, UTL::VI_SWITCH_MODE expected, VISwitchModeM actual)
+{
+    return checkEqual(pin, expected, VISwitchModeM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_GATE_STATE expected, VIGateStateM1D actual)
+{
+    return checkEqual(pins, VIGateStateM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, VI_GATE_STATE expected, VIGateStateM actual)
+{
+    return checkEqual(pin, expected, VIGateStateM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_CONNECT_MODE expected, VIConnectModeM1D actual)
+{
+    return checkEqual(pins, VIConnectModeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, VI_CONNECT_MODE expected, VIConnectModeM actual)
+{
+    return checkEqual(pin, expected, VIConnectModeM1D(1, actual));
+}
+
+//////////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_CONFIG_MODE expected, VIConfigModeM1D actual)
+{
+    return checkEqual(pins, VIConfigModeM1D(pins.GetNumPins(), expected), actual);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_ACCURACY_MODE expected, VIAccuracyM1D actual)
+{
+    return checkEqual(pins, VIAccuracyM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, VI_ACCURACY_MODE expected, VIAccuracyM actual)
+{
+    return checkEqual(pin, expected, VIAccuracyM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_GATE_MODE expected, VIGateModeM1D actual)
+{
+    return checkEqual(pins, VIGateModeM1D(pins.GetNumPins(), expected), actual);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, CONNECT_STATE expected, ConnectStateM1D actual)
+{
+    return checkEqual(pins, ConnectStateM1D(pins.GetNumPins(), expected), actual);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_COMPENSATION_TYPE expected, VICompensationTypeM1D actual)
+{
+    return checkEqual(pins, VICompensationTypeM1D(pins.GetNumPins(), expected), actual);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, VI_FILTER_TYPE expected, VIFilterTypeM1D actual)
+{
+    return checkEqual(pins, VIFilterTypeM1D(pins.GetNumPins(), expected), actual);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinM pin, VI_FILTER_TYPE expected, VIFilterTypeM actual)
+{
+    return checkEqual(pin, expected, VIFilterTypeM1D(1, actual));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, TM_RESULT expected, TMResultM1D actualM1D)
+{
+    return checkEqual(pins, TMResultM1D(pins.GetNumPins(), expected), actualM1D);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, DIGITAL_LOAD_MODE expected, DigitalLoadModeM1D actual)
+{
+    return checkEqual(pins, DigitalLoadModeM1D(pins.GetNumPins(), expected), actual);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(PinML pins, DIGITAL_DRV_MODE expected, DigitalDrvModeM1D actual)
+{
+    return checkEqual(pins, DigitalDrvModeM1D(pins.GetNumPins(), expected), actual);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(MeasureMethodS expected, MeasureMethodS actual)
+{
+    bool pass = expected == actual;
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        dprintf("   %18s%18s%6s\n", "actual", "expected", "P/F");
+        dprintf("   %18s%18s%6s\n", "-------", "---------", "----");
+        dprintf("   %18s%18s%6s\n\n", strstr(actual.GetText(), "::") + 2, strstr(expected.GetText(), "::") + 2, passFail[pass]);
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+inline bool checkEqual(set<string> expectedSet, StringS1D actual)
+{
+    bool pass = true;
+    set<string> actualSet;
+
+
+    for (RStringS1DIter it = actual.Begin(); !it.End(); ++it)
+    {
+        actualSet.insert(string(*it));
+    }
+
+//    int size = max(expectedSet.size(), actualSet.size());
+
+    pass = actualSet == expectedSet;
+
+    ////////////////////////////////////////////////////////////////////////////
+    if (!pass || verboseLevel() >= 4)
+    {
+        dprintf("   %18s%18s\n", "actual", "expected");
+        dprintf("   %18s%18s\n", "-------", "---------");
+
+        set<string>::iterator actualIt = actualSet.begin();
+        set<string>::iterator expectedIt = expectedSet.begin();
+        for (; expectedIt != expectedSet.end() || actualIt != actualSet.end();)
+        {
+            string expected = "";
+            string actual = "";
+
+            if (expectedIt != expectedSet.end()) expected = *expectedIt++;
+            if (actualIt != actualSet.end()) actual = *actualIt++;
+
+            dprintf("   %18s%18s\n", actual.c_str(), expected.c_str());
+
+        }
+        dprintf("\n");
+    }
+    return pass;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+template<class TypeM1D, typename Type>
+class makeM1D: public TypeM1D
+{
+public:
+    makeM1D(int numPins, vector<Type> values) :
+            TypeM1D(numPins, values[0])
+    {
+        for (int pinNo = 0; pinNo < numPins; pinNo++)
+        {
+            for (SiteIter siteItr = LoadedSites.Begin(); (!siteItr.End()); ++siteItr)
+            {
+                SITE siteNo = siteItr.GetValue();
+                (*this)[siteNo][pinNo] = values[((siteNo + pinNo - 1) % values.size())];
+            }
+        }
+    }
+};
+
+
+}

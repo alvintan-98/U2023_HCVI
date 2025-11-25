@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="CGEN_LEN">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      STG_CAPTURE
+    </page>
+    <address>
+      0x100C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Capture Length                                                        
+          This register is used for limiting how much data is stored (see CGEN_INPUT_FILT_CSR).  It defines the expected value of CSC_PTR at the last
+          location to be written plus 1.  When CSC_PTR and CGEN_LEN are equal, no more data will be stored in capture memory.
+          The value programmed into CGEN_LEN depends on the mode selected in CGEN_CSR (data capture, fail only or waveform capture).
+          For data capture and waveform capture modes:
+          CGEN_LEN = CSC_PTR value + (# of capture samples) * (# of 32-bit words per capture sample)
+          For example, to store 32 data capture samples starting from CSC_PTR = 16, CGEN_LEN = 16 + 32 * 2 = 80
+          To store 40 waveform capture samples starting from CSC_PTR = 32, CGEN_LEN = 32 + 40 * 4  = 192
+          For fail only mode:
+          CGEN_LEN = CSC_PTR + ceiling ((# of fails * 2) / 63 data words per page) * 128 32-bit words per page
+          *** (# of fails * 2) assumes the worst case fail distribution
+          For example, to store 64 fails starting from CSC_PTR = 64, the worst case distribution requires 64 fail packets and 64 test count packets
+          which results in 3 fail only "pages" (each page is 64 64-bit words) or CGEN_LEN = 64 + 3 * 128 = 448.  Note that this setting is for a
+          minimum of 64 fails and may yield up to 128 failing cycles, the actual number being pattern dependent.
+    </register_description>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0x0FFFFFFF
+      </bit_mask>
+      <bitrange>
+        27:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x8000000
+      </param>
+      <field_description>
+        Maximum required memory pointer value plus 1
+      </field_description>
+    </bit_field>
+  </register>

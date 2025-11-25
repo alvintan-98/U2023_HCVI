@@ -1,0 +1,55 @@
+#
+# This aint yer normal makefile bunky, we got some prerequisites
+# here. In order to compile these bad boys you have to set an
+# enVision target, in order to get "good" X libraries to bind
+# statically.
+#
+# Plus you'll NEVER resolve  $(TRILLIUM_DIR) or $(CUSTOMER_DIR)                                        
+# without a target,tester and stage set.
+#
+# And dont build it on node that has X11R5/Motif.1.2.x installed.
+#
+#
+#                                           2-20-96 VG
+
+
+CC = /opt/SUNWspro/bin/CC
+FLEXHOME = /vobs/stage0/flexlm
+INC_DIR = -I$(FLEXHOME)/v6.1/machind -I/vobs/src/include -I/vobs/stage0/DevArea -I/usr/dt/include -I/usr/openwin/include
+LIBS = -R/usr/dt/lib:/usr/openwin/lib -L/usr/dt/lib -L/usr/openwin/lib -lXm -lXt -lX11 -lXext -L$(FLEXHOME)/v6.1/sun4_u5 -lsocket -lnsl -lintl -llmgr 
+
+TOOL_CFLAGS = -DNARROWPROTO -DC_PLUSPLUS -DXTFUNCPROTO -DFLEXLM_VERSION_6
+
+prog:	licenseFeature licenseMessage
+
+licenseFeature:	licenseFeature.o
+	$(CC) $(DEBUG_FLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseFeature.o $(LIBS) $(TOOL_LIBS) -o licenseFeature
+
+licenseFeature.o:	licenseFeature.cxx
+	$(CC) $(DEBUG_FLAGS) $(TOOL_CFLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseFeature.cxx -PIC -c -o licenseFeature.o
+
+licenseMessage:	licenseMessage.o
+	$(CC) $(DEBUG_FLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseMessage.o $(LIBS) $(TOOL_LIBS) -o licenseMessage
+
+licenseMessage.o:	licenseMessage.cxx
+	$(CC) $(DEBUG_FLAGS) $(TOOL_CFLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseMessage.cxx -PIC -c -o licenseMessage.o
+
+
+install:
+	/usr/atria/bin/cleartool co -nc /vobs/src/LicenseMgr/sun4/licenseMessage
+	/usr/atria/bin/cleartool co -nc /vobs/src/LicenseMgr/sun4/licenseFeature
+	/bin/rm -f /vobs/src/LicenseMgr/sun4/licenseFeature
+	/bin/rm -f /vobs/src/LicenseMgr/sun4/licenseMessage
+	/bin/cp -p licenseMessage /vobs/src/LicenseMgr/sun4/licenseMessage
+	/bin/cp -p licenseFeature /vobs/src/LicenseMgr/sun4/licenseFeature
+	/usr/atria/bin/cleartool ci -nc /vobs/src/LicenseMgr/sun4/licenseMessage
+	/usr/atria/bin/cleartool ci -nc /vobs/src/LicenseMgr/sun4/licenseFeature
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,2393 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|Tailor                                                                                                                                               |
+|UCST-Base                                                                                                                                            |
+|FPGA                                                                                                                                                 |
+|FS                                                                                                                                                   |
+|xxx-xxxx-00 Rev.0.22                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 29-May-2024 14:26                                                                                                                           |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1.    INTRODUCTION     4
+      1.1   Main Features    4
+      1.2   Overview   4
+2.    REFERENCE  5
+      2.1   Terminology      5
+      2.2   Reference Documents    5
+3.    DESIGN DETAIL    6
+      3.1   UCST-B Top 6
+      3.2   Clock/Reset      7
+      3.3   SegBus Slave IF  8
+      3.4   SPI Master 9
+      3.5   UCST-C Clock     9
+      3.6   Event Control (EC)     9
+      3.7   DAC Interface    11
+4.    DEBUG AND ANALYSIS     12
+      4.1   FPGA Debug 12
+5.    DEVICE DETAILS   13
+      5.1   Initialization   13
+           5.1.1 UCST-B Initialization process     13
+           5.1.2 HD loading 13
+      5.2   Device specifics 13
+           5.2.1 Power Sequencing 13
+           The Spartan-6 device can be powered in any sequence,  however Xilinx recommends Vccint -> Vccaux -> Vcco.  13
+           5.2.2 Preliminary  DC Specification     14
+           5.2.3 IO Pin Table     14
+6.    REGISTER INTERFACE     15
+      6.1   UCST-Base SegIF Page0 Registers (Page 0x10)  15
+      6.2   UCST-Base Control Registers (Page 0x11)      18
+      6.3   UCST-B SPI_0 Registers (Page 0x12)     25
+      6.4   UCST-B SPI_1 Registers (Page 0x13)     27
+      6.5   UCST-B SPI_2 Registers (Page 0x14)     29
+      6.6   UCST-B SPI_3 Registers (Page 0x15)     31
+      6.7   UCST-B SPI_4 Registers (Page 0x16)     33
+      6.8   UCST-B SPI_5 Registers (Page 0x17)     35
+      6.9   UCST-B SPI_6 Registers (Page 0x18)     37
+      6.10  UCST-B SPI_7 Registers (Page 0x19)     39
+      6.11  UCST-B SPI_8 Registers (Page 0x1A)     41
+      6.12  UCST-B SPI_9 Registers (Page 0x1B)     43
+7.    SPECIFICATIONS   45
+      7.1   Detail of spec conditions   45
+      7.2   Reliability      45
+8.    MISCELLANEOUS    46
+      8.1   Calibration      46
+      8.2   Test & Diags     46
+      8.3   EDVT  46
+      8.4   Design Tools     46
+      8.5   Component Issues 46
+9.    HISTORY    47
+      9.1   Decision Journal 47
+      9.2   Included History 47
+      9.3   Review Notes     47
+      9.4   Revision History 49
+10.   APPENDIX   50
+      10.1  Embedded VISIO drawings     50
+      10.2  IO Pin Table     51
+
+
+
+
+
+      Table of Figures
+
+Figure 1:Tailor block diagram     4
+Figure 2: UCST TopHat diagram     6
+Figure 3: UCST-B Toplevel    7
+Figure 4 Reset & PLL   8
+Figure 5: SegBus I/O   8
+Figure 6: Event Control timing    10
+Figure 7: Event Control FSM  10
+Figure 8: Embedded Visio doc with all document drawings  50
+
+
+
+                                                                 Table of Tables
+
+Table 1: Terminology   5
+Table 2: Reference Documents 5
+Table 3: Xilinx XC6SLX25-2FGG484C Resources/Est. Usage   13
+Table 4: DC Voltage/Current requirement 14
+Table 5 : UCST-B Page assignments 15
+Table 6: UCST-B SegIF_Pg0 Registers     15
+Table 7: UCST_B Control registers 18
+Table 8: UCST_B SPI_0 registers   25
+Table 9: UCST_B SPI_1 registers   27
+Table 10: UCST_B SPI_2 registers  29
+Table 11: UCST_B SPI_3 registers  31
+Table 12: UCST_B SPI_4 registers  33
+Table 13: UCST_B SPI_5 registers  35
+Table 14: UCST_B SPI_6 registers  37
+Table 15: UCST_B SPI_7 registers  39
+Table 16: UCST_B SPI_8 registers  41
+Table 17: UCST_B SPI_9 registers  43
+Table 18: HD Specifications table 45
+Table 19: Design Tools 46
+Table 20: Decision Journal table  47
+Table 21: Revision History table  49
+Table 22 UCST-B signal names and IO STDs     53
+
+
+
+
+      INTRODUCTION
+
+   This document describes the functionality of the Tophat UCST-Base FPGA, hereafter referred to as the UCST-B FPGA.
+
+1 Main Features
+
+   The UCST-B resides on UC TopHat pcb and provides:
+    . SegBus Slave interface
+    . SPI bus support to UCST-Channel FPGA's
+    . SPI interface to Voltage control DAC
+
+2 Overview
+
+   The USCT-B FPGA resides on TopHat pcb which provides specific functions for this Tailor assembly.  A top-level block diagram of the Tailor
+   customization set is shown below to see where UCST-B fits in the overall system:
+
+
+   [pic]
+
+                                                          Figure 1:Tailor block diagram
+
+
+      REFERENCE
+
+
+   1.
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document. Also see next section on Document Conventions.
+
+
+                                                               Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|TH                             |TopHat                                                                                                               |
+|COBT                           |Clip-on Bow Tie                                                                                                      |
+|UCST-B                         |MicroChip/Stinger Base                                                                                               |
+|DCM                            |A Xilinx Digital Clock Manager, similar to a PLL                                                                     |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments                                                      |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 or 4 wire component interconnect                                              |
+
+
+
+   2 Reference Documents
+
+   The following documents or files are pertinent to this Specification.
+|DESCRIPTION                                     |DOCUMENT                                |Location/URL etc.                                                        |
+|COBT FS                                         |Tailor_cobt_fs.doc                      |http://pdeng.ltx.com/projects/Tailor./Phase_2_-_Planning/FW_documents/Tai|
+|                                                |                                        |lor_cobt_fs.doc.doc                                                      |
+|Phoenix FPGA loading definition.doc             |                                        |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering/Tech|
+|                                                |                                        |nical_Spec__Documents_-_Approved/                                        |
+|Phoenix native instrument CPI FPGA              |Phx_CPIn_FPGA.doc                       |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/                                                                    |
+|IS CPIn segment                                 |Phx_IS_CPIn_segment.doc                 |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/                                                                    |
+|CPIn Segbus slave interface IS                  |IS_CPIn_segbus_slave_interface          |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/IS_CPIn_segbus_interface.doc                                        |
+|Segbus Interface User Specification             |User_spec_segbus_interface.doc          |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/User_Spec_segbus_interface.doc                                      |
+|CPIn Event Control                              |IS_CPIn_Event_Control                   |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/IS_CPIn_event_ctl.doc                                               |
+|Tailor & uChip Strip Checker SW                 |Tailor_Checker_Specification_Document.do|http://pdeng.ltx.com/projects/Tailor./Phase_2_-_Planning/DCV_Documents/Ta|
+|Design Spec.                                    |cx                                      |ilor_Checker_Specification_Document_1.3.docx                             |
+|IS_CPIN_Serial_I/F_doc                          |CPIn Master SPI  IS                     |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/Phx_IS_CPIn_Serial_IF.doc                                           |
+|SPI Bus Slave IP                                |SPIBus_Slave_IS.doc                     |http://pdeng.ltx.com/projects/Osprey/Phase_3_-_Design/IS_SPIBus_Slave_ip.|
+|                                                |                                        |doc                                                                      |
+
+
+
+                                                           Table 2: Reference Documents
+
+
+      DESIGN DETAIL
+
+   The Figure 2 shows a toplevel diagram of the UCST TopHat.  The UCST-TH is comprised of a Base FPGA (UCST-B) that communicates with the  BowTie
+   FPGA via the SegBus,  and up to 10 Channel CPLD's (UCST-C)
+   [pic]
+
+
+
+                                                          Figure 2: UCST TopHat diagram
+
+
+   2.
+
+1 UCST-B Top
+
+Figure 3 shows a block diagram of the UCST-B FPGA design hierarchy.
+The main communication point to the UCST-B is the SegBus.  The SegBus operates at 50MHz.  The SegBus local bus is used for register access to
+SPI channels & the register file.  The SPI interfaces allow configuration of downstream UCST-C registers.  The Channel control  provides outputs
+to each UCST-C CPLD to switch between normal Stinger channel operation and HV operation.
+   [pic]
+
+                                                            Figure 3: UCST-B Toplevel
+
+
+
+2 Clock/Reset
+
+Figure 4 shows the reset and clock requirements for the UCST-B FPGA. External connections are shown with square yellow symbols. Software has the
+ability to issue a global reset to the device, resetting everything in the device except the DCM and any internal memories. Assertion of reset
+will be asynchronous, but the deassertion of the reset will be synchronous with the main clock domain.
+
+
+
+                                                                      [pic]
+
+                                                               Figure 4 Reset & PLL
+
+
+3 SegBus Slave IF
+
+   The SegBus interface is the host interface for the UCST-B FPGA.  All communication is initiated from the CPIn.  The COBT forwards SegBus
+   signaling to the UCST-B The SegBus interface utilizes a 16-bit DDR resource/function/data bus with a 1-bit frame bit and clock source.  This
+   bus has independent input and output buses.  A block diagram of the IO is shown in Figure 5.
+                                                                      [pic]
+
+                                                               Figure 5: SegBus I/O
+
+
+
+   The interface has 16 data, 1 frame, and 1 DDR clock per direction.  All I/O are SSTL 1.8V, except the clocks which are differential SSTL 1.8V.
+    This interface also has 3 event triggers going to and from each FPGA. There will also be a reference input pin per bank, bringing the total
+   I/O for this interface is 46 pins.
+   The SegBus will operate at 50MHz and use the 100MHz fixed clock.
+
+
+   The protocol is described in detail in Phx_IS_CPIn_segment.doc on the Phoenix webpage.
+
+
+
+   4 SPI Master
+
+      The master SPI IP module (used in CPIn) is designed to interface to any SPI bus slave device. Each will supports 2 independently selectable
+      devices. The SPI module has four host registers: a CSR register for control, configuration and status; a wr_reg for transmit; a rd_reg for
+      read back (initiated by wr_reg writes); and an auto_rd_reg for read initiated readback (always generates a 32-bits of read transfer) used
+      mainly by DMA control. Refer to the CPIn Functional Specification and PHx_IS_CPIn_Serial_IF spec for additional information about the SPI
+      Master module.
+
+
+      The UCST-C (Channel CPLD's) will use the common SPI Bus Slave IP.  This module only supports CPOL=0, CPHA=0. For additional information
+      refer to SPIBus_Slave_IS.doc.
+
+
+
+   5 UCST-C Clock
+
+   The UCST-B will generate a 12.5MHz clock to each UCST-C CPLD. Clock outputs should match prop delay to +/-2.5 ns (total window = 5ns).
+
+
+
+   6 Event Control (EC)
+
+   This block provides signaling to allow the safe sequencing of Relay switches by each UCST-C.  Registers for ON/OFF settling times for both the
+   Stinger (ST) & High-Voltage (HV) switches are provided in the register file.  The SegBus Event signal is seen as a level by the EC.  When the
+   Event is high, EC FSM(s) sequence the ST_CTRL/HV_CTRL outputs as shown in Figure 6. This ensures that Stinger Switches are opened (and
+   settled) prior to the HV Switches being closed (HV operation).  When the Event signal goes low, the ST control goes low then the HV_CTRL
+   follows (after waiting programmed EVNT_TO_HV_OFF Delay).  Note: When the Event deasserts, the Sequencing FSM(s) actually initiates the closing
+   the ST switches before initiating the opening of the HV switches.  This is because the ST ON time is much greater (500us) with respect to the
+   OFF time of the HV switches (180ns). The sequencing must be re-evaluated and possible FW changes may be necessary if UCST HV/ST relay are
+   changed.
+   Each UCST-C CPLD will have a dedicated 12.5MHz clock sourced by the UCST-B FPGA. Each UCST-C A/B pair will share a single ST_CTRL/HV_CTRL. The
+   ST_Ctrl/HV_Ctrl outputs will be synchronous to the 12.5MHz clock and will be launched on the falling edge of the 12.5MHz clock to provide a
+   40ns setup/hold time window.
+
+
+   The UCST-C will provide internal registers that enable ST/HV Control signals to each UCST-C channel pair.
+
+
+                                                                      [pic]
+
+                                                          Figure 6: Event Control timing
+
+
+
+Figure 7 shows the state diagram for the Event Control. The Event Control FSM(s) ensure that changes of Event level(s) are acted upon only after
+specified settling times are met.
+
+                                                                      [pic]
+
+                                                           Figure 7: Event Control FSM
+
+
+
+
+
+
+
+7 Disconnect
+
+   Disconnect master control to 10 instance pairs of UCST-C allows for both ST/HV switch pairs per UCST channel node to be forced open (i.e.
+   disconnected).  Configuration for Disconnect is like that of HV_MODE_xx in the UCST-C.  DISC_xx registers in the UCST-C allow for each channel
+   of ST/HV switches to be enabled for Disconnect mode. The specified ST/HV channel will have both ST/HV switches opened if the respective
+   DISC_XX channel is enabled, and the UCST-B.DISCONNECT register is set to '1' for the appropriate UCST-C instance pair.
+
+
+
+   8 DAC Interface
+
+   Refer to the DAC_SPI register.
+
+
+
+
+
+
+      DEBUG AND ANALYSIS
+
+
+   3.
+
+1 FPGA Debug
+
+
+
+      UCST-B debug will be done using an embedded logic analyzer that may be conditionally compiled into the design. Selected signals may be
+      added as inputs to the analyzer instance.  Access to the analyzer "capture" data is done via the JTAG port using vendor supplied SW tools.
+      Sufficient FPGA resources will be reserved to allow inclusion of the analyzer core as required.
+
+
+      DEVICE DETAILS
+
+
+   4.
+
+1 Initialization
+
+
+1 UCST-B Initialization process
+
+      Initialization is defined as a multi step flow.
+   1. PCI configuration in CPIn, by Bios system level setup
+   2. FPGA code loaded by the SW via the CPIn.
+   3. FPGA self-initialization, built into FPGA logic.
+   4. Instrument configuration, by Unison Instrument driver SW.
+
+
+      As shown the FPGA itself is responsible for step 3 in the process. The system level initialization process picks up the Instrument level
+      configuration.
+
+2 HD loading
+
+      The FPGA loading is done via JTAG by the CPIn during the SW bring up sequence. The external JTAG header can also be used with the FPGA
+      vendor supplied tools.
+
+
+      Upon the proper loading from the CPIn, the FPGA starts its internal initialization process.
+
+
+
+      2 Device specifics
+
+      The UCST-B will target a Xilinx Spartan-6 XC6SLX25 device.  The Spartan-6 family is widely used on current DiamondX instruments.  .
+
+
+      |Max                   |XC6SLX25                   |Est. Usage              |
+|Total Pins            |484                        |-                       |
+|User IO               |266                        |186                     |
+|Block-Ram (18 Kbits)  |38                         |0                       |
+|Flip-Flops            |30,064                     |3024                    |
+|LUT                   |15,032                     |3125                    |
+|Size                  |23x23 mm                   |23x23 mm                |
+|Std Cost              |$45                        |-                       |
+
+
+                                              Table 3: Xilinx XC6SLX25-2FGG484C Resources/Est. Usage
+
+.
+
+
+
+1 Power Sequencing
+
+
+    The Spartan-6 device can be powered in any sequence,  however Xilinx recommends Vccint -> Vccaux -> Vcco. 
+
+
+
+
+
+
+
+
+
+3 Preliminary  DC Specification
+
+        The UCST-B power requirement is targeted to be less than 0.6W total, based on an ambient temperature of 25 C, no heat sink, and an
+        airflow of 200 lfm (1.0m/s).
+
+|Supply             |Voltage (V)                          |Typical Current (mA)                 |Maximum Current (A)                  |
+|Vccint             |1.2                                  |69.0                                 |                                     |
+|Vcco               |3.3                                  |8.90                                 |                                     |
+|Vcco               |2.5                                  |16.9                                 |                                     |
+|Vcco               |1.8                                  |314.4                                |                                     |
+|Vccaux             |2.5                                  |34.5                                 |                                     |
+
+
+                                                     Table 4: DC Voltage/Current requirement
+
+
+
+
+
+        4 IO Pin Table
+
+      See appendix.
+
+      REGISTER INTERFACE
+
+      The UCST-B is connected to Segment 10 of CPin space.  Page 0 of this segment space contains standard registers from the Segbus slave
+      module.  Any additional information about these registers may be found in the Phoenix CPIn FS.  All communications to UCST-B FPGA will be
+      through the segment interface. It is the responsibility of UCST-B FPGA to handle all the communications between UCST-B & UCST-Channel
+      FPGAs. The UCST-B page assignments are listed in Table 5
+
+
+No Test: SKIP indicates the register should not be tested with the generic write/read test due to side effects. Lowercase skip is applied to
+registers that are not yet implemented in the design.
+
+
+|Page Number              |Register Module Name                              |Description                                                          |
+|Addr bits[12:8]          |                                                  |                                                                     |
+|0x10                     |UCST_B_SegIF_Pg0_Pg10                             |UCST-B SegIF Page 0 Registers                                        |
+|0x11                     |UCST_B_CTL_Pg11                                   |UCST-B Control Registers                                             |
+|0x12                     |UCST_B_SPI_0_Pg12                                 |UCST-B SPI_0 Registers                                               |
+|0x13                     |UCST_B_SPI_1 Pg13                                 |UCST-B SPI_1 Registers                                               |
+|0x14                     |UCST_B_SPI_2_Pg14                                 |UCST-B SPI_2 Registers                                               |
+|0x15                     |UCST_B_SPI_3_Pg15                                 |UCST-B SPI_3 Registers                                               |
+|0x16                     |UCST_B_SPI_4_Pg16                                 |UCST-B SPI_4 Registers                                               |
+|0x17                     |UCST_B_SPI_5_Pg17                                 |UCST-B SPI_5 Registers                                               |
+|0x18                     |UCST_B_SPI_6_Pg18                                 |UCST-B SPI_6 Registers                                               |
+|0x19                     |UCST_B_SPI_7_Pg19                                 |UCST-B SPI_7 Registers                                               |
+|0x1A                     |UCST_B_SPI_8_Pg1A                                 |UCST-B SPI_8 Registers                                               |
+|0x1B                     |UCST_B_SPI_9_Pg1B                                 |UCST-B SPI_9 Registers                                               |
+
+
+                                                        Table 5 : UCST-B Page assignments
+
+
+   5.
+
+1 UCST-Base SegIF Page0 Registers (Page 0x10)
+
+<Fpga name=UCST_B>
+<Module name=UCST_B_SegIF_Pg0_Pg10, prefix=rev0, kind=generic>
+
+|Address       |Name                        |Function                                            |Do Not Test         |Alt FPGA Name           |
+|0x10E0        |TH_EVRGEN                   |Remote Event Generator                              |SKIP                |COBT                    |
+|0x10E4        |TH_EVRDBG                   |Remote Event Debug                                  |SKIP                |COBT                    |
+|0x10E8        |TH_SBUS_LFSR                |Remote LFSR Debug Register                          |SKIP                |COBT                    |
+|0x10EC        |TH_SBUS_LFSRU               |Remote LFSR Upper Debug Register                    |SKIP                |COBT                    |
+|0x10F0        |TH_RSRC_MSK                 |Resource Mask hydrant                               |SKIP                |COBT                    |
+|0x10F4        |TH_RSRC_MSK_P               |Resource Mask Hydrant pointer                       |SKIP                |COBT                    |
+|0x10F8        |TH_FPGA_DIAG                |FieldNames: B0, B1, B2, B3                          |                    |COBT                    |
+|0x10FC        |TH_FPGA_REV                 |FPGA Revision                                       |                    |COBT                    |
+
+
+                                                       Table 6: UCST-B SegIF_Pg0 Registers
+
+
+
+
+
+   <Register size=32>
+
+   1: TH_EVRGEN
+   Writing to this register will send an event out of the instrument to the CPIn.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[24]        |W         |            |FLDBG:  fail path debug, generate a single cycle fail                                           |
+|[23]        |WE        |0           |DONE_WE:                                                                                        |
+|[21:20]     |RW        |0           |DONE: generate a DONE event to the event switch with this field as the selection to the EVDSQO  |
+|[16]        |WE        |0           |EV_WE: write enable for LEV and EV, bits[15:0]                                                  |
+|[15:8]      |RW        |0           |LEV :                                                                                           |
+|            |          |            |1: event signal is a static level, note that events are high true and or'ed across segments in  |
+|            |          |            |the same CPIn device.                                                                           |
+|            |          |            |0: pulse, for one cycle of the transport clock (nominally 30ns)                                 |
+|[7:0]       |RW        |0           |EV:  for each bit N in the field 0-7                                                            |
+|            |          |            |1: generates an event to the event switch on segment user event line [N]. This segment event is |
+|            |          |            |mapped to slot link event number by EVMAPO                                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   2: TH_EVRDBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads 1 until event (1 ) is detected.             |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the the 6 ddr data bits to cpin                                           |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[21:20]     |R         |0           |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |R         |0           |OPC: readback of the last Opcode event received from the CPIn, fast rate only                   |
+|[15:8]      |R         |0           |OPR: readback of the last Opcode event operand received from the CPIn, fast rate only           |
+|[7:0]       |R         |0           |EV:  readback of the user events received from CPIn                                             |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   3: TH_SBUS_LFSR
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(32) + 2**(22) + 2**(2)|
+|            |          |            |+ 2**(1) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next number  |
+|            |          |            |in the sequence. Writing to this register updates the SEED and generates an error if the write  |
+|            |          |            |value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error bit.  |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   4: TH_SBUS_LFSRU
+   This address decodes to SBUS_LFSR register to allow for the possibility of a 64-bit split transaction.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: see SBUS_LFSR for definition                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   5: TH_RSRC_MSK
+   <Memory depth=8, pointer=TH_RSRC_MSK_P, field=ADR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 32 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations where N=(MAXR>>5)+1                                                                   |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   6: TH_RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:22]     |R         |0           |Reserved                                                                                        |
+|[21]        |W         |-           |SBUS_LFSR_SPD_WE: write enable for bits[20:19]                                                  |
+|[20:19]     |RW        |0           |SBUS_LFSR_SPD: 0= full speed, 1= half speed, 2= speed/4,  3= speed/8.                           |
+|[18]        |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[17:8]      |R         |0           |MAXR : Max Resource Number set by slave segbus port                                             |
+|[7]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[6]         |WE        |0           |ADR_WE:                                                                                         |
+|[5:0]       |RW        |0           |ADR: Pointer to next 32bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   7: TH_FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |RW        |0           |B3: data                                                                                        |
+|[23:16]     |RW        |0           |B2: data                                                                                        |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   8: TH_FPGA_REV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |-           |Reserved                                                                                        |
+|[23:16]     |R         |-           |MAJOR: Major version number                                                                     |
+|[15:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+2 UCST-Base Control Registers (Page 0x11)
+
+These are the registers unique to the UCST_B:
+<Module name=UCST_B_CTL_Pg11, prefix=rev0, kind=generic>
+
+|Address        |Name                                     |Function                                                   |Do Not Test    |
+|0x1100         |STATUS                                   |Status Register                                            |               |
+|0x1104         |RST                                      |Software Reset Control                                     |Skip           |
+|0x1108         |EVNT_CSR                                 |SegBus Event Control and Status                            |               |
+|0x110C         |EVNT_CTRL_EN                             |Event Control Enable                                       |Skip           |
+|0x1110         |ST_SW_ON_DLY                             |Stinger Switch ON Delay                                    |               |
+|0x1114         |ST_SW_OFF_DLY                            |Stinger Switch OFF Delay                                   |               |
+|0x1118         |HV_SW_ON_DLY                             |High Voltage Switch ON Delay                               |               |
+|0x111C         |HV_SW_OFF_DLY                            |High Voltage Switch OFF Delay                              |               |
+|0x1120         |FRC_ST_CTRL                              |Force Stinger Control outputs                              |Skip           |
+|0x1124         |FRC_HV_CTRL                              |Force HV Control outputs                                   |Skip           |
+|0x112C         |DAC_SPI                                  |DAC SPI                                                    |Skip           |
+|0x1138         |GPIO_IO_SEL                              |GPIO IO Select                                             |Skip           |
+|0x113C         |GPIO_WR                                  |GPIO IO Write                                              |Skip           |
+|0x1140         |GPIO_RD                                  |GPIO IO Read                                               |Skip           |
+|0x1144         |JTAG_SEL                                 |JTAG Select for UCST-C programming                         |Skip           |
+|0x1148         |EVNT_TO_HV_OFF_DLY                       |High Voltage Switch OFF delay after Event deasserts        |Skip           |
+|0x114C         |PREC_HV_ATTEN_TO_CAL                     |Precision HV Cal Control                                   |Skip           |
+|0x1150         |DISCONNECT                               |Disconnect Enable                                          |               |
+
+
+                                                        Table 7: UCST_B Control registers
+
+   <Register size=32>
+
+
+
+ 9: STATUS
+   Global Status bits
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:29]     |R         |0           |EC_STATE:  Event Control State bits[2:0]                                                        |
+|            |          |            |Will display the current state bits for the EC_STATE selected by EC_STATE_SEL.                  |
+|[28:25]     |RW        |0           |EC_STATE_SEL:  Event Control State select.                                                      |
+|            |          |            |Selects 1 of 10 EC_STATE bits to display in bits [31:29].                                       |
+|            |          |            |                                                                                                |
+|            |          |            |Note: Using EC_STATE_SEL value 10-15 will display EC_STATE[0].                                  |
+|[24]        |R         |0           |EVNT_DET_9: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_9_CSR.SEL_EVNT   |
+|[23]        |R         |0           |EVNT_DET_8: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_8_CSR.SEL_EVNT   |
+|[22]        |R         |0           |EVNT_DET_7: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_7_CSR.SEL_EVNT   |
+|[21]        |R         |0           |EVNT_DET_6: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_6_CSR.SEL_EVNT   |
+|[20]        |R         |0           |EVNT_DET_5: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_5_CSR.SEL_EVNT   |
+|[19]        |R         |0           |EVNT_DET_4: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_4_CSR.SEL_EVNT   |
+|[18]        |R         |0           |EVNT_DET_3: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_3_CSR.SEL_EVNT   |
+|[17]        |R         |0           |EVNT_DET_2: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_2_CSR.SEL_EVNT   |
+|[16]        |R         |0           |EVNT_DET_1: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_1_CSR.SEL_EVNT   |
+|[15]        |R         |0           |EVNT_DET_0: Indicates level of the Event selected by EVNT_CSR.EVNT_SRC and SPI_0_CSR.SEL_EVNT   |
+|[14]        |R         |0           |DLY_BSY_9:  Switch Settling timers have not expired.                                            |
+|[13]        |R         |0           |DLY_BSY_8:  Switch Settling timers have not expired.                                            |
+|[12]        |R         |0           |DLY_BSY_7:  Switch Settling timers have not expired.                                            |
+|[11]        |R         |0           |DLY_BSY_6:  Switch Settling timers have not expired.                                            |
+|[10]        |R         |0           |DLY_BSY_5:  Switch Settling timers have not expired.                                            |
+|[9]         |R         |0           |DLY_BSY_4:  Switch Settling timers have not expired.                                            |
+|[8]         |R         |0           |DLY_BSY_3:  Switch Settling timers have not expired.                                            |
+|[7]         |R         |0           |DLY_BSY_2:  Switch Settling timers have not expired.                                            |
+|[6]         |R         |0           |DLY_BSY_1:  Switch Settling timers have not expired.                                            |
+|[5]         |R         |0           |DLY_BSY_0:  Switch Settling timers have not expired.                                            |
+|[4]         |R         |0           |SPI_RD_ERR: Logic OR of SPI RD error status from all SPI interfaces                             |
+|[3]         |R         |0           |SPI_WR_ERR: Logic OR of SPI WR error status from all SPI interfaces                             |
+|[2]         |R         |0           |SPI_BSY: Logic OR of SPI busy from all SPI interfaces;                                          |
+|[1]         |R         |0           |DCM_SEGSLV_LOCK: 50MHz PLL lock to Seg Slave; high indicates lock                               |
+|[0]         |R         |0           |DCM_CLK50_LOCK: 50MHz PLL lock status; high indicates lock                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+10: RST
+   Software Reset
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:1]      |R         |-           |Reserved                                                                                        |
+|[0]         |W         |0           |FPGA_RST: UCST_B FPGA software reset; used to put all registers and interfaces back into a      |
+|            |          |            |powered up state. This will not affect any internal memories or DCMs in the FPGA. Write a one to|
+|            |          |            |reset; this bit is self clearing.                                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+11: EVNT_CSR
+   Event Control Status:
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |-           |EVNT_SRC_WE:                                                                                    |
+|[10]        |RW        |0           |EVNT_SRC:                                                                                       |
+|            |          |            |Event Source selectable between either c25_th_event_in,  or using the Segbus Event In [7:0].    |
+|            |          |            |0 = Use  input c25_th_evnt_in  instead of SegBus Event                                          |
+|            |          |            |1 = Use SegBus Event selected by SPI_n.SEL_EVNT                                                 |
+|            |          |            |Each SPI_n.SEL_EVNT may select 1 of 8 Events as its source.                                     |
+|[9]         |WE        |-           |FRC_EC_WE:                                                                                      |
+|[8]         |RW        |0           |FRC_EC: Diagnostic mode: Allows Event Control outputs to be forced directly. When enabled,      |
+|            |          |            |registers FRC_ST_CTRL and FRC_HV_CTRL control the ST/HV_Ctrl outputs to respective UCST-C CPLD's|
+|            |          |            |                                                                                                |
+|            |          |            |When in this mode, the Event level from the SegBus, and FRC_LVL is ignored. This will set       |
+|            |          |            |FRC_DIAG[9:0] outputs to all UCST-C CPLDs.                                                      |
+|[7]         |WE        |0           |FRC_LVL_EN_WE:                                                                                  |
+|[6]         |RW        |0           |FRC_LVL_EN: DIAG: Enables the Event Level (defined by bit [4]) to be forced to the Event Control|
+|            |          |            |FSM.                                                                                            |
+|[5]         |WE        |0           |FRC_LVL_WE:                                                                                     |
+|[4]         |RW        |0           |FRC_LVL:  DIAG: If bit (6) is set, this bit Forces the level of the event to the Event Control  |
+|            |          |            |FSM.                                                                                            |
+|[3:0]       |R         |0           |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+12: EVNT_CTRL_EN
+   Mission mode Enable for Event Control outputs to UCST-C CPLD's
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:26]     |R         |0           |Reserved                                                                                        |
+|[25]        |WE        |-           |CH9_WE:                                                                                         |
+|[24]        |WE        |-           |CH8_WE:                                                                                         |
+|[23]        |WE        |-           |CH7_WE:                                                                                         |
+|[22]        |WE        |-           |CH6_WE:                                                                                         |
+|[21]        |WE        |-           |CH5_WE:                                                                                         |
+|[20]        |WE        |-           |CH4_WE:                                                                                         |
+|[19]        |WE        |-           |CH3_WE:                                                                                         |
+|[18]        |WE        |-           |CH2_WE:                                                                                         |
+|[17]        |WE        |-           |CH1_WE:                                                                                         |
+|[16]        |WE        |-           |CH0_WE:                                                                                         |
+|[15:10]     |R         |0           |Reserved                                                                                        |
+|[9]         |RW        |0           |CH9 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[8]         |RW        |0           |CH8 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[7]         |RW        |0           |CH7 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[6]         |RW        |0           |CH6 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[5]         |RW        |0           |CH5 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[4]         |RW        |0           |CH4 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[3]         |RW        |0           |CH3 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[2]         |RW        |0           |CH2 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[1]         |RW        |0           |CH1 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+|[0]         |RW        |0           |CH0 : Enable Event control: ST_CtrlL/HV_Ctrl to channel A/B                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+
+
+
+
+13: ST_SW_ON_DLY
+   Stinger Switch On Delay: The maximum ON time for the AQY221R2TY is 0.5ms The timer will use the 50MHz clock (20ns resolution) for a
+   programmable range of 0 - 335ms.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |0           |Reserved                                                                                        |
+|[23:0]      |RW        |0x61A8      |DATA: Stinger Switch (ON) Settling time (Default = 0.5ms)                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+14: ST_SW_OFF_DLY
+   Stinger Switch On Delay: The maximum OFF time for the AQY221R2TY is 0.2ms.   The timer will use the 50MHz clock (20ns resolution) for a
+   programmable range of 0 - 335ms.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |0           |Reserved                                                                                        |
+|[23:0]      |RW        |0x9C4       |DATA: Stinger Switch (OFF) Settling time (Default = 0.2ms)                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+15: HV_SW_ON_DLY
+   High Voltage (HV) Switch ON Delay: The maximum ON time for the ADG1212 HV switch is 240ns.   The timer will use the 50MHz clock (20ns
+   resolution) for a programmable range of 0 - 335ms.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |0           |Reserved                                                                                        |
+|[23:0]      |RW        |0xC         |DATA:  HV Switch (ON) settling time value                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+16: HV_SW_OFF_DLY
+   High Voltage (HV) Switch ON Delay: The maximum ON time for the ADG1212 HV switch is 180ns.   The timer will use the 50MHz clock (20ns
+   resolution) for a programmable range of 0 - 335ms.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |0           |Reserved                                                                                        |
+|[23:0]      |RW        |0x9         |DATA: HV Switch (OFF) settling time value                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+17: FRC_ST_CTRL
+   Diagnostic: Force Stinger Control output;   Register bit EVNT_CSR.FRC_EC must be set to allow controls to be forced.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:26]     |R         |0           |Reserved                                                                                        |
+|[25]        |WE        |-           |CH9_WE:                                                                                         |
+|[24]        |WE        |-           |CH8_WE:                                                                                         |
+|[23]        |WE        |-           |CH7_WE:                                                                                         |
+|[22]        |WE        |-           |CH6_WE:                                                                                         |
+|[21]        |WE        |-           |CH5_WE:                                                                                         |
+|[20]        |WE        |-           |CH4_WE:                                                                                         |
+|[19]        |WE        |-           |CH3_WE:                                                                                         |
+|[18]        |WE        |-           |CH2_WE:                                                                                         |
+|[17]        |WE        |-           |CH1_WE:                                                                                         |
+|[16]        |WE        |-           |CH0_WE:                                                                                         |
+|[15:10]     |R         |0           |Reserved                                                                                        |
+|[9]         |RW        |0           |CH9: Force ST_Ctrl bit to UCST-C Channel 9 A/B                                                  |
+|[8]         |RW        |0           |CH8: Force ST_Ctrl bit to UCST-C Channel 8 A/B                                                  |
+|[7]         |RW        |0           |CH7: Force ST_Ctrl bit to UCST-C Channel 7 A/B                                                  |
+|[6]         |RW        |0           |CH6: Force ST_Ctrl bit to UCST-C Channel 6 A/B                                                  |
+|[5]         |RW        |0           |CH5: Force ST_Ctrl bit to UCST-C Channel 5 A/B                                                  |
+|[4]         |RW        |0           |CH4: Force ST_Ctrl bit to UCST-C Channel 4 A/B                                                  |
+|[3]         |RW        |0           |CH3: Force ST_Ctrl bit to UCST-C Channel 3 A/B                                                  |
+|[2]         |RW        |0           |CH2: Force ST_Ctrl bit to UCST-C Channel 2 A/B                                                  |
+|[1]         |RW        |0           |CH1: Force ST_Ctrl bit to UCST-C Channel 1 A/B                                                  |
+|[0]         |RW        |0           |CH0: Force ST_Ctrl bit to UCST-C Channel 0 A/B                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+18: FRC_HV_CTRL
+   Force HV Control output. Register bit EVNT_CSR.FRC_EC must be set to allow controls to be forced.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:26]     |R         |0           |Reserved                                                                                        |
+|[25]        |WE        |-           |CH9_WE:                                                                                         |
+|[24]        |WE        |-           |CH8_WE:                                                                                         |
+|[23]        |WE        |-           |CH7_WE:                                                                                         |
+|[22]        |WE        |-           |CH6_WE:                                                                                         |
+|[21]        |WE        |-           |CH5_WE:                                                                                         |
+|[20]        |WE        |-           |CH4_WE:                                                                                         |
+|[19]        |WE        |-           |CH3_WE:                                                                                         |
+|[18]        |WE        |-           |CH2_WE:                                                                                         |
+|[17]        |WE        |-           |CH1_WE:                                                                                         |
+|[16]        |WE        |-           |CH0_WE:                                                                                         |
+|[15:10]     |R         |0           |Reserved                                                                                        |
+|[9]         |RW        |0           |CH9: Force High Voltage Control bit to UCST-C Channel 9 A/B                                     |
+|[8]         |RW        |0           |CH8: Force High Voltage Control bit to UCST-C Channel 8 A/B                                     |
+|[7]         |RW        |0           |CH7: Force High Voltage Control bit to UCST-C Channel 7 A/B                                     |
+|[6]         |RW        |0           |CH6: Force High Voltage Control bit to UCST-C Channel 6 A/B                                     |
+|[5]         |RW        |0           |CH5: Force High Voltage Control bit to UCST-C Channel 5 A/B                                     |
+|[4]         |RW        |0           |CH4: Force High Voltage Control bit to UCST-C Channel 4 A/B                                     |
+|[3]         |RW        |0           |CH3: Force High Voltage Control bit to UCST-C Channel 3 A/B                                     |
+|[2]         |RW        |0           |CH2: Force High Voltage Control bit to UCST-C Channel 2 A/B                                     |
+|[1]         |RW        |0           |CH1: Force High Voltage Control bit to UCST-C Channel 1 A/B                                     |
+|[0]         |RW        |0           |CH0: Force High Voltage Control bit to UCST-C Channel 0 A/B                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+19: DAC_SPI
+   SPI operations for DAC.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:17]     |R         |0           |Reserved                                                                                        |
+|[16]        |R         |0           |BUSY: dac busy bit                                                                              |
+|[15:0]      |RW        |0           |DATA: 16 bit dac word to shift out                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+20: GPIO_IO_SEL
+   GPIO IO Select
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |WE        |-           |RW_SEL_WE:                                                                                      |
+|[15:0]      |RW        |0           |RW_SEL: Selects whether GPIO is                                                                 |
+|            |          |            |0 = Input                                                                                       |
+|            |          |            |1 = Output                                                                                      |
+|            |          |            |When configured as input, output drives HI-Z. All outputs will have weak pull-ups               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+21: GPIO_WR
+   GPIO IO Select
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |WE        |-           |GPIO_D_WE:  WE is bit-wise OR'd with GPIO_D.                                                    |
+|[15:0]      |RW        |0           |GPIO_D: GPIO Write data (When corresponding bit in GPIO_IO_SEL is configured as output          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+22: GPIO_RD
+   GPIO CSR
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |R         |0           |Reserved                                                                                        |
+|[15:0]      |R         |0           |GPIO_RB: Readback of GPIO                                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+23: JTAG_SEL
+   Mux select for programming of UCST-C  FPGA's
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:4]      |R         |0           |Reserved                                                                                        |
+|[3]         |WE        |-           |CH_WE:                                                                                          |
+|[2:0]       |RW        |0           |CH:  JTAG Channel Select                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+24: EVNT_TO_HV_OFF_DLY
+   Delay between when the Event deasserts to when the HV output driving the HV switches turns off.   The timer will use the 50MHz clock (20ns
+   resolution) for a programmable range of 0 - 335ms.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |0           |Reserved                                                                                        |
+|[23:0]      |RW        |0x1388      |DATA:  Event (deassert) to HV Switch OFF delay                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+25: PREC_HV_ATTEN_TO_CAL
+   Precision HV Calibration Switch Control
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:4]      |R         |0           |Reserved                                                                                        |
+|[3:0]       |RW        |0           |DATA: Precision HV Cal Switch control (1- ON, 0-OFF)                                            |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+
+
+
+
+
+
+26: DISCONNECT
+   Disconnect Enable to 10 instance pairs of UCST-C.  A new disconnect select pinlist in UCST-C will determine if pin is in Disconnect or HV/ST
+   mode.
+   While respective channel disconnect enable is set,  then selected disconnect channels (see UCST-C DISC_xx registers)
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:26]     |R         |0           |Reserved                                                                                        |
+|[25]        |WE        |-           |CH9_WE:                                                                                         |
+|[24]        |WE        |-           |CH8_WE:                                                                                         |
+|[23]        |WE        |-           |CH7_WE:                                                                                         |
+|[22]        |WE        |-           |CH6_WE:                                                                                         |
+|[21]        |WE        |-           |CH5_WE:                                                                                         |
+|[20]        |WE        |-           |CH4_WE:                                                                                         |
+|[19]        |WE        |-           |CH3_WE:                                                                                         |
+|[18]        |WE        |-           |CH2_WE:                                                                                         |
+|[17]        |WE        |-           |CH1_WE:                                                                                         |
+|[16]        |WE        |-           |CH0_WE:                                                                                         |
+|[15:10]     |R         |0           |Reserved                                                                                        |
+|[9]         |RW        |0           |CH9: Disconnect Enable bit to UCST-C Channel 9 A/B                                              |
+|[8]         |RW        |0           |CH8: Disconnect Enable bit to UCST-C Channel 8 A/B                                              |
+|[7]         |RW        |0           |CH7: Disconnect Enable bit to UCST-C Channel 7 A/B                                              |
+|[6]         |RW        |0           |CH6: Disconnect Enable bit to UCST-C Channel 6 A/B                                              |
+|[5]         |RW        |0           |CH5: Disconnect Enable bit to UCST-C Channel 5 A/B                                              |
+|[4]         |RW        |0           |CH4: Disconnect Enable bit to UCST-C Channel 4 A/B                                              |
+|[3]         |RW        |0           |CH3: Disconnect Enable bit to UCST-C Channel 3 A/B                                              |
+|[2]         |RW        |0           |CH2: Disconnect Enable bit to UCST-C Channel 2 A/B                                              |
+|[1]         |RW        |0           |CH1: Disconnect Enable bit to UCST-C Channel 1 A/B                                              |
+|[0]         |RW        |0           |CH0: Disconnect Enable bit to UCST-C Channel 0 A/B                                              |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+
+
+
+
+   3 UCST-B SPI_0 Registers (Page 0x12)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_0_Pg12, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1200         |SPI_0_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1204         |SPI_0_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1208         |SPI_0_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x120C         |SPI_0_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 8: UCST_B SPI_0 registers
+
+   <Register size=32>
+
+27: SPI_0_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH0 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_0 CS0.                                                                                  |
+|            |          |            |2= SPI_0 CS1.                                                                                   |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+28: SPI_0_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+29: SPI_0_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the read bits
+   are collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+30: SPI_0_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+   4 UCST-B SPI_1 Registers (Page 0x13)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_1_Pg13, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1300         |SPI_1_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1304         |SPI_1_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1308         |SPI_1_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x130C         |SPI_1_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 9: UCST_B SPI_1 registers
+
+   <Register size=32>
+
+31: SPI_1_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH1 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_1 CS0.                                                                                  |
+|            |          |            |2 = SPI_1 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+32: SPI_1_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+33: SPI_1_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+34: SPI_1_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+   5 UCST-B SPI_2 Registers (Page 0x14)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_2_Pg14, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1400         |SPI_2_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1404         |SPI_2_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1408         |SPI_2_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x140C         |SPI_2_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 10: UCST_B SPI_2 registers
+
+   <Register size=32>
+
+35: SPI_2_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH2 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_2 CS0.                                                                                  |
+|            |          |            |2 = SPI_2 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+36: SPI_2_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+37: SPI_2_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+38: SPI_2_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+   6 UCST-B SPI_3 Registers (Page 0x15)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_3_Pg15, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1500         |SPI_3_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1504         |SPI_3_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1508         |SPI_3_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x150C         |SPI_3_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 11: UCST_B SPI_3 registers
+
+   <Register size=32>
+
+39: SPI_3_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH3 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_3 CS0.                                                                                  |
+|            |          |            |2 = SPI_3 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+40: SPI_3_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+41: SPI_3_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+42: SPI_3_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+   7 UCST-B SPI_4 Registers (Page 0x16)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_4_Pg16, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1600         |SPI_4_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1604         |SPI_4_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1608         |SPI_4_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x160C         |SPI_4_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 12: UCST_B SPI_4 registers
+
+   <Register size=32>
+
+43: SPI_4_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH4 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_4 CS0.                                                                                  |
+|            |          |            |2 = SPI_4 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+44: SPI_4_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+45: SPI_4_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+46: SPI_4_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+   8 UCST-B SPI_5 Registers (Page 0x17)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_5_Pg17, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1700         |SPI_5_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1704         |SPI_5_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1708         |SPI_5_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x170C         |SPI_5_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 13: UCST_B SPI_5 registers
+
+   <Register size=32>
+
+47: SPI_5_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH5 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_5 CS0.                                                                                  |
+|            |          |            |2 = SPI_5 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+48: SPI_5_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+49: SPI_5_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+50: SPI_5_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+   9 UCST-B SPI_6 Registers (Page 0x18)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_6_Pg18, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1800         |SPI_6_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1804         |SPI_6_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1808         |SPI_6_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x180C         |SPI_6_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 14: UCST_B SPI_6 registers
+
+   <Register size=32>
+
+51: SPI_6_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH6 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_6 CS0.                                                                                  |
+|            |          |            |2 = SPI_6 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+52: SPI_6_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+53: SPI_6_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+54: SPI_6_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+   10 UCST-B SPI_7 Registers (Page 0x19)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_7_Pg19, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1900         |SPI_7_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1904         |SPI_7_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1908         |SPI_7_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x190C         |SPI_7_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 15: UCST_B SPI_7 registers
+
+   <Register size=32>
+
+55: SPI_7_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH7 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_7 CS0.                                                                                  |
+|            |          |            |2 = SPI_7 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+56: SPI_7_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+57: SPI_7_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+
+
+58: SPI_7_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+11 UCST-B SPI_8 Registers (Page 0x1A)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_8_Pg1A, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1A00         |SPI_8_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1A04         |SPI_8_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1A08         |SPI_8_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x1A0C         |SPI_8_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 16: UCST_B SPI_8 registers
+
+   <Register size=32>
+
+59: SPI_8_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH8 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_7 CS0.                                                                                  |
+|            |          |            |2 = SPI_7 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+60: SPI_8_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+61: SPI_8_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+62: SPI_8_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+   12 UCST-B SPI_9 Registers (Page 0x1B)
+
+   These registers allow access to the common CPIn SpiBus Slave module and the registers defined within.
+   <Module name=UCST_B_SPI_9_Pg1B, prefix=rev0, kind=generic>
+
+
+   |Address        |Name                             |Function                                         |Do Not Test        |Alt FPGA Name           |
+|0x1B00         |SPI_9_CSR                        |User SPI Control, Config and Status              |Skip               |                        |
+|0x1B04         |SPI_9_WR                         |User SPI Write port                              |Skip               |                        |
+|0x1B08         |SPI_9_RD_DMA                     |User SPI DMA Read port                           |Skip               |                        |
+|0x1B0C         |SPI_9_RD                         |User SPI Read port                               |                   |                        |
+
+
+                                                         Table 17: UCST_B SPI_9 registers
+
+   <Register size=32>
+
+63: SPI_9_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30]        |WE        |0           |SEL_EVNT_WE:                                                                                    |
+|[29:27]     |RW        |0           |SEL_EVNT: Selects 1 of 8 event signals from SegBus event group                                  |
+|            |          |            |This event is used as the input to CH9 Event Control FSM.                                       |
+|            |          |            |Only valid when EVNT_CSR.EVNT_SRC=1                                                             |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0 (UCST-Channel SPI only supports Mode 0)                                             |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = SPI_7 CS0.                                                                                  |
+|            |          |            |2 = SPI_7 CS1.                                                                                  |
+|            |          |            |3 = Not used, reserved for future use.                                                          |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25.0 MHz operation                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+64: SPI_9_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+65: SPI_9_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+66: SPI_9_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+   </Fpga>
+
+
+
+      SPECIFICATIONS
+
+
+
+
+|Number   |DESCRIPTION                     |Internal Target               |External Target                |Customer published spec?              |
+|         |                                |                              |                               |                                      |
+|         |                                |(Spec we would like to        |(Spec we have 80% confidence   |                                      |
+|         |                                |achieve)                      |that we will achieve)          |                                      |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   1 Design Tools
+
+   The HD FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |Xilinx ISE 14.7                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 14.7                                              |                    |
+
+
+                                                              Table 19: Design Tools
+
+
+2 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+      HISTORY
+
+
+   6.
+
+1 Decision Journal
+
+   Questions to be answered:
+
+
+   |Who               |Comment                                                                           |Resolution                                      |
+|B. Brown          |How many Stinger Channels are to be supported by HD FPGA                          |                                                |
+|                  |                                                                                  |                                                |
+|                  |                                                                                  |                                                |
+
+
+                                                         Table 20: Decision Journal table
+
+
+2 Included History
+
+
+
+
+   3 Review Notes
+
+Pre-review comments:
+
+From Ben Brown 2/23//2015
+1) What speed will the Segment bus run?  It should be pegged at a single speed.  Very few transfers go through this interface.  It is much more
+   important to be really simple and low power than to try to go fast.
+   50MHz.  COBT is configured for 50MHz as well.
+2) What speed with the SPI bus operate.  Same comments as above.
+   3.125MHz.
+
+
+3) Section 3.3:  No need to support both Event A & B.  Nor is there any need to enable the events.  Simply take Event A and fan it out to all
+   outputs.  It should have a "Force HI/LO" protocol for testing, but this can cover all fanouts at once.
+   Will change.
+4) We need to know the exact DAC that we support.  Also, Figure 2 says DAC is I2C but bitcharts say it is SPI.
+5) SPI Clocks needs to drive a terminated T-Line.  I'm not certain that a 12mA output will do it.  I do agree with using a "slow" output.
+   Will discuss w/ HW.
+6) EVENT_OUT should have a de-glitcher on the UCST-Channel CPLD.
+   Need to understand Event pulse width.
+
+
+From Bill Fritzsche 2/23//2015
+   Suggest adding a Event generation diag / debug register.  This will simplify the testing / control of the per-channel relays. Probably need 3
+   bits per event 0-7.  Write-enable, Enable over-ride, over-ride state.
+   This allows the removal of all the debug control registers in the down-stream channel FPGA, making the channel FPGA simpler.  This way the
+   Diags test the real circuitry and we have minimal diag-only circuitry.
+   Need to discuss further w/ Bill.  When Diag mode enabled to Channels... do we want all Relays to go into bypass immediately, or still have
+   Event driven (New Force Event per channel?). Separate Diag Enables to each CPLD?
+
+7) No busy status is shown for the down-stream Relay status.  The Channel device seems to have a lot of delay / busy info  when switch relays.
+   This needs to be visible in a rollup manner as a single bit in the STATUS (0x1100) register.  It  would also be good to see the busy state on
+   an individual Channel basis (8 bits needed).
+
+From Ashot Khachatryan  2/23//2015
+8) Specify DAC type for interface
+   Need additional info from HW design.  Hoping this is just a SPI interface and no additional logic is required.
+9) Are the ODDR2 clock phase inputs correct?
+   Think so. Followed SDU.
+10) Sec. 3.4:  Should be CPOL=0.
+   Done
+
+
+From Ben White  2/23//2015
+11) Sec. 3.4 CPIn SPI:  Why is it called CPIn SPI
+   We are re-using the SPI master IP used in CPIn.
+12) Sec. 6.1 UCST-B Control register (Pag 0x11):  Please add a diag (test) register in page 0x11
+   ?
+   Sec. 6.4 UCST-B SPI_1 Registers: Module name=UCST_B_SPI_1_Pg13, prefix=rev0, kind=generic>
+   Is there?  I need help w/ format.
+13) Sec. 6.5 UCST-B SPI_2 Registers:
+   Module name=UCST_B_SPI_2_Pg14, prefix=rev0, kind=generic>
+   I need help w/ format.
+
+
+From Russell Poffenberger  2/25//2015
+14)  In the UCST base spec Tophat diagram (Figure 2), channels 0-2, the corresponding B_ctl should show resources [383:192], not [191:0].
+   Channel 3 is correct.
+   From toplevel.... Intent is to show that each CPLD controls 192 Relay bits.
+
+
+15)  I am a little confused by the terminology on Figure 3 and 5, it indicates the segbus coming from the CPIn, when in fact it comes from COBT.
+   Actually, all of section 3.3 mentions the segbus from CPIn, and it is really COBT.
+   Agree.  Fixed.
+
+
+16) Also on Figure 3, the channel SPI is labeled CPIn SPI, is this just to indicate that it uses the CPIn RTL, or shouldn't it really label what
+   they are (channel SPI)?
+   Yes,  it re-uses the CPIn SPI Master RTL.  Will  re-label
+
+
+17) Is the DAC a SPI or I2C? Chapter 3 mentions it as an I2C as well as Figure 2, but the rest of the doc says it is SPI.
+   SPI. Still need to determine DAC
+18)  The DAC_SPI_CSR register description lists the PORT setting 1 as "LoadBoard user SPI port". Obviously cut/paste from SDU. Should be DAC SPI
+   port. The channel SPI register descriptions are OK.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4 Revision History
+
+|DATE          |REV       |WHO               |DESCRIPTION                                                                                                    |
+|2/4/2014      |0.0       |J.Meader          |Initial review copy                                                                                            |
+|2/10/2014     |0.1       |J.Meader          |Updated block diagrams, pinlist, added I2C for DAC control                                                     |
+|2/11/2015     |0.2       |J.Meader          |Updated pin list w/ IOSTD prefix; Changed I2C DAC control to SPI.                                              |
+|2/13/2015     |0.3       |J.Meader          |Added Event section/Registers                                                                                  |
+|2/24/2014     |0.4       |J.Meader          |Updated w/ review comments                                                                                     |
+|3/2/2015      |0.5       |J.Meader          |Moved Event control FSM to UCST-B; Used SegBus Event instead of Sideband Event from COBT; Updated UCST-Base    |
+|              |          |                  |Control registers (page 0x11) with new registers                                                               |
+|3/2/2015      |0.6       |J.Meader          |Added 12.5M clocks; Added GPIO register; Consolidated ST/HV registers                                          |
+|3/3/2015      |0.7       |X.Wang            |Corrected miscellaneous typos based on make_defines.py compilation                                             |
+|3/3/2015      |0.8       |X.Wang            |Changed fpga name from UCST-b to UCST_B for the legal class name in python based simulation                    |
+|3/23/2015     |0.9       |J.Meader          |Added c25_th_evnt_in pin as alternate Event input.  Added new bits in EVNT_CSR register to select between      |
+|              |          |                  |SegBus Event or Sideband Event input from COBT                                                                 |
+|4/1/2015      |0.10      |J.Meader          |Updated I/O list voltage                                                                                       |
+|4/9/2015      |0.11      |J.Meader          |Updated SPI CSR speed options; Added JTAG_SEL register & PHV_DISCON I/O.                                       |
+|4/16/2015     |0.12      |J.Meader          |Updated power numbers & resource utilization                                                                   |
+|5/11/2015     |0.13      |J.Meader          |Updated ON/OFF Delay values for Stinger relay (now AQY221R2TY). Increased register width to 24 bits.           |
+|6/16/2015     |0.14      |J.Meader          |Swapped relative positions/mapping of SPI_RD_DMA/SPI_RD registers to match CPIN (SPR 158624) for all SPI       |
+|              |          |                  |register instances. Fixed mislabeled IOSTDs in IO Pin Table.                                                   |
+|6/26/2015     |0.15      |X.Wang            |Changed DAC SPI using only spi_wr register                                                                     |
+|6/29/2015     |0.16      |X.Wang            |Added s separate busy bit for DAC SPI                                                                          |
+|8/3/2015      |0.17      |J.Meader          |Modified Figure 6 & 7 to reflect current Event -> ST/HV switch operation and updated description. Added        |
+|              |          |                  |Register 16: EVNT_TO_HV_OFF_DLY.                                                                               |
+|8/4/2015      |0.18      |J.Meader          |Updated Register 1 (Status) to increase size of EC_State[6:0]. Updated Figure 6 to improve clarity; Changed    |
+|              |          |                  |Default for Register 6 (ST_SW_OFF) to 0x9C4 (50us);  Added default to Register 16 (EVNT_TO_HV_OFF_DLY) to      |
+|              |          |                  |0x1388 (100us).                                                                                                |
+|8/14/2015     |0.19      |J.Meader          |Added PREC_HV_ATTEN_TO_CAL register + 4 new outputs to control new Precision HV CAL Connection switches.       |
+|8/26/2015     |0.20      |J.Meader          |Added SegIF Pg0 registers (in addition to being in COBT). Added "Alternate FPGA" field.                        |
+|3/31/2022     |0.21      |J.Meader          |Added Disconnect register with master 10 disconnect control outputs.  The disconnect outputs replace the       |
+|              |          |                  |FRC_DIAG outputs that were not used on UCST-C.                                                                 |
+|5/29/2024     |0.22      |J.Meader          |Updates to enable Instancing: EVNT_DET_n, DLY_BSY_n, separate SEL_EVNT  moved to SPI_n_CSR registers etc.      |
+
+
+                                                         Table 21: Revision History table
+
+
+
+      APPENDIX
+
+
+
+   7.
+
+1 Embedded VISIO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 8: Embedded Visio doc with all document drawings
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2 IO Pin Table
+
+This table lists the external interface connections of the UCST-B FPGA.
+SignalI/OBitsIOSTDPinsFromToDrive
+(mA)Slew
+RateTermDescriptionDestMain Clocks0p25_clk100In_pIN1LVPECL, DIFF_TERM1BPUCST-B--100?
+Ext100 MHz input clock, positive p25_clk100In_nIN1LVPECL, DIFF_TERM1BPUCST-B--100?
+Ext100 MHz input clock, negativeResetc25_lclResetIN1LVCMOS251pcbTH--Ext.
+PULocal reset from COBT 
+(Active Low)Segment Bus00s18_sgClkIn_pIN1DIFF_SSTL18_I1COBTUCST-B--100?
+ExtSegment bus clock input, positives18_sgClkIn_nIN1DIFF_SSTL18_I1COBTUCST-B--100?
+ExtSegment bus clock input, negatives18_sgClkOut_p1DIFF_SSTL18_I1UCST-BCOBT--100?
+ExtSegment bus clock output, positives18_sgClkOut_n1DIFF_SSTL18_I1UCST-BCOBT--100?
+ExtSegment bus clock output, negatives18_sgFrmInIN1SSTL18_I1COBTUCST-B--Pull Center
+ExternalSegment bus frame inputs18_sgFrmOut1SSTL18_I1UCST-BCOBT---Segment bus frame outputs18_sgDatIn[15:0]IN16SSTL18_I16COBTUCST-B--Pull Center
+ExternalSegment bus data inputs18_sgDatOut[15:0]16SSTL18_I16UCST-BCOBT---Segment bus data outputs18_sgEnvIn[2:0]IN3SSTL18_I3COBTUCST-B--Pull Center
+ExternalSegment bus event inputs18_sgEnvtOut[2:0]OUT3SSTL18_I3UCST-BCOBT--Segment bus event outputs18_sgSpare[1:0]IN2SSTL18_I2COBTUCST-B--Pull Center
+ExternalSegment bus spare IOSPI  Bus00c33_spi_0_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 0 Clockc33_spi_0_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 0 Master Out/Slave Inc33_spi_0_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 0 Master In/Slave Outc33_spi_0_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 0 Chip Select (active low)c33_spi_1_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 1 Clockc33_spi_1_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 1 Master Out/Slave Inc33_spi_1_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 1 Master In/Slave Outc33_spi_1_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 1 Chip Select (active low)c33_spi_2_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 2 Clockc33_spi_2_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 2 Master Out/Slave Inc33_spi_2_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 2 Master In/Slave Outc33_spi_2_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 2 Chip Select (active low)c33_spi_3_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 3 Clockc33_spi_3_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 3 Master Out/Slave Inc33_spi_3_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 3 Master In/Slave Outc33_spi_3_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 3 Chip Select (active low)c33_spi_4_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 4 Clockc33_spi_4_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 4 Master Out/Slave Inc33_spi_4_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 4 Master In/Slave Outc33_spi_4_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 4 Chip Select (active low)c33_spi_5_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 5 Clockc33_spi_5_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 5 Master Out/Slave Inc33_spi_5_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 5 Master In/Slave Outc33_spi_5_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 5 Chip Select (active low)c33_spi_6_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 6 Clockc33_spi_6_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 6 Master Out/Slave Inc33_spi_6_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 6 Master In/Slave Outc33_spi_6_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 6 Chip Select (active low)c33_spi_7_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 7 Clockc33_spi_7_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 7 Master Out/Slave Inc33_spi_7_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 7 Master In/Slave Outc33_spi_7_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 7 Chip Select (active low)c33_spi_8_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 6 Clockc33_spi_8_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 6 Master Out/Slave Inc33_spi_8_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 6 Master In/Slave Outc33_spi_8_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 6 Chip Select (active low)c33_spi_9_sckOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 7 Clockc33_spi_9_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-SPI 7 Master Out/Slave Inc33_spi_9_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUSPI 7 Master In/Slave Outc33_spi_9_cs_n[1:0]OUT2LVCMOS332UCST-BUCST-C12Slow-SPI 7 Chip Select (active low)DAC SPI Bus00c33_dac_spi_sckOUT1LVCMOS331UCST-BUCST-C12Slow-DAC SPI  Clockc33_ dac_spi_mosiOUT1LVCMOS331UCST-BUCST-C12Slow-DAC SPI Master Out/Slave Inc33_ dac_spi_misoIN1LVCMOS331UCST-CUCST-B--Ext. PUDAC SPI  Master In/Slave Outc33_ dac_spi_cs_nOUT1LVCMOS332UCST-BUCST-C12Slow-DAC SPI Chip Select (active low)Event Control00c33_st_ctrl_ch0OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH0 A/Bc33_st_ctrl_ch1OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH1 A/Bc33_st_ctrl_ch2OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH2 A/Bc33_st_ctrl_ch3OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH3 A/Bc33_st_ctrl_ch4OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH4 A/Bc33_st_ctrl_ch5OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH5 A/Bc33_st_ctrl_ch6OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH6 A/Bc33_st_ctrl_ch7OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH7 A/Bc33_st_ctrl_ch8OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH8 A/Bc33_st_ctrl_ch9OUT1LVCMOS331UCST-BUCST-C12Slow-Stinger Event Control to CH9 A/Bc33_hv_ctrl_ch0OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH0 A/Bc33_hv_ctrl_ch1OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH1 A/Bc33_hv_ctrl_ch2OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH2 A/Bc33_hv_ctrl_ch3OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH3 A/Bc33_hv_ctrl_ch4OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH4 A/Bc33_hv_ctrl_ch5OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH5 A/Bc33_hv_ctrl_ch6OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH6 A/Bc33_hv_ctrl_ch7OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH7 A/Bc33_hv_ctrl_ch7OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH7 B/Bc33_hv_ctrl_ch8OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH8 A/Bc33_hv_ctrl_ch9OUT1LVCMOS331UCST-BUCST-C12Slow-High Voltage Control to CH9 A/BUCST-C Clock 00c33_chan0_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH0 A Clockc33_chan0_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH0 B Clockc33_chan1_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH1 A Clockc33_chan1_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH1 B Clockc33_chan2_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH2 A Clockc33_chan2_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH2 B Clockc33_chan3_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH3 A Clockc33_chan3_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH3 B Clockc33_chan4_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH4 A Clockc33_chan4_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH4 B Clockc33_chan5_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH5 A Clockc33_chan5_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH5 B Clockc33_chan6_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH6 A Clockc33_chan6_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH6 B Clockc33_chan7_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH7 A Clockc33_chan7_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH7 B Clockc33_chan8_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH8 A Clockc33_chan8_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH8 B Clockc33_chan9_clkaOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH9 A Clockc33_chan9_clkbOUT1LVCMOS331UCST-BUCST-C12Slow-UCST-C CH9 B ClockTestpoints00c33_tp[11:0]OUT12LVCMOS3312UCST-BTH12Slow-Test signalsUCST-C Disconnect00c33_disconnect[9:0]OUT10LVCMOS3310UCST-BTH12Slow-Disconnect Control to UCST-CEvent Input00c25_th_evnt_in  IN1LVCMO251COBTUCST-B12SlowGPIO/Misc00c25_gpio[15:0]INOUT16LVCMOS2516UCST-BTH12Slow-GPIO c25_ch_jtag_sel[2:0]OUT3LVCMOS253UCST-BTH12Slow-UCST-C JTAG selectc33_phv_disconOUT1LVCMOS331UCST-BTH12Slow-Future functionalityC33_prec_hv_attenOUT4LVCMOS334UCST-BTH12Slow-Precision HV Atten to Cal SW controlPin Count190Of266Table 22 UCST-B signal names and IO STDs

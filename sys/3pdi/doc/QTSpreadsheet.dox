@@ -1,0 +1,225 @@
+// *************************************************************************************
+//  Module      : QTSpreadsheet.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) Xcerra Corporation 2017  All rights reserved.
+// *************************************************************************************
+/// \defgroup QTSpreadsheet Generic Qt Spreadsheet
+/// @{
+/// \ingroup Overview
+/// \section qts100 Introduction
+/// The Unison GUI makes use of many spreadsheet (table) displays. It is desirable for the spreadsheets in our GUI to behave in a consistent manner 
+/// and provide a common feature set. This document is intended to explain the common requirements for spreadsheets in the Unison GUI and also
+/// to explain how they can be implemented. The whole feature set will not make sense for every spreadsheet in the GUI so there will be exceptions.
+/// In general though, if a feature is described here it will be expected in every spreadsheet where it is applicable.
+///
+/// The widgets described here are all derived from standard Qt widgets and they are used like standard Qt widgets. This document
+/// will not describe the setup that's standard to the Qt widgets. It is assumed that the reader is already familiar with the Qt
+/// model/view architecture and knows how to build a Qt GUI using those widgets. This document is exclusively for describing how
+/// to use the additional features that have been added to the Unison derivatives of those widgets.
+///
+/// \subsection qts110 Quick overview
+/// This is a quick overview of what is needed to implement a spreadsheet.
+///
+/// \subsubsection qts111 Widget setup (designer)
+/// - In Qt designer, construct your panel using either an LTXC::QT::XTreeView or LTXC::QT::XTableView widget.
+/// - If your display includes expressions, also include a LTXC::QT::ExpressionDisplayTypeComboBox
+/// - Add LTXC::QT::FormulaBar if required
+///
+/// \subsubsection qts112 Widget setup (c++)
+/// - Call setFormulaBar() on your View widget if you included a LTXC::QT::FormulaBar
+/// - Call setExpressionDisplayTypeComboBox() on your View widget if you included a LTXC::QT::ExpressionDisplayTypeComboBox
+///
+/// \subsubsection qts113 ItemModel
+/// - Create a model class derived from LTXC::QT::XAbstractItemModel.
+/// - In addition to the usual QAbstractItemModel virtual functions, you need to overload the following functions from XAbstractItemModel:
+///     - isSameRow() - if your display does not have fixed rows
+///     - isSameColumn() - if your display does not have fixed columns
+///     - hasFixedRows()
+///     - hasFixedColumns()
+/// - When setting new data into your model, call the function initialize() if you are display a new object. 
+///   Call the function compareAndEmitSignals() if you are updating an object that was already being displayed.
+/// - If your display includes expressions:
+///     - in your data function use the function expressionData() to format expressions for DisplayRole
+///     - use the function expressionToolTip() to format expressions for TooltipRole.
+/// - Overload the function contextMenuItems() to configure the context menu behavior.
+/// - Overload the context menu action functions (e.g. cut(), copy(), etc.) as needed.
+///
+/// \section qts200 Detail explanations
+/// This section describes the standard spreadsheet feature set and provides advice on how the features can be implemented.
+///
+/// \subsection qts210 Autosize columns
+/// The standard QTreeView and QTableView widgets have a slot called: resizeColumnToContents. To use this feature, define a signal in your XAbstractItemModel class.
+/// \code
+///     signals:
+///         void signalResizeColumnToContents(int column);
+/// \endcode
+/// Now connect this signal to your view object:
+/// \code
+///     connect(m_treeModel, &MyTreeModel::signalResizeColumnToContents, m_treeView, &LTXC::QT::XTreeView::resizeColumnToContents);
+/// \endcode
+/// Now you can emit the signal signalResizeColumnToContents to resize the columns to fit their contents.
+/// \code
+///     // resize columns to fit
+///     for (int i = 0; i < COLUMN_COUNT; ++i)
+///         emit signalResizeColumnToContents(i);
+/// \endcode
+/// Care should be taken not to resize columns indiscriminately. Users might want to size the columns themselves. In general you should
+/// only resize columns if the display is being completely rebuilt, e.g. the display is displaying a new object.
+///
+/// \subsection qts220 Magic Row/Column
+/// Often Unison spreadsheets will require an extra blank row at the bottom of the widget. This allows users to add a new row to the sheet by just
+/// entering data.
+///
+/// To implement this, just add 1 to the value returned by your XAbstractItemModel's rowCount() function. Make sure that the other virtual functions
+/// (e.g. data(), headerData(), setData(), flags()) behave appropriately for this extra row. 
+///
+/// In particular make sure that setData() handles this row properly. Depending on the API that is being used, there might be an extra step needed to insert the row before setting the data.
+///
+/// \subsection qts230 Expression display
+/// Expressions are commonly used throughout the Unison APIs. In the GUI, they are stored in a class called: LTXC::UBI::ExpressionValue.
+/// LTXC::QT::XAbstractItemModel contains this function:
+/// \code
+///    QString expressionData (LTXC::UBI::ExpressionValue) const;
+/// \endcode
+/// expressionData() can be called from your XAbstractItemModel's data() function when role == Qt::DisplayRole to format ExpressionValue 
+/// for display. This format will automatically change based on the m_expressionDisplayType.
+///
+/// \subsubsection qts231 Expression combobox integration
+/// In XTreeView / XTableView, there is this function:
+/// \code
+///     // Associate an ExpressionDisplayTypeComboBox with this view
+///     void setExpressionDisplayTypeComboBox(ExpressionDisplayTypeComboBox* expressionDisplayComboBox);
+/// \endcode
+/// This function will connect a signal your ExpressionDisplayTypeComboBox to a slot in your XAbstractItemModel which will change the
+/// expressionDisplayType and refresh the View.
+///
+/// \subsubsection qts232 Expression display tooltips
+/// In XAbstractItemModel, there is this function:
+/// \code
+///    // Format an expression for a tooltip, this is meant to be called from the data() method from
+///    // the Qt::ToolTipRole clause
+///    QString expressionToolTip (LTXC::UBI::ExpressionValue) const;
+/// \endcode
+/// expressionToolTip can be called from your XAbstractItemModel's data() function when role == Qt::ToolTipRole to format ExpressionValue for 
+/// use in a tooltip.
+///
+/// \subsection qts240 Undo/Redo capability
+/// This description assumes that you are familiar with Qt's Undo framework. If you are not, please go read up on it.
+/// The QtUndo framework uses objects that are derived from QUndoCommand. In general, these classes are customized to the
+/// specific action to be undone. The following class has been provided that might be useful.
+/// \code
+///    SetDataCommand (const QModelIndex& modelIndex, const QVariant& oldValue, QUndoCommand* parent = Q_NULLPTR);
+/// \endcode
+/// SetDataCommand uses the data() and setData() APIs on the XAbstractItemModel interface to implement the undo()/redo() capability.
+/// This might be useful for simple changes to cell contents. You can create a SetDataCommand instance in your setData function.
+/// The SetDataCommand instance can then be added to the undo stack member of the XAbstractItemModel class.
+///
+/// \subsection qts250 Context Menus
+/// Some basic context menus have been implemented in XTableView and XTreeView. There are several virtual functions in XAbstractItemModel
+/// that can be overridden in your derived class to customize this functionality.
+/// \subsubsection contextMenuItems
+/// This function:
+/// \code    
+/// virtual QList<ContextMenuItems> contextMenuItems(const QModelIndex& index, ContextMenuType type);
+/// \endcode
+/// is used to determine what items will be on the context menu for the passed in index. The type parameter defines whether the
+/// context menu came from clicking on the row header, the column header or a cell. The function returns a list of ContextMenuItems.
+/// This enum contains all of the valid actions that can be placed on a context menu.
+/// You will probably need to overload this function to provide context menus appropriate for the display being implemented.
+/// \subsubsection qts251 Cell context menu items
+/// The cell context menu items are: Cut, Copy, Paste, Clear. They call the XAbstractItemModel functions: cut(), copy(),
+/// paste(), clear(). 
+/// Default versions of these functions are provided, but it might be necessary to override them.
+/// \subsubsection qts252 Row/Column context menu
+/// The header context menu items are: Cut, Copy, Paste, Insert, Delete. They call the XAbstractItemModel functions: cutRow/Column(), 
+/// copyRow/Column(), pasteRow/Column(), insertRow/Column(), deleteRow/Column(). The default versions of these functions throw an exception.
+/// If you use these items on your context menus then you are required to provide a custom override of these functions.
+///
+/// \subsubsection qts253 Custom context menu
+/// If your display requires a context menu that is not covered by the built in functionality, implement a contextMenuItems() function
+/// that returns an empty list. Then implement a standard Qt context menu. The actions in your custom context menu can still bind to the 
+/// standard slot functions in the XAbstractItemModel class where appropriate.
+///
+/// \subsection qts260 Formula Bar integration
+/// Call the function setFormulaBar on your view to connect the view to the formula bar. When a cell is selected the cell's contents 
+/// (retrieved using data()) will be copied into the formula bar. When return is entered into the formula bar, the bar's contents will 
+/// be entered into the cell (using setData()). This behavior is built in and should not need customization.
+/// \subsection qts270 Finders
+/// \subsubsection qts271 Enum Finder
+/// \subsubsection qts272 Spec Finder
+/// \subsubsection qts273 Object Finder
+///
+/// \section qts300 Handling change notices properly
+/// When new data is entered into the model, Qt needs to be notified of the changes so that it can refresh the display.
+///
+/// \subsection qts310 Example
+/// The following code shows how to do this properly.
+/// \code
+/// void PatternSetupPinModesTreeModel::slotApplyNewData(const LTXC::Uipc::Object& object, const LTXC::UBI::AllPinModesData& newData)
+/// {
+///     // Make sure that the object passed in matches the object that we are supposed to be displaying
+///     if (object == m_object.object)
+///     {
+///         // If the name has changed, either this is a new object or we are displaying an object
+///         // for the first time.
+///         if (newData.name != m_data.name)
+///         {
+///             m_data = newData;                      // Assign new data into the model
+///             initialize();                          // Initialize the model by calling begin/end reset model
+/// 
+///             // resize columns to fit
+///             for (int i = 0; i < COLUMN_COUNT; ++i)
+///                 emit signalResizeColumnToContents(i);
+///         }
+///         else
+///         {
+///             PatternSetupPinModesTreeModel saveModel(*this); // construct a model from the existing data
+///             m_data = newData;                               // assign new data into the model
+///             compareAndEmitSignals (saveModel);              // compare new data to previous data and emit appropriate signals
+///         }
+///     }
+/// }
+/// \endcode
+/// Note: don't call this from setData. If the GUI is directly modifying the model there are much more efficient ways to
+/// emit the correct signals. This is only for data coming from Uipc messages.
+///
+/// There are several virtual functions in the XAbstractItemModel that are used to support compareAndEmitSignals:
+/// \subsubsection qts311 isSameRow/isSameColumn
+/// These functions:
+/// \code
+///     virtual bool isSameRow(const QModelIndex& index, const QModelIndex& oldIndex);
+///     virtual bool isSameColumn(const QModelIndex& index, const QModelIndex& oldIndex);
+/// \endcode
+/// are used by compareAndEmitSignals() to determine whether the row/column in the two indices are the same.
+/// That doesn't mean that the contents of the row/column are identical, just that they refer to the same
+/// entity in the underlying data. We use this information to figure out whether rows/columns have been inserted or deleted.
+///
+/// If your display has fixed rows (i.e. they are always the same), then you do not need to override isSameRow(). If your display
+/// has fixed columns, then you do not need to override isSameColumn().
+///
+/// index will be an index in the current model. oldIndex will be an index in the
+/// old version of the model that was passed into compareAndEmitSignals().
+///
+/// Here is an example implementation of isSameRow():
+/// \code
+/// bool PatternSetupPinModesTreeModel::isSameRow(const QModelIndex& index, const QModelIndex& oldIndex)
+/// {
+///     // The row identity is determined by the contents of the BUSPIN column, which is column 1.
+///     return (index.sibling(index.row(), 1).data() == oldIndex.sibling(oldIndex.row(), 1).data());
+/// }
+/// \endcode
+/// In this example, we use the sibling() function of QModelIndex to get the contents of column 1 from the
+/// same row as the index that was passed in. In this model, column 1 contains a string that uniquely identifies
+/// the row so if column 1 from the two rows match then they are the same row.
+///
+/// \subsubsection qts312 hasFixedRows/hasFixedColumns
+/// These functions:
+/// \code
+/// virtual bool hasFixedRows() { return false; }   /// default fixed rows is false
+/// virtual bool hasFixedColumns() { return true; } /// default fixed columns is true
+/// \endcode
+/// are used to determine whether the display has fixed rows/columns. Fixed means that they are always exactly the same.
+/// If hasFixedRows() is true then compareAndEmitSignals() won't analyze the model for inserted/deleted rows.
+/// If hasFixedColumns() is true then compareAndEmitSignals() won't analyze the model for inserted/deleted columns.
+/// @}

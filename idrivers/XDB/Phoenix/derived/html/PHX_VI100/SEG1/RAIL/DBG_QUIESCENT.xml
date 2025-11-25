@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DBG_QUIESCENT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      RAIL
+    </page>
+    <address>
+      0x3F4
+    </address>
+    <resource_mask>
+      0,8..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Quiescent power per channel in bank
+          Total power (CH_MAX.POWER) - Quiescent power calculation for next rail setting (while determining if new rail values are acceptable for each channel) or current setting (after rail setting passed power checks for each channel). This is the remaining power limit given to each channel in a bank to compare against when calculating channel active power. This will contain the most recent calculation, not necessarily the value in use by the channel. If the last calculated power after setting the rail was acceptable, this represents the limit the channels are using for power checks. If the last attempt to set the rails failed due to an overpower error, the channels will still be given the previously good power limit while this indicates the failed power limit.
+          --------------------------------------------------------------------------------
+          NOTE: THIS REGISTER IS FOR FW/HW DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="CH_ALLOW_PWR" column="1">
+      <bit_mask>
+        0x00FFF000
+      </bit_mask>
+      <bitrange>
+        23:12
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Total allowed after subtracting quiescent power (last value that passed power check for the bank)
+      </field_description>
+    </bit_field>
+    <bit_field name="POWER_CHK" column="1">
+      <bit_mask>
+        0x00000FFF
+      </bit_mask>
+      <bitrange>
+        11:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Total allowed after subtracting quiescent power for bank. Value used for latest power check by a channel. This is temporary value used for all banks. Once a bank fails due to channel overpower, the remaining banks are not checked. For example, after allpin write of RAIL_REF, if bank 2 fails, the write is aborted and banks 3/4 are skipped. If reading right after a failed power check, this has the limit that was used on the bank that failed the power check, since once a bank fails the rest are skipped.
+      </field_description>
+    </bit_field>
+  </register>

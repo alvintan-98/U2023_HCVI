@@ -1,0 +1,770 @@
+Unison-UDS:SyntaxRevision7.000000;
+__TestProg Testcase {
+    __ParamCheck = 0;
+    __Mode = UDSEngDev;
+        __OperatorVariable[0] = DebugMode;
+        __AdapterBoard = __AdapterBoard { }
+        __Flow = MainFlow;
+        __BinMap = MainBinMap;
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __DatalogObject[0] {
+            __Method = LTXC_Datalog;
+            __Format = ASCII;
+            __Mode = __Immediate;
+            __Type = __Production;
+            __DatalogFilter = __Expression { __String = "Dlog:FilterOn"; }
+            __SamplingSize = 1;
+            __TestIDFilter = __Expression { __String = "#"; __Mode = Output; }
+            __FileFrequency = __Expression { __String = "DlogFreq:Lot"; }
+            __Attribute ASCIIDatalogInColumns = __False;
+            __Attribute AppendPinName = __True;
+            __Attribute EnableDebugText = __False;
+            __Attribute EnableScan2007 = __False;
+            __Attribute EnableVerbose = __False;
+            __Attribute EnhancedFunctionalChars = __False;
+            __Attribute PerSiteSummary = __True;
+            __Attribute UnitAutoscaling = __True;
+        }
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x80001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "./";
+        }
+}
+
+__Flow MainFlow {
+    OnStart = StartFlow;
+    OnLoad = OnLoadFlow;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+__SubFlow StartFlow {
+    __TestGroup HBAdapter {
+        __XCoord = (458,83);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "2000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __Entry[0] = hb_sync;
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS OR NOT TestProgData.evFastBinning"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __TestMethod {
+                    __Name = SyncTest;
+                    src = __Expression { __String = "SYSTRIGOUT_1"; }
+                    dst = __Expression { __String = "Slot8_DIG_1"; }
+                    debugPlot = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[1] = {
+                __Title = BoardID;
+                __ContinueOnFail = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = BoardInfo;
+                }
+            }
+            __Block[2] = {
+                __Title = FPGA_REV;
+                __TestMethod {
+                    __Name = fpgaRevision;
+                }
+            }
+            __Block[3] = {
+                __Title = BistMemTest;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = BistMemory;
+                    Reset = __Expression { __String = "FALSE"; }
+                }
+            }
+            __Block[4] = {
+                __Title = Block5;
+                __TestMethod {
+                    __Name = ConnectSDUPower;
+                }
+            }
+            __Block[5] = {
+                __Title = TestCoaxCal1;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxCalTest;
+                    InputPin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX3"; }
+                    FilterFreq = __Expression { __String = "20e6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                }
+            }
+            __Block[6] = {
+                __Title = TestCoaxCal2;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxCalTest;
+                    InputPin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX4"; }
+                    FilterFreq = __Expression { __String = "20e6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                }
+            }
+            __Block[7] = {
+                __Title = ExternalClk;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = ExternalClkTest;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "245.76e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,40.0e6)"; }
+                    extClk = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[8] = {
+                __Title = Block8;
+                __TestMethod {
+                    __Name = ConnectSDUPower;
+                }
+            }
+            __Block[9] = {
+                __Title = RuntPulse1;
+                __WrapCells = __True;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = RuntPulse;
+                    InputPin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    FilterFreq = __Expression { __String = "20e6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[10] = {
+                __Title = RuntPulse2;
+                __WrapCells = __True;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = RuntPulse;
+                    InputPin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    FilterFreq = __Expression { __String = "20e6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[11] = {
+                __Title = RuntPulse3;
+                __WrapCells = __True;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = RuntPulse;
+                    InputPin = __Expression { __String = "Slot8_DIG_3"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    FilterFreq = __Expression { __String = "20e6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[12] = {
+                __Title = RuntPulse4;
+                __WrapCells = __True;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = RuntPulse;
+                    InputPin = __Expression { __String = "Slot8_DIG_3"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    FilterFreq = __Expression { __String = "20E6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[13] = {
+                __Title = RuntPulse5;
+                __WrapCells = __True;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = RuntPulse;
+                    InputPin = __Expression { __String = "Slot8_DIG_4"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    FilterFreq = __Expression { __String = "20e6"; }
+                    WaveformName = __Expression { __String = "'wave'"; }
+                    Range = __Expression { __String = "1V"; }
+                    Offset = __Expression { __String = "0V"; }
+                    NumAverages = __Expression { __String = "16"; }
+                    Utp = __Expression { __String = "FALSE"; }
+                    Tester = __Expression { __String = "'nw-hb-testbay'"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[14] = {
+                __Title = CoaxPathCH1;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathTest;
+                    pin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "182e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    Freqs = __Expression { __String = "Array(1.9e6,4.0e6,8.0e6,12.0e6,22.0e6,35.0e6,45.0e6,50.0e6,59.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    CoaxFilter = __Expression { __String = "FALSE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[15] = {
+                __Title = CoaxPath;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathTest;
+                    pin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "182e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    Freqs = __Expression { __String = "Array(1.9e6,4.0e6,8.0e6,12.0e6,22.0e6,35.0e6,45.0e6,50.0e6,59.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    CoaxFilter = __Expression { __String = "FALSE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[16] = {
+                __Title = CoaxPathCH2;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathTest;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "182e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    Freqs = __Expression { __String = "Array(1.9e6,4.0e6,8.0e6,12.0e6,22.0e6,35.0e6,45.0e6,50.0e6,59.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    CoaxFilter = __Expression { __String = "FALSE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[17] = {
+                __Title = CoaxPathCH2mmcx;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathTest;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    ClkRate = __Expression { __String = "182e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    Freqs = __Expression { __String = "Array(1.9e6,4.0e6,8.0e6,12.0e6,22.0e6,35.0e6,45.0e6,50.0e6,59.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    CoaxFilter = __Expression { __String = "FALSE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[18] = {
+                __Title = CoaxPathCH3;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathTest;
+                    pin = __Expression { __String = "Slot8_DIG_3"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    ClkRate = __Expression { __String = "182e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    Freqs = __Expression { __String = "Array(1.9e6,4.0e6,8.0e6,12.0e6,22.0e6,35.0e6,45.0e6,50.0e6,59.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    CoaxFilter = __Expression { __String = "FALSE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[19] = {
+                __Title = CoaxPathCH4;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathTest;
+                    pin = __Expression { __String = "Slot8_DIG_4"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    ClkRate = __Expression { __String = "182e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    Freqs = __Expression { __String = "Array(1.9e6,4.0e6,8.0e6,12.0e6,22.0e6,35.0e6,45.0e6,50.0e6,59.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    CoaxFilter = __Expression { __String = "FALSE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[20] = {
+                __Title = LO_BPF_CH1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_1"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "150"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[21] = {
+                __Title = LO_BPF_CH2;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "150"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[22] = {
+                __Title = LO_BPF_CH3;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_3"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "150"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[23] = {
+                __Title = LO_BPF_CH4;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_4"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "150"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[24] = {
+                __Title = HI_BPF_CH1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_1"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "300"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[25] = {
+                __Title = HI_BPF_CH2;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "300"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[26] = {
+                __Title = HI_BPF_CH3;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_3"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "300"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[27] = {
+                __Title = Block16_3_4;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = TestBPF;
+                    pin = __Expression { __String = "Slot8_DIG_4"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,1e6,60.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    BPF = __Expression { __String = "300"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[28] = {
+                __Title = CH1_PathFlatness1LS;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,400.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[29] = {
+                __Title = CH2_PathFlatnessLS;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,400.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[30] = {
+                __Title = CH3_PathFlatness1LS;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_3"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,400.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[31] = {
+                __Title = CH4_PathFlatnessLS;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_4"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "196.84e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,400.0e6)"; }
+                    MMCX = __Expression { __String = "TRUE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[32] = {
+                __Title = CH1PathFlatnessHS;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_1"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,900.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[33] = {
+                __Title = CH2PathFlatnessHS;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_2"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,900.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[34] = {
+                __Title = CH3PathFlatnessHS;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_3"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX1"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,900.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+            __Block[35] = {
+                __Title = CH4PathFlatnessHS;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = CoaxPathFlatnessTest;
+                    pin = __Expression { __String = "Slot8_DIG_4"; }
+                    Connect = __Expression { __String = "DSP_CONNECT_PATH:DSP_TO_COAX2"; }
+                    ClkRate = __Expression { __String = "393.68e6"; }
+                    avg = __Expression { __String = "1"; }
+                    debugPlot = __Expression { __String = "FALSE"; }
+                    inputStartStepStop = __Expression { __String = "Array(1e6,5e6,900.0e6)"; }
+                    MMCX = __Expression { __String = "FALSE"; }
+                    OperInteractive = __Expression { __String = "TRUE"; }
+                    Factory = __Expression { __String = "TRUE"; }
+                }
+            }
+        }
+    }
+    __Node StartFlow_BadDUT_421 {
+        __XCoord = (446,251);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = Fail;
+    }
+    __Node StartFlow_GoodDUT_425 {
+        __XCoord = (331,246);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = Pass;
+    }
+    __NameFormat = "{SubFlow}_{Exec}_{GCounter}";
+    __StartNode = HBAdapter;
+    __PortConnections {
+        HBAdapter __Port[0] = StartFlow_GoodDUT_425;
+        HBAdapter __Port[1] = StartFlow_BadDUT_421;
+    }
+}
+__SubFlow OnLoadFlow {
+    __NameFormat = "{SubFlow}_{Exec}_{GCounter}";
+}
+__TestGroup UTest_0 {
+    __XCoord = (-1,-1);
+    __TestID = "1000000";
+    __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+    __Exec = __Test {
+        __PortExpression[0] = __Expression { __String = "TRUE"; }
+        __PortExpression[1] = __Expression { __String = "TRUE"; }
+        __Block[0] = {
+            __Title = Block1;
+        }
+    }
+}
+
+__PinType rf {
+    __Type = NullPin;
+}
+__PinType dsp {
+    __Type = NullPin;
+}
+
+__OperatorVariable DebugMode {
+    __Comment = "";
+    __Expression = __Expression { __String = "0"; }
+    __UserMode = Production;
+}
+__ApplicationLibrary HBird_AppLib {
+   __LibraryPath = "../Libraries/AppsLib";
+   __BuildPath = "../Libraries/AppsLib";
+   __LibraryType = __Debug;
+   __Source = "../Libraries/AppsLib/Testcase.cpp";
+   __Source = "../Libraries/AppsLib/DigTest.cpp";
+   __Source = "../Libraries/AppsLib/CommonFunction.cpp";
+   __Source = "../Libraries/AppsLib/SupportInstruments.cpp";
+   __Source = "../Libraries/AppsLib/hbd.cpp";
+   __IncludePath = "/vobs/diags";
+   __IncludePath = "/vobs/diags/common";
+   __IncludePath = "/vobs/diags/common/support";
+   __IncludePath = "${CUSTOMER_DIR}/unison/dcv/include";
+   __IncludePath = "/vobs/diags/include";
+   __IncludePath = "/vobs/src/include";
+   __IncludePath = "/vobs/idrivers/dsp/apps";
+   __IncludePath = "/vobs/testscape";
+   __IncludePath = "/vobs/testscape/Source/Core";
+   __IncludePath = "/vobs/testscape/Source/Core/MathLib";
+   __IncludePath = "/vobs/testscape/Source/Core/StiUtil";
+   __IncludePath = "/vobs/testscape/Source/IDrivers";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/Gpib";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/Inventory";
+   __IncludePath = "/vobs/ltx_sys/fftw";
+   __IncludePath = "/vobs/ltx_libs/include";
+   __IncludePath = "/vobs/ltx_mtp/";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/Core/SolarisPort";
+   __IncludePath = "/vobs/idrivers/include/dev";
+   __IncludePath = "/vobs/lc-comp/core";
+   __IncludePath = "/vobs/lc-comp/cosmos";
+   __Include = "Testcase.h";
+   __Include = "CommonFunction.h";
+   __LinkerFlags = "-L${CUSTOMER_DIR}/lib64";
+   __LinkerFlags = "-lDiagCommonSupport";
+   __LinkerFlags = "-ldiags";
+   __CompilerFlags = "-g";
+   __CompilerFlags = "-DEXCLUDE_DATACORE";
+   __CompilerFlags = "-g -I/vobs/idrivers/system/diag/ -I/vobs/idrivers/dev/include -I/vobs/lc-comp/core/corelib/ -I/vobs/lc-comp/cosmos/cosmlib/ -I/vobs/idrivers/include/dev/  -I/vobs/idrivers/include/dev/ -I/vobs/dmd/system/include/ -I/vobs/idrivers/XDB/Phoenix/derived/ -I/vobs/lc-comp/core/testerbus/ -I/vobs/diags/common/datalogger/";
+}
+__PinType InOut {
+    __Type = NullPin;
+}
+__PinType PowerPin {
+    __Type = NullPin;
+}
+
+__PinType my_pt {
+    __Type = VIPin;
+    __ControlFlags EnableGanging = __True;
+    __ControlFlags ReloadAtTest = __True;
+}
+
+__BinMap MainBinMap {
+    __Bin Pass = 2;
+    __Bin Fail = 1;
+    __Bin evResetBin = 0;
+    __Bin evDefaultBin = 0;
+}
+__Bin Pass {
+    __Number = 1000;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin Fail {
+    __Number = 2000;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__SyncTable hb_sync {
+    __SyncRow hb {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "SYSTRIGOUT_1"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "Slot8_DIG_1"; __Type = PIN; }
+    }
+}

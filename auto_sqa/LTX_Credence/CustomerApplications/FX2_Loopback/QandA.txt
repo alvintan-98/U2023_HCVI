@@ -1,0 +1,88 @@
+Hi Sherry,
+
+I left message on your voice mail last week  if we could work the issues over the phone, apparently you did not get my message.
+
+Regarding your questions, please refer my responses as following.
+
+- Your question 1, 2, and 3:
+
+ Yes,  this test cases is for FX2-16 pin mode (FX1 compatibility mode) and FX2-32 pin mode.
+ Therefore it's for both FX1 and FX2 digital systems.
+
+ The test case TDR is somewhat designed for checking h/w, especially the speed test. I believe the objectives of SQA is s/w
+ verification. Therefore you can take out the speed test if it causes fails and intermittency.
+
+ The test time on MTO test case is to check the function of FX RegCap memories to capture fails. It should be designed to check
+ the extreme abnormality of RegCap function. As an example the fail capture via RegCap on FX2 - 16 pin mode should be half of the
+ fail capture time on FX2 - 32 pin mode, theoretically RegCap memories on FX are shared resource for lower and upper channel.
+ But in my test case, it will use only one set of channels (lower) regardless of 16 pin mode or 32 pin mode, thus test time should be
+ constant for both FX2 modes. I do not know the variance of the test time among EX testers, you may need to modify the test time limits,
+ which are specified from the spec. objects. As long as it will not take 2x of currently specified limit, it should be fine.
+
+- Your question 4 and 5
+
+    Yes, please set the Do_Focus_CAL to TRUE as a default value.
+
+- Your question 6: I don't understand why but let's talk this over phone.
+
+- Your question 7: Yes those two test cases are independent and you can run any order you would like.
+
+If you have any question, please do not hesitate to call me. You can reach me at (972) 333-5131.
+  
+
+Thanks and regards,
+Kevin Kim
+
+------------------------------------------------------------------------------------------------------------------
+Hello Kevin,
+
+During running the test case against R15.4.0.B2 or R15.4.0 recently based on your description in SRP126749 on the following two testers:
+ EX-s40010 which contains all FX2 type of pins. 
+ FX-Alpha1 which contains all FX1 type of pins. (I tried on this tester because the test case failed on EX-s40010 without set 32TCH mode)
+I have some questions listed below regarding this test case that need clarification before putting it into VOBs.
+
+1. Is it valid to run it on FX1 type of pins? (Just need your confirmation. From its name, it should be only available to FX2 boards, right?)
+ Both programs passed Timing calibration on all pins but failed on DUT (TDR_EX6_LOCALCUSTOM.eva FAIL_SPEED; MTO_Chk_EX1_Multisites.eva Fail_TestTime) on FX-Alpha1.
+
+2. Is it valid to run it on FX2 type of pins with16 pin mode? (it's optional to set to 32 pin mode in description though)
+ Both programs passed Timing calibration on all pins but failed on DUT (TDR_EX6_LOCALCUSTOM.eva FAIL_SPEED; MTO_Chk_EX1_Multisites.eva Fail_TestTime) on EX-s40010 without setenv EV_FORCE_FX2_32TCH_MODE 0xFFFFFFFF.
+
+3. even with setenv EV_FORCE_FX2_32TCH_MODE 0xFFFFFFFF on EX-s40010 before launching optool, both programs did not always pass. 
+
+3a. For TDR_EX6_LOCALCUSTOM.eva, I could only get 20% chance to pass during my testing; they are seemed intermittent failures.
+
+3b. The results of TDR_EX6_LOCALCUSTOM.eva have some conflict (or it should be):
+ After focus cal, "DONE_CAL_PASS_CAPS" displayed in BinTool but Device Results: "F" (should be no "F")and FAIL displayed beside DONE_CAL_PASS_CAPS in    dataviewer (should be PASS instead);
+ After running, "PASS_ALL" displayed in BinTool, Device Results: no "F"; PASS displayed beside PASS_ALL in dataviewer (OK)
+ Then always only 50% passed in Summary (due to FAIL of DONE_CAL_PASS_CAPS) after run once.
+
+3c. For MTO_Chk_EX1_Multisites.eva, seems turning Datalog "on" in optool affects testing results - It passed with Datalog "off"; Fail_TestTime with Datalog "on" (tried several times)
+
+3d. The results of MTO_Chk_EX1_Multisites.eva have some conflict (or it should be):
+ After focus cal, "Not Binned" still displayed in BinTool but Timing Cal pass on all pins in dataviewer (should be "Focus Cal Pass" instead of "Not Binned" in bin tool?);
+ After running, "PASS_MTO" displayed in BinTool but FAIL displayed beside PASS_MTO in dataviewer (should be PASS instead?)
+ therefore, always 15% Failed in Summary after run once.
+
+4.  Both programs only prompt user to remove or put back the DUT, it is not clear when to install the adjacent load board for focus cal? (After tried many times, I figured out that I could get pass when I did the following: if prompted remove DUT, I replace the shorted load board on the tower with the adjacent load board till prompted again for putting DUT back on, I switch the adjacent load board to shorted load board to continue...)
+
+5. Should the operator variable "DO_FOCUS_CAL" be set to True as default? (Since it is required for testing; otherwise Error always occurred when click Start; Debugger popped up and system hang sometime with MTO_Chk_EX1_Multisites.eva)
+
+6. For MTO_Chk_EX1_Multisites.eva, if Rerun focus cal, then re-start the program, during running no any data is generated in dataviewer, even with Datalog "on".
+
+7. Are these two programs are independent on one the other? (Does it matter to run them in different order?)
+
+Note:
+1. The test case and all the data during my testing are located in /u/sqa/sherry/TDR_EX3_FX2 or TDR_EX3_FX2_stang
+2. Two sample datalog files tested with 32 pin mode are attached for your review.
+
+If any thing above is implicit to you, please call me when you have time(ext.4307). After I get a clear picture, I will create a README file and check it to VOBS.
+
+Thank you in advance!
+
+"100312_R15.4.0_EX-s40010.TDR_EX6_LOCALCUSTOMER_32TCH.txt" 
+
+"100312_R15.4.0_EX-s40010.MTO_Chk_EX1_Multisites_32TCH.txt" 
+
+Best regards,
+Sherry Tang
+

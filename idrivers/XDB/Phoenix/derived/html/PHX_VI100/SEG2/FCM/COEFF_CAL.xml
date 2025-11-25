@@ -1,0 +1,184 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="COEFF_CAL">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x214
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Data for calibration coefficients
+          The third order with common mode coefficients and clamp gain/offset plus common mode corrections are all accessible by this hydrant. Sets of the parameters are repeated for each of the voltage and current ranges. All are 18bits and all but C1 coefficients are signed 2s-Comp. The C1 coefficients are unsigned with gain of 1 (NOTE: this is -1 for FV/FI since the DAC code needs to be inverted) represented by 0x20000. All values will be zero extended by the VIC to 18-bits in the LSBs if not already 18-bit signed values. For voltage calibration without common mode, Vref  is the reference value, Vcal is the calibrated value and c0-c3 are the calibration coefficients (FW implementation provides C0 LSB with 2 bits of additional precision, or 4x smaller LSB than corresponding FV/MV ref value). FV and MV calibration uses third order calibration without common mode and inverts the first order Vref:
+          Vcal=c0+c1217(-Vref)+c2234Vref2+c3251Vref3
+          Calibration for current force/measure (FI/MI) and differential voltage measure is done using a 3rd order polynomial calculation with a common mode correction factor.  The formula is shown below, where Iref  (MVDref for differential measurements) is the reference value, Ical (or MVDcal) is the calibrated value, c0-c3 are the calibration coefficients, CMC is the common mode calibration coefficient, and MVref is the single ended voltage measurement value for the current channel or lower numbered channel for MVD (FW implementation for just FI/MI provides C0 LSB with 2 bits of additional precision, or 4x smaller LSB than corresponding FI/MI ref or cor value). FI calibration includes common mode and inverts the first order Iref:
+          Ical=c0+c1217(-Iref)+c2234Iref2+c3251Iref3+ CMC217MVref
+          MI and MVD calibration includes common mode without first order inversion:
+          Ical=c0+c1217Iref+c2234Iref2+c3251Iref3+ CMC217MVref
+          The third order correction CMC is calculated from the LSB of the reference under calibration (e.g. MI on 500mA range LSB is `M500MA' or MVD on 3V range LSB is `M3V') and the M25V measure range's LSB as specified in this register when FCM_CSR.MV_RNG selects  25V, 50V, or 100V ranges:
+          CMH=Cal LSBM25V LSB*219,  for MVD: CMH=Cal LSBM25V LSB*217
+          When FCM_CSR.MV_RNG selects 1.25V, 2.5V, 5V, or 10V ranges, the calculation is identical except that the M2P5V measure range's LSB as specified in this register:
+          CML=Cal LSBM2P5V LSB*219,  for MVD:CML=Cal LSBM2P5V LSB*217
+          Calibration for ICL uses the top 16 bits of cm_ref with 14-bit CMC to determine common mode corrected value:
+          ICLcal=c0+c1213ICLref+ CMC215MVref[17:2]
+          The first order correction CMC is calculated from the LSB of the reference under calibration (e.g. ICL on 500mA range LSB is `C500MA') and the 25V measure range when FCM_CSR.MV_RNG selects  25V, 50V, or 100V ranges:
+          CMH=Cal LSBM25V LSB*217
+          When FCM_CSR.MV_RNG selects 1.25V, 2.5V, 5V, or 10V ranges, the calculation is identical except that the M2P5V LSB is used:
+          CML=Cal LSBM2P5V LSB*217
+          Set values that will have correction:
+          FV_REF  -  6 ranges, C0-C3
+          *FI_REF  -  7 ranges, C0-C3 + CM
+          VCL_REF  -  1 range, C0-C1, HI and LO (14-bit for clamps)
+          ICL_REF  -  7 ranges, C0-C1, SRC and SNK (14-bit for clamps)
+          Measure values that will have correction:
+          MV  -  7 ranges, C0-C3
+          *MI  -  7 ranges , C0-C3 + CM
+          *MVD  -  3 ranges, C0-C3 + CM
+          NOTE: FV and FI will add 0x8000 after calibration, whether bypassed or not. Both FV and FI invert the unsigned C1 gain and convert from 2's complement reference value to unipolar DAC code where 0V/0A are at midscale. Also, MV is inverted (still 2's complement) by inverting the C1 gain to account for the HW inversion before the ADC, regardless of whether calibration is bypassed or not.
+          ROUNDING: Rounding is performed by the calibration engine to 18bits. In order to round the 16bit terms, DCV should add 2 (1/2 LSB) to the C0 term in order to enable rounding to the 16bit level, since 16bit CAL values will be truncated with a right shift of 2 (e.g. corrected_value &gt;&gt; 2). This applies to the C0 coefficient for MV/MI/FI/FV. DCV should convert from floating point to an integer using the appropriate C0 LSB and then add 2 to the resulting integer.
+          Common mode correction is always done using corrected MV readings, which has 7 ranges. Common mode coefficient correction will use either the CMH or CML coefficients to handle all 7 MV ranges. The CM coefficient for FI and MI is unique per current range and there are three unique CM coefficients for the MVD correction. The LSB for FI vs MI is different. For the MV ranges (M100V, M50V, M25V), the CMH coefficient is used with a multiplier for the calibrated MV measurement of 4, 2, and 1 for the respective ranges. For the MV ranges (M10V, M5V, M2P5V, M1P25V), the CML coefficient is used with a multiplier for the calibrated MV measurement of 4, 2, 1 and 0.5 for the respective ranges. Thus the CMH values have the same LSB as M25V and CML values have the same LSB as M2P5V. From DCV standpoint, the LSB of the MV value used for CMRR is the M2P5V for CML and M25V for CMH.
+          ICL SRC/SNK have 14-bit common mode coefficients, similar to the FI common mode correction. These are applied to both the SRC and SNK values, updating channels  every 16us (every 4th CM update used for FI, which averages 8 MV to get the MV for CM) so there is margin in the clamp DAC pipeline.
+    </register_description>
+    <memory depth="512" pointer="COEFF_CAL_P" field="PTR" >
+    </memory>
+    <bit_field name="CALDAT" column="4">
+      <bit_mask>
+        0x0003FFFF
+      </bit_mask>
+      <bitrange>
+        17:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Calibration Coefficient
+            0-3: apply to F2p5V (c0,c1,c2,c3)
+            4-7, 8-11, 12-15, 16-19, 20-23: F5V  -  F100V	FV defaults: C0 = 0x0, C1=0x20000 is -1
+            24-27: apply to M1P25V
+            28-31, 32-35, 36-39, 40-43, 44-47, 48-51: M2P5V  -  M100V
+            	MV defaults: C1=0x20000 is -1
+            52-55: apply to FI I500NA (c0,c1,c2,c3)
+            56-59, 60-63, 64-67, 68-71, 72-75. 76-79: FI I5UA  -  I500MA
+            	FI defaults: C0 = 0x0, C1=0x20000 is -1
+            80-86: apply to FI CML (M1P25V  -  M10V) I500NA  -  I500MA
+            88-94: apply to FI CMH (M25V  -  M100V) I500NA  -  I500MA
+            	MI defaults: C1=0x20000 is 1
+            96-99: apply to MI M500NA (c0,c1,c2,c3)
+            100-103, 104-107, 108-111, 112-115, 116-119, 120-123:
+            MI M5UA  -  M500MA
+            128-134: apply to MI CML (M1P25V  -  M10V) M500NA  -  M500MA
+            136-142: apply to MI CMH (M25V  -  M100V) M500NA  -  M500MA
+            144-147: apply to MVD MU3V
+            148-151, 152-155: apply to M3V, M6V
+            160-162: apply to MVD CML (M1P25V  -  M10V) MU3V-M6V
+            168-170: apply to MVD CMH (M25V  -  M100V) MU3V-M6V
+            VCL/ICL defaults: C0 = 0x0, C1=0x200 is 1
+            172-173: apply to VCL_REF.HI (c0, c1)
+            174-175: apply to VCL_REF.LO (c0, c1)
+            176-177: apply to ICL_REF.SRC C500NA (c0, c1)
+            178-179, 180-181, 182-183, 184-185, 186-187, 188-189:
+            ICL_REF.SRC C5UA  -  C500MA
+            192-193: apply to ICL_REF.SNK C500NA (c0, c1)
+            194-195, 196-197, 198-199, 200-201, 202-203, 204-205:
+            ICL_REF.SNK C5UA  -  C500MA
+            208-215: apply to ICL CML (M1P25V  -  M10V) C500NA  -  C500MA
+            216-223: apply to ICL CMH (M25V  -  M100V) C500NA  -  C500MA
+      </field_description>
+      <param name="RANGE">
+        F2p5V
+            F5V
+            F10V
+            F25V
+            F50V
+            F100V
+            I500NA
+            I5UA
+            I50UA
+            I500UA
+            I5MA
+            I50MA
+            I500MA
+            M1P25V
+            M2P5V
+            M5V
+            M10V
+            M25V
+            M50V
+            M100V
+            MU3V
+            M3V
+            M6V
+            M500NA
+            M5UA
+            M50UA
+            M500UA
+            M5MA
+            M50MA
+            M500MA
+            C100V
+            C500NA
+            C5UA
+            C50UA
+            C500UA
+            C5MA
+            C50MA
+            C500MA
+      </param>
+      <param name="LSB">
+        19.83672847e-6
+            39.67345693e-6
+            79.34691386e-6
+            198.3851395e-6
+            396.770279e-6
+            793.540558e-6
+            4.017339e-12
+            40.17338e-12
+            401.7326e-12
+            4.01720675e-9
+            40.1601375e-9
+            400.412425e-9
+            4.05751275e-6
+            12.15935e-6
+            24.31870e-6
+            48.63739e-6
+            97.27478e-6
+            242.91371e-6
+            485.82741e-6
+            971.65483e-6
+            12.15934753e-6
+            24.31869507e-6
+            48.63739014e-6
+            4.815583023e-12
+            48.15581593e-12
+            481.55673e-12
+            4.815424258e-9
+            48.13994405e-9
+            479.974245e-9
+            4.863739013e-6
+            6.424753e-3
+            40.2872305e-12
+            0.40287219e-9
+            4.02870989e-9
+            40.2859023e-9
+            0.4027394e-6
+            4.01547081e-6
+            40.6901042e-6
+      </param>
+    </bit_field>
+  </register>

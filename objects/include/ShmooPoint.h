@@ -1,0 +1,18 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// Copyright (C) LTX-Credence Corporation 2015
+//               ALL RIGHTS RESERVED
+//
+////////////////////////////////////////////////////////////////////////////////
+#pragma once
+
+#include <vector>
+
+struct ShmooPoint
+{
+  unsigned x;
+  unsigned y;
+  unsigned z;
+};
+
+typedef std::vector<ShmooPoint> ShmooPoints;

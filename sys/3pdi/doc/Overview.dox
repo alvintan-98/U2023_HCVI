@@ -1,0 +1,170 @@
+// *************************************************************************************
+//  Module      : Overview.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2002-2012.  All rights reserved.
+// *************************************************************************************
+
+/// @defgroup 3POverview 3rd Party API Overview
+/// @{
+/// @ingroup Overview
+/// @ref ovs1 \n
+/// @ref ovs2 
+///
+/// @section ovs1 Introduction
+/// The Unison 3rd Party interface is supplied as the building blocks for creating Unison instrument drivers. Unison was designed so instrument 
+/// drivers can be introduced into the software without Unison having direct knowledge of the drivers. The driver teaches Unison about the instrument
+/// upon initialization as needed. The Unison driver syntax, diagnostic sequencer, and usage model objects interface to the drivers through a client -
+/// service interface that dynamically connects the driver to the test program. The driver is acts as a service provider to Unison and isolates the
+/// instrument specifics from Unison.
+/// 
+/// @image html Overview1.jpg "Unison Test Language"
+///
+/// In Unison, the software executes a set of Use Model objects starting with a Flow object. The Flow object contains SubFlow objects which contain FlowNode
+/// objects and so forth. Once a TestGroup is encountered, the user can specify Setup objects such as Levels and PatternSetup that the software will execute
+/// (prepare and ready to execute) before executing the Test Blocks. As the Setup objects are executed they interface to the Drivers to either execute the
+/// setup or to resolve and ready the setup. The Test Blocks are parameterized entry into user source code in the form of a Function or a packaged Test 
+/// Method. The user source code has API going three directions:
+///- Driver API
+///- BIF (Built In Functions) API
+///- Object Access API
+///
+/// The Unison driver design is implemented as a set of layers, Generic driver, Property Manager, Physical driver, and TesterBus.
+///
+/// @image html Overview2.jpg "Unison Drivers"
+///
+/// @subsection ovss1 Generic Driver
+/// The Generic driver supplies the user driver API. Presently Unison supports the following Generic drivers:
+///- VI (PMU)
+///- DIGITAL
+///- DSP (DIG / AWG)
+///- RF
+///- SERDES
+///- TMU
+///- SYSTEM
+///- CBIT
+///- DCTEST (interleaved VI)
+///- CPMU (Central PMU)
+///
+/// Unison has a Generic driver design that is provided to the application engineer. There is multiple ways to consider a generic API
+/// for drivers. One is to provide an API that is the intersection of all instrument capability. This approach does not work because
+/// additional instruments can cause the API to be reduced due to a new instrument not supporting API that other instruments support.
+/// Another approach is to consider any API that spans more than a single instrument to be generic. This approach does not work because
+/// additional instruments can cause instrument specific API to become generic. In both the previous cases, an instrument specific API
+/// is needed in addition to the generic API. The way that Unison provides the generic API is to provide a superset of all capabilities
+/// in the generic API. Any instrument specific capabilities is supplied through the generic API to which most of the time the API gets
+/// reused on additional instruments later. This approach forces the instruments to use the same API for the same functionality which
+/// reduces the overall complexity to the application user.
+///
+/// The Unison Generic driver is composed of a set of API statements, each supporting a standard set of features and implemented using the
+/// Unison variables (also known as Structured Variables) for the parameters. The Generic driver submits request for service from the Physical
+/// (instrument) drivers. The request for service is a done by registering a client requirement with the Property Manager layer. There are
+/// two versions of each Generic driver, applications and diagnostics. The diagnostic driver is a superset of the application driver and
+/// only loaded during diagnostics (SMC+). As shown in the figure above, the Use Model interface (Model Support) adds additional requests
+/// for service to the Generic driver. This is done so all service is provided from the Physical drivers in the same manner.
+///
+/// It is possible for the 3rd party to introduce a new Generic driver for a new type of instrument but that will require registry with
+/// LTX-Credence. The software does not provide for seamless introduction of a Generic driver but does support seamless introduction of
+/// Physical drivers. The expectation is that most instruments will conform to the set of Generic drivers defined above which allows a
+/// new instrument to be added independent of the LTX-Credence releases.
+/// @subsection ovss2 Property Manager
+/// The Unison Property Manager is a client / service API that isolates the Generic drivers from the Physical (instrument) drivers. The
+/// Generic drivers register requests for service and the Physical drivers register provision of service. The Property Manager dynamically
+/// connects the client with the service based on instrument resource usage. The Generic drivers are Physical drivers are dynamically
+/// linked (DLLs) where the Property Manager is provided as part of the Unison libraries (available before the drivers are loaded).
+/// @subsection ovss3 Physical Driver
+/// The Physical driver is the instrument specific driver. The Unison design assumes that the only software that really understands the
+/// instrument is in the Physical driver and the TesterBus interface. The Physical driver teaches Unison about the instrument resources
+/// and capabilities during initialization. Once the instrument specific config driver has determined that the tester (or simulator) 
+/// contains instances of the instrument, the Physical driver is loaded and initialized. The initialization accomplishes the following
+/// tasks:
+///- Identification of instrument resources (inventory and Adapterboard)
+///- Identification of hardware capabilities (EEPROM, Firmware load, CPU busses, DMA capabilities, etc.)
+///- Registry of service for driver API
+///- Configuration of Use Model services.
+///- Registry of Graphical Debug panel and service (GDT)
+///- Initialization of the hardware setup
+///- Initialization of driver caches
+///
+/// The service is provided by implementing and registering an array of Property classes that match the service request API. Once initialized 
+/// the driver should be ready for service which will come from the Property Manager calls to the Property classes. The Physical driver typically
+/// programs the instrument hardware through the TesterBus interface which is provided to allow the driver to run on multiple infrastructures and
+/// computer bus interfaces.
+/// @subsection ovss4 TesterBus
+/// The TesterBus layer is composed of two major components, a Config driver and a TesterBus driver. The Config driver describes the hardware to
+/// the software, identifying EEPROM and settings, Firmware and download capabilities, supported computer busses, hardware resources, etc.
+/// The TestBus driver is an abstraction layer that used to isolate the infrastructure and it's computer bus from the Physical driver so the
+/// Physical driver can be used in multiple infrastructures. It provides the ability to peek and poke registers, do write and read DMA, and
+/// other functions for communication between the Physical driver and the hardware.
+///
+/// The Unison 3rd Party instrument is developed by creating drivers to represent the new instruments. The 3rd Party developer is supplied the user API along with
+/// an additional API specific for driver development.
+/// @section ovs2 3rd Party Package
+/// The Unison 3rd Party Package is an independent LTXC release that is made with our 3rd Party partners. Our partners can be an instrument vendor, a Unison customer,
+/// or an LTXC application expert. The package is intended for development of integrated Unison drivers independent of LTXC engineering. Typical usage will
+/// be to develop and release DUT board based capability using the tester DUT board busses, GPIB, USB, or a PCIe expansion slot.
+///
+/// The package is mostly composed of the following:
+///- Developer include files
+///- Developer help documentation
+///- Makefiles
+///- Example Physical driver
+///- Example Diagnostic interface
+///- Example GDT 
+///- Example unit test
+///- GDT XML editor
+///- Installation scripts
+///
+/// The package can be specific to a CPU architecture and a kernel release revision. Unison uses a name called an ArchName to sepearate out libraries
+/// and executables that were created for different CPU conditions:
+///- ArchName = \<cpu arch\>_\<kernel revision\> \n
+/// The cpu arch is composed of the CPU architecture and configuration. For example, 32 bit Linux is called "i686_linux". The kernel revision is the first three revision numbers of the kernel. For example, the ArchName for 32 bit CentOS 4.8 is "i686_linux_2.6.9" and the ArchName for 64 bit CentOS 5.4 is "x86_64_linux_2.6.18".
+///
+/// The package is installed into the Unison release that it was generated against at:
+/// /opt/ltx/releases/\<release name\>/3pdi/\<ArchName\>
+///
+/// The package contains an installation script called 3pdi_install that can be used to create a development area within the developer's account. The 3pdi_install
+/// script can also be used to install the final result into a tester but root privilege is typically required for this step.
+///
+/// The 3rd party development is done in the developer's environment using a directory structure that is parallel to the 3rd party install path. The developer
+/// can use the 3pdi_install script with the -c option to define the developer area and to setup the path for a specified instrument.
+/// The developer can develop and integrate their driver by setting the UNISON_ADDON_DEV environment variable to point to the head of their 
+/// development tree. The software will then include the drivers found in the development tree over a driver found in the installation tree when they have 
+/// equal precedence (release and driver revision).
+///
+/// The developer and their customers can install a 3rd party driver onto a tester or network using the 3pdi_install script that is included in the
+/// package. The network install is accomplished by implementing links to a central NFS based directory on the target CPUs.
+///
+/// The 3rd party drivers are installed into /opt/unison_addons which is typically protected by root. The driver is installed using the following tree definition:
+///- /opt/unison_addons \n
+/// Standard Linux vender additions
+///- /opt/unison_addons/\<instrument name\> \n
+/// Name of the instrument as it will be recognized by the system.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\> \n
+/// Unison release that the driver is compiled and linked against (I.E. U3.1.1, U3.2.B1, etc.)
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\> \n
+/// Developer driver revision number starting with "Rev" and containing 1 to 3 digits separated by dots (I.E. Rev1, Rev2.2, etc.).
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/idrivers \n
+/// Head of the Physical and Generic driver source file tree.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/\<ArchName\>/idrivers \n
+/// Head of the Physical and Generic driver install tree.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/config \n
+/// Head of the Config and TesterBus source file tree.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/\<ArchName\>/config \n
+/// Head of the Config and TesterBus install tree.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/diagnostic \n
+/// Head of the diagnostic source file and .XML file tree.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/\<ArchName\>/diagnostic \n
+/// Head of the diagnostic install tree.
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/lib \n
+/// Head of the driver shared library source files (as needed).
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/\<ArchName\>/lib \n
+/// Head of the driver shared library install tree (as needed).
+///- /opt/unison_addons/\<instrument name\>/\<unison release\>/\<driver revision\>/doc \n
+/// Location of the driver user documentation in .html form. Must have an index.html file as the head.
+///
+/// The idrivers directory can contain the apps and diag sub directories indicating the application and diagnostic generic drivers. All other directory names
+/// found in the idrivers tree will be considered to be physical drivers and the name of the directory should represent the driver name. There can be multiple
+/// physical drivers for a single instrument such as a DIGITAL board containing DIGITAL, VI, and possibly TMU for example. On an instrument with a single
+/// function it is legal to name the Physical driver directory the same as the instrument name.
+/// @}

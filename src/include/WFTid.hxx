@@ -1,0 +1,707 @@
+/*******************************************************************************
+      
+	Copyright:	(C) Trillium a division of LTX 1992. All rights reserved
+      
+	Filename:	WFTid.hxx
+	Purpose:
+*******************************************************************************/
+#pragma once
+#include <Cpgid.hxx>
+#include <WFTHeader.hxx>
+#include <BaseStatusObj.hxx>
+#include <array_typedefs.hxx>
+#include <dev/VirtArray.h>
+
+class EV_WFTData;
+class EV_WFTName;
+class EVO_WFTable;
+class EV_WFTNameId;
+
+enum EVv_stat_flags
+  {
+  EVv_GwidDirty 		= 0x1,
+  EVv_GCellDirty 		= 0x1,
+  EVv_MaxiFlag			= 0x100
+  };
+
+#define EV_NULL_WFTID			-1
+#define EV_WFT_GROUP_DELIMITER		"__"
+
+
+class EV_WFTid;
+/* ***************************************************************************** */
+
+class evWFTStorage : public VirtVPtrArray {
+    public:
+	evWFTStorage ();
+	~evWFTStorage ();
+
+	VInt2dArray &operator[] (int);
+	boolean ValidData (int) const;
+};
+
+//==============================================================================================
+//	EV_WFTReq2dArray - 2d array of  EV_WFTidReqArray objects.
+//==============================================================================================
+class EV_WFTReq2dArray : public BaseSharedObject
+  {
+  public:
+    EV_WFTReq2dArray (const ev_ShmDebugInfo &debugInfo, int start_size = 0);
+    EV_WFTReq2dArray( const EV_WFTReq2dArray& other, const ev_ShmDebugInfo &debugInfo);
+    EV_WFTidReqArray& operator[](int);
+    const EV_WFTidReqArray& operator[](int) const;
+  
+  private:
+    EV_WFTReq2dList Array;
+  };
+
+
+//==============================================================================================
+// EV_WFTidReqArray - replacement for EV_WFTidArray in Threads/PSeq/Segment objects. Contains
+// array of EV_WFTidReq(small version of wftid). objects. One EV_WFTidReq object per segmentid 
+// used for VLSI and 1 per DataRatio for MSDI.  The index to the array is the relative index.
+//==============================================================================================
+class EV_WFTidReqArray : public BaseSharedObject
+  {
+  
+  public:
+
+    //-------------------------------------------------------------------------
+    // Default Constructor for the Object.
+    //-------------------------------------------------------------------------
+    EV_WFTidReqArray (const ev_ShmDebugInfo &debugInfo, boolean incremental_mode = TRUE) : 
+      BaseSharedObject(),
+      Array(debugInfo,4,0),
+      DirtyFlag(TRUE),
+      Dependents(debugInfo),
+      IncrementalMode(incremental_mode) {}
+    
+    //-------------------------------------------------------------------------
+    // Constructor for PreSizing the Array and modifying the step size.
+    //-------------------------------------------------------------------------
+    EV_WFTidReqArray (const ev_ShmDebugInfo &debugInfo, int step_size, int start_size = 0, boolean incremental_mode = TRUE) : 
+      BaseSharedObject(),
+      Array(debugInfo,step_size,start_size),
+      DirtyFlag(TRUE),
+      Dependents(debugInfo, step_size, start_size), 
+      IncrementalMode(incremental_mode) {}
+
+    
+    //-------------------------------------------------------------------------
+    // Destructor, removes the array and the contents of the array
+    //-------------------------------------------------------------------------
+    ~EV_WFTidReqArray();
+    
+    
+    //-------------------------------------------------------------------------
+    // Get The EV_WFTidReq for the specified index
+    //-------------------------------------------------------------------------
+    EV_WFTidReqPtr& operator[](int);
+    const EV_WFTidReqPtr& operator[](int) const;
+
+
+    //-------------------------------------------------------------------------
+    //-------------------------------------------------------------------------
+    int LargestDefined() const { return Array.LargestDefined(); }
+
+    //-------------------------------------------------------------------------
+    //-------------------------------------------------------------------------
+    int GetSize() const { return Array.GetSize(); }
+
+    //-------------------------------------------------------------------------
+    //-------------------------------------------------------------------------
+    EV_WFTidReqPtr* GetArray() { return (EV_WFTidReqPtr*)Array.GetArray(); }
+
+
+    //-------------------------------------------------------------------------
+    // Removes all the entrys in the array and clears the dependents list
+    //-------------------------------------------------------------------------
+    void ClearUsage();
+
+    //-------------------------------------------------------------------------
+    // Returns the number of WFTids that were found in the conversion of the
+    // WFTidReqArray. This routine is used by the PatSetup object to get the
+    // WFTids sorted by slice from a WFTidReqArray that was generated by reading
+    // the information out of the TIPatterns.
+    int GetWFTidArray(EV_WFTidArray &wftids, int domain_id, int data_ratio, BaseStatusObj *parent) const;
+
+    //-------------------------------------------------------------------------
+    // Adds/Merges a WFTidArray into this object. (Used by Segment object when
+    // adding pattern requirements).
+    //-------------------------------------------------------------------------
+    void AddArray (const EV_WFTidArray &wftid);
+
+    //-------------------------------------------------------------------------
+    // Adds/Merges a WFTidReqArray into this object. (Used by Thread/PSeq when
+    // adding the pattern requirements from the Segments/Threads).
+    //-------------------------------------------------------------------------
+    void AddArray (const EV_WFTidReqArray &wftreq);
+
+    //============================================================================
+    // The following methods are for incremental updates to the object.
+    //============================================================================
+
+    //--------------------------------------------------------------------
+    // Adds the specified wftid to the array if it does not already exist.
+    // If the wftid was added, the dependent EV_WFTidReq objects will be 
+    // updated also. Returns TRUE if the wftid was added.
+    //--------------------------------------------------------------------
+    int AddWFTid (const EV_WFTid&, int sort_array = FALSE);
+
+
+    //--------------------------------------------------------------------
+    // Adds the specified wftid to the array if it does not already exist.
+    // If the wftid was added, the dependent EV_WFTidReq objects will be 
+    // updated also. Returns TRUE if the wftid was added.  This is used 
+    // for MSDI patterns. The wftids are copied as into the wftidreq, but 
+    // the wtftid req is created for the specified data_ratio. This will make 
+    // it possile for ConvertToMSDIWFTids to create a wftid with the correct data_ratio.
+    //--------------------------------------------------------------------
+    int AddMSDIWFTid (const EV_WFTid&, int data_ratio);
+
+
+    //--------------------------------------------------------------------
+    // Remove the specified WFTid from the array.  If the wftid was 
+    // removed, the dependent EV_WFTidReq objects will be updated also.
+    //--------------------------------------------------------------------
+    void RemoveWFTid (const EV_WFTid &);
+
+    //--------------------------------------------------------------------
+    // Remove the specified WFTid from the array.  If the wftid was 
+    // removed, the dependent EV_WFTidReq objects will be updated also.
+    // This is used  for MSDI patterns. 
+    //--------------------------------------------------------------------
+    void RemoveMSDIWFTid (const EV_WFTid &,  int data_ratio);
+
+    //--------------------------------------------------------------------
+    // Adds the specified EV_WFTidReqArray to the list of dependents for 
+    // this object. These dependents will be notified whenever a new
+    // wftid is added, or a wftid is removed from this object.
+    //--------------------------------------------------------------------
+    void AddDependent(EV_WFTidReqArray* wftreq_array);
+
+    //--------------------------------------------------------------------
+    // Returns TRUE is the Array is Dirty.
+    //--------------------------------------------------------------------
+    int GetDirtyFlag() { return DirtyFlag; }
+
+    //--------------------------------------------------------------------
+    // Dump the contents of the WFTReqArray
+    //--------------------------------------------------------------------
+    void DebugDump(FILE *fout = stderr, int indent = 0) const;
+    
+  private:
+
+    //--------------------------------------------------------------------
+    // Returns the index in the array which contains the WFTReqId object
+    // for the specified segmentid. If the array does not contain a
+    // EV_WFTReqId object that corresponds to the segmentid, -1 is returned.
+    //--------------------------------------------------------------------
+    int FindSegmentId(int segmentid) const;
+
+
+    //--------------------------------------------------------------------
+    // Sorts the Array so it is in the order of the NameIds. This is done
+    // because the FindWFTNameId method uses a bsearch to find the nameid.
+    //--------------------------------------------------------------------
+    void Sort();
+
+    //-------------------------------------------------------------------------
+    // disable the copy constructor
+    //-------------------------------------------------------------------------
+    EV_WFTidReqArray (const EV_WFTidArray&);
+
+    //-------------------------------------------------------------------------
+    // disable operator =
+    //-------------------------------------------------------------------------
+    EV_WFTidReqArray& operator = (EV_WFTidReqArray&);
+    EV_WFTidReqArray& operator = ( const EV_WFTidReqArray&);
+
+    EV_WFTidReqList          Array;	// array of EV_WFTidReqPtr's
+    int                      DirtyFlag;
+    EV_WFTReq2dList	     Dependents; // array of EV_WFTidReqArrayPtr objects
+    boolean                  IncrementalMode; // TRUE - used by enVision for incremental purposes
+                                              // need to hook up dependents list.
+
+  };
+
+
+
+
+
+
+/*******************************************************************************
+		EV_WFTid()
+ *******************************************************************************/
+class EV_WFTid
+{
+   private:
+      int WFT_index;
+   public:
+      static const EV_WFTid NIL;
+      
+      EV_WFTid ()			: WFT_index(EV_NULL_WFTID){}
+      EV_WFTid (int id)			: WFT_index(id)		  {}
+      EV_WFTid (const EV_WFTid& id)	: WFT_index(id.WFT_index) {}
+
+      EV_WFTid (const char*, const EV_Cpgid &, 
+		BaseStatusObj *parent = NULL, 
+		int data_ratio = 1,
+		int share_patrefreq = FALSE);
+
+      operator double() const;
+      operator float() const;
+      operator int() const;
+
+      EV_WFTid&       operator= (const EV_WFTid &);
+
+
+      int             operator==(const EV_WFTid &) const;
+      int             operator!=(const EV_WFTid &) const;
+
+      void AddWFTid(const EV_WFTid &, VInt2dArray &storage);
+      void GenWFTid(VInt2dArray &storage);
+
+      void            Zap();
+      boolean         Valid() const;
+      const char*           GetName() const;
+
+      //------------------------------------------------------------------------
+      // returns the full name of the wftnameid used in this wftid. This name
+      // will be in the format of wftref-patterngroup.
+      //------------------------------------------------------------------------
+      EV_WFTData*     GetData() const;
+      void            RemoveDependant (int);
+
+      const EV_WFTNameId &  GetWFTNameId () const;
+
+      //--------------------------------------------------------------
+      // For MultiState/AutoMux patterns return the wftnameids that
+      // the wftid is composed of. Note: the user of this method is
+      // responsible for removing the memory.
+      //--------------------------------------------------------------
+
+      void            DebugDump(FILE *fout = stderr, int indent = 0);
+      static EV_WFTid FindWFT(const char*, const EV_Cpgid&, BaseStatusObj*parent = NULL);
+      static int	    NumWFTids ();
+
+      void            SetDataRatio (int data_ratio);
+      int             GetDataRatio () const;
+
+      EV_WFTid (const EV_WFTNameId& nid, 
+		BaseStatusObj *parent = NULL, 
+		int data_ratio = 1,
+		int share_patrefreq = FALSE);
+};
+inline           EV_WFTid::operator double() const	           { return double(WFT_index); };
+inline           EV_WFTid::operator float() const	           { return float(WFT_index); };
+inline           EV_WFTid::operator int() const	                   { return WFT_index; };
+inline EV_WFTid& EV_WFTid::operator= (const EV_WFTid &id)	   { WFT_index = id; return *this; };
+inline int       EV_WFTid::operator==(const EV_WFTid &WFTid) const { return boolean(WFT_index == WFTid.WFT_index); }
+inline int       EV_WFTid::operator!=(const EV_WFTid &WFTid) const { return boolean(WFT_index != WFTid.WFT_index); }
+inline void      EV_WFTid::Zap()				   { WFT_index = EV_NULL_WFTID; };
+inline boolean   EV_WFTid::Valid() const	                   { return boolean(WFT_index != EV_NULL_WFTID); };
+
+/*******************************************************************************
+		EV_WFTidArray()
+ *******************************************************************************/
+
+class EV_WFTidArray : public IntArray
+  {
+  private:
+    // this is the copy constructor
+    //    EV_WFTidArray (const EV_WFTidArray&, const ev_ShmDebugInfo &)
+    // so need to make sure the standard version can't be used.
+    EV_WFTidArray (const EV_WFTidArray&);
+  
+  public:
+    EV_WFTidArray (const EV_WFTidArray& other, const ev_ShmDebugInfo &debugInfo);
+    EV_WFTidArray (const ev_ShmDebugInfo &debugInfo) : IntArray(debugInfo,EV_NULL_WFTID,4,0), DataRatio (1), Dependents(debugInfo, 4) {};
+    EV_WFTidArray (const ev_ShmDebugInfo &debugInfo, int step_size, int start_size = 0) : IntArray(debugInfo,EV_NULL_WFTID,step_size,start_size), DataRatio (1),  Dependents(debugInfo, 4) {};
+    
+    EV_WFTidArray& operator = (EV_WFTidArray&);
+    EV_WFTidArray& operator = ( const EV_WFTidArray&); /* Added for C++3.0 compatability    Neela */
+    EV_WFTid&      operator[](int);
+    const EV_WFTid&      operator[](int) const; /* Added for C++3.0 compatability  Neela */
+
+    EV_WFTid*      GetArray() const; 
+
+
+    void           AddArray (const EV_WFTidArray &, evWFTStorage &WFTStorage, BaseStatusObj *parent = NULL, int parent_data_ratio = TRUE);
+    void           GenWFTidArray (evWFTStorage &WFTStorage);
+
+    //---------------------------------------------------------------------------------------
+    // Adds the contents of the specified wftid array into this wftid array. The
+    // WFTData for wftids will shared their PatRefReqTable data. This is used for
+    // DVM patterns only, because the wftid data between SVM and DVM patterns are
+    // the same.
+    //---------------------------------------------------------------------------------------
+
+
+    // reset array to not used condition - clearing all backarcs
+    //   FALSE- clear WFTids used with this pattern  
+    //   TRUE- also delete WFTData instance since PatternGroup has been deleted */ 
+    void           ClearUsage (boolean clear_wftdata = FALSE);
+    void           DebugDump(FILE *fout = stderr, int indent = 0)const;
+
+    void           SetDataRatio (int data_ratio);
+
+    void	   ExpandToFullSize (BaseStatusObj *parent);
+
+    //--------------------------------------------------------------------
+    // Adds the specified wftid to the array if it does not already exist.
+    // If the wftid did not exist the return status will be TRUE (wftid was added)
+    // otherwise it will be FALSE. If the wftid was added, the dependent
+    // EV_WFTidReq objects will be updated also.
+    //--------------------------------------------------------------------
+    int AddWFTid (const EV_WFTid &, int segmentid);
+
+    //--------------------------------------------------------------------
+    // Remove the specified WFTid from the array. Returns TRUE if the wftid
+    // was removed from the array, and FALSE if the wftid did not exist in
+    // the array and thus was not removed. If the wftid was removed, the dependent
+    // EV_WFTidReq objects will be updated also.
+    //--------------------------------------------------------------------
+    int RemoveWFTid (const EV_WFTid &);
+
+    //--------------------------------------------------------------------
+    // Adds the specified EV_WFTidReqArray to the list of dependents for 
+    // this object. These dependents will be notified whenever a new
+    // wftid is added, or a wftid is removed from this object.
+    //--------------------------------------------------------------------
+    void AddDependent(EV_WFTidReqArray* wftreq_array);
+
+    //--------------------------------------------------------------------
+    //--------------------------------------------------------------------
+    int GetNumDependents() const { return Dependents.LargestDefined() +1; }
+    
+
+    //--------------------------------------------------------------------
+    // This recreates all the wftids that are dependent on the wftids
+    // in this list. This is used when the usage counts are read into
+    // the wftid (PatRefReqTable) of the pattern, to propagate these
+    // usage_counts to the dependents wftid (PatRefReqTables).
+    //--------------------------------------------------------------------
+    void RecreateDependentWftids();
+
+  private:
+    int DataRatio;
+    EV_WFTReq2dList Dependents;
+  };
+
+
+inline EV_WFTid& EV_WFTidArray::operator[](int i)             { return *(EV_WFTid*)&IntArray::operator[](i); };
+inline const EV_WFTid& EV_WFTidArray::operator[](int i) const { return *(EV_WFTid*)&IntArray::operator[](i); };  /* Added for C++3.0 compatability   Neela */
+inline EV_WFTid* EV_WFTidArray::GetArray()const	   { return (EV_WFTid*)IntArray::GetArray(); };
+
+// DLS, LTXun07844, 1/2000:
+// I added this specifically to replace the two instances of fixed size arrays
+// of EV_WFTidArrays in EVO_PSeq and EVO_Thread. They will both be passing the start
+// size to the constructor, so that is the only constructor I added. I am using a
+// Shmptr1dArray instead of an Int2dArray because I have my doubts that the
+// Int2dArray constructor is really setting up the start size of its internal
+// array consistently with its args, and this is really and array of shmptrs to
+// the EV_WFTidArray instances, so Shmptr1dArray is just fine for that.
+//
+// For replacement of shmptr classes with templates, defined a simple
+// EV_WFTid2dArray that I could derive this one from. This one's operator[]
+// will create a new EV_WFTidArray if the one being indexed is null. 
+class EV_WFTid2dArray : public EV_WFTidSimple2dArray
+{
+private:
+public:
+  EV_WFTid2dArray(const ev_ShmDebugInfo &debugInfo, int start_size)
+    : EV_WFTidSimple2dArray(debugInfo, 1, start_size) {}
+  
+  ~EV_WFTid2dArray() {}
+
+  EV_WFTidArray& operator[](int index);
+  EV_WFTidArray& operator[](int index) const;
+  
+};
+
+#define EV_WFTNameId_GROUP 0x00008000
+#define EV_WFTNameId_MASK  0x00007FFF
+
+/*******************************************************************************
+		EV_WFTNameId()
+ *******************************************************************************/
+class EV_WFTNameId 
+  {
+  private:
+    int name_index;
+  public:
+    EV_WFTNameId ()				: name_index(EV_NULL_WFTID)		{};
+    EV_WFTNameId (int id)                       : name_index(id) {};
+    EV_WFTNameId (const EV_WFTNameId  &other)	: name_index(other.name_index)	{};
+    EV_WFTNameId (const char *, const EV_Cpgid &);
+
+
+    //----------------------------------------------------------------------
+    // Create a WFTNameId from a string which has a name in the format of:
+    // WFTRef-PatternGroup.
+    //----------------------------------------------------------------------
+    EV_WFTNameId (const char*);
+
+
+    operator double() const;
+    operator float() const;
+    operator int() const;
+
+    EV_WFTNameId&  operator= (const EV_WFTNameId &);
+    int            operator==(const EV_WFTNameId &) const;
+    int            operator!=(const EV_WFTNameId &) const;
+
+    void           Zap();
+    boolean        Valid() const;
+
+    const char*          GetName() const;
+    const EV_Cpgid GetCpgid() const;
+    EV_WFTName*    GetData () const;
+    void           RemoveAncestors (const EV_WFTid &);
+
+    //----------------------------------------------------------------------
+    //----------------------------------------------------------------------
+    int GetNameIdValue() const { return name_index; }
+
+
+    void           DebugDump(FILE *fout = stderr, int indent = 0);
+  };
+inline               EV_WFTNameId::operator double() const	            { return double((name_index == -1) ? name_index : (name_index&EV_WFTNameId_MASK)); };
+inline               EV_WFTNameId::operator float() const	            { return float((name_index == -1) ? name_index : (name_index&EV_WFTNameId_MASK)); };
+inline               EV_WFTNameId::operator int() const	                    { return (name_index == -1) ? name_index : (name_index&EV_WFTNameId_MASK); };
+inline EV_WFTNameId& EV_WFTNameId::operator= (const EV_WFTNameId &id)	    { name_index = id.name_index; return *this; };
+inline int           EV_WFTNameId::operator==(const EV_WFTNameId &id) const { return boolean(name_index == id.name_index); }
+inline int           EV_WFTNameId::operator!=(const EV_WFTNameId &id) const { return boolean(name_index != id.name_index); }
+inline void          EV_WFTNameId::Zap()				    { name_index = EV_NULL_WFTID; };
+inline boolean       EV_WFTNameId::Valid () const		            { return boolean(name_index != EV_NULL_WFTID); };
+
+
+/*******************************************************************************
+		EV_WFTNameIdArray()
+ *******************************************************************************/
+
+class EV_WFTNameIdArray : public IntArray
+  {
+  private:
+    // this is the copy constructor
+    //  EV_WFTNameIdArray (const EV_WFTNameIdArray &,const ev_ShmDebugInfo &)
+    // so need to make sure the standard version can't be used.
+    EV_WFTNameIdArray (const EV_WFTNameIdArray &);
+  
+  public:
+    EV_WFTNameIdArray (const ev_ShmDebugInfo &debugInfo,int step_size = 1, int start_size = 0) : IntArray(debugInfo,EV_NULL_WFTID,step_size,start_size) {};
+    EV_WFTNameIdArray (const EV_WFTNameIdArray &other,const ev_ShmDebugInfo &debugInfo): IntArray(other,debugInfo) {}; /* added for C++3.0   Neela */
+    EV_WFTNameIdArray& operator = (EV_WFTNameIdArray&);
+    EV_WFTNameIdArray& operator = (const EV_WFTNameIdArray&);/* Added for C++3.0 Neela */
+    EV_WFTNameId& operator[](int);
+    const EV_WFTNameId& operator[](int) const; /* Added for C++3.0 compatability   Neela */
+    int FindWFTNameId (const EV_WFTNameId &);
+    EV_WFTNameId* GetArray() const;
+    int operator==(EV_WFTNameIdArray&);
+    int operator==(const IntArray& in) const
+    {
+ 	return IntArray::operator==( in );
+    }
+  };
+
+inline EV_WFTNameId& EV_WFTNameIdArray::operator[](int i) { return *(EV_WFTNameId*)&IntArray::operator[](i); };
+inline const EV_WFTNameId& EV_WFTNameIdArray::operator[](int i) const { return *(EV_WFTNameId*)&IntArray::operator[](i); };
+inline EV_WFTNameId* EV_WFTNameIdArray::GetArray()const	     { return (EV_WFTNameId*)IntArray::GetArray(); };
+
+/*******************************************************************************
+		EV_WFTName()
+ *******************************************************************************/
+
+class EV_WFTName : public BaseSharedObject
+{
+  private:
+    sm_chrptr 	  WFTName;		/* Name as it appears in pattern */
+    EV_Cpgid	  cpgid;		/* Common Pattern Id of WFT */
+    EV_WFTNameId  MyIndex;		/* Index into global name array */
+    EV_WFTidArray Dependants;		/* array of WFTids that use this name - used for lookups */
+    BaseStatusObjArray DependentPtrs;	/* pointers back to dependent's addresses - used for lookups */
+
+    EV_WFTName (const EV_WFTName&);
+    EV_WFTName&         operator = (const EV_WFTName&);
+  public:
+    EV_WFTName (const char*, const EV_Cpgid&);
+    ~EV_WFTName ();
+
+    const char*               GetName();
+    const EV_Cpgid&     GetPatternId();
+    const EV_WFTNameId& GetId();
+    void                SetId(const EV_WFTNameId &);
+    int                 GetNumDependants();
+    const EV_WFTid&     GetDependant(int);
+    BaseStatusObj *	GetDependentObj (int);
+    int                 AddDependant(const EV_WFTid &, BaseStatusObj *obj = NULL);
+    int                 RemoveDependant(const EV_WFTid &);
+    void                RemoveAncestors(const EV_WFTid &);
+    int			FindDependent (const BaseStatusObj &) const;
+    const EV_WFTid &	LookupDependent (const BaseStatusObj &, int) const; 
+
+
+
+    void           DebugDump(FILE *fout = stderr, int indent = 0)const;
+
+  };
+inline const EV_Cpgid&     EV_WFTName::GetPatternId()	        { return cpgid; };
+inline const EV_WFTNameId& EV_WFTName::GetId()	                { return MyIndex; };
+inline int                 EV_WFTName::GetNumDependants()	{ return Dependants.LargestDefined () + 1; };
+inline const EV_WFTid&     EV_WFTName::GetDependant(int num)	{ return (num >= 0) ? Dependants[num] : EV_WFTid::NIL;  };
+inline BaseStatusObj *     EV_WFTName::GetDependentObj(int num)	{ return (num >= 0) ? DependentPtrs[num].dref () : NULL;  };
+	
+
+/* ***************************************************************************** */
+
+extern EV_WFTid EV_NullWFTid;
+extern EV_WFTNameId EV_NullWFTName;
+
+
+
+
+//************************************************************************************************************************************
+//************************************************************************************************************************************
+
+
+
+
+
+//==============================================================================================
+//
+// WFTidReq - This object contains a condensed list of the wftid information that is need
+//            by the Thread/Segment/PSeq objects. Instead of duplicating the information
+//            in each of these objects, and creating new wftifds for Thread/Segment/PSeq
+//            this object contains a list of the wftids that are required for each unique
+//            set of pins. This will provide a huge memory savings as well as enbale support
+//            for fractional buses (different sets of pins can require different wftids).
+//
+//==============================================================================================
+
+class EV_WFTidReq : public BaseSharedObject {
+
+public:
+
+  //-------------------------------------------------------------------------
+  // Default Constructor
+  //-------------------------------------------------------------------------
+  EV_WFTidReq(int segmentid, int data_ratio);
+
+  //-------------------------------------------------------------------------
+  // Destructor.
+  //-------------------------------------------------------------------------
+  ~EV_WFTidReq();
+
+  //-------------------------------------------------------------------------
+  // Adds the specified WFTid to the list. The return value is a flag which 
+  // states whether or not the wftid was added to the wftid array. If the 
+  // wftid already existed, FALSE will be return, if the wftid was not in 
+  // the list before, TRUE will be returned.
+  //-------------------------------------------------------------------------
+  int AddWFTid (const EV_WFTid& wftid);
+
+  //-------------------------------------------------------------------------
+  // Adds the specified WFTid to the list. The return value is a flag which 
+  // states whether or not the wftid was added to the wftid array. If the 
+  // wftid already existed, FALSE will be return, if the wftid was not in 
+  // the list before, TRUE will be returned. This is for MSDI patterns, the
+  // wftid will be placed in the array which has the same wftref (the cpgid
+  // part of the nameid is ignored).
+  //-------------------------------------------------------------------------
+  int AddMSDIWFTid (const EV_WFTid& wftid);
+
+  //-------------------------------------------------------------------------
+  // Removes the specified WFTid from the list of wftids. The last_wftid
+  // parameter will be set to TRUE if the wftid was remove and it was the
+  // last wftid in this object. The return value will be TRUE if the wftid 
+  // was removed from the list.
+  //-------------------------------------------------------------------------
+  int RemoveWFTid(const EV_WFTid& wftid, int& last_wftid);
+
+  //-------------------------------------------------------------------------
+  // Removes the specified WFTid from the list of wftids. The last_wftid
+  // parameter will be set to TRUE if the wftid was remove and it was the
+  // last wftid in this object. The return value will be TRUE if the wftid 
+  // was removed from the list. This is used for MSDI patterns.
+  //-------------------------------------------------------------------------
+  int RemoveMSDIWFTid(const EV_WFTid& wftid, int& last_wftid);
+
+  //-------------------------------------------------------------------------
+  // Returns the WFTidArray for the sepcified index
+  //-------------------------------------------------------------------------
+  IntArray& GetWftidUsage (int index);
+
+
+  //-------------------------------------------------------------------------
+  // Returns the number of wftids in the specified nameid.
+  //-------------------------------------------------------------------------
+  int GetNumWFtids(int index) const { EV_WFTidReq* ptr = (EV_WFTidReq*) this; return ptr->GetWftidList(index).LargestDefined()+1; }
+
+  //-------------------------------------------------------------------------
+  // Returns the WFTidArray at the specified index.
+  //-------------------------------------------------------------------------
+  EV_WFTidArray& GetWftidList (int index)  { return WftidList[index]; }
+
+
+  //-------------------------------------------------------------------------
+  // Returns a pointer to an array of WFTids created by merging the
+  // wftids into a list which is the union of all the wftid arrays
+  // Contained in the WFTidReq for the specified dataRatio.
+  //-------------------------------------------------------------------------
+    void GetMergedWftidArray(EV_WFTidArray& merged_array, int dataRatio=0) const;
+  
+  
+  //-------------------------------------------------------------------------
+  // Returns the number Group (wftnamids) contained in this object.
+  //-------------------------------------------------------------------------
+  int GetNumGroupIds() const { return WftidList.LargestDefined() +1; }
+
+  //-------------------------------------------------------------------------
+  // Returns the SegmentId associated with this segment
+  //-------------------------------------------------------------------------
+  int GetSegmentId() const { return SegmentId; }
+
+  //-------------------------------------------------------------------------
+  // Sets the contents of the dirty flag for the object
+  //-------------------------------------------------------------------------
+  void SetDirtyFlag(int flag) { DirtyFlag = flag; }
+
+  //-------------------------------------------------------------------------
+  // Returns TRUE if the object is dirty, FALSE if not.
+  //-------------------------------------------------------------------------
+  int WFTidReqDirty() const { return DirtyFlag; }
+
+  //--------------------------------------------------------------------
+  // Dump the contents of the EV_WFTidReq
+  //--------------------------------------------------------------------
+  void DebugDump(FILE *fout = stderr, int indent = 0) const;
+
+  //--------------------------------------------------------------------
+  // Returns the DataRatio for this segment
+  //--------------------------------------------------------------------
+  int GetDataRatio() const { return DataRatio; }
+
+private:
+
+  int               SegmentId;
+  int DataRatio;
+  EV_WFTid2dArray   WftidList;
+  Int2dArray        UsageCounts;
+  int DirtyFlag;
+
+
+  //--------------------------------------------------------------------
+  // Returns index that contains the specified WFTNameId. If the nameid
+  // is not found in the WFTidList , returns -1.
+  //--------------------------------------------------------------------
+  int FindWFTNameId(const EV_WFTNameId& nameid);
+
+
+};
+
+
+
+
+
+

@@ -1,0 +1,204 @@
+Unison-UDS:U1.0:S4.3;
+
+__PinType null_pt {
+    __Type = NullPin;
+}
+__PinType pwt_pt {
+    __Type = Norm;
+    __Direction = Bidirect;
+    __Mux = __False;
+}
+
+__PinType vi_pt {
+    __Type = AnalogPin;
+    __Direction = Bidirect;
+}
+
+__PinType TORNADO_pt {
+    __Type = DigitalPin;
+    __Direction = Bidirect;
+}
+
+
+__PinGroup DQPins {
+	__Group = __Expression { __String = " P00+P01+P02+P03+P04+P05+P06+P07+P08+P09"; }
+}
+__PinGroup DQSins {
+	__Group = __Expression { __String = " P10+P11"; }
+}
+__PinGroup DataPins {
+	__Group = __Expression { __String = " DQPins+DQSPins"; }
+}
+__PinGroup AllPins {
+	__Group = __Expression { __String = "DataPins"; }
+}
+
+__OperatorVariable TPins {
+    __Comment = "";
+    __Expression = __Expression { __String = "AllPins"; }
+    __UserMode = Production;
+}
+__OperatorVariable DoFoc {
+    __Comment = "";
+    __Expression = __Expression { __String = "FALSE"; }
+    __UserMode = Production;
+}
+__ExternalRef {
+   __Type = __UnitTestLibrary;
+   __Cache = MPPeriodTestLIB.utso;
+   __Path = "./";
+}
+__Levels pwt_levels1 {
+    __Column[0] {
+    	__LevelsColumnType = __DigitalType;
+    	__Title = lv_norm;
+    	__Group = __Expression { __String = "AllPins"; }
+    	Vil = __Expression { __String = "0V"; }
+    	Vih = __Expression { __String = "3V"; }
+    	Vol = __Expression { __String = "if(ForceFail,-200mV,1.2V)"; }
+    	Voh = __Expression { __String = "1.8V"; }
+    	Iol = __Expression { __String = "2mA"; }
+    	Ioh = __Expression { __String = "-2mA"; }
+    	Vref = __Expression { __String = "1.5V"; }
+    }
+}
+__Flow PerTestFlow {
+    OnStart = PerTestFlow_OnStart;
+    OnReset = evDefaultReset;
+    OnInitFlow = PerTestFlow_OnInitFlow;
+    __LoopNotify = __False;
+}
+__SubFlow PerTestFlow_OnStart {
+    __Node PerTestFlow_OnStart_0_0 {
+        __XCoord = (121,39);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __InputPosition = 0;
+        __TestID = "1";
+        __PortSelect = "0";
+    }
+    __Node PerTestFlow_OnStart_0_2 {
+        __XCoord = (121,279);
+        __InputPosition = 0;
+        __TestID = "11";
+        __Exec = Pass_10MHz;
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = PerTestFlow_OnStart_0_0;
+    __PortConnections {
+        PerTestFlow_OnStart_0_0 __Port[0] = PerTestFlow_OnStart_0_2;
+    }
+}
+__Bin Pass_10MHz {
+    __Number = 1;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin Pass_1MHz {
+    __Number = 2;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin Fail_Cpm {
+    __Number = 3;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin Fail_Dpm {
+    __Number = 4;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin Fail_Auto {
+    __Number = 5;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin Fail_Mux {
+    __Number = 6;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin Fail_Clk {
+    __Number = 7;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin ParamFail {
+    __Number = 100;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 1;
+}
+__SubFlow evDefaultReset {
+    __Node evResetBin_45 {
+        __XCoord = (-1,-1);
+        __TestID = "\'33\'";
+        __Exec = evResetBin;
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = evResetBin_45;
+}
+__Bin evResetBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__SubFlow PerTestFlow_OnInitFlow {
+    __Node PerTestFlow_OnInitFlow_0_11 {
+        __XCoord = (28,615);
+        __TestID = "31";
+        __PortSelect = "0";
+    }
+    __Node PerTestFlow_OnInitFlow_0_12 {
+        __XCoord = (167,615);
+        __TestID = "6";
+        __PortSelect = "0";
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = PerTestFlow_OnInitFlow_0_11;
+}
+
+__BinMap PerTest_BM {
+    __Bin Pass_10MHz = 1;
+    __Bin Pass_1MHz = 2;
+    __Bin Fail_Cpm = 3;
+    __Bin Fail_Dpm = 4;
+    __Bin Fail_Auto = 5;
+    __Bin Fail_Mux = 6;
+    __Bin Fail_Clk = 7;
+    __Bin ParamFail = 8;
+    __Bin evResetBin = 0;
+}
+__TestProg TornadoPeriodHUT {
+    __ParamCheck = 1;
+    __Mode = UDSBoardUser;
+        __OperatorVariable[0] = TPins;
+        __OperatorVariable[1] = DoFoc;
+        __OperatorVariable[2] = ForceFail;
+        __AdapterBoard = __AdapterBoard { }
+        __Flow = PerTestFlow;
+        __BinMap = PerTest_BM;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 5;
+        __CalMethod = __Expression { __String = "CalMethod:Standard"; }
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+}
+__OperatorVariable ForceFail {
+    __Comment = "";
+    __Expression = __Expression { __String = "FALSE"; }
+    __UserMode = Production;
+}

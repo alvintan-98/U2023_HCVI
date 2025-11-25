@@ -1,0 +1,222 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="RSRC_MSK_P">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      CPI_SegRemote_Page0
+    </page>
+    <address>
+      0xF4
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Resource Mask Hydrant pointer                                                       
+          RESOURCE MEMORY IS NOT IMPLEMENTED AS OF CPIn FW VERSION 1.6.3
+          Supports the Resource Mask (used for non-broadcast writes/reads) and the Resource Memory (used for broadcast writes). See CPI Broadcast
+          section for more information on resourcing for broadcast writes.
+          Loading and using the Resource Mask:
+          . Write(RSRC_MSK_P, CLR | ADR_WE) // clears the RSRC_MSK and sets RSRC_MSK_P to 0
+          . Write(RSRC_MSK, resource selection[31:0])
+          . Write(RSRC_MSK, resource selection[63:64]) // ... etc, until all resources are updated
+          . Write(Function, data)  // This write uses the resource selection from the RSRC_MSK register
+          Loading the Resource Memory: (must be done per segment)
+          . Write(RSRC_MSK_P, CLR | ADR_WE);  // clears the RSRC_MSK and sets RSRC_MSK_P to 0
+          . Write(RSRC_MSK, resource selection[31:0])
+          . Write(RSRC_MSK, resource selection[63:64]) // ... etc, until all resources are updated
+          . Write(RSRC_MSK_P, RM_WR | ADR_WE | RM_EXT | ADR); // Load Resource Memory location {rm_ext | adr} with contents of RSRC_MSK
+          Reading the Resource Memory: (must be done per segment)
+          . Write(RSRC_MSK_P, RM_RD | ADR_WE | RM_EXT | ADDR); // Read Resource Memory location {rm_ext | addr } into the Resource Mask register
+          . Write(RSRC_MSK_P, ADR_WE);  // Set rsrcMsk pointer to 0
+          . Read(RSRC_MSK); // Read Resource Memory location {rm_ext | addr } bits [31:0]
+          . Read(RSRC_MSK); // Read Resource Memory location {rm_ext | addr } bits [63:32] , etc
+          Using the Resource Memory :  (only during a broadcast write)
+          . Write(RSRC_MSK_P, RM_RD | ADR_WE | RM_EXT | ADR); // Loads contents of Resource Memory location {rm_ext | adr } into the Resource Mask
+          . Write(Func | MaxRsrc-1, data); // Uses Resource Mask (rsrc = MaxRsrc-1} for write to Func
+    </register_description>
+    <bit_field name="RM_EXT" column="1">
+      <bit_mask>
+        0x07000000
+      </bit_mask>
+      <bitrange>
+        26:24
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Address extension bits for RsrcMem. These bits are latched when RM_RD or
+            Control bits - IDX_EXT,ADR
+            RM_WR is active. 9bit addr=512 locations
+            THIS FIELD IS NOT IMPLEMENTED AS OF CPIn FW VERSION 1.6.3
+      </field_description>
+    </bit_field>
+    <bit_field name="RM_WR" column="1">
+      <bit_mask>
+        0x00800000
+      </bit_mask>
+      <bitrange>
+        23:23
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write/latch RsrcMask content into RsrcMem
+            Control bits - addr
+            THIS FIELD IS NOT IMPLEMENTED AS OF CPIn FW VERSION 1.6.3
+      </field_description>
+    </bit_field>
+    <bit_field name="RM_RD" column="1">
+      <bit_mask>
+        0x00400000
+      </bit_mask>
+      <bitrange>
+        22:22
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Read/latch RsrcMem content into RsrcMask register
+            Control bits - addr
+            THIS FIELD IS NOT IMPLEMENTED AS OF CPIn FW VERSION 1.6.3
+      </field_description>
+    </bit_field>
+    <bit_field name="SBUS_LFSR_SPD_WE" column="1">
+      <bit_mask>
+        0x00200000
+      </bit_mask>
+      <bitrange>
+        21:21
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        write enable for bits
+            Control bits - 20:19
+      </field_description>
+    </bit_field>
+    <bit_field name="SBUS_LFSR_SPD" column="1">
+      <bit_mask>
+        0x00180000
+      </bit_mask>
+      <bitrange>
+        20:19
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0= full speed, 1= half speed, 2= speed/4,  3= speed/8.
+      </field_description>
+    </bit_field>
+    <bit_field name="SBUS_LFSR_ERR" column="1">
+      <bit_mask>
+        0x00040000
+      </bit_mask>
+      <bitrange>
+        18:18
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This error is asserted when the value being written to SBUS_LFSR does not match
+            the LFSR value produced using the current value of SBUS_LFSR.
+      </field_description>
+    </bit_field>
+    <bit_field name="MAXR" column="1">
+      <bit_mask>
+        0x0003FF00
+      </bit_mask>
+      <bitrange>
+        17:8
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Max Resource Number set by slave segbus port
+      </field_description>
+    </bit_field>
+    <bit_field name="CLR" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        resets the RSRC_MSK to 0 in all bits
+      </field_description>
+    </bit_field>
+    <bit_field name="ADR_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="ADR" column="1">
+      <bit_mask>
+        0x0000003F
+      </bit_mask>
+      <bitrange>
+        5:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Pointer to next 32bit section to access from ResourceHydrData register.  Auto-incs on each
+            access to RSRC_MSK
+            If RM_WR or RM_RD are set, then these bits are overloaded as LSB address for the 512 x N
+            Resource Memory
+      </field_description>
+    </bit_field>
+  </register>

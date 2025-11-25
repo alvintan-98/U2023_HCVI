@@ -1,0 +1,224 @@
+*SCCS = "@(#) 11/4/93 8.2 ev_bridge.doc LTX"
+-------------------------------------------------------------------------
+File name: ev_bridge.doc
+Purpose: Documentation of record formats and syntax used by ev_bridge program
+History:
+      04/21/93 -tt- Original information extracted from .pl modules
+      11/04/93 -bk- Added syntax and record info for .param and .lpv
+                    file processing.
+-------------------------------------------------------------------------
+
+Record Structures: Pascal test program
+--------------------------------------
+TIMING <vcf> OF <opt> OF PERIOD (<per> <xxxx>);
+                :DUAL
+                :SINGLE
+                :DUAL:EFM
+                :SINGLE:EFM
+
+MARKERS (<pin_expr>, <dt1_expr>, <dt2_expr>, ...);
+SBC_CLOCK (<sbc_expr>);
+SYNC_CLOCK (<per_expr>,<del_expr>,<wid_expr>,<sync_pin>,<opt1>,<opt2);
+                                                        SYNC   INHIBIT
+                                              ALTERNATE_SYNC   FREE_RUN
+                                                               GATED
+END;
+
+PIN_MODE (<pin_expr>,<opt1>,<opt2>,<opt3>,<xxxx>,<xxxx>);
+                     ANRZ   NORM   NORM   GLOBAL
+                     ARZ    MASK   ON     PER_PIN
+                     FRZ    FLOAT  OFF
+                     DROFF  STATE  DRIVE_LOW
+                            LEVEL  DRIVE_HI
+                                   PULL_UP
+                                   PULL_DOWN
+
+FORMAT chars = Dmode,  Dform,  Dmask,  Cmp_format,    Cmask,  Cinv,  Psel;
+               DRONA   RZ      NORM    EDGES          NORM    NORM   PAT
+               DROFF   RO      DT1     ACTIVE_WINDOW  CT1     INV    CPM
+               DRCYCLE NRZ     DT2     FLOAT_WINDOW   CT2            DPM
+                       SBC     BOTH    ACTIVE_EDGE    BOTH           APG
+                       RZI
+                       ROI
+                       NRZI
+                       SBCI
+
+PIN_LIST pin-name     = tester-pin            , dut-pin    , func [, range];
+                                                              I IM
+                                                              O OM
+                                                              B BM
+                                                              E
+<or>     pin-name     = TR_LINK               , dut-pin    , func [, range];
+<or>     pin-name     = TR_LINK=tester-pin    , dut-pin    , func [, range];
+
+
+TEST_PATTERN (pat_file : pat_name, ...);
+
+(program_name).param file
+    Parameter_name,  min,      nom,     max,    meas_used,  { characteristic (Comment) }
+
+-------------------------------------------------------------------------
+
+enVision ASCII (.eva) syntax info
+---------------------------------
+ls_attrs, hs_attrs (from MCM_Attr.hxx)
+        enum    Drv_invert      { Dtrue, Dinv };
+        enum    Drv_enable      { Doff, Don };
+        enum    Drv_format      { Rz, Ro, Nrz, Sbc };
+        enum    Drv_mask        { Dnorm, Dt1, Dt2, Dboth };
+        enum    Drv_mode        { Droff, Arz, Frz, Anrz, Low, High };
+        enum    Cmp_invert      { Ctrue, Cinv };
+        enum    Cmp_format      { Active_window, Float_window, Edge, Active_edge };
+        enum    Cmp_mask        { Cnorm, Ct1, Ct2, Cboth };
+        enum    Cmp_mode        { Norm, Float, State, Error_Mask, Level };
+        enum    Pat_sel         { Cpm, Dpm, Apg, PatId };
+        enum    Pat_explicit    { Was_pat, Explicit_pat };
+        enum    Mux_mode        { Nonmuxed, Muxed };
+        enum    Dual_mode       { Dual, Single };
+        enum    Cal_in_mode     { /* dt3 */ AsIn, AsSbc, AsMuxOn };
+        enum    Cal_out_mode    { /* dt4 */ AsOut, AsMuxOff };
+        enum    Load_mode       { Lnorm, Loff, Lon, Dlow, Pull_down, Dhigh, Pull_up };
+
+The following is a translation table of low speed attributes:
+	Drv_mode:	PIN_MODE.ANRZ -> Anrz
+			PIN_MODE.ARZ -> Arz
+			PIN_MODE.FRZ -> Frz
+			PIN_MODE.DROFF -> Droff
+					-> Low
+					-> High
+	Cmp_mode:	PIN_MODE.NORM -> Norm
+			PIN_MODE.MASK -> Error_Mask
+			PIN_MODE.FLOAT -> Float
+			PIN_MODE.STATE -> State
+			PIN_MODE.LEVEL -> Level
+	Cmp_mode:	PIN_MODE.NORM -> Lnorm
+			PIN_MODE.ON -> Lon
+			PIN_MODE.OFF -> Loff
+			PIN_MODE.DRIVE_LOW -> Dlow
+			PIN_MODE.DRIVE_HI -> Dhigh
+			PIN_MODE.PULL_UP -> Pull_up
+			PIN_MODE.PULL_DOWN -> Pull_down
+	Mux_mode:	PIN_LIST.?M -> Muxed
+			PIN_LIST.!M -> Nonmuxed
+	Dual_mode:	TIMING.DUAL -> Dual
+			TIMING.!DUAL -> Single
+	Cal_in_mode:		-> AsIn
+				-> AsSbc
+				-> AsMuxOn
+	Cal_out_mode:		-> AsOut
+				-> AsMuxOff
+
+The following is a translation table of high speed attributes from the parameters on the
+FORMAT statement of a .pat file to the equivalent enVision parameters:
+	Dmode:			DRON -> Don
+				DROFF -> Doff
+	Dform, Drv_invert:	RZ -> Rz, Dtrue
+				RO -> Ro, Dtrue
+				NRZ -> Nrz, Dtrue
+				SVC -> Sbc, Dtrue
+				RZI -> Rz, Dinv
+				ROI -> Ro, Dinv
+				NRZI -> Nrz, Dinv
+				SBCI -> Sbc, Dinv
+	Dmask:			NORM -> Dnorm
+				DT1 -> Dt1
+				DT2 -> Dt2
+				BOTH -> Dboth
+	Cmp_format:		EDGES -> Edge
+				ACTIVE_WINDOW -> Active_window
+				FLOAT_WINDOW -> Float_window
+				ACTIVE_EDGE -> Active_edge
+	Cmask:			NORM -> Cnorm
+				CT1 -> Ct1
+				CT2 -> Ct2
+				BOTH -> Cboth
+	Cinv:			NORM -> Ctrue
+				INV -> Cinv
+	Psel, Pat_explicit:	CPM -> Cpm, Explicit_pat
+				DPM -> Dpm, Explicit_pat
+				APG -> Apg, Explicit_pat
+				PAT -> PatId, Was_pat
+
+AdapterBoard ADAPTER_BOARD {
+	Pin { Name = AD12; TesterCh = 92; Ppid = "000"; XCoord = (120,120); Shape = 16; PinType = Type_B; }
+	Pin { Name = AVCC; TesterCh = PS1; Ppid = ""; XCoord = (1080,1560); Shape = 16; PinType = Type_P; }
+	Pin { Name = AVSS; TesterCh = GND; Ppid = ""; XCoord = (1200,1560); Shape = 16; PinType = Type_P; }
+}
+PinType Type_B {
+	Direction = Bidirect;
+	Mode = NoTerm;
+	Type = Norm;
+	Mux = False;
+}
+PinGroup ad15_0 {
+	Group = Expr { String = "AD15+AD14+AD13+AD12+AD11+AD10+AD9+AD8+AD7+AD6+AD5+AD4+AD3+AD2+AD1+AD0"; }
+}
+Param VCC {
+	Comment = "Power Supply Voltage";
+	Type = V;
+	Spec = DC_SpecTable;
+	std_spec {
+		Min = Expr { String = "4.75V"; }
+		Typ = Expr { String = "5V"; }
+		Max = Expr { String = "5.25V"; }
+	}
+}
+Spec AC_SpecTable {
+	Category[0] = std_spec;
+	Param[0] = Tds;
+	Param[1] = Tdh;
+	Param[2] = Tpd;
+}
+
+-------------------------------------------------------------------------
+
+Global Record Structures: Perl
+------------------------------
+$timing{$vcf, 'opt'} = ':DUAL' | ':SINGLE' | ':DUAL:EFM' | ':SINGLE:EFM'
+$timing{$vcf, 'per'} = 'period-expression'
+$timing{$vcf, 'sbc'} = 'sbc-params'
+$timing{$vcf, 'sync} = 'sync-params'
+$sync_params = 'per_expr:del_expr:wid_expr:sync_pin:opts:opts'
+$markers{$vcf.$signal} = 'dt1_expr, dt2_expr, dt3_expr, dt4_expr, ct1_expr, ct2_expr'
+$pin_mode{$sig_name} = 'Droff, Arz, Frz, Anrz, Low, High, Norm, Float, State, Error_Mask,
+      Level, Nonmuxed, Muxed, Dual, Single, AsIn, AsSbc, AsMuxOn, AsOut, AsMuxOff, Lnorm,
+      Loff, Lon, Dlow, Pull_down, Dhigh, Pull_up'
+$timing_symbols{$ts_alias} = 'gts-name' | 'gts-number'
+$pat_aliases{$vcf,$signal,$alias} = #
+$cf_rec{$vcf,$attr,$markers,$alias,$signal} = #
+$format{'01'} = 'DRON,MDT1,...'
+$hex_formats{'J'} = 16;	# number of signals represented in hex
+$pat_label{$label} = '<pat-name>'
+$label_ref{$pat_name} = 'label,label,...'	# i.e., foreach LDAL, JSR, etc.
+$aliases{$pat_name} = 'vcf,signal,alias;vcf,signal,alias,...'
+$pat_sig_order{$super_pat_name} = 'signal,signal,...\n'
+$pat_list{$pat_name} = $super_pat_name;
+
+In param_file.pl:
+$reserved_word_table{$reserved_word} = $reserved_word;      Associative array of reserved words used in enVision
+$param_file (@param_files)                                  List of .param files
+$cat_name (@cat_name)                                       List of category names, spec_name (.param) -> Category (.eva)
+$specs_table{$param_name, $cat_name, 'Min'} = $min_value;   Associative array for parameter values, indexed by:
+$specs_table{$param_name, $cat_name, 'Typ'} = $typ_value;       $param_name, $cat_name, 'Min'|'Typ'|'Max'
+$specs_table{$param_name, $cat_name, 'Max'} = $max_value;
+(@param_rec, "$param_name:$param_unit:$meas_mode:$comment_string")  List for each parameter, containing: $param_name:$param_unit:$meas_mode:$comment_string
+($param_name_exists{$param_name})++;                        Associative array for each parameter name, indicating if it exists
+
+In pin_list.pl:
+$pin_rec (@pin_recs)                                        List of Pin_Parameters records, composed of $pin_name, $tester_chn, $pin_ppid, $pin_function
+$pin_types{$pin_function}++;                                Associative array for pin functions
+(@records, "$pin_ppid:$pin_name:$tester_chn:$pin_function") List of Pin_Parameters records, containing $pin_name, $tester_chn, $pin_ppid, $pin_function
+(@adapterboard_name, "$adapterboard_name")                  List of adapter_board names
+$pps (@pin_parameters_section)                              List of each pin_parameters sections
+$pa (@pin_assignment)                                       List of pin_name/tester channel records
+$pa_table{$pin_name, $adapterboard_name} = $tester_chn;     Associative array for tester channels, indexed by: $pin_name, $adapterboard_name
+
+-------------------------------------------------------------------------
+
+Record formats in .pso file
+---------------------------
+'formats 01 <super-name> <path-name>:01 DRON,MDT1,...\tLH DROFF,EDGES,...\n'
+'sig_order <super-name>:signal,signal,...\n'
+'labels:<pat-name>=label,label,...\n'
+'label_ref:<pat-name>=label,label,...\n'
+'aliases:<pat-name>=vcf,signal,alias;vcf,signal,alias;...\n'

@@ -1,0 +1,87 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DEBUG_WR_FRAME">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      BI_FPGA
+    </page>
+    <address>
+      0x278
+    </address>
+    <resource_mask>
+      0-7
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      last write frame of channel
+          These registers, DEBUG_WR_FRAME/DEBUG_RD_FRAME, reside in the BI FPGA (Original Name: DEBUG_REG_0/1/2/3).
+          The following are frame formats for transactions between FPGA-CPLD. The frame content can be accessed like described in Note 1 and 2. Not all transactions generate write then read transaction between FPGA and the CPLD. Read access to the number of measure samples reads back the shadow register inside of the FPGA but not the CPLD (auto generated read transaction from CPLD is missing in this case).
+          Note 1. frame from FPGA to channel CPLD, x is address, y is data:
+          Read request to channel register
+          0x14x5_5555;
+          0x15x5_5555; when accessing particular registers (CH_TDAC_DATA/ CH_THR_CTRL).
+          Write request to channel register
+          0x1Axy_yyyA;
+          0x1Bxy_yyyA; when accessing particular registers (CH_TDAC_DATA/ CH_THR_CTRL).
+          Note 2. frame from Channel CPLD to FPGA, y is data:
+          Channel register read data
+          0x015y_yyy5;
+          Measurement data (Not used)
+          0x01Ay_yyyA;
+          Note 3.
+          DEBUG_WR_FRAME: BI FPGA to Channel CPLD, refer to Figure 14.
+          Read request
+          higher data: `h14x5 or `h15x5
+          lower data: `h5555
+          Write request
+          higher data: `h1AxA or `h1BxA
+          lower data: `hyyyy
+          DEBUG_RD_FRAME: Channel CPLD to BI FPGA, refer to Figure 15.
+          Channel register data
+          higher data: `h0155
+          lower data: `hyyyy
+          Measurement data (Not used)
+          higher data: `h01AA
+          lower data: `hyyyy
+    </register_description>
+    <bit_field name="H_DATA" column="1">
+      <bit_mask>
+        0xFFFF0000
+      </bit_mask>
+      <bitrange>
+        31:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0x14x5 or 0x15x5 - Read channel register x ;
+            0x1Axy or 0x1Bxy - write data y to channel register x
+      </field_description>
+    </bit_field>
+    <bit_field name="L_DATA" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        5555  -  read channel register x;
+            yyy5 - write data y to channel register x
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,306 @@
+<?xml version="1.0"?>
+<TaskDescription>
+	<Group Name="DIGHSB_ck">
+		<ExtName>DIGHSB checker</ExtName>
+		<Description/>
+		<Parent>Root</Parent>
+		<Order>230</Order>
+		<STDF>dighsb_ck</STDF>
+		<HWType>DIGHSB,DIGHSB_BASELINE_3</HWType>
+		<Attribute>Check</Attribute>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+	<!-- Tasks of DIGHSB Checker -->
+
+	<Group Name="DIGHSB_ck.CommonTests">
+		<ExtName>DIGHSB Common Instrument Checker</ExtName>
+		<Description>Checker tasks common to all instruments</Description>
+		<Class>StandardDiagTask</Class>
+		<Library>libsystem.so</Library>
+        <TesterType>PHX</TesterType>
+		<Parent>DIGHSB_ck</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+	</Group>
+
+	<Task Name="DIGHSB_ck.CommonTests.Cpi_LoadPort_Test">
+		<Parent>DIGHSB_ck.CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+		<Task Name="DIGHSB_ck.CommonTests.Data_Seq_Mem_Test">
+			<ExtName>Data Sequencer Memory Chk</ExtName>
+			<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+			<Parent>DIGHSB_ck.CommonTests</Parent>
+			<Order>20</Order>
+			<Attribute>RegTest</Attribute>
+			<Parameter Name="DCV_TEST_CLASS">
+				<Type>String</Type>
+				<Value>Data_Seq_Mem_Test</Value>
+			</Parameter>
+		</Task>
+
+	<Group Name="DIGHSB_ck.BoardTests">
+		<ExtName>DIGHSB instrument Checker</ExtName>
+		<Description>Checker tasks unique to DIGHSB instruments</Description>
+		<Parent>DIGHSB_ck</Parent>
+		<Order>2</Order>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+
+		<!-- Name of the library containing legacy instrument tests -->
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>DigHsbChecker</Value>
+		</Parameter>
+
+		<!-- Names of standard tasks used by dispatcher
+		     and their corresponding library function names -->
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_InitTask</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_CleanUpChecker</Value>
+		</Parameter>
+
+		<!-- Names of characterization parameters from var file -->
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>TestChannel1,TestChannel2,VerboseMode,FactoryTestMode,MaxFailures</Value>
+		</Parameter>
+		<Parameter Name="TestChannel1">
+			<Type>Bool</Type>
+			<Value>True</Value>
+		</Parameter>
+		<Parameter Name="TestChannel2">
+			<Type>Bool</Type>
+			<Value>True</Value>
+		</Parameter>
+		<Parameter Name="VerboseMode">
+			<Type>Bool</Type>
+			<Value>False</Value>
+		</Parameter>
+		<Parameter Name="FactoryTestMode">
+			<Type>Bool</Type>
+			<Value>False</Value>
+		</Parameter>
+		<Parameter Name="MaxFailures">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+	</Group>
+
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_Init">
+ 	  <Attribute>Check,Mandatory</Attribute>
+		<ExtName>Setup</ExtName>
+		<Description>This is the initialization test and it must happen at the beginning of every flow. </Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_Init</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_ThermTest">
+		<ExtName>Therm Chk</ExtName>
+		<Description>The test checks the on-board temperature sensor and ensures that the temperature reading is within limits set.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_ThermTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_FpgaRevTest">
+		<ExtName>FPGA Rev Chk</ExtName>
+		<Description>Here, the revision of the FPGA is read and compared
+		with expected minimum values.  The DIGHSB also has two CPLDs,
+		whose revision information is also checked in this
+		test.</Description> 
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>3</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_FpgaRevTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_RegTest">
+		<ExtName>Register Chk</ExtName> 
+		<Description>This test writes and read-verifies several FPGA registers.  A write is performed followed by a readback and comparison with the written data.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>4</Order>
+		<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_RegTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_MemoryTest">
+		<ExtName>Memory Chk</ExtName>
+		<Description>This test checks the address and data lines that go to the 16 MB of memory on each channel.  There is a difference depending on the firmware that is on the board.
+
+In firmware versions below 40, the test first walks a one across all address lines from least significant to most significant, writing unique data to each address.  Then it walks a one across all address lines from most significant to least significant, again writing unique data to each address.  Finally, it verifies the data lines by first walking a one through all data lines, then walking a zero through the bits at a given address.
+
+In firmware versions 40 and later, the test is the same as for firmware prior to version 40.  It also has additional coverage if run in factory test mode.  If factory test mode is selected, the test loads two 8-MB alternate patterns and reads back the memory to verify what was written.  The first pattern consists of 0xFFFF, 0xAAAA, 0x5555 and 0x0000, and the second pattern consists of 0x5555, 0xFFFF, 0x0000 and 0xAAAA.  It then attempts the readback of the second pattern with a smaller address increment for each readback attempt.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>5</Order>
+		<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_MemoryTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_CommModeOffsetTest">
+		<ExtName>Comm Mode Offset Chk</ExtName>
+		<Description>This tests the 16 bits of the DAC used to force a common mode DC offset into the ADC.  This is a serial input device, so there is no notion of testing “all” bits.  The test consists of measuring both negative and positive full-scale values, mid-scale, then walking a one through a 16-bit input so as to test a range of values.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>6</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_CommModeOffsetTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_AdcDataBitsTest">
+		<ExtName>ADC Data Bits Chk</ExtName>
+		<Description>This tests the 14 bits of the ADC used for measurements on the DIGHSB.  It tests each bit by first setting one of the most significant bits and walking a one (using the set bit to establish a base), then testing alternating two bit patterns.  After that, it then reverses the prior test bit patterns, setting all but the base bit from before and walking a zero.  Once the bits being tested are set, the test determines the voltage that should be forced to produce the desired bit pattern.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>7</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_AdcDataBitsTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_DiffModeCompDacTest">
+		<ExtName>Diff Mode Comp DAC Chk</ExtName>
+		<Description>This tests the two DACs on each channel that are used to provide a skew to the differential lines.  Since each DAC is a serial input device, the test checks only selected inputs.  It tests both negative and positive full-scale, mid-scale, and values evenly spaced between the two full-scale values, allowing the test to show linearity in addition to basic functionality.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>8</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_DiffModeCompDacTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_ClkGenTest">
+		<ExtName>Clk Gen Chk</ExtName>
+		<Description>This tests the PLL-driven clock synthesizer in its range from 50 to 105 Mhz.  It uses the sequencer to drive the OVI to produce a pulse, then the pulse width is measured and compared with an expected value.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>9</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_ClkGenTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_UTPAvgTest">
+		<ExtName>UTP Avg Chk</ExtName>
+		<Description>This tests the unit test period (UTP) averaging capability by testing the FIFOs used for each UTP that is digitized into RAM.  The RAM here is separate from the main memory tested earlier in the memory test.
+
+Two ways this test can fail aside from failures in the RAM include a timeout and an overrange, two conditions which are checked before the waveform data is examined.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_UTPAvgTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_BurstXferTest">
+		<ExtName>Burst Xfer Chk</ExtName>
+		<Description>This tests the burst transfer capability of the DIGHSB, which is similar to a DMA transfer.  It does this by attempting burst transfers of a few select lengths from 1 to 256 KB.
+
+A failure in this test is unlikely to be the result of a DIGHSB hardware defect unless the memory test also fails.  A subtle FPGA defect or firmware error could cause it, as could a StepBus error.  Much like its counterpart in the SSBA checker, this is really a system test that verifies the ability of the entire computer-to-DIGHSB interface to support burst mode.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>12</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_BurstXferTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_SyncBusTest">
+		<ExtName>Sync Bus Chk</ExtName>
+		<Description>This test checks the eight synchronous bus trigger lines on each channel.  The trigger line is driven by the SSBA and received by the DIGHSB.  Two failures can occur: a timeout that indicates that a line is non-functional, or a voltage measurement on the line that is outside of the expected value.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>13</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_SyncBusTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_RelayTest">
+		<ExtName>Relay Chk</ExtName>
+		<Description>This test checks the relays on the board save for those that go directly to the DUT site and the coax relays since testing them requires user intervention.  It is divided up into four parts, including a test of the overrange bit on the ADC on each channel.
+
+Analog bus relays: tests all relays that connect to the analog bus.
+Calibration bus relays: tests all relays that connect to the calibration bus.
+“Path” relays: tests all relays used to set the attenuation, gain and filter settings in the path of the signal from the DUT to the ADC.
+Overrange bit: tests the overrange bit in the ADC on both channels, first by forcing a voltage with the OVI that should not cause an overrange, then forcing a voltage with the OVI that should cause an overrange.
+
+Relays that go directly to the DUT site are tested in another test in the checker.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>14</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_RelayTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_DutIoTestX">
+		<ExtName>DUT IO Chk</ExtName>
+		<Description>This test checks connections to the DUT site.  It involves a series of tests on relays that go to the DUT site, as well as a test of the marker bits.
+
+This test requires an interconnect loadboard and is disabled by default in the DIGHSB checker.  It is normally run as part of the interconnect check program.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>16</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_DutIoTest</Value>
+		</Parameter>
+        <Loadboard>UILBII,UILB,CENTAUR type 2 Probe Adapter,CENTAUR type 1 Probe Adapter</Loadboard>
+    <TesterType>Xseries</TesterType>
+		<Attribute>Connect_ck</Attribute>
+	</Task>
+	<Task Name="DIGHSB_ck.BoardTests.DIGHSB_DutIoTest">
+		<ExtName>DUT IO Chk</ExtName>
+		<Description>This test checks connections to the DUT site.  It involves a series of tests on relays that go to the DUT site, as well as a test of the marker bits.
+
+This test requires an interconnect loadboard and is disabled by default in the DIGHSB checker.  It is normally run as part of the interconnect check program.</Description>
+		<Parent>DIGHSB_ck.BoardTests</Parent>
+		<Order>17</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_DutIoTest</Value>
+		</Parameter>
+        <Loadboard>MAINSTREET</Loadboard>
+    <TesterType>PHX</TesterType>
+		<Attribute>Connect_ck</Attribute>
+	</Task>
+	<Task Name="DIGHSB_ck.DIGHSB_CleanUp">
+ 	  <Attribute>Check,Mandatory</Attribute>
+		<ExtName>Cleanup</ExtName>
+		<Description>Restore DIGHSB states from checker mode</Description>
+		<Parent>DIGHSB_ck</Parent>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+		<Order>3</Order>
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_InitTask</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_CleanUpChecker</Value>
+		</Parameter>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>DigHsbChecker</Value>
+		</Parameter>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_CleanUp</Value>
+		</Parameter>
+	</Task>
+
+</TaskDescription>

@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="TH_DC_S1CSR">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      THC_Page4
+    </page>
+    <address>
+      0x434
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DCCAL Sequence 1 CSR: Current Source connect/disconnect         
+          To change the relays/switches in this CSR, a write to CFGREQ is expected.
+          * This will sequence the realays/switches "slowly" as described in Figure 7 "DCCAL Current Source connect and disconnect" on page 15.
+          * The DATCUR and CFGCUR field will be updated "slowly" as the relays/switches are changed
+          * DATFRC may be out of date
+          A backdoor method to change the relays/switches in this CSR can be made with a write to DATFRC.
+          * This option should be used with care as the long term reliability of some relays may be compromised.
+          * This option creates a system error in the TH_CSR as it is intended for internal debug only use.
+          * The relays/switches will be changed immediately and the DATCUR field will be updated immediately
+          * CFGCUR will immediately be update to Config 0.
+          * CFGREQ may be out of date
+          CALBUS_RST if asserted will update CFGCUR to config 0 if not already in that state. CFGCUR and CFGREQ may be out of date.   If  the  last  update
+          was through DATFRC, some relays may or may not be harmed from a reliability point of view.
+    </register_description>
+    <bit_field name="DATCUR" column="1">
+      <bit_mask>
+        0x1F000000
+      </bit_mask>
+      <bitrange>
+        28:24
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x3
+      </param>
+      <field_description>
+        Status of current value driven to switches/relays:
+            bit28: DCCAL_S_VHF_I (1=close, 0=open) (opposite driven to board)
+            bit27: DCCAL_S_VHS_I (1=close, 0=open) (opposite driven to board)
+            bit26: DCCAL_R_IHF_BHF (1=close, 0=open)
+            bit25: DCCAL_S_IHF_GND (1=close, 0=open) (opposite driven to board)
+            bit24: DCCAL_S_OAFDBK (Wired OR with SEQ1,2,3) (1=close, 0=open)
+      </field_description>
+    </bit_field>
+    <bit_field name="CFGCUR" column="1">
+      <bit_mask>
+        0x00700000
+      </bit_mask>
+      <bitrange>
+        22:20
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Status of current Config state in
+            0 : Select Closed (default Power-up State)
+            4 : Select Open
+            1-3,5-7: Temporary switch config states
+      </field_description>
+    </bit_field>
+    <bit_field name="CFGREQ_WE" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="CFGREQ" column="1">
+      <bit_mask>
+        0x00007000
+      </bit_mask>
+      <bitrange>
+        14:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing to bits requests config state:
+            0 : Select Closed
+            4 : Select Open
+            1-3,5-7: Illegal
+      </field_description>
+    </bit_field>
+    <bit_field name="DATFRC_WE" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="DATFRC" column="1">
+      <bit_mask>
+        0x0000001F
+      </bit_mask>
+      <bitrange>
+        4:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing to bits override config state with the following data
+            Writes to these bits may cause hardware damage - no timing used!
+            Config State will be forced to state 0
+            CALBUS_RST being asserted while forcing data in this bit field may damage hardware!
+            bit4: DCCAL_S_VHF_I (1=close, 0=open) (opposite driven to board)
+            bit3: DCCAL_S_VHS_I (1=close, 0=open) (opposite driven to board)
+            bit2: DCCAL_R_IHF_BHF (1=close, 0=open)
+            bit1: DCCAL_S_IHF_GND (1=close, 0=open) (opposite driven to board)
+            bit0: DCCAL_S_OAFDBK (Wired OR with SEQ1,2,3) (1=close, 0=open)
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="RAIL_TIMERS">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      RAIL
+    </page>
+    <address>
+      0x314
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Ramp/holdoff delay constants
+          Constant to multiply against the difference in rail voltages to account for time to slew up or discharge down. Also include the fixed settle delay.
+          Ramp times for full scale transitions:
+          The positive rail takes 167 steps and the negative rail takes 163 steps. That is determined by the step size of 64 and the difference in the POS rail codes of 11057 (45V)  -  373 (3V) and the NEG rail codes of 11147 (-45V)  -  743 (-3V). With RAIL_TIMERS.RAMP timing from 2us to 7.12us (RAMP=511), that gives a range of ramp timing from 334us to 1.19ms. If all 11 bits are used for the maximum value RAMP=2047 is 22.47us, which allows adjusting the full scale (167 steps) transition for the positive rail between a minimum of 334us and max of 3.75ms.
+          --------------------------------------------------------------------------------
+          NOTE: THIS REGISTER IS FOR FW/HW DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="RAMP_WE" column="1">
+      <bit_mask>
+        0x00200000
+      </bit_mask>
+      <bitrange>
+        21:21
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="RAMP" column="1">
+      <bit_mask>
+        0x001FFC00
+      </bit_mask>
+      <bitrange>
+        20:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1ff
+      </param>
+      <field_description>
+        Unsigned delay between ramp steps with 0=2us. LSB is 10ns, max delay is 22.47us. Step is fixed at 64 DAC LSB, so this allows adjusting the max ramp rate.
+      </field_description>
+    </bit_field>
+    <bit_field name="HOLDOFF_WE" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="HOLDOFF" column="1">
+      <bit_mask>
+        0x000001FF
+      </bit_mask>
+      <bitrange>
+        8:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Holdoff delay for channel that is used whenever there is an active channel ramp in progress (any bank, any rail). If a group write was made when idle, the lowest rail will execute first (e.g. bank 1 POS) and the following rail update (e.g. bank 1 NEG) will not start ramping until the holdoff counter has completed. Unsigned value with max delay is 511 with LSB of 500nS
+      </field_description>
+    </bit_field>
+  </register>

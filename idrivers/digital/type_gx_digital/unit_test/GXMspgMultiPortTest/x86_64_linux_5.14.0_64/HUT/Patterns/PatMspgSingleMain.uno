@@ -1,0 +1,46 @@
+Unison:U1.0:S4.1;
+Pattern pvpg13 {
+Type Logic;
+PinList = "AllPins"; 
+PinUsage "AllPins" = GX;
+AliasMap LTXC_MSDMap; 
+Default WaveformTable T0;
+Default Vector * XXXXXXXX XXXXXXXX XX *;
+
+/*  InPins  OutPins     */
+/* -------- -------- -- */
+/* PPPPPPPP PPPPPPPP PP */
+/* 00000000 00000000 00 */
+/* 00000111 00000111 11 */
+/* 02468024 13579135 67 */
+/* -------- -------- -- */
+                              
+ * 10000001 HLLLLLLH XX *; 
+ * 01000010 LHLLLLHL XX *; 
+ * 00100100 LLHLLHLL XX *; 
+ * 00011000 LLLHHLLL XX *; 
+ * 00011000 LLLHHLLL XX *; 
+ * 00100100 LLHLLHLL XX *; 
+ * 01000010 LHLLLLHL XX *; 
+ * 10000001 HLLLLLLH XX *; 
+ 
+ * XXXXXXXX XXXXXXXX XX *; <JSR MspgSub1>
+ * XXXXXXXX XXXXXXXX XX *; <CLOOPA 100, USEQ_WAIT> 
+ * XXXXXXXX XXXXXXXX XX *;
+ * XXXXXXXX XXXXXXXX XX *; 
+ * XXXXXXXX XXXXXXXX XX *; <RPT 94>
+ * XXXXXXXX XXXXXXXX XX *; 
+ * XXXXXXXX XXXXXXXX XX *; 
+ * XXXXXXXX XXXXXXXX XX *; <CENDLOOPA USBF> 
+
+/* -------- -------- -- */
+
+ * HLLLLLLH 10000001 XX *;  
+ * LHLLLLHL 01000010 XX *; 
+ * LLHLLHLL 00100100 XX *; 
+ * LLLHHLLL 00011000 XX *;
+ * LLLHHLLL 00011000 XX *; 
+ * LLHLLHLL 00100100 XX *; 
+ * LHLLLLHL 01000010 XX *; 
+ * HLLLLLLH 10000001 XX *;  <STOP_IDLE>
+}

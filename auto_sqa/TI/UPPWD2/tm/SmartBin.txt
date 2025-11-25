@@ -1,0 +1,182 @@
+UserFunction SmartBin
+=====================
+
+
+PURPOSE
+=======
+
+Adds user defined enVision enumerations from text files.
+
+
+ARGUMENTS
+=========
+
+SmartBin accepts one string argument which is the name of the file to load. The
+file name can specify an absolute path (begins with /) or a relative path.
+
+
+USAGE
+=====
+
+The SmartBin UserFunction can be called from any expression within an enVision
+program. Typically, however, it would be invoked as part of a start up flow.
+In addition it can be automatically invoked by using two environment variables.
+If the environment variable EV_ADD_ENUMS_FILE is defined, then the file
+specified is loaded at the program load event. If the environment variable
+EV_ADD_ENUMS_FILE_PROCSTART is defined, the specified file is loaded at the
+process start event. This is before the test program loads and can be used to
+define enumerations that are used within a test program, but are not otherwise
+defined within the program itself.
+
+SmartBin does not modify existing enums including those created by a previous
+call with the same file name argument.
+
+
+RETURN VALUE
+============
+
+Returns an integer value indicating the number enumeration types successfully
+loaded. Note this is not the total number of enumerated values loaded, since
+each type may contain any number of values (up to 500) within it. The return
+value is negative if there are any errors (i.e. at least one of the enumerations
+did not load). The error return value will indicate the number of successfully
+loaded enumerations but with a negative sign. However, if there is an error
+and no enumerations are loaded, the return value will be a large negative
+number (currently -32768). A return value of 0 does not indicate an error.
+The function will return 0 if it is re-executed since it does not modify
+existing enumerations including those created by a previous call with the same
+file name argument.
+
+
+SYNTAX
+======
+
+Enumerations are specified with the following syntax (white space, including
+tabs and newlines, is ignored as are comments):
+	enum <name>
+	{	
+		<element name>,
+		<element name> = <expression>[,]
+	}[;]
+
+Brackets indicate optional (tolerated) syntax such as a comma after the last
+element in the enumeration list and a C++ style semicolon following the closing
+brace. Block comments (/* */) and end line comments (//) are supported.
+
+Elements without expressions are assigned integer values one greater than the
+preceding element. The default starting value is 0.
+
+When used, element value expressions can consist of integer values expressed as
+numerals, existing enumerations (specified as <enum name>:<element name>), or
+element names already defined within the same enumeration (specified simply by
+the element name). Additionally, simple mathematical operations are possible
+using these operators: +,-,*,/. Expressions are evaluated in a strict left to
+right order. No precedence rules are followed.
+
+Enumeration File Syntax Examples
+--------------------------------
+
+enum Frog
+{
+	TadPole,
+    SmallFrog,
+    MediumFrog,
+    LargeFrog,
+    BullFrog,
+	Frogzilla
+}; // tolerated semicolon
+
+enum mathtest
+{
+	zero,
+	one,
+	two,
+	three,
+	ten = 10,
+	eleven,
+	twenty=2*ten,
+	twenty5=ten + 10+three+three -1,
+	four=40/ten
+}
+
+/* this is a comment */
+
+/*
+enum not_here { a,b,c }
+*/
+
+enum StarTrek {
+	Kirk = 0xFF,
+    Spock = 0x7f,
+    McCoy,
+    Bones = McCoy,
+//	single line comment 
+    Scotti, // the only red-shirt to survive
+    Sulu = 10,
+	Uhura, // tolerated comma
+}
+
+enum TMRSLT // values assigned using existing enumerations
+{
+	fail  = tm_rslt:FAIL,
+	pass  = tm_rslt:PASS
+}
+
+
+ERROR REPORTING
+===============
+
+This UserFunction does not invoke the error tool for each error. Instead it
+writes errors to stderr (dataviewer) and alerts the user one time via error tool
+after the file has been processed. If there are any syntax errors found in the
+file, the line number is reported. Many types of errors are detected and reported
+distinctly.
+
+When non-fatal errors are encountered processing continues so that as many
+enumerations as possible are loaded.
+
+
+DEBUGGING FEATURES
+==================
+
+For debugging enumeration files, SmartBin can print out the enum definitions
+and the element values as they are loaded. This feature is enabled by defining
+the environment variable EV_DEBUG_MODE containing the text "SmartBin". The
+UserFunction entry points and other information such as the complete file path
+being loaded are also logged. The debugging output is written to stderr, which
+is normally directed to the data viewer. The following is an example of the debug
+output:
+
+SmartBin::ProcessStart()
+enum_loader::load(/export/home/holman/c/UserFunctions/SmartBin/1.00/enums.evo)
+enum Frog
+{
+	TadPole = 0,
+	SmallFrog = 1,
+	MediumFrog = 2,
+	LargeFrog = 3,
+	BullFrog = 4,
+	Frogzilla = 5
+}
+enum mathtest
+{
+	zero = 0,
+	one = 1,
+	two = 2,
+	three = 3,
+	ten = 10,
+	eleven = 11,
+	twenty = 20,
+	twenty5 = 25,
+	four = 4
+}
+enum StarTrek
+{
+	Kirk = 100,
+	Spock = 50,
+	McCoy = 51,
+	Bones = 51,
+	Scotti = 52,
+	Sulu = 10,
+	Uhura = 11
+}

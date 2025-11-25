@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+    <module name="OVERLOAD_PROT">
+      <module_description>
+      The overload protection is done by calculating the maximum power that can be drawn from the supply rail. The limit is 240W. The power
+        consumption is dependent on the Current Range setting and the programmed IClamp Values (Not Calibrated (eg 1A = 1.1A)).
+        The Quiescent Power of the board is done under the following conditions:
+        1. All AD5560 devices in (PD=0) (65.2 W)
+        2. All AD5560 devices active (PD=1) (IR0..IR4) (119W) is calculated per device (0.75W/DPS).
+        3. All AD5560 devices active (PD=1) (IR5..IR6) (133W) is calculated per device (0.95W/DPS).
+        If the inhibit pin (SW_INH) or the Power Down (PD) is cleared the DPS is not contributing to the Power Calculation (Only Quiescent).
+        The power that is used in the lower 4 current ranges (IR) are included in the Quiescent Current. The calculation is done for the 0.025, 0.5A and
+        the 1A range.
+        For the calculation the following function can be used:
+        Pdps=65.2W;
+        For (DPS=0; DPS&lt;72; DPS++)
+        {
+        If (PD==1 )
+        {
+        If (IR &gt;4) Pdps = Pdps  + 0.95W.       //Higher current buffers used
+        else Pdps = Pdps  + 0.75W.        //Lower current buffers used
+        }
+        If ((PD==1) &amp;&amp; (SW_INH==1) &amp;&amp; (IR&gt;3))
+        {
+        Pdps = Pdps  + (Voltage of the Supply Rail * IClamp).
+        }
+        }
+        The IClamp is programmed in AD5560_CLL_DAC_X1 or AD5560_CLH_DAC_X1 whichever is greater. The value of the IClamp can be calculated using the
+        formula in the AD5560 datasheet chapter CLAMP DACs.
+        For the PCL power (Ppcl)  the firmware calculates the following values:
+        The PCL Power is only contributing to the total power when the PCL_CONNECT.ENABLE is set.
+        Internal in the FPGA the power is calculated with a resolution of 0.1W. The power that is used in the lower 4 current ranges are included in the
+        Quiescent Current. The calculation is done for the 0.025, 0.5A and the 1A range.
+        The calculation is as follows:  Ptotal =  Pdps + Ppcl.
+        The result of the Ptotal is stored in a register. An independent process in the FPGA gets the Ptotal of the other FPGA and checks if the limit
+        (240W) is reached and if so the command is not executed and an alarm (PWR_OVLD) is set in the status register.
+        The Power calculation time in the Firmware is 0.5uS. The decision time if the power is OK takes 2.6uS. So the total Overload Checker takes
+        3.1uS/Write.
+        The calculation is done when the following registers/bits are changed:
+        1. AD5560_SYS_CTRL.PD
+        2. AD5560_SYS_CTRL.GAIN
+        3. AD5560_DPS_REG1.I            //Current Range (IR)
+        4. AD5560_DPS_REG1.SW_INH
+        5. AD5560_DPS_REG2.SLAVE
+        6. PCL_CONNECT.ENABLE
+        7. PCL_CONNECT.PCL_MODE
+        8. AD5560_CLL_DAX_X1
+        9. AD5560_CLH_DAX_X1
+        10. PCL_SET_LEVEL
+        So every of these action can cause an Overload Alarm.
+        The alarm has also a latched version in the FPGA_STATUS register (bit 10).  This latched alarm (PWR_OVLD_LATCHED) must be cleared by writing to
+        this bit. After an Overload Alarm all the registers that influence the alarm must be initialized again (See list above).
+        If the Latched Overload Alarm is present all writes to the hardware are blocked except the clearing of the AD5560_SYS_CTRL.PD,
+        AD5560_DPS_REG1.SW_INH, PCL_CONNECT.ENABLE register bits or set the AD5560_DPS_REG1.I lower than 25mA.
+        When the DPS's are in the merge mode. The power of the Master is also used for the Slaves.
+        There is a SPI communication bus between the two DPS FPGA's to keep track of the total power of the board. The DPS FPGA that controls the DPS's
+        1 thru 40 is also checking the total power of the board. When there is set a Current Range or IClamp change in the slave DPS FPGA the power
+        information of the slave FPGA is send to the Master FPGA added and the decision is send back.
+        |Address           |Name                                              |Function                                                         |
+        |0x0300            |PWR_BLK0                                          |Total power of Block 0 in the FPGA                               |
+        |0x0304            |PWR_BLK1                                          |Total power of Block 1 in the FPGA                               |
+        |0x0308            |PWR_BLK2                                          |Total power of Block 2 in the FPGA                               |
+        |0x030C            |PWR_BLK3                                          |Total power of Block 3 in the FPGA                               |
+        |0x0310            |PWR_BLK4                                          |Total power of Block 4 in the FPGA                               |
+        |0x0314            |PWR_CUR_FPGA                                      |Total power of the Current FPGA                                  |
+        |0x0318            |PWR_OTHER_FPGA                                    |Total power of the Next FPGA                                     |
+        |0x031C            |TOTAL_CALCULATED_POWER                            |Result of Ptotal (Resolution 0.1W)                               |
+        |0x0320            |PWR_LIMIT_CODE                                    |Code that must be written before the PWR_LIMIT can be adjusted   |
+        |0x0324            |PWR_LIMIT                                         |Maximum Power that allowed (Resolution 0.1W)                     |
+        Table 22 : Overload Protection Register
+      </module_description>
+    </module>

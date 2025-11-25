@@ -1,0 +1,293 @@
+<?xml version="1.0"?>
+<TaskDescription>
+	<Group Name="AWGHSB_ck">
+		<ExtName>AWGHSB Checker</ExtName> 
+		<Description/> 
+		<Parent>Root</Parent> 
+		<Order>320</Order> 
+		<STDF>awghsb_ck</STDF>
+		<HWType>SWGHSB</HWType> 
+		<HWType>AWGHSB,AWGHSB_BASELINE_2,AWGHSB_BASELINE_3</HWType> 
+		<Attribute>Check</Attribute>
+        <Loadboard>Removed</Loadboard>
+	</Group>
+
+<!--  Tasks of AWGHSB Checker   --> 
+
+	<Group Name="AWGHSB_ck.CommonTests">
+		<ExtName>AWGHSB Common Instrument Checker</ExtName>
+		<Description>Checker tasks common to all instruments</Description>
+		<Class>StandardDiagTask</Class>
+		<Library>libsystem.so</Library>
+        <TesterType>PHX</TesterType>
+		<Parent>AWGHSB_ck</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+	</Group>
+
+	<Task Name="AWGHSB_ck.CommonTests.Cpi_LoadPort_Test">
+		<Parent>AWGHSB_ck.CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+		<Task Name="AWGHSB_ck.CommonTests.Data_Seq_Mem_Test">
+			<ExtName>Data Sequencer Memory Chk</ExtName>
+			<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+			<Parent>AWGHSB_ck.CommonTests</Parent>
+			<Order>20</Order>
+			<Attribute>RegTest</Attribute>
+			<Parameter Name="DCV_TEST_CLASS">
+				<Type>String</Type>
+				<Value>Data_Seq_Mem_Test</Value>
+            </Parameter>
+		</Task>
+
+	<Group Name="AWGHSB_ck.BoardTests">
+		<ExtName>AWGHSB instrument Checker</ExtName>
+		<Description>Checker tasks unique to AWGHSB instruments</Description>
+		<Parent>AWGHSB_ck</Parent>
+		<Order>2</Order>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+
+		<!-- Name of the library containing legacy instrument tests -->
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type> 
+			<Value>AwgHsbChecker</Value> 
+		</Parameter>
+
+		<!-- Names of standard tasks used by dispatcher
+		     and their corresponding library function names -->
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type> 
+			<Value>AWGHSB_InitTask</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type> 
+			<Value>AWGHSB_CleanUpChecker</Value>
+		</Parameter>
+
+		<!-- Names of characterization parameters from var file -->
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>FactoryTestMode, TestChannel1, TestChannel2, VerboseMode, MaxFailures, StopOnError</Value> 
+		</Parameter>
+		<Parameter Name="FactoryTestMode">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+		<Parameter Name="TestChannel1">
+			<Type>Bool</Type> 
+			<Value>True</Value> 
+		</Parameter>
+		<Parameter Name="TestChannel2">
+			<Type>Bool</Type> 
+			<Value>True</Value> 
+		</Parameter>
+		<Parameter Name="VerboseMode">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+		<Parameter Name="MaxFailures">
+			<Type>Int</Type> 
+			<Value>100</Value> 
+		</Parameter>
+		<Parameter Name="StopOnError">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+	</Group>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_Init">
+  	<Attribute>Check,Mandatory</Attribute>
+		<ExtName>Setup</ExtName> 
+		<Description> This is the initialization test and it must happen at the beginning of every flow</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>1</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_Init</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_FpgaRevTest">
+		<ExtName>FPGA Rev Chk</ExtName> 
+		<Description>The revision of the FPGA is read and compared with expected minimum values. The AWGHSB also has two CPLDs, whose revision information is also checked in this test.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>2</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_FpgaRevTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_ThermTest">
+		<ExtName>Thermal Chk</ExtName> 
+		<Description>The test checks the on-board temperature sensor and ensures that the temperature reading is within limits set.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>3</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_ThermTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_RegTest">
+		<ExtName>Register Chk</ExtName> 
+		<Description>This test writes and read-verifies several FPGA registers.  A write is performed followed by a readback and comparison with the written data.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>4</Order> 
+		<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_RegTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_MemoryTest">
+		<ExtName>Memory Chk</ExtName> 
+		<Description>This test checks the address and data lines that go to the 16 MB of memory on each channel.  There is a difference depending on the firmware that is on the board.
+	
+The test first walks a one across all address lines from least significant to most significant, writing unique data to each address.  Then it walks a one across all address lines from most significant to least significant, again writing unique data to each address.  Finally, it verifies the data lines by first walking a one through  the bits of address 0 , then walking a zero through the bits of address 0.
+
+If the firmware version is greater than 40 and extended mode is selected, it loads two 16 MB alternate patterns and reads back the memory to verify what was written.  The first pattern consists of 0xFFFF, 0xAAAA, 0x5555 and 0x0000 and the second pattern consists of 0x5555, 0xFFFF, 0x0000 and 0xAAAA.  It then attempts the readback of the second pattern with a smaller address increment for each readback attempt.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>5</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_MemoryTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_CommModeOffsetTest">
+		<ExtName>Common Mode Offset DAC Chk</ExtName> 
+		<Description>This tests the 16 bits of the DAC used to force a common mode DC offset into the AWGHSB output. The test consists of measuring both negative and positive full-scale values, mid-scale, then walking a one through a 16-bit input so as to test a range of values.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>6</Order> 
+		<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_CommModeOffsetTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_DacDataBitsTest">
+		<ExtName>DAC Data Bits Chk</ExtName> 
+		<Description>This tests the 16 bits of the DAC used for waveform generation on the AWGHSB.  The test sets the force DAC to 0 and then sets and tests the gain of this DAC at the following values: 0, 8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200 and 0x3ff. The test then sets and tests the force DAC at the following values: 0, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x4000 and 0x8000.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>7</Order> 
+		<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_DacDataBitsTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_DiffModeCompDacTest">
+		<ExtName>Compensation DAC Chk</ExtName> 
+		<Description>There are 2 compensation DACs per channel on the AWGHSB. One DAC is connected to the positive side of the channel and the other DAC is connected to the negative side of the channel. These DACs are indirectly tested through the channels outputs that are connected to the OVI through the analog bus. The following patterns are applied to the DAC inputs: 0, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x4000, 0x8000 and 0xffff.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>8</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_DiffModeCompDacTest</Value>
+		</Parameter>
+		</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_RelayTest">
+		<ExtName>Relay Chk</ExtName> 
+		<Description>The AWGHSB has a number and filters and attenuators that are switched in using relays. The available LPFs are 50, 70 and 100 MHz. A bypass path is also provided. The available attenuators are input, output, system coaxial and user coaxial. Each attenuator can switch in either 3 dB, 6 dB, 9 dB or bypassed with 0 dB. There are also a number of relays that can connect the AWGHSB to either the ANALOG or CALIBRATION bus.  This test uses algorithms that detect relays that are shorted and relay that won't close. The relays drivers are also tested.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>9</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_RelayTest</Value>
+		</Parameter>
+	</Task>
+    <Task Name="AWGHSB_ck.BoardTests.AWGHSB_RelayCountTest">
+		<ExtName>Relays Cycle Count Chk</ExtName> 
+		<Description>Report cycles count of the instrument relays.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>10</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_RelayCountTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>Verbose, RelayCycleCountReset, RemoveDataFiles</Value>
+		</Parameter>
+        <Parameter Name="Verbose"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="RelayCycleCountReset"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="RemoveDataFiles"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_SyncBusTest">
+		<ExtName>Sync Bus Chk</ExtName> 
+		<Description>Part of the step bus is a set of 8 pairs of control lines consisting of a clock line and a trigger line. This SYNC bus is used to provide synchronization and timing between instruments that drive signals and those that measure signals. This test loads the waveform memory with with a 2.5 volt DC waveform, sets the force DAC to output 0 volts and starts the waveform sequencer. The test then checks the output for 0 volts to verify that a false trigger didn't occur. Next, the program issues a trigger to the AWGHSB and the OVI measures the AWGHSB output. If the OVI measures 2.5 volts, the SYNC bus is functional. This sequence is done for SYNC bus lines 1 through 8.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>11</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_SyncBusTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_ClkGenTest">
+		<ExtName>Clock Generator Chk</ExtName> 
+		<Description>The AWGHSB board uses a PLL driven clock synthesizer to precisely control the sample rate of the synthesizing process. This clocking system has a range from 75 MHz to 250 MHz with a resolution less than 1 Hz.
+
+The test loads a pulse of width 1 mS and amplitude of 2.5 V into the AWGHSB waveform memory. The test then uses the OVI to sample the played back waveform and tests for a pulse of width 1 mS at 2.5 volts.
+
+The following sample rates, in Mhz, are tested: 75, 86, 98, 112, 128, 146, 167, 191, 219 and 250.</Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>12</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_ClkGenTest</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_DutIoTestX">
+		<ExtName>DUT IO Chk</ExtName> 
+		<Description></Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>13</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_DutIoTest</Value>
+		</Parameter>
+        <Loadboard>UILBII,UILB,CENTAUR type 2 Probe Adapter,CENTAUR type 1 Probe Adapter</Loadboard>
+   <TesterType>Xseries</TesterType>
+		<Attribute>Connect_ck</Attribute>
+	</Task>
+	<Task Name="AWGHSB_ck.BoardTests.AWGHSB_DutIoTest">
+		<ExtName>DUT IO Chk</ExtName> 
+		<Description></Description> 
+		<Parent>AWGHSB_ck.BoardTests</Parent> 
+		<Order>14</Order> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_DutIoTest</Value>
+		</Parameter>
+        <Loadboard>MAINSTREET</Loadboard>
+    <TesterType>PHX</TesterType>
+		<Attribute>Connect_ck</Attribute>
+	</Task>
+	<Task Name="AWGHSB_ck.AWGHSB_CleanUp">
+ 	  <Attribute>Check,Mandatory</Attribute>
+		<ExtName>Cleanup</ExtName>
+		<Description>Restore AWGHSB states from checker mode</Description>
+		<Parent>AWGHSB_ck</Parent>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+		<Order>3</Order>
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type> 
+			<Value>AWGHSB_InitTask</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type> 
+			<Value>AWGHSB_CleanUpChecker</Value>
+		</Parameter>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>AwgHsbChecker</Value> 
+		</Parameter>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_CleanUp</Value>
+		</Parameter>
+	</Task>
+</TaskDescription>

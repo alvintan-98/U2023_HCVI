@@ -1,0 +1,55 @@
+#pragma once
+//*******************************************************************************************
+//
+//    $Workfile:   CSCDpsDiagGangMode8A.h $
+//
+//--------------------------------------------------------------------------------------------------------------
+//
+//    Copyright(c) Credence Systems Inc., 2003
+//
+//    Version:    1.0
+//
+//    Author:     Tom Chang
+//
+//    Description:      The header file of class  CSCDpsDiagGangMode8A.cpp. This file
+//                              connects 4 elements to force a current across the internal resistor. 
+//                              This test out the current ganging  circuitry. Because the internal 
+//                              load resistor can have a maximum of 30Watts, only a maximum of
+//                              2A is forced in the ganged mode. 
+//--------------------------------------------------------------------------------------------------------------
+
+#ifndef SRC_DIAGS_DESIGN_DESIGNLAYERS_SERVICES_LOLEVDIAGS_CSCDpsDiagGangMode_8A_H_HEADER_INCLUDED_BFE8DBD2
+#define SRC_DIAGS_DESIGN_DESIGNLAYERS_SERVICES_LOLEVDIAGS_CSCDpsDiagGangMode_8A_H_HEADER_INCLUDED_BFE8DBD2
+
+
+#include "CSCDpsDiagGangMode.h"
+
+
+namespace CSC {
+    namespace Diag { 
+	namespace Dps16 {
+
+	    //##ModelId=404908C802C2
+	    class CSCDpsDiagGangMode_8A : public CSC::Diag::Dps16::CSCDpsDiagGangMode
+		{
+		public:
+		    //##ModelId=404908CB00D8
+		    CSCDpsDiagGangMode_8A( const std::string &configuration,
+					   int                slot,
+					   CTaskBase         *dcInterface = 0 );
+   
+		    //##ModelId=404908CB00F7
+		    ~CSCDpsDiagGangMode_8A();
+
+		protected:
+		    void setGangModeVars ( );
+
+		};
+
+	} // name space Dps
+    } // name space Diag
+} // namespace CSC
+
+
+
+#endif /* SRC_DIAGS_DESIGN_DESIGNLAYERS_SERVICES_LOLEVDIAGS_CSCDpsDiagGangMode_8A_H_HEADER_INCLUDED_BFE8DBD2 */

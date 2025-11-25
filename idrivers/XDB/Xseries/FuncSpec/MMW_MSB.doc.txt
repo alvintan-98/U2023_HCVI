@@ -1,0 +1,1460 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|                                                                                                                                                     |
+|mmWave MSB                                                                                                                                           |
+|FPGA                                                                                                                                                 |
+|Functional Specification                                                                                                                             |
+|xxx-xxxx-00 Rev. 1.7                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 8-Dec-2020 07:508-Dec-2020 10:11                                                                                                            |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+
+
+1     INTRODUCTION     4
+1.1   Main Features    4
+1.2   mmWave MSB Overview    4
+2     REFERENCE  7
+2.1   Terminology      7
+2.2   Reference Documents    7
+3     FPGA FUNCTIONAL SPECIFICATIONS    8
+3.1   Reset and Clocks 8
+3.1.1 SPI Clock  Generation PLL   9
+3.1.2 Backplane Reset  9
+3.2   Register Control 9
+3.2.1 Local Register Access  9
+3.2.2 MSB Register Access    9
+3.3   SPI Controller   9
+3.3.1 SPI Interface    9
+3.3.1 SPI Signal Termination 11
+3.4   FPGA to CPLD Interface 12
+3.4.1 Individual Write command    12
+3.4.2 Individual Read command     12
+3.4.3 Write command followed by addition read or write command      13
+4     FPGA IMPLEMENTATION DETAILS 15
+4.1   Top Level  15
+4.2   PCB Topology     16
+5     DEBUG AND ANALYSIS     17
+5.1   FPGA debug 17
+6     DEVICE DETAILS   18
+6.1   Device Initialization  18
+6.1.1 Mmw_msb FPGA Initialization process    18
+6.1.2 Mmw_msb FPGA loading   18
+6.1.3 Bus Controlled Reprogramming      18
+6.2   Device specifics 19
+6.2.1 Preliminary DC Specification      19
+6.2.2 JTAG Header and Configuration Pins     19
+6.2.3 Overshoot Tolerance    20
+7     FPGA REGISTERs MAP     21
+7.1   Register Map     21
+7.2   Port Module Base Address    34
+8     SPECIFICATIONS   36
+8.1   Detail of spec conditions   36
+8.2   Reliability      36
+9     MISCELLANEOUS    37
+9.1   Calibration      37
+9.2   Test & Diags     37
+9.3   EDVT  37
+9.4   Design Tools     37
+9.5   Component Issues 37
+10    HISTORY    38
+10.1  Decision Journal 38
+10.2  Review Notes     38
+10.3  Revision History 38
+11    Use Models ##FIXME copied from HMM     39
+11.1  Time Completion Latency Requirements   39
+11.1.1      EEPROM Registers (0x001, 0x010, 0x011, 0x012, 0x013, 0x014, 0x015, 0x016, 0x017)    39
+11.1.2      Switches (multiple registers)    39
+11.1.3      CPLD JTAG Override register (0x038)    39
+11.1.4      Module Address Space Requirements(0x0E0-0x1FF)    39
+11.2  Example Software Driver Routines  40
+11.2.1      Port/Dist Module: Reading any register located in that Module 40
+11.2.2      Port/Dist Module: Writing any register located in that Module 40
+11.2.3      Port/Dist Module: Confirming brick is quiet prior to RF measurements     40
+11.2.4      To write any regTo read any regiMSB FPGA: Reading any register located in the Module Support Board.  40
+11.2.5      Port/Dist Module: User Flash Memory Writes (Intended for Digipot Data)   40
+11.2.6      Port/Dist Module: User Flash Memory Reads (Intended for Digipot Data)    41
+11.2.7      ##FIXME Brick Initialization/Reset RF/Configuration (includes power, digipot, +more)      41
+11.2.8      Module Broadcast Write Procedure 42
+12    Embedded VISIO drawings     43
+
+                                                                 LIST OF FIGURES
+                                                        - Click on entry to jump to page -
+
+
+Figure 1 -mmWave Module Support Board FPGA Overall Block Diagram    5
+Figure 2 - mmWave Overall Block Diagram 6
+Figure 3: mmw_msb FPGA Top Level Block Diagram     8
+Figure 4: SPI Register BLVDS      Write Cycle Diagram    10
+Figure 5: SPI Register BLVDS Read Cycle Diagram    11
+Figure 6 - Individual Write Command (FPGA-CPLD)    12
+Figure 7 - Individual Read Command (FPGA-CPLD)     13
+Figure 8 - Write Command followed by a read or write command (FPGA-CPLD)  13
+Figure 9: PC board Topology  15
+Figure 10: JTAG Header and Config Pin Connections  19
+Figure 11: Maxium Allowed Overshoot     19
+Figure 12: Embedded Visio doc with all document drawings 39
+
+
+
+
+
+
+
+
+
+
+
+INTRODUCTION
+
+This document provides the functional specification for the fpga on the Module Support Board (MSB) to support the mmWave instrument.  This fpga
+provides a communication link between the backplane Slot Support Card and the mmWave modules including the mmWave Vector Module.
+
+The conection to the Slot Support card is a bidirectional SPI type interface. The serial interface to the modules use the historical standard
+for MSB to Module communication.
+
+1 Main Features
+
+
+The main features of the hardware are as follows:
+
+    . 33MHz SPI bus connectivity
+    . 8 data lines in each direction with source synchronous differential clocks.
+    . SPI clock is gated off under register control
+    . 4 Module serial links
+    . Module jtag port
+    . Module and MSB biard ID-eeprom access
+
+
+
+
+
+      2 mmWave MSB Overview
+
+A diagram showing the high-level organization of the card is given here:
+
+[pic]
+
+
+Figure 1 -mmWave Module Support Board FPGA Overall Block Diagram
+
+
+                                                                      [pic]
+
+Figure 2 - mmWave Overall Block Diagram
+
+
+
+REFERENCE
+
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document.
+
+
+Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|ADC                            |Analog to digital converter                                                                                          |
+|BIST                           |Built in self test                                                                                                   |
+|CMT                            |A Xilinx Clock Management Tile, which contains a PLL as its basic function                                           |
+|BP                             |Backplane - the board this instrument connects to for host access                                                    |
+|DAC                            |Digital to analog converter                                                                                          |
+|DUT                            |Device Under Test                                                                                                    |
+|DDR                            |Double Data Rate - data transitions on both edges of the clock (Same as SW DR2: Date Ratio of 2; 2 data bits per pin |
+|                               |per vector)                                                                                                          |
+|EEPROM                         |Electrically Erasable Programmable Read Only Memory                                                                  |
+|EDUM                           |Extended Digital Use Model, software concept to include pattern generators in non-digital instruments                |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|FSM                            |Finite State Machine                                                                                                 |
+|LB                             |The loadboard attached to a test head that contains the devices to be tested                                         |
+|SW                             |Software                                                                                                             |
+
+
+2 Reference Documents
+
+The following documents or files are pertinent to this Specification.
+
+Table 2: Reference Documents
+
+|DESCRIPTION                                         |DOCUMENT                          |Location/URL etc.                                                   |
+|                                                    |                                  |                                                                    |
+|fpga pin out definition                             |                                  |http://pdeng.ltx.com/projects/UpDownConverter/Phase_4_-_Verification|
+|                                                    |                                  |/FW/msb_top_pin.txt                                                 |
+|Intel Max10 data sheet                              |M10_datasheet                     |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/hb/max-10/m10_datasheet.pdf                                    |
+|Intel fpga BLVDS                                    |AN522                             |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/an/an522.pdf                                                   |
+|Intel Max 10 configuration guide                    |M10_Configuration_UG              |https://www.intel.com/content/dam/altera-www/global/en_US/pdfs/liter|
+|                                                    |                                  |ature/hb/max-10/ug_m10_config.pdf                                   |
+
+
+FPGA FUNCTIONAL SPECIFICATIONS
+
+The Figure below shows the top level block diagram of the PDIG FPGA showing the major functional blocks.
+
+                                                                       [pic]
+
+Figure 3: mmw_msb FPGA Top Level Block Diagram
+
+
+   Each block in Figure 3 is described in more detail in the following sections.
+
+1 Reset and Clocks
+
+   Clock and reset provisions within the FPGA are described below.
+
+
+1 SPI Clock  Generation PLL
+
+      . The SPI controllers will use the scb clock rate.
+
+2 Backplane Reset
+
+
+
+
+2 Register Control
+
+
+
+1 Local Register Access
+
+A minimal number of local registers are required for the MSB card.
+
+
+2 MSB Register Access
+
+The SPI controller is used to access the MSB.
+      . The write cycle to the module through the module serial interface will occur in a single backplane bus transaction
+      . The read cycle from the module through the module serial interface will occur in a single backplane bus transaction
+
+
+3 SPI Controller
+
+The spi control block receives register read and write commands. Read and Write SPI cycles are not initiated by this fpga, the slot support card
+is the master. The clock is turned on and left running under register control in the Slot Support Card to satisy the MSB and Port module
+requirements.
+
+
+
+
+1 SPI Interface
+
+
+Table 3: SPI Interface Signals
+
+
+|Signal                   |IO            |Description                                                                                          |
+|sc_clk                   |input         |33MHz clock                                                                                          |
+|sc_sdio 0-7              |bidirect      |normally input, write data received on falling edge of sc_clk                                        |
+|                         |              |output read data, clocked on rising edge of sc_clk                                                   |
+|sc_cs                    |input         |chip enable, received on falling edge of sc_clk                                                      |
+|ms_rdv                   |output        |indicates valid read data, clocked out on sc_clk rising edge                                         |
+|ms_clk                   |output        |output clock for read data, clocked out on sc_clk rising edge                                        |
+|reset                    |input         |asynchronous reset                                                                                   |
+
+
+
+1 SPI Timing Diagrams
+
+
+[pic]
+Figure 4: SPI Register BLVDS      Write Cycle Diagram
+
+SC_CS_N, SC_DIO are received on the falling edge of SC_CLK.
+
+                                                                      [pic]
+Figure 5: SPI Register BLVDS Read Cycle Diagram
+
+The read return signal MS_RDV allows the SPI cycle to be extended for single bus transaction reads of the module registers. The MSB logic holds
+off MS_RDV when accessing the module through the serial interface until the read data has been acquired.
+
+The tCRDV value varies between internal register read and module register read.
+
+SC_CS_N is held active low until the read data has been received, to frame the read transaction.
+
+MS_CLK is the SC_CLK input driven back out the fpga using ddr output cells to match the read data being clocked from the part.
+
+2 SPI Signal Termination
+
+Because of the bidirectional nature of the data signals termination of 100ohm across the input pair cannot be used. It is required that the LVDS
+signals use a 50ohm series termination resistor close to the fpga pin. This applies to all the lvds pairs for data  SC_DIO 0-7.
+
+For the unidirectional signals 100ohm resistor across the differential pair at the receiver can be used.
+
+
+Table 3: Interface Termination Resistors
+
+
+|Signal                            |Slot Support Card                  |MSB                               |                                   |
+|sc_clk                            |-                                  |100 ohm across                    |                                   |
+|sc_sdio 0-7                       |50 ohm series                      |50 ohm series                     |Rs on _p and _n                    |
+|sc_cs                             |-                                  |100 ohm across                    |                                   |
+|ms_rdv                            |100 ohm across                     |-                                 |                                   |
+|ms_clk                            |100 ohm across                     |-                                 |                                   |
+|reset                             |-                                  |100 ohm across                    |                                   |
+
+
+
+
+4 FPGA to CPLD Interface
+
+The FPGA to CPLD interface is a 4 bit interface consisting of the following nets:
+|Name                    |Description                                                                                                               |
+|fpgaclk                 |Gated clock that is used for the data in the interface and to allow for the cpld to propagate any write to a peripheral   |
+|                        |device to completion.                                                                                                     |
+|Reset_n                 |Soft reset of communication logic inside the cpld and any other needed logic in cpld.                                     |
+|Data1(fpga_dat)         |Bi-directional Data bit 1 between fpga and the cpld                                                                       |
+|Data0(cpld_dat)         |Bi-directional Data bit 0 between fpga and the cpld                                                                       |
+
+The data or reset should be switched and synchronous to the falling edge of fpgaclk to allow for maximum timing buffer.
+
+1 Individual Write command
+
+An individual write command can be found in Figure 6.
+   1) With the reset still asserted low and data[1:0] still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be low to notify the cpld it is a write transfer.
+   3) For the next 5 clocks the 5 address bits will be driven. 16 write data bits will then be driven over the next 16 clocks.  Address and data
+      is driven Msbit first.
+   4) The fpga will continue to drive fpgaclk until there are sufficient clock cycles to propagate the write data to any required peripherals.
+   5) A final clock positive edge will occur with the reset_n asserted low before gating fpgaclk.
+
+                                                                      [pic]
+
+Figure 6 - Individual Write Command (FPGA-CPLD)
+
+
+2 Individual Read command
+
+An individual read command can be found in Figure 7.
+   1) With the reset still asserted low and both cpld and fpga dat still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be high to notify the cpld it is a read transfer.
+   3) For the next 5 clocks the 5 address bits will be driven.
+   4) An additional 3 clocks later (time to get data from cpld), the cpld will send 16 clocks of data (16-bits) of the read data over data0
+      (MSBit first)
+   5) The FPGA will drive logic low on data[1] to signify the end of the transfer.
+   6) A final clock positive edge will occur with the reset_n asserted low before gating fpgaclk.  (unless a previous write requires the clocks
+      to continue)
+
+                                                                      [pic]
+
+Figure 7 - Individual Read Command (FPGA-CPLD)
+
+
+3 Write command followed by addition read or write command
+
+This back-to-back transition can be found in Figure 8.   Note the first 3 steps are the same as the Individual Write Command's first 3 steps
+(thus are italicized):
+   1) With the reset still asserted low and data[1:0] still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be low to notify the cpld it is a write transfer.
+   3) For the next 5 clocks the 5 address bits will be driven. 16 write data bits will then be driven over the next 16 clocks.  Address and data
+      is driven Msbit first.
+   4) At least 1 clock of buffer is given to the cpld with the data driven low.
+   5) By driving dat[1] both high for 1 clock the start of a new cycle is communicated to the cpld.
+   6) Remaining steps are the same as Individual write or read command. Note, any additional clock cycles required for previous write commands
+      are still required and care should be taken to make sure they still do occur. This is defined in register 0x040 through 0x05F.
+
+
+   Note A read command once completed can use the same minimum 1 clock low, then 1 clock high on data1 to denote a new command request.
+                                                                      [pic]
+
+Figure 8 - Write Command followed by a read or write command (FPGA-CPLD)
+
+
+
+
+
+
+
+
+
+
+
+
+
+FPGA IMPLEMENTATION DETAILS
+
+
+1 Top Level
+
+
+The PDIG FPGA top level includes all functional blocks as shown in Figure 3.  FPGA I/O primitives are in a pdig_pio.v module.  The FPGA
+interface signals are listed below.
+
+Table 4: FPGA IO Requirements
+
+
+|Signal                         |Bits           |IOSTD             |Pins                                                          |
+|User IO                        |175            |75                |                                                              |
+|Block-Ram (36 Kbits)           |378k           |                  |                                                              |
+|Flip-Flops                     |16k            |                  |                                                              |
+|LUT                            |8k             |                  |RD was 6k                                                     |
+
+
+1 Preliminary DC Specification
+
+The ##FIXME FPGA power requirement is targeted to be less then ??W total, based on an ambient temperature of 25 C, no heat sink, and airflow of
+200 lfm (1.0m/s). See the MPAT FPGA Power Estimate spreadsheet for details in calculating the DC requirements. The supply current requirements
+are as follows:
+
+
+
+|Supply             |Voltage (V)                         |Typical Current (mA)                |Maximum Current (A)                 |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+
+
+
+
+
+2 JTAG Header and Configuration Pins
+
+The following figure from M10_Configuration_UG shows the recommended connection method to the JTAG programming cable header. Note that for this
+fpga bank 1B contains the JTAG and and its VCCIO is 2.5volts. CONFIG pins are in bank 8 which also has VCCIO of 2.5volts.
+[pic]
+Figure 10: JTAG Header and Config Pin Connections
+
+
+
+3 Overshoot Tolerance
+
+The newer lower voltage parts are capable of interface at 3.3volts but have a low tolerance for overshoot, as shown in this snippet from the
+Max10 datasheet. Long lines driven to device inputs may have a doubling of the incident voltage. The first sentence in this note indicates that
+overshoot of less than 20ns duration is allowed..
+
+[pic]
+Figure 11: Maxium Allowed Overshoot
+
+
+
+FPGA REGISTERs MAP
+
+
+1 Register Map
+
+The following registers reside in the MSB fpga unless otherwise stated.
+<Fpga name=MMW_MSB >
+<Module name=MSB, prefix=rev0, kind=generic>
+
+
+|Address              |Name                     |Function                                                    |Do Not Test        |Alt FPGA Name  |
+|0x0020               |BOARD_ID                 |Board ID                                                    |                   |               |
+|0x0021               |ID_EEPROM                |Board ID EEPROM                                             |skip               |               |
+|0x0022               |FPGA_REV                 |BI FPGA Revision                                            |                   |               |
+|0x0023               |DIAG                     |BI FPGA Test (Diag)                                         |                   |               |
+|0x0024               |BRD_CSR                  |Board Power on Reset                                        |Skip               |               |
+|0x0029               |RSU_DBG                  |Remote System Upgrade (RSU) Debug Register                  |Skip               |               |
+|0x002A               |RSU_RDAT_L               |RSU Direct Read Data Register lower 16bits                  |Skip               |               |
+|0x002B               |RSU_RDAT_H               |RSU Direct Read Data Register higher 16bits                 |Skip               |               |
+|0x002C               |RSU_CSR                  |RSU Control and Status Register                             |Skip               |               |
+|0x002D               |RSU_PSTAT1               |RSU Previous State Application 1                            |Skip               |               |
+|0x002E               |RSU_PSTAT2               |RSU Previous State Application 2                            |Skip               |               |
+|0x002F               |UFM_SETUP                |Flash Memory Setup Register                                 |Skip               |               |
+|0x0030               |UFM_WDAT                 |Flash Memory Write Data Register                            |Skip               |               |
+|0x0031               |UFM_RDAT                 |Flash Memory Read Data Register                             |Skip               |               |
+|0x0032               |UFM_EXTA                 |Flash Memory additional address                             |Skip               |               |
+|0x0033               |UFM_WDAT_EXT             |Flash Memory Write Data Extension Register                  |Skip               |               |
+|0x0034               |UFM_RDAT_EXT             |Flash Memory Read Data Extension Register                   |Skip               |               |
+|0x00B0               |MOD1_EEPROM              |Module 1 CPLD REV and Inventory ID PROM                     |Skip               |               |
+|0x00B1               |MOD2_EEPROM              |Module 2 CPLD REV and Inventory ID PROM                     |Skip               |               |
+|0x00B2               |MOD3_EEPROM              |Module 3 CPLD REV and Inventory ID PROM                     |Skip               |               |
+|0x00B3               |MOD4_EEPROM              |Module  4 CPLD REV and Inventory ID PROM                    |Skip               |               |
+|0x00B4               |JTAG1_OVER               |Module 1 JTAG Chain Override Register                       |Skip               |               |
+|0x00B5               |JTAG2_OVER               |Module 2 JTAG Chain Override Register                       |Skip               |               |
+|0x00B6               |JTAG3_OVER               |Module 3 JTAG Chain Override Register                       |Skip               |               |
+|0x00B7               |JTAG4_OVER               |Module 4 JTAG Chain Override Register                       |Skip               |               |
+|0x00C0               |MOD1_CLKCNTV             |Module 1 Clock Count Value                                  |Skip               |               |
+|0x00C1               |MOD2_CLKCNTV             |Module 2 Clock Count Value                                  |Skip               |               |
+|0x00C2               |MOD3_CLKCNTV             |Module 3 Clock Count Value                                  |Skip               |               |
+|0x00C3               |MOD4_CLKCNTV             |Module 4 Clock Count Value                                  |Skip               |               |
+|0x00C8               |MOD1_CLKCNTS             |Module 1 Clock Count Status                                 |Skip               |               |
+|0x00C9               |MOD2_CLKCNTS             |Module 2 Clock Count Status                                 |Skip               |               |
+|0x00CA               |MOD3_CLKCNTS             |Module 3 Clock Count Status                                 |Skip               |               |
+|0x00CB               |MOD4_CLKCNTS             |Module 4 Clock Count Status                                 |Skip               |               |
+|0x00D0               |MOD_ALL_STAT             |Module (all 8) Clock Status Register                        |Skip               |               |
+|0x00DF               |MOD_BWR_CFG              |MSB Write Select for Module Broadcast Register              |Skip               |               |
+
+<Register size=16>
+
+BOARD_ID
+
+Notes:
+   1. This register defines the board type.
+
+
+<BitField>
+|BIT FIELD     |R/W        |RESET          |DESCRIPTION                                                                             |
+|[15]          |-          |-              |Reserved                                                                                |
+|[14]          |R          |0              |MF:                                                                                     |
+|              |           |               |0:   Indicates COHU was the manufacturer                                                |
+|              |           |               |1:   Indicates any third party vendor was the manufacturer                              |
+|[13:0]        |R          |0x736          |PN:                                                                                     |
+|              |           |               |Board ID: 14'd1846                                                                      |
+|              |           |               |If LTXC manufactured:                                                                   |
+|              |           |               |This data field identifies the board part number.  It contains the 4 middle numbers of  |
+|              |           |               |the LTXC part number.  The HSIO board part number is 9xx-1253-00, the middle digits 1253|
+|              |           |               |(decimal) will be stored in this field.                                                 |
+|              |           |               |Else if Third Party manufacturer:                                                       |
+|              |           |               |Bit (13:7) identifies up to 128 different vendors.                                      |
+|              |           |               |Bit (6:0) vendor specific                                                               |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+ID_EEPROM
+
+Notes:
+   1. Board ID EEProm Register I2C port
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                          |
+|[15:8]        |-          |-           |Reserved                                                                             |
+|[7]           |R          |0           |I2C_RDAT: Brd_I2C_Read_Data                                                          |
+|[6:3]         |-          |-           |Reserved                                                                             |
+|[2]           |RW         |0           |I2C_WE:                                                                              |
+|              |           |            |I2C write enable for board ID Eeprom and thermometer.                                |
+|              |           |            |0: Write Disabled                                                                    |
+|              |           |            |1: Write Enabled                                                                     |
+|              |           |            |Note: The output signal must be inverted in the FPGA.                                |
+|[1]           |RW         |0           |I2C_Sclk:                                                                            |
+|              |           |            |I2C serial clock for board ID Eeprom and thermometer.  Must write alternating 1 and 0|
+|              |           |            |to clock devices.  See bit 0.                                                        |
+|[0]           |RW         |0           |I2C_Data:                                                                            |
+|              |           |            |I2C write data for the boards ID Eeprom and thermometer.  See device specs for       |
+|              |           |            |details.  Atmel AT24C164, 2Kx8 EEProm and Maxim DS1621 temperature sensor.           |
+|              |           |            |When read, bit value is derived from the register, not the serial device.  See bit 07|
+|              |           |            |in this register                                                                     |
+
+
+</BitField>
+</Register>
+
+
+<Register size=16>
+
+
+FPGA_REV
+
+Notes:
+   1. This register which contains the BI FPGA firmware revision.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                            |
+|[15:8]        |R          |-           |MINOR:                                                                                 |
+|              |           |            |"Spin" or revision.  Minor changes that don't involve software spec or register        |
+|              |           |            |changes.                                                                               |
+|[7:0]         |R          |-           |MAJOR:                                                                                 |
+|              |           |            |Changes involving either major new features to the design or one that required an      |
+|              |           |            |update to the register spec.                                                           |
+
+
+</BitField>
+</Register>
+
+
+
+<Register size=16>
+
+DIAG
+
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                         |
+|[15:0]        |RW         |0           |DAT:                                                                                |
+|              |           |            |Simple read/write test register.                                                    |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+BRD_CSR
+
+Notes:
+   1. This is the Board Power on Reset register.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                                 |
+|[15]          |W          |0           |MSB_FPGA_RST                                                                                |
+|[14:3]        |-          |            |RESERVED                                                                                    |
+|[2]           |WE         |            |UFMCLK_WE:                                                                                  |
+|[1]           |RW         |0           |UFMCLK:  0=UFM Clock OFF, 1=UFM Clock ON                                                    |
+|[0]           |W          |0           |ALL_MOD_RST:                                                                                |
+|              |           |            |Reset all Modules/CPLDs (Reload and Reset)                                                  |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_DBG
+Remote System Upgrade debug.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:5]          |-         |-                 |Reserved                                                                                        |
+|[4]             |W         |-                 |WR_RST_TIMER: initializes the reset of watchdog timer                                           |
+|[3]             |W         |-                 |RD_IN_REG:                                                                                      |
+|                |          |                  |initializes the read of input register. Write bit 3 of register 2 of dual configuration IP.     |
+|[2]             |W         |-                 |RD_PREV2:                                                                                       |
+|                |          |                  |initializes the read of previous state of application 2 register. Write bit 2 of register 2 of  |
+|                |          |                  |dual configuration IP.                                                                          |
+|[1]             |W         |-                 |RD_PREV1:                                                                                       |
+|                |          |                  |initializes the read of previous state of application 1 register. Write bit 1 of register 2 of  |
+|                |          |                  |dual configuration IP.                                                                          |
+|[0]             |W         |-                 |RD_WATCHDOG:                                                                                    |
+|                |          |                  |initializes the read of user watchdog. Write bit 0 of register 2 of dual configuration IP.      |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_RDAT_L
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Lower 16bit Data returned from a RSU Read cycle (Not valid until Data valid bit set in       |
+|                |          |                  |register RSU_CSR)                                                                               |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_RDAT_H
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Higherer 16bit Data returned from a RSU Read cycle (Not valid until Data valid bit set in    |
+|                |          |                  |register RSU_CSR)                                                                               |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_CSR
+Remote System Upgrade control and status.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |BUSY: 1: RSU is busy, no new commands allowed. Assert immediately with any write in this        |
+|                |          |                  |register or RSU_DBG register                                                                    |
+|[14]            |R         |0                 |DV: 1: After any write in this register (except CSEL field) or RSU_DBG register, the RSU status |
+|                |          |                  |will be updated. this bit will be set when update is complete                                   |
+|[13:8]          |-         |-                 |Reserved                                                                                        |
+|[7:4]           |R         |-                 |MSM_CS:                                                                                         |
+|                |          |                  |current state of the fpga RSU master state machine                                              |
+|[3]             |R         |-                 |WDTMR:                                                                                          |
+|                |          |                  |current state of the RSU watchdog timer                                                         |
+|[2]             |WE        |                  |CSEL_WE:                                                                                        |
+|[1]             |RW        |0                 |CSEL:                                                                                           |
+|                |          |                  |0: factory mode, the original programming file                                                  |
+|                |          |                  |1: CFM1 which should be loaded with the new programming file                                    |
+|[0]             |W         |-                 |CFG:                                                                                            |
+|                |          |                  |initializes the re-configuration of the device using the CFM sector indicated by CSEL.          |
+|                |          |                  |The part will take up to 15ms to reconfigure.                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+RSU_PSTAT1
+Remote System Upgrade IP module previous status application 1 (Not valid until Data valid bit set in register RSU_CSR).
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:8]          |-         |-                 |Reserved                                                                                        |
+|[7:4]           |R         |-                 |MSM_CS:                                                                                         |
+|                |          |                  |Previous state of the fpga RSU master state machine                                             |
+|[3:0]           |R         |-                 |SRC:                                                                                            |
+|                |          |                  |An active high field that indicates the reconfiguration sources which caused the fpga to        |
+|                |          |                  |reconfigure                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+RSU_PSTAT2
+Remote System Upgrade IP module previous status application 2 (Not valid until Data valid bit set in register RSU_CSR).
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:8]          |-         |-                 |Reserved                                                                                        |
+|[7:4]           |R         |-                 |MSM_CS:                                                                                         |
+|                |          |                  |Previous state of the fpga RSU master state machine                                             |
+|[3:0]           |R         |-                 |SRC:                                                                                            |
+|                |          |                  |An active high field that indicates the reconfiguration sources which caused the fpga to        |
+|                |          |                  |reconfigure                                                                                     |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+UFM_SETUP
+The flash memory is a write once, read many times, erase a couple thousand times memory.  Once a location is written, if there is a need to
+write to the same location again, the entire memory must be erased prior to re-writing that same location.  There are 512, 16-bit locations of
+data available for storage.
+
+When writing to this register, the reading (bit13) writing (bit12) and erasing (bit11) must be done individually or harm may occur to the Flash
+memory.  The busy indicator (bit15) notifies the controller when it is safe to issue a new command. (Another read, write, or erase).  Issuing a
+new command prior to busy being removed could harm the device. (Erase takes approximately 500mS, write approximately 100uS)
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |BUSY: 1: UFM is busy, no new commands allowed                                                   |
+|[14]            |R         |0                 |DV: 1: After issuing a read, bit will be set when data is valid                                 |
+|[13]            |W         |0                 |RD_REQ:                                                                                         |
+|                |          |                  |1: Request to Read from UFM (after bit[14] becomes set by FPGA, data will be available in       |
+|                |          |                  |register 0x046) (self clearing)                                                                 |
+|[12]            |W         |0                 |WR_REQ:                                                                                         |
+|                |          |                  |1: Request to Write to UFM (needs data to be already written in register 0x045, up to 305uS to  |
+|                |          |                  |complete) (self clearing). Note writing to the same address again without a erase before the    |
+|                |          |                  |second write will be ignored.                                                                   |
+|[11]            |W         |0                 |ER_REQ:                                                                                         |
+|                |          |                  |1: Request to Erase entire User space in UFM (up to 350mS to complete) (self clearing). The     |
+|                |          |                  |Flash memory is partitioned into 2 sectors.  Erasing both sectors is required to fully erase the|
+|                |          |                  |flash.  ADDR_ER (bit 9) selects the sector of memory to erase                                   |
+|[10]            |WE        |                  |ADDR_WE: [9:0]                                                                                  |
+|[9]             |RW        |0                 |ADDR_ER: The lower bit of the sector number to erase. See UFM_EXTA for higher bits of the secton|
+|                |          |                  |number to erase.                                                                                |
+|[8:0]           |RW        |0                 |ADDR: The lower 9-bit ufm_address[8:0] to read or write the UFM                                 |
+|                |          |                  |See UFM_EXTA for full access of all 17bit ufm_address.                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_WDAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |D: Lower 16bit Data to Write to UFM during a write cycle                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_RDAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Lower 16bit Data returned from a UFM Read cycle (Not valid until Data valid bit set in       |
+|                |          |                  |register UFM_SETUP)                                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_EXTA
+Bits to allow addressing for the full range of ufm data
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[10]            |WE        |0                 |ADDR_WE: [9:0]                                                                                  |
+|[9:8]           |RW        |0                 |ADDR_ER: The higher bits of the sector number to erase. Thess higher bits will be concatenated  |
+|                |          |                  |with the lower bit defined ni ADDR_ER field of UFM_SETUP register to make the full 3-bit sector |
+|                |          |                  |number to erase address. 0: sector1; 1: sector2; 2: sector 3; 3 sector 4; 4 sector 5; 5-7 N/A.  |
+|                |          |                  |Note only sector 1&2 is for user flash memory that can be used for CAL. Sector 3&4 for CFM1/2   |
+|                |          |                  |and sector 5 is for CFM0 are reserved for RSU only.                                             |
+|[7:0]           |RW        |0                 |ADDR: The top 8-bit ufm_address[16:9] to read or write the UFM. The top 8-bit address will be   |
+|                |          |                  |concatenated with the lower 9-bit address defined in ADDR field of UFM_SETUP register to make   |
+|                |          |                  |the full 17 bit ufm_address. The largest address for user flash memory is 0x1FFF which can be   |
+|                |          |                  |used for CAL. The rest are for configu flash memory which is reserved for RSU only. The largest |
+|                |          |                  |address for config flash memory is 0x137FF (address greater than that is not supported).        |
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+UFM_WDAT_EXT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |D: Higher 16bit Data to Write to UFM during a write cycle                                       |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+UFM_RDAT_EXT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Higher 16bit Data returned from a UFM Read cycle (Not valid until Data valid bit set in      |
+|                |          |                  |register UFM_SETUP)                                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD1_EEPROM
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                       |
+|[15:8]          |R         |                  |RESERVED                                                                                          |
+|[7]             |R         |0                 |M1I2CRDAT:                                                                                        |
+|                |          |                  |MOD1_I2C_READ_DATA                                                                                |
+|[6:2]           |R         |                  |RESERVED                                                                                          |
+|[1]             |RW        |0                 |M1I2CSCLK:                                                                                        |
+|                |          |                  |MOD1_I2C_SCLK:                                                                                    |
+|                |          |                  |I2C serial clock for board ID Eeprom.  Must write alternating 1 and 0 to clock devices.  See bit  |
+|                |          |                  |0.                                                                                                |
+|[0]             |RW        |0                 |M1I2CWDAT:                                                                                        |
+|                |          |                  |MOD1_I2C_WRITE_DATA:                                                                              |
+|                |          |                  |I2C write data for the boards ID Eeprom.  See device specs for details.   Atmel AT24C164, 2Kx8    |
+|                |          |                  |EEProm and Maxim DS1621 temperature sensor.                                                       |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this     |
+|                |          |                  |register                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD2_EEPROM
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:8]         |R         |                  |RESERVED                                                                                            |
+|[7]            |R         |0                 |M2I2CRDAT:                                                                                          |
+|               |          |                  |MOD2_I2C_READ_DATA                                                                                  |
+|[6:2]          |R         |                  |RESERVED                                                                                            |
+|[1]            |RW        |0                 |M2I2CSCLK:                                                                                          |
+|               |          |                  |MOD2_I2C_SCLK:                                                                                      |
+|               |          |                  |I2C serial clock for board ID Eeprom.  Must write alternating 1 and 0 to clock devices.  See bit 0. |
+|[0]            |RW        |0                 |M2I2CWDAT:                                                                                          |
+|               |          |                  |MOD2_I2C_WRITE_DATA:                                                                                |
+|               |          |                  |I2C write data for the boards ID Eeprom.  See device specs for details.   Atmel AT24C164, 2Kx8      |
+|               |          |                  |EEProm and Maxim DS1621 temperature sensor.                                                         |
+|               |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this       |
+|               |          |                  |register                                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD3_EEPROM
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                               |
+|[15:8]          |R         |                  |RESERVED                                                                                                  |
+|[7]             |R         |0                 |M3I2CRDAT:                                                                                                |
+|                |          |                  |MOD3_I2C_READ_DATA                                                                                        |
+|[6:2]           |R         |                  |RESERVED                                                                                                  |
+|[1]             |RW        |0                 |M3I2CSCLK:                                                                                                |
+|                |          |                  |MOD3_I2C_SCLK:                                                                                            |
+|                |          |                  |I2C serial clock for board ID Eeprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.       |
+|[0]             |RW        |0                 |M3I2CWDAT:                                                                                                |
+|                |          |                  |MOD3_I2C_WRITE_DATA:                                                                                      |
+|                |          |                  |I2C write data for the boards ID Eeprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and |
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                          |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD4_EEPROM
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:8]         |R         |                  |RESERVED                                                                                            |
+|[7]            |R         |0                 |M4I2CRDAT:                                                                                          |
+|               |          |                  |MOD4_I2C_READ_DATA                                                                                  |
+|[6:2]          |R         |                  |RESERVED                                                                                            |
+|[1]            |RW        |0                 |M4I2CSCLK:                                                                                          |
+|               |          |                  |MOD4_I2C_SCLK:                                                                                      |
+|               |          |                  |I2C serial clock for board ID Eeprom.  Must write alternating 1 and 0 to clock devices.  See bit 0. |
+|[0]            |RW        |0                 |M4I2CWDAT:                                                                                          |
+|               |          |                  |MOD4_I2C_WRITE_DATA:                                                                                |
+|               |          |                  |I2C write data for the boards ID Eeprom.  See device specs for details.   Atmel AT24C164, 2Kx8      |
+|               |          |                  |EEProm and Maxim DS1621 temperature sensor.                                                         |
+|               |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this       |
+|               |          |                  |register                                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+JTAG1_OVER
+Override register to allow for remote programming via the JTAG chain of the CPLDs in module 1 initiated by the CPU/SBC bus.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:8]          |R         |                  |RESERVED                                                                        |
+|[7]             |RW        |0                 |ENA:                                                                            |
+|                |          |                  |1:FPGA is driving JTAG chain.                                                   |
+|                |          |                  |0:FPGA is tri-stating all pins connected to JTAG chain                          |
+|[6:4]           |R         |                  |RESERVED                                                                        |
+|[3]             |RW        |0                 |TDI: Data input to CPLD JTAG chain.                                             |
+|[2]             |R         |0                 |TDO: Data output from CPLD JTAG chain.                                          |
+|[1]             |RW        |0                 |TMS: Mode Select input to CPLD JTAG chain.                                      |
+|[0]             |RW        |0                 |TCK: Clock input to CPLD JTAG chain.                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+JTAG2_OVER
+Override register to allow for remote programming via the JTAG chain of the CPLDs in module 2 initiated by the CPU/SBC bus.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:8]          |R         |                  |RESERVED                                                                        |
+|[7]             |RW        |0                 |ENA:                                                                            |
+|                |          |                  |1:FPGA is driving JTAG chain.                                                   |
+|                |          |                  |0:FPGA is tri-stating all pins connected to JTAG chain                          |
+|[6:4]           |R         |                  |RESERVED                                                                        |
+|[3]             |RW        |0                 |TDI: Data input to CPLD JTAG chain.                                             |
+|[2]             |R         |0                 |TDO: Data output from CPLD JTAG chain.                                          |
+|[1]             |RW        |0                 |TMS: Mode Select input to CPLD JTAG chain.                                      |
+|[0]             |RW        |0                 |TCK: Clock input to CPLD JTAG chain.                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+JTAG3_OVER
+Override register to allow for remote programming via the JTAG chain of the CPLDs in module 3 initiated by the CPU/SBC bus.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:8]          |R         |                  |RESERVED                                                                        |
+|[7]             |RW        |0                 |ENA:                                                                            |
+|                |          |                  |1:FPGA is driving JTAG chain.                                                   |
+|                |          |                  |0:FPGA is tri-stating all pins connected to JTAG chain                          |
+|[6:4]           |R         |                  |RESERVED                                                                        |
+|[3]             |RW        |0                 |TDI: Data input to CPLD JTAG chain.                                             |
+|[2]             |R         |0                 |TDO: Data output from CPLD JTAG chain.                                          |
+|[1]             |RW        |0                 |TMS: Mode Select input to CPLD JTAG chain.                                      |
+|[0]             |RW        |0                 |TCK: Clock input to CPLD JTAG chain.                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+JTAG4_OVER
+Override register to allow for remote programming via the JTAG chain of the CPLDs in module 4 initiated by the CPU/SBC bus.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:8]          |R         |                  |RESERVED                                                                        |
+|[7]             |RW        |0                 |ENA:                                                                            |
+|                |          |                  |1:FPGA is driving JTAG chain.                                                   |
+|                |          |                  |0:FPGA is tri-stating all pins connected to JTAG chain                          |
+|[6:4]           |R         |                  |RESERVED                                                                        |
+|[3]             |RW        |0                 |TDI: Data input to CPLD JTAG chain.                                             |
+|[2]             |R         |0                 |TDO: Data output from CPLD JTAG chain.                                          |
+|[1]             |RW        |0                 |TMS: Mode Select input to CPLD JTAG chain.                                      |
+|[0]             |RW        |0                 |TCK: Clock input to CPLD JTAG chain.                                            |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+MOD1_CLKCNTV
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD1_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD2_CLKCNTV
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD2_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD3_CLKCNTV
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD3_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD4_CLKCNTV
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD4_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD1_CLKCNTS
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]         |R         |0                 |MOD1_CLKCNTS:                                                                                       |
+|               |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD2_CLKCNTS
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]         |R         |0                 |MOD2_CLKCNTS:                                                                                       |
+|               |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD3_CLKCNTS
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]         |R         |0                 |MOD3_CLKCNTS:                                                                                       |
+|               |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD4_CLKCNTS
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]         |R         |0                 |MOD4_CLKCNTS:                                                                                       |
+|               |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD_ALL_STAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:4]          |R         |                  |RESERVED                                                                                            |
+|[3]             |R         |0                 |MOD4_CLK_ACTIVE: 1- Module 4 has an active clock, 0- no active clock                                |
+|[2]             |R         |0                 |MOD3_CLK_ACTIVE: 1- Module 3 has an active clock, 0- no active clock                                |
+|[1]             |R         |0                 |MOD2_CLK_ACTIVE: 1- Module 2 has an active clock, 0- no active clock                                |
+|[0]             |R         |0                 |MOD1_CLK_ACTIVE: 1- Module 1 has an active clock, 0- no active clock                                |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD_BWR_CFG
+<BitField>
+|Bit Field      |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:4]         |R         |                  |RESERVED                                                                                            |
+|[3]            |RW        |0                 |MOD4_BWR_SEL:  1 : Select Module CPLD 4 for a broadcast write cycle                                 |
+|[2]            |RW        |0                 |MOD3_BWR_SEL:  1 : Select Module CPLD 3 for a broadcast write cycle                                 |
+|[1]            |RW        |0                 |MOD2_BWR_SEL:  1 : Select Module CPLD 2 for a broadcast write cycle                                 |
+|[0]            |RW        |0                 |MOD1_BWR_SEL:  1 : Select Module CPLD 1 for a broadcast write cycle                                 |
+
+
+</BitField>
+</Register>
+
+</Module>
+
+
+2 Port Module Base Address
+
+The following registers reside in the MSB fpga unless otherwise stated.
+<Module name=PortPages, prefix=rev0, kind=generic>
+
+|Address              |Name                     |Function                                                    |Do Not Test        |Alt FPGA Name  |
+|0x00E0               |MOD_BWR_BASE             |Module Broadcast Write 32 Address Offset                    |Skip               |               |
+|0x0100               |MOD1_BASE_ADDR           |Module 1 Read/Write 32 Address Space Offset                 |Skip               |               |
+|0x0120               |MOD2_BASE_ADDR           |Module 2 Read/Write 32 Address Space Offset                 |Skip               |               |
+|0x0140               |MOD3_BASE_ADDR           |Module 3 Read/Write 32 Address Space Offset                 |Skip               |               |
+|0x0160               |MOD4_BASE_ADDR           |Module 4 Read/Write 32 Address Space Offset                 |Skip               |               |
+
+<Register size=16>
+
+MOD_BWR_BASE
+No registers resides in the HMM MSB FPGA for address locations: 0x0E0-0x0FF
+
+Registers are used for simultaneously writing to 1 or more modules the same data to the same address within each of the module's CPLDs.  Modules
+have physical address space 0x00 through 0x1F.  A write to SBC 0x0E0 read or writes to module physical location 0x00, to SBC 0x0E1 writes to
+module physical location 0x01, etc.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD1_BASE_ADDR
+No register resides in the HMM MSB FPGA for address locations: 0x120 through 0x13F
+
+Registers are used for writing to or reading from module 1 CPLD.  (in x-sys) A read or write to SBC 0x120 accesses module 1 physical location
+0x00, to SBC 0x121 to module 1 physical location 0x01, etc.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD2_BASE_ADDR
+No register resides in the HMM MSB FPGA for address locations: 0x140 through 0x15F
+
+Registers are used for writing to or reading from module 2 CPLD.  (in x-sys) A read or write to SBC 0x140 accesses module 2 physical location
+0x00, to SBC 0x141 to module 2 physical location 0x01, etc.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD3_BASE_ADDR
+No register resides in the HMM MSB FPGA for address locations: 0x180 through 0x19F
+
+Registers are used for writing to or reading from module 3 CPLD.  (in x-sys) A read or write to SBC 0x180 accesses module 3 physical location
+0x00, to SBC 0x181 to module 3 physical location 0x01, etc.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+MOD4_BASE_ADDR
+No register resides in the HMM MSB FPGA for address locations: 0x1A0 through 0x1BF
+
+Registers are used for writing to or reading from module 4 CPLD.  (in x-sys) A read or write to SBC 0x1A0 accesses module 4 physical location
+0x0, to SBC 0x1A1 to module 4 physical location 0x01, etc.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+</Register>
+
+</Module>
+
+</Fpga>
+
+
+SPECIFICATIONS
+
+
+
+1 Detail of spec conditions
+
+
+2 Reliability
+
+Individual pertinent/critical components' reliability
+Overall reliability (typically a calculated MTBF)
+ESD tolerance
+
+
+MISCELLANEOUS
+
+
+1 Calibration
+
+none
+
+2 Test & Diags
+
+LFSR register in MSB for bus smash.
+
+3 EDVT
+
+Basic or advanced Engineering Design Verification Test task list, plan, or reference to separate document.
+
+|ITEM     |DESCRIPTION                      |HOW TESTED                     |EXPECTED RESULTS               |COMMENTS                               |
+|         |                                 |                               |                               |                                       |
+
+
+
+4 Design Tools
+
+The PAT FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive 12.10-s003                                  |                    |
+|Timing Analysis                                              |                                                             |                    |
+|Synthesis, PAR                                               |                                                             |                    |
+
+
+5 Component Issues
+
+The following components of the design are of concern with respect to
+      . Availability
+      . Leadtime
+      . Cost
+      . EOL
+      . Reliability
+
+TBD
+
+HISTORY
+
+
+1 Decision Journal
+
+
+
+2 Review Notes
+
+
+
+
+
+3 Revision History
+
+|DATE            |REV        |WHO            |DESCRIPTION                                                                                                    |
+|8/7/20          |1.0        |Alton          |Initial Revision.                                                                                              |
+|8/14/20         |1.1        |Alton          |post 8/12 review, cleaned up spi read timing diagram, register defintitions pass through fpga xdb extraction   |
+|8/31/20         |1.2        |Alton          |added JTAGn_OVER per module                                                                                    |
+|9/15/20         |1.3        |XWang          |Update registers                                                                                               |
+|9/30/20         |1.4        |XWang          |Added UFM clock enable bit                                                                                     |
+|10/13/20        |1.5        |XWang          |Updated On-chip-flash (UFM) and RSU related registers                                                          |
+|11/18/20        |1.6        |XWang          |Corrected the typo in BOARD_ID register                                                                        |
+|12/08020        |1.7        |XWang          |Moved Mod Base address Regsiters                                                                               |
+
+
+ Use Models ##FIXME copied from HMM
+
+NOTE : the slot support board interface will allow single bus transaction to read the mmw_msb fpga or the module fpga. The following text needs
+to updated accordingly
+
+1 Time Completion Latency Requirements
+
+Requirements for the register RF32 Module Support Board in regards to time completion latency requirements are the following.  If a register is
+not listed in this section, no time completion latency requirements exist.
+
+1 EEPROM Registers (0x001, 0x010, 0x011, 0x012, 0x013, 0x014, 0x015, 0x016, 0x017)
+
+TBDuS is required between consecutive reads or writes from this register as per legacy x-series requirements.
+
+2 Switches (multiple registers)
+
+No minimum time between register reads or writes required.
+The settling time for the Switches can be up to 50uS.
+
+3 CPLD JTAG Override register (0x038)
+
+TBDuS is required between consecutive reads or writes from this register as per JTAG standard and length of 7 devices on the chain requires.
+
+4 Module Address Space Requirements(0x0E0-0x1FF)
+
+* Minimum time between register reads or writes required are determined by target module.
+* 3 Consecutive reads are required by target module before any valid data is present  (MSB registers require 2 consecutive reads)
+* As part of reading any module, a pre-determined number of clocks are used as part of the MSB to Module communication to minimize the digital
+noise to the module.
+* As part of writing any module, the number of clocks sent to the module is determined by the values in registers 0x0C0-0x0C7.  Each Module has
+a minimum clock count requirement for each register.  A brute force largest clock count is used as the default for registers 0x0C0-0x0C7.  If
+the minimum clock count for the register being written is not met, the write to said register may not complete it's intended purpose.
+* A quick determination that all modules are in a digital quiet mode is to look at status register 0x0D0.
+
+
+2 Example Software Driver Routines
+
+Some sample low level driver routines are explained in this section to describe hardware's intent of use of the register map.
+
+1 Port/Dist Module: Reading any register located in that Module
+
+To read any register in a module, the register needs 3 back-to-back system read commands.  The data can only be trusted (will be guaranteed to
+be valid) on the 3rd/last read command.  For the remaining example driver routines, the module registers will be revered to as module offset
+address.  If communicating to module 0, the module offset of 0x09 is the same as physical address 0x109.  The same module offset to module 1 has
+a physical address of 0x129, etc.
+
+2 Port/Dist Module: Writing any register located in that Module
+
+To write any register in a module, the amount of clock gating needs to be setup prior to the module write.  By default, when the system powers
+up, the amount of clock gating will cover a write to any port of dist module.  If this value is decreased for performance reasons, the value
+placed into CLKCNTV (MSB register map) must be greater than the required clocks specified in the port/dist module spec (register map) prior to
+any write to said register.  The firmware will keep track of any previous write and make sure enough clocks will go to the module for that write
+even if the CLKCNTV is reduced for additional writes.
+
+3 Port/Dist Module: Confirming brick is quiet prior to RF measurements
+
+ . Shut off all Modules UFM (user flash memories) clock enables: (if not already done)
+      o Wait for all Modules UFMs (user flash memories) to be not busy. (read 3x per module)
+      o Write to all Modules UFM Clock Enables to disable the UFM Clock
+ . Wait for all digital interfaces to gate digital clocks.  MOD_ALL_CLK_STATUS inside the MSB register map will give the status of all modules
+   digital clocks and if any are currently running from a previous write operation.
+ . TBD additional checks may be required
+
+4 To write any regTo read any regiMSB FPGA: Reading any register located in the Module Support Board.
+
+To read any register in the MSB, the register needs 2 back-to-back system read commands.  The data can only be trusted (will be guaranteed to be
+valid) on the 2nd/last read command.
+
+5 Port/Dist Module: User Flash Memory Writes (Intended for Digipot Data)
+
+   1. If the UFM clock is not enabled, enable.
+   2. If the address location to write to has already been written to at least once in the past, all User Flash Memory needs to be erased first:
+        a. (optional) If need to preserve data already in user flash memory, store all data that is in flash memory locally to the cpu hard-
+           drive.
+        b. Read/Poll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+        c. Issue an erase all User Flash Memory command.
+        d. (optional) If preserved data, write data preserved back to the user flash memory.
+              i. Read/P      oll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+             ii. Write data into UFM write data location
+            iii. Issue a write command with the correct address
+   3. Write the new data to the User Flash Memory address that has never been written
+        a. Read/Poll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+        b. Write data into UFM write data register
+        c. Write address and issue a write command.
+   4. (optional) Wait for UFM to be not busy and then disable UFM Clock.
+
+6 Port/Dist Module: User Flash Memory Reads (Intended for Digipot Data)
+
+   1. If the UFM clock is not enabled, enable.
+   2. Read/Poll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+   3. Write address and issue a read command by writing to the UFM read command bit.
+   4. Read/Poll the UFM register until the busy is no longer asserted & the data valid is asserted. (located in module, requires 3 system reads)
+   5. Read data from the read data location (located in module, requires 3 system reads)
+   6. (optional) Wait for UFM to be not busy and then disable UFM Clock.
+
+7 ##FIXME Brick Initialization/Reset RF/Configuration (includes power, digipot, +more)
+
+   1. Turn RF Power off on the Generators
+   2. Power down PA Amplifiers on the Quad Port Modules
+        a. Set VC_PA to 0V (Digipot 0 Wiper2 set to 0x0)
+        b. Hardware Wait 0.1mS
+        c. Disable modules +8V
+        d. Hardware Wait 100mS
+        e. Set VG_PA to 0V (Digipot 0 Wiper 1 set to 0x0)
+        f. Hardware Wait 0.1mS
+   3. Power down LO Amplifiers on the Quad Port Modules
+        a. TBD
+   4. Setup all DSAa to 32db (On all modules, example uses broadcast write )
+        a. WR_REG 0xDF data 0x007F (Setup broadcast)
+        b. WR_REG 0xE5 data 0x7F7F (write data to offset 0x05)
+   5. Reset Digital Design
+        a. WR_reg 0x09 data TBD (Reset MSB FPGA)
+        b. Hardware wait for TBD mS
+        c. WR_reg 0x09 data TBD (Reset all modules CPLDs)
+        d. Hardware wait for TBD mS
+   6. Test Digital Communication
+        a. WR_REG 0x20   data = 0x1234 (MSB test register)
+        b. WR_REG 0x100 data = 0x5678 (module 0 test register)
+        c. WR_REG 0x120 data = 0x9ABC (module 1 test register)
+        d. WR_REG 0x140 data = 0xDEF0 (module 2 test register)
+        e. WR_REG 0x160 data = 0x3210 (module 3 test register)
+        f. WR_REG 0x180 data = 0x7654 (module 4 test register)
+        g. WR_REG 0x1A0 data = 0xBA98 (module 5 test register)
+        h. WR_REG 0x1C0 data = 0xFEDC (module 6 test register)
+        i. Read all registers written for unique data (MSB reg requires at least 2 system reads, module regs require at least 3 system reads)
+   7. Set output switches to isolation
+        a. TBD
+   8. Setup all modules DSAa to 32db (On all modules)
+        a. WR_REG 0xDF data 0x007F (Setup broadcast)
+        b. WR_REF 0xE5 data 0x7F7F (write data to offset 0x5)
+   9. Enable modules +10VLNA, +10VIF, +10LO and Disable +8, +4.5
+        a. WR_REG 0xDF data 0x007F (Setup broadcast)
+        b. WR_REG 0xE8 data 0x03EB (write data to offset 0x8)
+        c. Hardware Wait 100mS
+  10. Power up PA Amplifiers (assumed Disabled modules +8V already)
+        a. Read Digital Potentiometer Values from UFM (See User Flash Memory Read procedure)
+        b. Set VC_PA to 0V (Digipot 0 Wiper/CH2 set to 0x0)
+        c. Hardware wait 0.1mS
+        d. Set VG_PA to -1V (Digipot 0 Wiper/CH1 set to 0xFF)
+        e. Hardware wait 0.1mS
+        f. Turn on modules +8V
+        g. Wait 100mS
+        h. Set VC_PA to 1V (Digipot 0 Wiper/CH2 set to 0x80)
+        i. Hardware wait 100mS
+        j. TBD: Check Id (drain current)
+        k. Set VG_PA to Read Value (Digipot 0 Wiper/CH1 set to Read Value, step a)
+        l. Wait 100mS
+  11. Power up LO Amplifiers
+        a. TBD
+
+8 Module Broadcast Write Procedure
+
+
+   1. Write to Broadcast Write Module Select register which modules intend to send write commands with the same data and address to register
+      0x0DF.
+        a. Example: To send write commands to modules 0,1,3&4, write reg 0x0DF data 0x001B.
+   2. Write to any register between 0x0E0 - 0x0FF and the modules selected in step 1 will received a the write command to the same module offset
+      with the same write data.  (Module offset = physical address - 0x0E0)
+
+Embedded VISIO drawings
+
+The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are "pasted
+special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+Make updates as needed and "Paste-Special".
+When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+Figure 12: Embedded Visio doc with all document drawings
+
+
+
+                                                             -----------------------
+                                                                       FPGA
+
+                                                                     SCB Bus
+
+                                                                     from MB
+
+

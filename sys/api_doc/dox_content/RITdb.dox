@@ -1,0 +1,171 @@
+/**
+@brief Defines @ref RITdbIntro */
+/** @defgroup RITdbIntro RITdb Introduction
+@{
+@par Rich Interactive Test Database (RITdb)
+
+RITdb is designed as a modern solution to device data storage.  RITdb is designed to provide semiconductor 
+manufacturers with a common data format that can be used to track any substrate throughout its lifespan 
+through a complex set of processes. RITdb is designed to be compatible with the SEMI G85, E142, and STDF 
+specifications. RITdb supports both a mass storage media (based on SQLite) and a near real-time efficient 
+streaming format across a network. RITdb is designed to be easily enhanced by any manufacturer or vendor 
+as needed. RITdb is designed for real time change such as adaptive test.
+
+RITdb usage currently supports the following use cases over time:
+@starttable
+  @startrow
+    @header{ Spec }
+    @header{ Description }
+  @endrow
+  @startrow
+    @cell{ datalog }
+    @cell{ Test environment, setup, and result data for a specified set of devices }
+  @endrow
+  @startrow
+    @cell{ equipment }
+    @cell{ Equipment used as reference for the testing including inventory, calibration, and diagnostic (maintenance and mini) information }
+  @endrow
+  @startrow
+    @cell{ map }
+    @cell{ Collection of map data }
+  @endrow
+  @startrow
+    @cell{ event }
+    @cell{ Collection of tester related events such as OEE }
+  @endrow
+  @startrow
+    @cell{ adaptive }
+    @cell{ Collection of adaptive test events such as SPC and adaptive test flows }
+  @endrow
+@endtable
+
+RITdb is designed to support data objects (like classes or structures) that are called Entities, and data 
+members of the data objects called Attributes. The internal structure of RITdb is a single table composed 
+of six columns. Each row represents either an Entity instance definition, or an Attribute. Each Entity 
+instance (data object instance) must be defined before its Attributes (data members), but otherwise there 
+is no other data ordering / positioning requirement. This design works well with modern database software 
+approaches using queries.
+
+The following are the six parameters of the ritdb1 SQLite table:
+@starttable
+  @startrow
+    @header{ Parameter }
+    @header{ Condition }
+    @header{ Description }
+  @endrow
+  @startrow
+    @cell{ sequence }
+    @cell{ }
+    @cell{ A 64 bit number which is the concatenation of two numbers, the UTC time in number of seconds and a sequence counter from 0 to 999,999 }
+  @endrow
+  @startrow
+    @cell{ entityID }
+    @cell{ }
+    @cell{ A 64 bit unique number that identifies a unique instance of any Entity type }
+  @endrow
+  @startrow
+    @cell{ indexID }
+    @cell{ }
+    @cell{ A 64 bit number which the rules for the specific Attribute will define as one of: }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ EntityID }
+    @cell{ A reference to another Entity instance defining context }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ indexID = 0 }
+    @cell{ A single Attribute of the Entity }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ indexID > 0 }
+    @cell{ An index of an array of values starting at 1. This can also be used with other Attributes to create an array of structures with the indexID relating the values }
+  @endrow
+  @startrow
+    @cell{ name }
+    @cell{ }
+    @cell{ One of the following: }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ ENTITY_TYPE }
+    @cell{ This name must be used when defining a new instance of an Entity. The Entity type is put into the value column and a new (unique) EntityID is put into entityID column }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ Attribute }
+    @cell{ The name of an Attribute of the Entity instance is put in the entityID column. The value of the Attribute is put into the value and/or value2 column }
+  @endrow
+  @startrow
+    @cell{ value }
+    @cell{ }
+    @cell{ The name (string) of an Entity type for Entity instance definition row or one of the following for an Attribute row: }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ String }
+    @cell{ A variable character string in UTF-8 }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ Float }
+    @cell{ An IEE double precision 64 bit floating point number }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ Integer }
+    @cell{ A 64 bit signed integer }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ 7_bit_ASCII }
+    @cell{ UTF-8, single byte character }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ Null }
+    @cell{ No value }
+  @endrow
+  @startrow
+    @cell{ value2 }
+    @cell{ }
+    @cell{ An additional value of an Attribute row, one of the following: }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ String }
+    @cell{ A variable character string in UTF-8 }
+  @endrow
+  @startrow
+    @cell{ }
+    @cell{ Null }
+    @cell{ No value }
+  @endrow
+@endtable
+
+For additional information please look up the RITdb specificication on GitHub.
+
+The foundation of the RITdb design is to provide Test data into a semiconductor manufacturers production process, 
+which will typically be an existing process. RITdb is designed to deal with modern problems such as subcontractors 
+and test houses and is designed to deal with modern solutions such as internet based Cloud storage, adaptive test, 
+and the need for real time monitoring of product flow.\n
+RITdb has two main data output forms:\n
+    File:    A file based form implemented using SQLite.\n
+    Stream:  A compressed stream based form using a network of MQTT brokers.
+
+Through these tools the RITdb overall design makes integration into an existing process viable and attempts to 
+reduce the amount of customization needed. If customization is needed the integration of the additional information 
+can be made via translation or by adding additional data to the data in transit.
+
+The RITdb specification provides a simple interface for defining notification to the MQTT broker for listeners to 
+track production flow. These notifications are implemented with the EVENT Entity structure. Examples of notifications 
+that could be output through these Events are OEE, Lot yield, and notification of new file content availability.
+
+See also @ref UnisonRITdbDescription "Default RITdb Datalog Method"\n
+See also @ref TCIdentityIntro "Test Cell Identity"\n
+See also @ref TEMSIntro
+
+@} */
+

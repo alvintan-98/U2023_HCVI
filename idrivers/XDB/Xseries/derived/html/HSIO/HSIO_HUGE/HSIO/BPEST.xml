@@ -1,0 +1,359 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BPEST">
+    <segment>
+      HSIO_HUGE
+    </segment>
+    <page>
+      HSIO
+    </page>
+    <address>
+      0xE0088080
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      ADC/DAC/RLY/SD Busy                                
+          This register provides general status information for the ADC/DAC/RLY/SD CPU/LODI
+          Interface.
+          ANY_BUSY:
+          This is the OR of all the busy bits (9:0) inthis register. This doesn't include the DUT_SITE_ON bit
+          and the CPU_FIFO_NOT_EMPTY bit.
+          BI_DUT_SITE_ON_OVERRIDE_WE:
+          Write Enable for bit 12.
+          BI_DUT_SITE_ON_OVERRIDE:
+          The DUT_SITE_ON board signal isno longer used in HSIO. This bit has no effect on the
+          logic.
+          ****
+          This bit is provided to override the DUT_SITE_ON board
+          signal input and drive the internal signal high in BIBB
+          and SD FPGA's.
+          1 = Bypass external DUT_SITE_ON board signal and drive
+          the signal high internal to FPGA.
+          0 = Use external DUT_SITE_ON board signal to drive the
+          internal signal in FPGA.
+          ****
+          BI_CPU_FIFO_NOT_EMPTY:
+          This field is asserted when CPUFIFO is not empty. This FIFO is used for LODI DAC Levels,
+          PMU and ADC Measurement registers, including calibration
+          registers. The FIFO needs to be empty before a read can
+          be processed from the above registers.
+          BI_DUT_SITE_ON:
+          DUT_SITE_ON board signal is no longerused in HSIO. The state of it has no effect on HSIO
+          functionality. This bit always reads back a 1.
+          ****
+          This field is the read back of the DUT_SITE_ON board
+          signal. This signal is used to indicate the state of the
+          load board utility power supplies which are controlled by
+          a switch on the load board.
+          When this signal goes from active to inactive state, the
+          PMU Driver Enable pins will be set to disconnect the PMU
+          Force driving the DUT pin and drive a soft HiZ on the
+          Force pin. It also opens the DUT relay and will be held
+          in this state until DUT_SITE_ON goes high. See BPMUDRVEN
+          and BDUTRLYCTL registers for more information. This will
+          also force LO on the TX data outputs in SD0 and SD1
+          FPGA's and blocks all pattern data sources.
+          0 = DUT Site power is OFF
+          1 = DUT Site power is ON
+          ****
+          BI_PMU_BUSY:
+          This bit is an OR of bit11 of this register and the Busy
+          condition of the serial communication between the BIBB
+          FPGA and the Pluto2 PMU device.
+          0 = Communications not busy
+          1 =  Communications busy
+          RC_DDS_BUSY:
+          Busy condition of the serial communication between the
+          BIBB FPGA and the Reference DDS (AD9956), Main DDS
+          (AD9912).
+          0 = Communications not busy
+          1 =  Communications busy
+          SD_BUSY:
+          CPU busy bit form SD0,SD1 indicating busy statuson LODI, LAPIS and SDRAM Access. This bit also indicates
+          the CPU FIFO is SD FPGA is busy and is not empty.
+          BI_ADC_MUX_BUSY:
+          This field is used to determine whether sufficient time
+          has elapsed for programming the ADC MUX selector.
+          Deassertion occurs at a fixed time delay (approximately
+          512 us) after the programming operation.
+          Encoding
+          0: ADC MUX selection programming not active
+          1: ADC MUX selection programming active
+          BI_ADC_BUSY:
+          This field is an OR of bit 11 of thisregister and when the ADC measurement process is active.
+          Encoding
+          0: ADC measurement process not active
+          1: ADC measurement process active
+          BI_DAC_BUSY:
+          This field indicates whether DAC levels are presently
+          being updated.  The levels generation logic inside the
+          BIBB FPGA only requires a few hundred nanoseconds to
+          calculate the value that must be transmitted to the
+          associated DAC.  However, the serial transmission link to
+          the DAC and the DAC's internal updating process are both
+          slow.  This field is provided to determine when the new
+          level is actually reflected at the DAC output.
+          DAC updating is initiated by writing to any of the
+          following registers or their specified fields:
+          Reference level registers
+          Calibration level registers
+          PMU level registers associated with the Pluto2 internal
+          DACs
+          When one of these registers is written, the length of the
+          time interval over which the DAC field remains asserted
+          is dependent upon the number of pins that are active when
+          the register write occurs and the number of levels that
+          are influenced by that register.
+          Encoding
+          0: DAC level(s) update not active
+          1: DAC level(s) update active (busy)
+          BI_CAL_RLY_BUSY:
+          This field is used to determine whether sufficient time
+          has elapsed since the last relay programming operation
+          for the relays to have switched to their desired final
+          states.  Relay programming, executed via the
+          BI_CAL_RELAY_CTRL register, causes this bit to be
+          asserted.  Deassertion occurs at a fixed time delay
+          (approximately 4ms) after the programming operation.
+          Encoding
+          0: relay switching not active
+          1: relay switching active
+          BI_DUT_RLY_BUSY:
+          This field is used to determine whether sufficient time
+          has elapsed since the last relay programming operation
+          for the relays to have switched to their desired final
+          states.  Relay programming, executed via the
+          BI_DUT_RELAY_CTRL register, causes this bit to be
+          asserted.  Deassertion occurs at a fixed time delay
+          (approximately 512 us) after the programming operation.
+          Encoding
+          0: relay switching not active
+          1: relay switching active
+          HW_RESET: 0x0
+    </register_description>
+    <bit_field name="BY" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ANY_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="W13" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        WE BI_DUT_SITE_ON_OVERRIDE_WE
+      </field_description>
+    </bit_field>
+    <bit_field name="OR" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_DUT_SITE_ON_OVERRIDE
+      </field_description>
+    </bit_field>
+    <bit_field name="FE" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_CPU_FIFO_NOT_EMPTY
+      </field_description>
+    </bit_field>
+    <bit_field name="DO" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_DUT_SITE_ON
+      </field_description>
+    </bit_field>
+    <bit_field name="PY" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_PMU_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="BR" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        RC_DDS_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="SB" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        SD_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="MY" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_ADC_MUX_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="AY" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_ADC_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="DY" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_DAC_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="CY" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_CAL_RLY_BUSY
+      </field_description>
+    </bit_field>
+    <bit_field name="RY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        BI_DUT_RLY_BUSY
+      </field_description>
+    </bit_field>
+    <format name="FMT032-17">
+    </format>
+  </register>

@@ -1,0 +1,411 @@
+#pragma once
+/// This header provides access to Boost::Fusion adapted structs of STDF types
+#include "STDFv4Records.h"
+
+#include <boost/fusion/adapted/struct/adapt_struct.hpp>
+#include <boost/fusion/include/adapt_struct.hpp>
+#include <boost/fusion/sequence/comparison/equal_to.hpp>
+#include <boost/fusion/include/equal_to.hpp>
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PCR_struct,
+    HEAD_NUM,
+    SITE_NUM,
+    PART_CNT,
+    RTST_CNT,
+    ABRT_CNT,
+    GOOD_CNT,
+    FUNC_CNT
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::ATR_struct,
+    MOD_TIM,
+    CMD_LINE
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PGR_struct,
+    GRP_INDX,
+    GRP_NAM,
+    INDX_CNT,
+    PMR_INDX
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PRR_struct,
+    HEAD_NUM,
+    SITE_NUM,
+    PART_FLG,
+    NUM_TEST,
+    HARD_BIN,
+    SOFT_BIN,
+    X_COORD,
+    Y_COORD,
+    TEST_T,
+    PART_ID,
+    PART_TXT,
+    PART_FIX
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PMR_struct,
+    PMR_INDX,
+    CHAN_TYP,
+    CHAN_NAM,
+    PHY_NAM,
+    LOG_NAM,
+    HEAD_NUM,
+    SITE_NUM
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PIR_struct,
+    HEAD_NUM,
+    SITE_NUM
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::TSR_struct,
+    HEAD_NUM,
+    SITE_NUM,
+    TEST_TYP,
+    TEST_NUM,
+    EXEC_CNT,
+    FAIL_CNT,
+    ALRM_CNT,
+    TEST_NAM,
+    SEQ_NAME,
+    TEST_LBL,
+    OPT_FLAG,
+    TEST_TIM,
+    TEST_MIN,
+    TEST_MAX,
+    TST_SUMS,
+    TST_SQRS
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::WIR_struct,
+    HEAD_NUM,
+    SITE_GRP,
+    START_T,
+    WAFER_ID
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::EPS_struct)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::MIR_struct,
+    SETUP_T,
+    START_T,
+    STAT_NUM,
+    MODE_COD,
+    RTST_COD,
+    PROT_COD,
+    BURN_TIM,
+    CMOD_COD,
+    LOT_ID,
+    PART_TYP,
+    NODE_NAM,
+    TSTR_TYP,
+    JOB_NAM,
+    JOB_REV,
+    SBLOT_ID,
+    OPER_NAM,
+    EXEC_TYP,
+    EXEC_VER,
+    TEST_COD,
+    TST_TEMP,
+    USER_TXT,
+    AUX_FILE,
+    PKG_TYP,
+    FAMLY_ID,
+    DATE_COD,
+    FACIL_ID,
+    FLOOR_ID,
+    PROC_ID,
+    OPER_FRQ,
+    SPEC_NAM,
+    SPEC_VER,
+    FLOW_ID,
+    SETUP_ID,
+    DSGN_REV,
+    ENG_ID,
+    ROM_COD,
+    SERL_NUM,
+    SUPR_NAM
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::SDR_struct,
+    HEAD_NUM,
+    SITE_GRP,
+    SITE_CNT,
+    SITE_NUM,
+    HAND_TYP,
+    HAND_ID,
+    CARD_TYP,
+    CARD_ID,
+    LOAD_TYP,
+    LOAD_ID,
+    DIB_TYP,
+    DIB_ID,
+    CABL_TYP,
+    CABL_ID,
+    CONT_TYP,
+    CONT_ID,
+    LASR_TYP,
+    LASR_ID,
+    EXTR_TYP,
+    EXTR_ID
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::DTR_struct,
+    TEXT_DAT
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::MRR_struct,
+    FINISH_T,
+    DISP_COD,
+    USR_DESC,
+    EXC_DESC
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::SBR_struct,
+    HEAD_NUM,
+    SITE_NUM,
+    SBIN_NUM,
+    SBIN_CNT,
+    SBIN_PF,
+    SBIN_NAM
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::MPR_struct,
+    TEST_NUM,
+    HEAD_NUM,
+    SITE_NUM,
+    TEST_FLG,
+    PARM_FLG,
+    RTN_ICNT,
+    RSLT_CNT,
+    RTN_STAT,
+    RTN_RSLT,
+    TEST_TXT,
+    ALARM_ID,
+    OPT_FLAG,
+    RES_SCAL,
+    LLM_SCAL,
+    HLM_SCAL,
+    LO_LIMIT,
+    HI_LIMIT,
+    START_IN,
+    INCR_IN,
+    RTN_INDX,
+    UNITS,
+    UNITS_IN,
+    C_RESFMT,
+    C_LLMFMT,
+    C_HLMFMT,
+    LO_SPEC,
+    HI_SPEC
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::HBR_struct,
+    HEAD_NUM,
+    SITE_NUM,
+    HBIN_NUM,
+    HBIN_CNT,
+    HBIN_PF,
+    HBIN_NAM
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PTR_struct,
+    TEST_NUM,
+    HEAD_NUM,
+    SITE_NUM,
+    TEST_FLG,
+    PARM_FLG,
+    RESULT,
+    TEST_TXT,
+    ALARM_ID,
+    OPT_FLAG,
+    RES_SCAL,
+    LLM_SCAL,
+    HLM_SCAL,
+    LO_LIMIT,
+    HI_LIMIT,
+    UNITS,
+    C_RESFMT,
+    C_LLMFMT,
+    C_HLMFMT,
+    LO_SPEC,
+    HI_SPEC
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PLR_struct,
+    GRP_CNT,
+    GRP_INDX,
+    GRP_MODE,
+    GRP_RADX,
+    PGM_CHAR,
+    RTN_CHAR,
+    PGM_CHAL,
+    RTN_CHAL
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::RDR_struct,
+    NUM_BINS,
+    RTST_BIN
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::WRR_struct,
+    HEAD_NUM,
+    SITE_GRP,
+    FINISH_T,
+    PART_CNT,
+    RTST_CNT,
+    ABRT_CNT,
+    GOOD_CNT,
+    FUNC_CNT,
+    WAFER_ID,
+    FABWF_ID,
+    FRAME_ID,
+    MASK_ID,
+    USR_DESC,
+    EXC_DESC
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::FAR_struct,
+    CPU_TYPE,
+    STDF_VER
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::FTR_struct,
+    TEST_NUM,
+    HEAD_NUM,
+    SITE_NUM,
+    TEST_FLG,
+    OPT_FLAG,
+    CYCL_CNT,
+    REL_VADR,
+    REPT_CNT,
+    NUM_FAIL,
+    XFAIL_AD,
+    YFAIL_AD,
+    VECT_OFF,
+    RTN_ICNT,
+    PGM_ICNT,
+    RTN_INDX,
+    RTN_STAT,
+    PGM_INDX,
+    PGM_STAT,
+    FAIL_PIN,
+    VECT_NAM,
+    TIME_SET,
+    OP_CODE,
+    TEST_TXT,
+    ALARM_ID,
+    PROG_TXT,
+    RSLT_TXT,
+    PATG_NUM,
+    SPIN_MAP
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::WCR_struct,
+    WAFR_SIZ,
+    DIE_HT,
+    DIE_WID,
+    WF_UNITS,
+    WF_FLAT,
+    CENTER_X,
+    CENTER_Y,
+    POS_X,
+    POS_Y
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::GDR_struct,
+    FLD_CNT,
+    GEN_DATA
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::BPS_struct,
+    SEQ_NAME
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::VUR_struct,
+    UPD_CNT,
+    UPD_NAM
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::PSR_struct,
+    CONT_FLG,
+    PSR_INDX,
+    PSR_NAME,
+    OPT_FLG,
+    TOTP_CNT,
+    LOCP_CNT,
+    PAT_BGN,
+    PAT_END,
+    PAT_FILE,
+    PAT_LBL,
+    FILE_UID,
+    ATPG_DSC,
+    SRC_ID
+)
+
+BOOST_FUSION_ADAPT_STRUCT(LTXC::STDFv4::STR_struct,
+    CONT_FLG,
+    TEST_NUM,
+    HEAD_NUM,
+    SITE_NUM,
+    PSR_REF,
+    TEST_FLG,
+    LOG_TYP,
+    TEST_TXT,
+    ALARM_ID,
+    PROG_TXT,
+    RSLT_TXT,
+    Z_VAL,
+    FMU_FLG,
+    MASK_MAP,
+    FAL_MAP,
+    CYC_CNT,
+    TOTF_CNT,
+    TOTL_CNT,
+    CYC_BASE,
+    BIT_BASE,
+    COND_CNT,
+    LIM_CNT,
+    CYC_SIZE,
+    PMR_SIZE,
+    CHN_SIZE,
+    PAT_SIZE,
+    BIT_SIZE,
+    U1_SIZE,
+    U2_SIZE,
+    U3_SIZE,
+    UTX_SIZE,
+    CAP_BGN,
+    LIM_INDX,
+    LIM_SPEC,
+    COND_LST,
+    CYCO_CNT,
+    CYC_OFST,
+    PMR_CNT,
+    PMR_INDX,
+    CHN_CNT,
+    CHN_NUM,
+    EXP_CNT,
+    EXP_DATA,
+    CAP_CNT,
+    CAP_DATA,
+    NEW_CNT,
+    NEW_DATA,
+    PAT_CNT,
+    PAT_NUM,
+    BPOS_CNT,
+    BIT_POS,
+    USR1_CNT,
+    USR1,
+    USR2_CNT,
+    USR2,
+    USR3_CNT,
+    USR3,
+    TXT_CNT,
+    USER_TXT
+)
+
+namespace LTXC { namespace STDFv4 {
+    using namespace boost::fusion;
+}}

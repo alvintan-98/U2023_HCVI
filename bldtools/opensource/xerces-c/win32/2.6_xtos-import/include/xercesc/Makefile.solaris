@@ -1,0 +1,50 @@
+include /vobs/sapphire/Environment/Makefiles/solaris.mk
+
+INCS = 
+
+LIBS =  
+
+LMAJORVER:=26
+LMINORVER:=0
+LIBNAME:=libxerces-c.so
+# due to the -h libxerces-c.so.25 in the linking we need a copy of the library
+# see /vobs/sapphire/lib/state_saving_xml_parser/test
+NLIBNAME:=libxerces-c.so.$(LMAJORVER)
+SRCLIB:=../../lib/$(LIBNAME).$(LMAJORVER).$(LMINORVER)
+
+all:	idl libraries
+
+DOMAINNAME:=$(shell domainname)
+ifeq "$(DOMAINNAME)" "nis.hillsboro.credence.com"
+	MYGCC=/et/sw/redhat/gnupro/03-r2-1p1/bin/gcc
+	MYGPP=/et/sw/redhat/gnupro/03-r2-1p1/bin/g++
+else
+	MYGCC=gcc
+	MYGPP=gcc
+endif
+
+configure: configure.original
+	cp runConfigure.original runConfigure ; cp configure.original configure;chmod 755 runConfigure configure; \
+		PATH=$(GCCPATH)/bin:$$PATH XERCESCROOT=/vobs/sapphire/3rdParty/xerces-c-src_2_6_0 ./runConfigure -p linux -c $(MYGCC) -x $(MYGPP) -m inmem -n socket -t native -r pthread -P /vobs/sapphire/3rdParty/xerces-c-src_2_6_0/install
+
+$(SRCLIB):
+	PATH=$(GCCPATH)/bin:$$PATH XERCESCROOT=/vobs/sapphire/3rdParty/xerces-c-src_2_6_0 /usr/bin/gmake
+
+# use 'idl' for 'configure'
+idl:	configure
+
+$(DEST)/lib/$(LIBNAME):		$(SRCLIB)
+	$(copy-file)
+
+$(DEST)/lib/$(NLIBNAME):	$(SRCLIB) 
+	$(copy-file)
+
+libraries:	$(DEST)/lib/$(NLIBNAME) $(DEST)/lib/$(LIBNAME)
+
+
+test: 
+
+runtest:
+
+clean:
+	rm -rf core SunWS_cache configure runConfigure

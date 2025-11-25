@@ -1,0 +1,66 @@
+// -------------------------------------------------------------------------
+// TestScape test function file.
+// ------------------------------------------------------------------------- 
+
+#include "StdAfx.h"
+#include "TestExecApi.h"
+#include "AwgHsIntegration.h"
+
+#ifdef DEBUG
+#define new DEBUG_NEW
+#undef THIS_FILE
+static char THIS_FILE[] = __FILE__;
+#endif
+
+
+extern "C" TESTAPP_API void AddToList() 
+{   //Test Program Start 
+    // Start writing your test program here.
+	UINT slot;
+	UINT loop=65538;
+
+	slot = GetSlot();
+/*
+	awghs->AddToList(slot,AWGHS_CHAN_1,"Steve",0,AWGHS_TRIGGER_LIST,AWGHS_LIST_STOP_END);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Steve",0,AWGHS_TRIGGER_LIST,AWGHS_LIST_STOP_END);
+
+	awghs->AddToList(slot,AWGHS_CHAN_1,"Linda",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Jeremy",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+
+	awghs->AddToList(slot,AWGHS_CHAN_1,"I",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Q",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_OOP);
+
+	awghs->AddToList(slot,AWGHS_CHAN_1,"Rubbish",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_IP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Trash",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_IP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,"Tim",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_IP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"GSM",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_IP);
+
+	awghs->AddToList(slot,AWGHS_CHAN_2,"CDMA",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_IP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Square",100,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_IP);
+
+	awghs->AddToList(slot,AWGHS_CHAN_2,"CDMA",loop,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_IP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Square",loop,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_IP);
+	loop = 65535;
+	awghs->AddToList(slot,AWGHS_CHAN_2,"CDMA",loop,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_IP);
+	awghs->AddToList(slot,AWGHS_CHAN_2,"Square",loop,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_IMM_IP);
+*/
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[15].name,0,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);//AWGHS_LIST_STOP_END);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[14].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[13].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[12].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[11].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[10].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[9].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[8].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[7].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[6].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[5].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[4].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[3].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[2].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[1].name,1,AWGHS_TRIGGER_CPU,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[1].name,1,AWGHS_TRIGGER_LIST,AWGHS_LIST_START_END_OOP);
+//	awghs->AddToList(slot,AWGHS_CHAN_1,WAVE_LIST[0].name,1,AWGHS_TRIGGER_CPU,AWGHS_LIST_START_END_OOP);
+
+}
+

@@ -1,0 +1,661 @@
+
+
+||
+||
+|Functional Specification|
+|Relay Switch Counter |
+|Functional Specification|
+|xx-xxxx-00 Rev. 0.4|
+||
+|Revised: 7-Nov-2023 10:17|
+||||
+||COHU INCORPORATED CONFIDENTIAL||
+||DO NOT DISTRIBUTE||
+||     Information in this document is the property of Cohu Inc. It is for internal use only and is not intended for publication. All specifications herein are estimates and/or targets and shall not be construed as formal product parameters. This information is not to be distributed and is to be used only by Cohu employees and contractors on a need-to-know basis.||
+||   ||
+||
+ CONTENTS
+- Click on entry to jump to page -
+
+
+1	INTRODUCTION	3
+2	REFERENCE	3
+2.1	Terminology	3
+2.2	Reference Documents	4
+3	Relay Switch Count Functional Overview	5
+3.1	Key Requirements	5
+3.2	Generic Solution Functional Block Diagram	5
+3.3	Hardware Infrastructure Requirements	7
+4	Segment RSC Module Functional Details	7
+4.1	Overview	7
+4.2	Resets and Clocks	8
+4.2.1	CPI RSC Module	8
+4.2.2	Segment RSC Module	9
+4.3	F-RAM Relay Count Storage	9
+4.3.1	I2C Protocol	9
+4.3.2	Technical Information	10
+4.3.3	Storage Data Organization	10
+4.4	F-RAM Update Scheme	12
+4.5	RSC Accumulator FSM	12
+4.6	RSC Store FSM	12
+4.7	Edge Detector and Sequence Manager	12
+4.7.1	Input Relay State Vector Format	12
+4.7.2	Relay Cycle Count Data Representation	12
+4.8	CPI RSC Data Analyzer	13
+4.8.1	Receiving CPI Relay Switch Count Data	13
+4.8.2	CPI Switch Count Data Flow Control	13
+4.9	I2C Protocol Control FSM	13
+4.10	Arbiter	13
+4.11	I2C Interface	13
+4.12	Performance	13
+4.12.1	Segment RSC Module Processing Rates	13
+4.12.2	Sub-RSC Module Performance Requirements	14
+4.12.3	F-RAM Update Performance Requirements	14
+5	Segment RSC Module Implementation Details	14
+5.1	RSC Accumulator FSM	14
+5.2	RSC Store FSM	16
+6	CPI RSC Module Functional Details	17
+7	CPI RSC Module Implementation Details	17
+8	FPGA Resource Use	17
+8.1	Pin Counts	17
+8.2	Memory Use	18
+8.3	Logic/DSP Use	18
+9	DESIGN TOOLS	18
+9.1	FPGA Design Tools	18
+10	FPGA Debug	19
+11	FPGA REGISTERS MAP	19
+11.1	Segment 1, 2, 3, 4 Registers	19
+12	DEVICE DETAILS	24
+12.1	FPGA Initialization	24
+12.2	FPGA Configuration Loading	24
+12.3	Device Specifics	24
+13	Revision History	24
+13.1	Decision History	24
+13.2	Embedded Visio Drawings	24
+
+LIST OF FIGURES
+- Click on entry to jump to page -
+
+Figure 1  -  Generic Solution Functional Block Diagram	6
+Figure 2 - Segment RSC Module Block Diagram	8
+Figure 3  -  I2C Protocol	9
+Figure 4  -  Page Write	9
+Figure 5  -  Sequential Read to	10
+Figure 6  -  F-RAM Relay Switch Count Organization	11
+Figure 7 - F-RAM CPI RSC and Segment RSC Address Space	11
+Figure 8  -  FIFO Input Data Format	12
+Figure 9 - RSC Accumulator ASM	15
+Figure 10  -  RSC Store ASM	16
+Figure 11  -  CPI RSC Diagram	17
+
+INTRODUCTION
+The relay switch count scheme described in this document has been proposed as a preventative maintenance measure. The goal of this scheme is to ensure that customers are alerted when instrument relays near the end of their specified life, in terms of the number of relay cycles (one cycle is an ON operation followed by an OFF operation). In doing so, customers will have the opportunity to return instruments to the Cohu repair center to have relays replaced at a time that is convenient to them, rather than incurring production down time when one or more relays fail unexpectedly.
+
+The relay switch count scheme is intended to record switch counts for all electro-mechanical relays in an instrument. Where possible, firmware will manage counting relay switch throws and the maintenance of switch throw counts in non-volatile memory. In cases where firmware cannot manage non-volatile storage easily (e.g., cases where an FPGA does not have access to non-volatile storage), software will assist in periodic reads of switch throw counters in the firmware and read-modify-write updates off non-volatile memory on the instrument that it has access to.
+REFERENCE
+Terminology
+   Below are the terms, acronyms, and special-use words found in this document.
+
+Table 1 - Terminology
+
+|TERM|DEFINITION|
+|BP|Backplane  -  the board this instrument connects to for host access|
+|CPI|Common Phoenix Interface  -  Interface FPGA used on all Phoenix instruments providing CPU communication and control for the instrument over the PCI express interface|
+|CPIn|Common Phoenix Interface variant for Native Phoenix instruments|
+|CPIq|Common Phoenix Interface variant for Native Phoenix instruments with support for four segments|
+|Cycle|In the context of relay switching, a cycle is one ON operation followed by one OFF operation|
+|DUT|Device Under Test|
+|DDR|Double Data Rate  -  data transitions on both edges of the clock (Same as SW DR2: Data Ratio of 2; 2 data bits per pin per vector)|
+|FPGA|Field Programmable Gate Array|
+|F-RAM|Ferroelectric Random Access Memory|
+|FSM|Finite State Machine|
+|Hydrant|Register access interface to a memory composed of a Data / Address register pair|
+|LB|The loadboard attached to a test head that contains the devices to be tested|
+|Mbps|Mega bits per second|
+|PHY|Physical Layer  -  typically refers to dedicted logic that connects to the external pins for communicating on a particular protocol|
+|RSC|Relay Switch Count|
+|SDR|Single Data Rate  -  data transitions on only one edge of the clock, typically the rising edge (Same as SW DR1: Data Ratio of 1; 1 data bit per pin  per vector)|
+|SegBus|Segment Bus Interface provided to Instrument logic by CPI for host access|
+|SW|Software|
+
+Reference Documents
+   The following documents or files are pertinent to this Specification.
+
+Table 2 - Reference Documents
+
+|DESCRIPTION |DOCUMENT|Location/URL etc.|
+|Phoenix FPGA loading definition.doc|PHX Databus FPGA Loading (doc)|http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering/Technical_Spec__Documents_-_Approved/ |
+|CPIN Functional Specification|Phoenix CPIn FS (doc)|http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/CPIn/ |
+|CPIN Segment Interface document|IS_CPIn_segement (doc)|http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/CPIn/|
+|SmartMatrix FW FS|FS_SmartMatrix (doc)|http://pdeng.ltx.com/projects/Osprey/Hardware_Development/FS_SmartMatrix.doc|
+|CPI SPIbus Interface|IS_SPIBus_Slave_ip (doc)|http://pdeng.ltx.com/projects/Osprey/Phase_3_-_Design/IS_SPIBus_Slave_ip.doc|
+|Relay Switch Count SW Concept Document|||
+
+Relay Switch Count Functional Overview
+Key Requirements
+The key requirements for the generic RSC (Relay Switch Count) solution are as follows:
+
+ Record all electro-mechanical switch cycles (a cycle is a close event followed by an open event) over the life of the instrument.
+ Provide a software interface for retrieving RSC count values on a per-switch basis.
+ Provide a software interface for resetting RSC count values on a per-switch basis.
+ Provide a reusable IP solution that can be re-used in all future instruments that have an RSC requirement.
+The scope of the RSC solution is limited to electromechanical relays. It does not include solid-state switches such as photoMOS switches, or MEMS switches.
+Generic Solution Functional Block Diagram
+The implementation of the RSC (Relay Switch Count) scheme will be based on standard, reusable modules in both the CPI and segment FPGAs as illustrated in Figure 1. The modules will be programmable in order that they can be customized for the specific instruments with different relay counts and capabilities.
+
+
+ 
+Figure 1  -  Generic Solution Functional Block Diagram
+
+Figure 1 shows a CPI device and two segment FPGAs. For CPI devices supporting four segments, the same segment RSC support shown in Figure 1 would be implemented on segments 3 and 4.
+
+As shown in Figure 1, there are two separate modules; a CPI RSC Module, and a Segment RSC Module. The CPI RSC Module does the following:
+
+ Maintains switch counters for the five DCV calibration relays directly controlled by the CPI device.
+ Maintains switch counters for any SmartMatrix relays controlled by the CPI device.
+ Periodically updates the Segment RSC Module on segment 1 with DCV and SmartMatrix count values.
+
+The Segment RSC Module does the following:
+
+ Maintains switch counters for any relays controlled by the segment FPGA.
+ Periodically updates segment FPGA relay count values stored in a non-volatile memory connected to the segment FPGA.
+ If segment 1, transfers switch count updates received from the CPI device to count values stored in a non-volatile memory connected to the segment FPGA.
+ Provides a SW interface for retrieving count values stored in non-volatile memory.
+ Provides a SW interface for resetting count values stored in non-volatile memory on a per-switch basis.
+Hardware Infrastructure Requirements
+To support the RSC solution, the target instrument must include a non-volatile storage device connected to each segment FPGA with the following requirements:
+
+ Minimum of 8KB storage capacity.
+ Sufficient read/write cycles to maintain switch counts for a minimum of 20 years.
+ Support a standard I2C EEPROM/F-RAM interface, such as that provided by the Infineon (Cypress) CY15B064J F-RAM.
+ Dedicated to the storage of RSC switch count values.
+
+Segment RSC Module Functional Details
+Overview
+Figure 2 show the organization of the Segment RSC module. The module comprises a number of "sub-RSC" modules, each of which support counters for a subset of relays. The number of sub-RSC modules and the number of relays that each sub-RSC module supports are FPGA compile-time parameters. These parameters are chosen based on an assessment of the performance required to support predicted relay switching rates.
+ 
+  
+Figure 2 - Segment RSC Module Block Diagram
+
+Resets and Clocks
+CPI RSC Module
+The CPI RSC module will operate using a single clock domain using the same 125MHz clock as the main CPIn data path. This will make for straightforward interfacing between the CPI RSC module remote segment 0 write generator and the CPI MRw arbiter module.
+
+The CPI RSC module reset will be the same reset signal that is used for the main CPI PCIe transaction data path.
+Segment RSC Module
+A 100MHz clock will be provided as the main clock domain for the Segment RSC module. This clock should have a fixed phase relationship with the local bus (registers) clock and, when possible, with the clock domain(s) for the relay control signals.
+
+The Segment RSC Module reset will be the "local reset" input to the Segment FPGA from the CPI device.
+F-RAM Relay Count Storage
+The F-RAM is a FUJITSU MB85RC64. This device is rated at 1012 read/write endurance and is organized as 8192 words by 8-bits. It is accessed using a standard EEPROM/F-RAM two-wire I2C serial interface protocol. The maximum clock frequency for the I2C interface is 400KHz (or 1MHz).
+I2C Protocol
+The figure below is the I2C protocol including the `Start' and `Stop' conditions.
+
+Figure 3  -  I2C Protocol
+
+For the accessing FRAM in RSC, cause the counter data is 32-bit wide, it would use the `Page Write' and `Sequential Read' access operations.
+
+
+Figure 4  -  Page Write
+
+For the `Sequential Read' operation, the host continues to read data until the host sends out a `NACK' and `Stop' to end the read operation.
+
+Figure 5  -  Sequential Read to
+Technical Information
+Table 3  -  FRAM Characteristics
+
+Storage Data Organization
+Relays counts are stored as 32-bit values in the serial F-RAM device. Count storage always begins at the lowest FRAM address and then ascends through the address space for as many locations necessary to store all count values. This is illustrated in Figure 6. Note that each count value requires four 8-bit storage locations. The BASE ADDRESS for each relay count is shown in Figure 6 and is calculated as:
+
+BASE ADDRESS =  (RELAY_INDEX x 4)
+
+ 
+Figure 6  -  F-RAM Relay Switch Count Organization
+
+The F-RAM address space is partitioned to provide an area for the storage of CPI RSC count data (for the Segment 1 FPGA) and local segment FPGA RSC count data. This is illustrated in Figure 7. Note that the allocated CPI address space is an FPGA compile-time parameter specifying the number of CPI RSC count values to store. Although CPI address space is allocated on all segment FPGAs, only segment 1 FPGA will record CPI RSC count values in the F-RAM. For other segments, this address space will be reserved. This means it will only store the CPI RSC count values in this address space on segment 1. Software can read this address space on other segments without error, but the values read are undefined.
+
+
+Figure 7 - F-RAM CPI RSC and Segment RSC Address Space
+
+For avoiding the arithmetic overflow of the storage data in the F-RAM, bit 31 is used to indicate the storage data saturated condition, that is, if the storage data is larger than the limitation, it won't be updated till the system clear it to zero. For example, in VI100, the relay life cycle limits are around 300,000,000. So, the limitation is set 0x2FFFFFFF (larger than 2 times of the life cycles). When next calculated storage data is larger than limitation, the RSC machine writes bit 31 = 1 and limitation (bit 30 to 0) back to the F-RAM (ex. 0xAFFFFFFF). When the bit 31 is logic high which is read back from F-RAM, the RSC machine would keep the current storage data in F-RAM without updating.
+F-RAM Update Scheme
+The segment RSC Module initializes relay switch counters be 0 following power-on reset. Each counter is then incremented each time the associated relay changes state.  When a relay counter reaches a prescribed value, a read-modify-write operation on the counter stored in the F-RAM is initiated; the F-RAM counter value is read, and then incremented by the RSC module counter value.  The prescribed value that triggers the read-modify-write operation is an FPGA compile-time parameter with a default value of 128. When a read-modify-write operation is triggered, the RSC module counter for the associated relay is reset to 0.
+RSC Accumulator FSM
+The "RSC Accu FSM" block shown in Figure 2 controls the operation of the sub-RSC module relay switch detection, counter, and counter RAM access. It does the following:
+
+ When `rly_act[N-1:0]' is larger than 0, the FSM get the Accu_ST request. 
+ Meanwhile, FSM reads content from RAM with the address (RSC_ID) and plus 1, then writes the result back to RAM.
+ When the content from RAM is 127, then FSM will generate `store_FIFO_wr' to store the counter data (=128). And write 0 back to the RAM.
+RSC Store FSM
+The "RSC Store FSM" block shown in Figure 2 reads counter data from the Store_FIFO and manages read-modify-write operations on the F-RAM counter data. It does the following.
+      
+ When  the store_FIFO is not empty, the FSM an update request item (Figure 8) from the Store_FIFO. 
+ At the same time, the FSM reads (Sequence Read) the associated counter value from the F-RAM via I2C interface. F-RAM address accessed is indicated by the RSC_ID field (Figure 8), adds 128 to that counter value, and then writes (Page Write) the result back to the F-RAM.
+ The format of each FIFO entry is shown below, in Figure 8. 
+ 
+Figure 8  -  FIFO Input Data Format 
+Edge Detector and Sequence Manager
+Input Relay State Vector Format
+The relay state interface to the segment RSC module is a one-hot encoded vector of relay states. A logic 1 in a bit position indicates that the associated relay is closed. A logic 0 indicates that it is open.  
+
+Relay Cycle Count Data Representation
+The Edge Detector block in Figure 2 monitors the 64-bit input vector. Its output is another 64-bit vector of relay counter update request bits. When one or more bits in the 64-bit input vector transitions from a logic 0 to a logic 1, a bit in the 64-bit output vector will be set to a logic 1. The RSU Accu FSM block processes `1' bits in the 64-bit output vector sequentially, and updates the corresponding counter RAM values.
+
+By counting only relay close events, the F-RAM count data will represent the number of cycles that the relay has operated. This number is the same format as the relay lifespan numbers provided in relay datasheets.
+
+CPI RSC Data Analyzer
+Receiving CPI Relay Switch Count Data
+The segment FPGA on segment 1 receives relay count udpates from the CPI RSC Module in the CPI device. This is achieved using a MRw transaction generator in the CPI RSC Module which writes to a register, RSC_CPI_FIFO, in the segment 1 register address space. This register feeds the Store FIFO that is processed by the Store FSM block of Figure 2. Each entry in the FIFO includes the number of the relay counter in non-volatile memory that is to be updated, as well as the update value itself. FIFO entries have the same format as shown in Figure 8.
+CPI Switch Count Data Flow Control
+When the Store FIFO is full, the lbus_rdy signal for the register page is deasserted low to implement CPI RSC Module count update request flow control.
+I2C Protocol Control FSM
+There are two I2C Protocol Control FSMs in Figure 2 operates the I2C access protocol for the F-RAM non-volatile memory. One is for RSC control, another one is for LBUS control. 
+
+When the Store FSM generates an F-RAM read-modify-write request, the I2C Control FSM (RSC) executes the necessary sequence of operations to perform a read-modify-operation on the F-RAM using the I2C interface. 
+
+When the system accesses the F-RAM, the I2C Control FSM (LBUS) executes the necessary sequence of operations to perform a read or write operation on the F-RAM using the I2C interface.
+Arbiter
+The arbiter manages two I2C Protocol FSMs access between software register access and Store FSM access. SW access via registers RSC_I2C_CSR, RSC_I2C_WR, and RSC_I2C_RD has priority for F-RAM access over the Store FSM.
+I2C Interface
+The block provide the low-level I2C signalling for the F-RAM. It is the same I2C interface controller used in existing CPI devices.
+Performance
+Segment RSC Module Processing Rates
+The performance of the segment RSC module is as follows.
+
+ The sub-RSC module can process one relay closure event every 2 clock cycles.
+ The I2C Protocol FSM can perform one F-RAM read-modify-write operation every 350usec with an I2C clock speed of 400KHz.
+Sub-RSC Module Performance Requirements
+The relay cycle time, Tcyc, is the minimum time required for the sub-RSC module to process all segment FPGA-controlled relay closure events. So, if there are N relays, to ensure no relay cycles are missed, the following must be true:
+
+N x 2 x Tclk < Tcyc    ... Equation 1
+
+... where Tclk is the sub-RSC module clock frequency.
+
+So, for example, in the VI100 instrument, each VIC FPGA controls 58 relays. With the sub-RSC module operating with a 100MHz clock frequency, Tclk = 10nsec. So:
+
+N x 2 x Tclk = 58 x 2 x 10nsec = 1.16usec
+
+With a relay cycle time of 400usec, Equation 1 is satisfied for the sub-RSC module.
+
+F-RAM Update Performance Requirements
+F-RAM data is updated every time a relay has executed 128 cycles. So, the minimum time between updates is:
+
+Tu = 128 x Tcyc
+
+In the worst case, all N relays may require updates, in which case the maximum time required for each update is:
+
+Tumax = (128 x Tcyc)/N
+
+To ensure that the F-RAM update rate is sufficient, therefore, the following must be true:
+
+Tumax > 350usec  ... Equation 2
+
+350usec being the time required to perform and F-RAM read-modify-write.
+
+For example, in the VI100 instrument, with Tcyc = 400usec and N = 58, Tumax = 882usec, so Equation 2 is satisfied.
+
+Segment RSC Module Implementation Details
+TBD
+
+RSC Accumulator FSM
+The ASM chart of the RSC accumulator is given in Figure 9, below. When signal rly_act is greater than zero, the FSM starts. There are some control signals, the description as follows:
+ rly_act: Relay active vector, which records the close event of each relay.
+ STORE_ALL: When system has schedule restarting or shutting down plan, it shall have a request to store all current RSC's value from memory (ACCU_RAM).
+  
+Figure 9 - RSC Accumulator ASM
+
+RSC Store FSM
+The ASM chart of the RSC store as figure below, when store fifo is not empty, the FSM starts. There are some control signals, the descriprion as follows:
+ halt_store: It comes from the register RSC_CSR.FACTORY_MODE. When FACTORY_MODE is logic high, it means the controller of the i2c_intf is system (LBUS).
+ i2c_rddata[31]: The MSB of i2c read date from the F-RAM. It indicates the saturated condition of the relay storage data. This storage data won't be changed by RSC Store _FSM till system reset it.
+ pre_calc_data: Calculating the sum in advance, it equals to i2c_rddata + cnt_data. It is used to judge the sum exceeds the limitation or not.
+  
+Figure 10  -  RSC Store ASM
+
+CPI RSC Module Functional Details
+The block diagram as below, it is divided into 2 sub modules to handle the relay (default number is 64 per sub module) states. 
+ 
+Figure 11  -  CPI RSC Diagram
+
+The function is similar to the Segment RSC, the different function block as below,
+ Update FSM:
+Receiving the requests from these 2 sub-modules and generate the segbus signals which sent to the segment to store the relay count data in FRAM.
+
+CPI RSC Module Implementation Details
+Refer to the CPIn_FS.docx.
+
+FPGA Resource Use
+Pin Counts
+   TBD
+Table 4 - Pin Use Summary
+
+|System|I/O|I/O Estimate|Comment|
+||Std|||
+|||||
+|||||
+|||||
+|||||
+|||||
+|||||
+|||||
+|||||
+|||||
+|||||
+|||||
+||||faceboo|
+|TOTAL||||
+|`||||
+|FPGA I/O Available||||
+   
+Memory Use
+   TBD
+   
+Table 5 - Memory Use Summary
+
+|System|Kbits|BRAM Utilization|36Kb BRAMs|Comment|
+||||||
+||||||
+||||||
+||||||
+|TOTAL|||||
+
+Logic/DSP Use
+   TBD
+Table 6 - Logic/DSP Use Summary
+
+|System|LUTs|DSP Slices||Comment|
+||||||
+||||||
+||||||
+||||||
+|TOTAL|||||
+DESIGN TOOLS
+FPGA Design Tools
+Table 7 - FPGA Design Tools
+
+|DESIGN ELEMENT|DESIGN TOOL|Version|
+|RTL Simulation|Cadence Incisive 15.00||
+|Timing Analysis|Xilinx Vivado 2018.2||
+|Synthesis, PAR|Xilinx Vivado 2018.2||
+
+   
+FPGA Debug
+
+FPGA REGISTERS MAP
+Segment 1, 2, 3, 4 Registers
+
+RSC-related registers on the segment FPGAs should always have the same name so that it is consistent from instrument to instrument. The RSC register accessing in the page 0x1E 0x1D.
+
+<Fpga name=RSC>
+   <Module name= RSC_CTRL >
+Table 8 - Segment Relay Switch Counter registers 
+
+|Address|Name|Function|Do Not Test|
+|0X1D00|RSC_CSR|RSC Config, Control, and Status|Skip|
+|0X1D04|RSC_CPI_FIFO|FIFO interface for CPI RSC count data|Skip|
+|0X1D08|RSC_FRAMDAT_P|F-RAM Address|Skip|
+|0X1D0C|RSC_FRAMDAT|F-RAM Data|Skip|
+|0X1D70|RSC_I2C_CSR|Segment RSC Module I2C Config, Control, and Status |Skip|
+|0X1D74|RSC_I2C_WR|Segment RSC Module I2C Write|Skip|
+|0x1D78|RSC_I2C_RD|Segment RSC Module I2C Read|Skip|
+|0X1DF0|DBG_RAMDAT_P|Debug ACCU Ram Address |Skip|
+|0X1DF4|DBG_RAMDAT|Debug ACCU Ram Data |Skip|
+|0X1DF8|STORAGE_LIMIT|Storage Data Limitation|Skip|
+   
+<Register size=32>
+RSC_CSR
+Configure RSC operation, parameters and status.
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:25]|R|0|Reserved|
+|[24]|RC|0|FIFO_OVF: the overflow signal of the store FIFO. Write a 1 to clear|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[23]|RC|0|FIFO_UNF: the underflow signal of the store FIFO. Write a 1 to clear|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[22]|R|0|Reserved|
+|[21]|R|0|FIFO_FULL: the full signal of the store FIFO|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[20]|R|0|FIFO_EMPTY: the empty signal of the store FIFO|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[19]|R|0|ACCU_BSY: OR of (ACCU_FSM != IDLE) of all sub-modules.|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[18]|R|0|I2C_CTRL_BSY: RSC I2C control FSM busy.|
+|[17]|R|0|I2C_BSY: I2C interface busy.|
+|[16]|R|0|RSC_BSY: OR of |
+|||| ACCU_BSY|
+|||| I2C_CTRL_BSY|
+|||| I2C_BSY|
+|[15:6]|R|0|Reserved|
+|[5]|W|0|I2C_CTRL_RST: for RSC I2C control FSM module only (TBD). |
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[4]|W|0|RSC_RST: global reset, for whole RSC modules|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[3]|WE|0|FACTORY_MODE_WE:|
+|[2]|RW|0|FACTORY_MODE: Switch the I2C control path to the local bus for SW access to the F-RAM using the RSC_FRAMDAT hydrant. Note that if FACTORY_MODE is a 0, and read operation on the RSC_FRAMDAT hydrant will result in a DEADBAD1.|
+|[1]|R|0|Reserved|
+|[0]|W|0|STORE_ALL: A write of a logic one to this bit will cause the F-RAM count values to be updated for all FPGA relay counters that are non-zero.|
+</BitField>
+</Register>
+
+<Register size=32>
+RSC_CPI_FIFO
+The FIFO interface for CPI write the RSC count data into store FIFO.
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:25]|RC|0|CNT_FIFO_WR: number of the receiving fifo wr from CPI. Write a 1 to clear. |
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE |
+|[24:21]|RC||CNT_STORE_ALL: number of the receiving store_all from CPI. Write a 1 to clear.|
+|||||
+||||FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE|
+|[20:0]|W|0|DATA: Relay count data item from CPI. Data written to this register is entered into the segment RSC module Store FIFO. If the Store FIFO is full, the page ready signal is deasserted to implement flow control for writes to this register from the CPI.|
+||||The MSB 11-bit is RSC_ID and the LSB 10-bit is counter_data.|
+|||||
+||||FOR CPI USE ONLY  -  NOT FOR SOFTWARE USE|
+</BitField>
+</Register>
+
+<Register size=32>
+RSC_FRAMDAT_P
+The capacity of F-RAM which is installed for RSC is 8192x8-bit. The value of the ADR shall be a multiple of 4 and its maximum is 8188 (0x1FFC).
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:16]|R|0|Reserved|
+|[15:0]|RW|0|ADR: The starting address of the F-RAM which stored the relay switch times after installed. |
+|||||
+||||The value shall be a multiple of 4. Its value starts from 0 to maximum 8188 (0x1FFC).|
+|||||
+||||It increases 4 automatically after write/read the register RSC_FRAMDAT.|
+</BitField>
+</Register>
+
+<Register size=32>
+RSC_FRAMDAT
+<Memory depth=8192, pointer=RSC_FRAMDAT_P, field=ADR/>
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:0]|RW|0|VAL: Write or read the data stored in F-RAM at the address specified in register RSC_FRAMDAT_P.|
+|||||
+||||When bit31 of read data is logic high, it stands for hitting the storage limit (register STORAGE_LIMIT).|
+</BitField>
+</Register>
+
+   <Register size=32>
+RSC_I2C_CSR
+Configure I2C operation, selecting bit speed and port.
+Changes to config while the state machine is active will produce undefined results and generate an error status.
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31]|R|0|BUSY: Controller is busy|
+|[30]|R|0|ACT_IDLE: Controller is Idle in a Start without Stop state.|
+|[29:28]|R|0|Reserved|
+|[27:24]|R|0|SM: Current state of the state machine|
+||||000: Idle state|
+||||Non-Zero: Not Idle state|
+|[23:22]|R|0|RD_PTR: Current state of the byte read pointer|
+|[21]|RC|0|COL_ERR: a collision occurred on the I2C bus. Write a 1 to clear|
+|[20]|RC|0|NAK_ERR: A NAK occurred while in transmit mode. The SM will automatically issue a STOP command and will return to the IDLE state. Writes to the Write register will be flushed, but will not be serialized until this error is cleared. Write a 1 to clear.|
+|[19]|RC|0|NSI_ERR: A start command was not issued with WRITE when SM was in the IDLE state. Write 1 to clear.|
+|[18]|RC|0|RD_ERR: Write to Read register while SM is busy. Write 1 to clear|
+|[17]|R|0|Reserved|
+|[16]|RC|0|WR_ERR: Write to CSR while SM is busy. Write 1 to clear|
+|[15:11]|R|0|Reserved|
+|[10]|WE|0|SDA_DLY_WE:|
+|[9:8]|RW|0|SDA_DLY: select delay for SDA output|
+||||0 = 24ns delay|
+||||1 = 32ns delay|
+||||2 = 40ns delay|
+||||3 = 48ns delay|
+|[7]|W|0|RST:  State Machine reset (fatal recovery only)|
+|[6:0]|R|0|Reserved|
+</BitField>
+</Register>
+
+<Register size=32>
+RSC_I2C_WR
+Writes are flow controlled stopping segment data processing until shift operation is complete. In write mode, goes to selected port.  In read mode, data is collected from the selected port.  Reading of the register after the write-operation completes returns shifted in data.
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:30]|R|0|Reserved |
+|[29]|RW|0|RD_RST: Reset the read data byte pointer to 0|
+|[28]|RW|0|START: Issue Start command prior to data shift.|
+|[27]|RW|0|STOP: Issue Stop command after shift operation. |
+|[26]|RW|0|MODE: 1= Do write shift, 0= Do read shift.|
+|[25:24]|RW|0|SHFT_CNT: 1 to 4 shifts (zero based). 0 = byte0 shifted ([7:0]), 1 = byte1 and byte0 shifted ([7:0], [15:8]), ... 3 = 4 bytes shifted and should only be used for Mode = 0 or loading costant value bytes. |
+|[23:16]|RW|0|BYTE2: Thrid byte of data to shift.  Data shifts out the MSB (bit 23)|
+|[15:8]|RW|0|BYTE1: Second byte to shift out. Data shifts out the MSB first, (bit 15).|
+|[7:0]|RW|0|BYTE0: First byte to shift out. Data shifts out the MSB first, (bit 7)|
+
+</BitField>
+</Register>
+
+<Register size=32>
+RSC_I2C_RD
+Reads are flow controlled stopping segment data processing until shift operation is complete. Reading of the register after the write-operation completes returns shifted in data.
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:0]|RW|0|DAT: 1 to 4 bytes of shifted data.  Bit Data shifts in through the LSB (least significant bit) of the selected byte. Shifts are initiated through writes to the I2C_WR register.|
+
+</BitField>
+</Register>
+   
+<Register size=32>
+DBG_RAMDAT_P
+Accessing the accu ram for simulation or reading back the current ram data when RSC is IDLE.
+
+--------------------------------------------------------------------------------
+                  NOTE: THIS REGISTER IS FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:18]|R|0|Reserved|
+|[17:8]|RW||ADR: The starting address of the Accu RAM which stored the relay counter values. It increases 1 automatically after write/read the register DBG_RAMDAT.|
+|[7]|WE|0|DBG_EN_WE:|
+|[6]|RW|0|DBG_EN: Enable the debug mode|
+|[5:0]|RW|0|INDEX: The Det_Accu module (max. 32) selection. When MSB is logic high, it means the broadcast ram-writing.|
+</BitField>
+</Register>
+   
+<Register size=32>
+DBG_RAMDAT
+<Memory depth=1024, pointer=DBG_RAMDAT_P, field=ADR/>
+
+--------------------------------------------------------------------------------
+                  NOTE: THIS REGISTER IS FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31:8]|R|0|Reserved|
+|[7:0]|RW|0|VAL:|
+</BitField>
+</Register>
+
+<Register size=32>
+STORAGE_LIMIT
+The limitation of storage data in F-RAM. When the new calculated data exceeds the limitation, the bit31 of the storage data will be set to logic high, it stands for the saturated condition.
+
+--------------------------------------------------------------------------------
+                  NOTE: THIS REGISTER IS FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+
+<BitField>
+
+|BIT FIELD|R/W|RESET|DESCRIPTION|
+|[31]|R|0|Reserved|
+|[30:0]|RW|805306367|VAL: The limitation of storage data in F-RAM|
+</BitField>
+</Register>
+
+   
+   </Module>
+   
+</Fpga>
+   
+DEVICE DETAILS
+FPGA Initialization
+      TBD
+FPGA Configuration Loading
+   TBD
+Device Specifics
+   TBD 
+
+Table 9 - Sailboat FPGA Resource Details
+
+|Capability|Quantity|Utilization|Comments|
+|User IO|TBD|||
+|CLB LUTs|TBD|||
+|Block-Ram (36 Kbits)|TBD|||
+|UltraRAM|TBD|||
+|Flip-Flops|TBD|||
+
+Revision History
+
+
+|DATE|REV|WHO|Description|
+|6/26/2023|0.1|David McConnell|Initial Revision.|
+|7/11/2023|0.11|Dover Hsu|Break down the RSC module and add related registers|
+|7/18/2023|0.2|David McConnell|Updated Figure 1  -  Generic Solution Functional Block Diagram.|
+|||||
+||||Re-organized document structure for clarity, added basic descriptions of each Segment RSC Module block, and added Section on performance requirements.|
+|10/5/2023|0.3|David McConnell|Removed FPVI2 implementation details and CPIn bitcharts.|
+|11/7/2023|0.4|Dover Hsu & David McConnell|Add debug register for counts the number of data coming from CPIn.|
+|||||
+||||Modified the descriptions which the CPIN RSC data only stores in the segment 1.|
+|||||
+||||Miscellaneous typos and clarifications from the FS review with Glenn S on October 31.|
+Decision History
+
+Embedded Visio Drawings
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are "pasted special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.  Make updates as needed and "Paste-Special".  When finished, position the window back to the front page before closing the Visio frame.
+
+
+
+
+
+
+
+
+
+
+
+	

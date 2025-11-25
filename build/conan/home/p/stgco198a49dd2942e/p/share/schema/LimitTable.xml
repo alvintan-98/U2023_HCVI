@@ -1,0 +1,194 @@
+<?xml version="1.0"?>
+<unisonSchema>
+    <include schemaLocation="Expression.xml" />
+    <include schemaLocation="References.xml" />
+    <include schemaLocation="BaseObject.xml" />
+    <enumeration name="LimitTable_GuardBandOption">
+        <element name="Off">
+            <documentation>GuardBands are not present in LimitTable</documentation>
+        </element>
+        <element name="NotApplied">
+            <documentation>GuardBands are present in LimitTable, but not to be used</documentation>
+        </element>
+        <element name="Applied">
+            <documentation>GuardBands are present in LimitTable and are used; GUI will show them applied</documentation>
+        </element>
+    </enumeration>
+    <enumeration name="LimitTable_BinPriority">
+        <element name="SoftBin">
+            <documentation>Lower SoftBin cannot be applied to a site already binned to a higher SoftBin</documentation>
+        </element>
+        <element name="ExecutionOrder">
+            <documentation>Last Pass Bin is the final result Pass Bin</documentation>
+        </element>
+    </enumeration>
+    <enumeration name="LimitTable_Increment">
+        <element name="None">
+            <documentation>Each Pin tested using M1D-Array data uses same Test Number</documentation>
+        </element>
+        <element name="TestNumber">
+            <documentation>Each Pin tested using M1D-Array data increments Test Number</documentation>
+        </element>
+        <element name="LimitStruct">
+            <documentation>Each M1D-Array element uses a new LimitStruct. Only for use with DLOG.ArrayLS()</documentation>
+        </element>
+    </enumeration>
+    <object name="LimitTable" inheritsFrom="BaseObject" isBaseObject="true">
+        <member name="csvFileStr" baseType="string">
+            <documentation>String-based path to CSV-file if one is used for LimitTable. Relative paths are relative to file containing LimitTable object</documentation>
+        </member>
+        <member name="csvFile" baseType="Expression">
+            <documentation>Expression-based path to CSV-file if one is used for LimitTable. Relative paths are relative to file containing LimitTable object</documentation>
+        </member>
+        <member name="guardBandOption" baseType="LimitTable_GuardBandOption">
+            <documentation>How to handle guardbands in this LimitTable</documentation>
+        </member>
+        <member name="limitDefault" baseType="LimitTable_LimitStruct">
+            <documentation>Default limit struct data used when adding new rows inside Unison</documentation>
+        </member>
+        <member name="fileHeader" baseType="LimitTable_FileHeader">
+            <documentation>LimitTable header information</documentation>
+        </member>
+        <member name="groups" baseType="LimitTable_Group" isArray="true">
+            <documentation>List of LimitStruct groups used to partition the table into segments</documentation>
+        </member>
+        <member name="noGroupLimits" baseType="LimitTable_LimitStruct" isArray="true">
+            <documentation>List of LimitStructs that are not grouped</documentation>
+        </member>
+        <member name="csvColumns" baseType="string" isArray="true" />
+    </object>
+    <object name="LimitTable_FileHeader">
+        <member name="name" baseType="string">
+            <documentation>User header file name</documentation>
+        </member>
+        <member name="limitType" baseType="string">
+            <documentation>User limit file type</documentation>
+        </member>
+        <member name="revision" baseType="string">
+            <documentation>User limit file revision</documentation>
+        </member>
+        <member name="date" baseType="string">
+            <documentation>User limit file date</documentation>
+        </member>
+        <member name="comment" baseType="string">
+            <documentation>User limit file comments</documentation>
+        </member>
+        <member name="qaEnable" baseType="boolean">
+            <documentation>True to enable QA</documentation>
+        </member>
+        <member name="qaSubFlow" baseType="SubFlow_Reference">
+            <documentation>SubFlow to execute for Inline QA</documentation>
+        </member>
+        <member name="qaBin" baseType="Bin_Reference">
+            <documentation>Bin used as the default QA Fail bin</documentation>
+        </member>
+        <member name="qaSampleBin" baseType="Bin_Reference">
+            <documentation>If specified, only Sites binned to this Pass Bin will be used for Inline QA</documentation>
+        </member>
+        <member name="qaStartAfter" baseType="integer">
+            <documentation>Begin Inline QA only after this many devices in the lot Pass</documentation>
+        </member>
+        <member name="qaInterval" baseType="integer">
+            <documentation>Execute Inline QA again after this many Passes since last QA</documentation>
+        </member>
+        <member name="qaStopAfter" baseType="integer">
+            <documentation>Stop Inline QA after this many devices have been run through QA</documentation>
+        </member>
+        <member name="qaRetestCount" baseType="integer">
+            <documentation>If QA fails, retry QA this many times. QA runs: OnInitFlow-&gt;QASubFlow-&gt;OnPowerDown</documentation>
+        </member>
+        <member name="qaKeepProductionPassBin" baseType="boolean">
+            <documentation>If QA passes, true to keep Production Pass Bin as final Bin; false to use QA Pass Bin as final Bin</documentation>
+        </member>
+        <member name="qaLimitsRequired" baseType="boolean">
+            <documentation>True to have inline QA use QA limits and Error if both QA high and low limits are missing</documentation>
+        </member>
+        <member name="qaSampleAllSites" baseType="boolean">
+            <documentation>True to perform QA on all Pass sites; false randomly chooses one</documentation>
+        </member>
+        <member name="downgradingEnable" baseType="boolean">
+            <documentation>True to enable downgrade binning; false to only allow one limit set per test</documentation>
+        </member>
+        <member name="skippingEnable" baseType="boolean">
+            <documentation>True to enable test skipping</documentation>
+        </member>
+        <member name="samplingEnable" baseType="boolean">
+            <documentation>True to enable test sampling</documentation>
+        </member>
+        <member name="improvedScaling" baseType="boolean">
+            <documentation>True to improve unit scaling</documentation>
+        </member>
+        <member name="binPriority" baseType="LimitTable_BinPriority">
+            <documentation>Set the Pass bin priority setting</documentation>
+        </member>
+    </object>
+    <object name="LimitTable_Group">
+        <member name="name" baseType="string">
+            <documentation>Name of group</documentation>
+        </member>
+        <member name="limits" baseType="LimitTable_LimitStruct" isArray="true">
+            <documentation>List of LimitStructs in the group</documentation>
+        </member>
+    </object>
+    <object name="LimitTable_LimitSet">
+        <member name="lowLimit" baseType="Expression">
+            <documentation>Low limit</documentation>
+        </member>
+        <member name="highLimit" baseType="Expression">
+            <documentation>High limit</documentation>
+        </member>
+        <member name="bin" baseType="Bin_Reference">
+            <documentation>Bin to execute if test value falls outside limits</documentation>
+        </member>
+    </object>
+    <object name="LimitTable_LimitStruct">
+        <member name="testNumber" baseType="integer">
+            <documentation>Test number</documentation>
+        </member>
+        <member name="name" baseType="string">
+            <documentation>Test name</documentation>
+        </member>
+        <member name="simValue" baseType="Expression">
+            <documentation>Simulation value</documentation>
+        </member>
+        <member name="units" baseType="string">
+            <documentation>Units</documentation>
+        </member>
+        <member name="datalogText" baseType="string">
+            <documentation>Descriptive text for datalog purposes</documentation>
+        </member>
+        <member name="increment" baseType="LimitTable_Increment">
+            <documentation>Limit increment type</documentation>
+        </member>
+        <member name="arrayEnd" baseType="boolean">
+            <documentation>True if this LimitStruct is the end of a Limit array</documentation>
+        </member>
+        <member name="limitSets" baseType="LimitTable_LimitSet" isArray="true">
+            <documentation>List of limit information (list for possible downgrading)</documentation>
+        </member>
+        <member name="qaLimitSet" baseType="LimitTable_LimitSet">
+            <documentation>QA limits</documentation>
+        </member>
+        <member name="skipEnable" baseType="boolean">
+            <documentation>True to allow this test to be skipped based on other global conditions and Production control</documentation>
+        </member>
+        <member name="sampleEnable" baseType="boolean">
+            <documentation>True to allow this test to be sampled occassionally based on other global conditions and Production control</documentation>
+        </member>
+        <member name="sampleStartAfter" baseType="integer">
+            <documentation>Minimum number of Passing devices before this test may be sampled</documentation>
+        </member>
+        <member name="sampleInterval" baseType="integer">
+            <documentation>Number of Passing devices that must occur after last sample of this test before it is sampled again</documentation>
+        </member>
+        <member name="privacy" baseType="BaseObject_Privacy">
+            <documentation>Controls whether data is visible in a secure program.</documentation>
+        </member>
+        <member name="lowGuardband" baseType="double" isArray="true">
+            <documentation>Only for csv file</documentation>
+        </member>
+        <member name="highGuardband" baseType="double" isArray="true">
+            <documentation>Only for csv file</documentation>
+        </member>
+    </object>
+</unisonSchema>

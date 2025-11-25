@@ -1,0 +1,497 @@
+
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|HummingBird                                                                                                                                          |
+|Phase 1 DIGCPLD FS                                                                                                                                   |
+|974-1616-00 Rev. 1.1                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 6-Feb-2014 09:56                                                                                                                            |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1     INTRODUCTION     3
+      1.1   Terminology      3
+                            Table 1: Terminology   3
+      1.2   Reference Documents    3
+                            Table 2: Reference Documents 4
+2     CPLD Design Detail     5
+      2.1   Clock and Resets 5
+      2.2   Backplane Connections  5
+      2.3   CPIN SPI Slave Interface    5
+      2.4   AD9912 DDS Interfaces  5
+      2.5   Trigger Mux and Distribution      6
+3     CPLD registers MAP     7
+4     SPECIFICATIONS   11
+                            Table 8: THC Specifications Table 11
+      4.1   Detail of spec conditions   12
+      4.2   Reliability      12
+5     MISCELLANEOUS    13
+      5.1   Software Models  13
+           Suggestion DDS Software Model     13
+           How to clear the Error bits in TH_CSR (where to find clear registers)     13
+      5.2   Calibration      13
+      5.3   Test & Diags     13
+      5.4   EDVT  13
+      5.5   Design Tools     13
+      5.6   Component Issues 13
+6     HISTORY    14
+      6.1   Revision History 14
+      6.2   Decision Journal 14
+      6.3   Included History 14
+7     Appendix   15
+      7.1   Archived items   15
+      7.2   Use Model examples     15
+      7.3   Embedded VISO drawings 15
+
+
+   INTRODUCTION
+
+   This document describes the Functionality of the HummingBird Phase 1 Digitizer CPLD.   The primary objective of this phase is to  provide  the
+   DragonRF instrument a digitizer capable of direct sampling 802.11ac 160MHz waveforms in the PAx platform.  Follow on phases  of  this  program
+   will bring a next generation DSP suite to DiamondX and Osprey.
+
+1 Terminology
+
+   Terms, acronyms, and special-use words in this document. Also see next section on Document Conventions
+
+
+                                                               Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|ADC                            |Analog to Digital Converter                                                                                          |
+|CPI                            |Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for|
+|                               |the instrument over the PCI express interface                                                                        |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments                                                      |
+|DCM                            |Digital Clock Manager (Vendor:Xilinx implements DLL and more)                                                        |
+|DDS                            |Direct Digital Synthesis                                                                                             |
+|DLL                            |Delay Locked Loop                                                                                                    |
+|DUT                            |Device Under Test                                                                                                    |
+|EEPROM                         |Electrically Erasable Programmable Read Only Memory                                                                  |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|FS                             |Functional Specification                                                                                             |
+|HR                             |High Resolution of data (assumes lower sample rate)                                                                  |
+|HS                             |High Sample rate (assumes lower data resolution)                                                                     |
+|Hydrant                        |Register access interface to a memory composed of a Data / Address register pair.                                    |
+|IF                             |Interface                                                                                                            |
+|IS                             |Implementation Specification                                                                                         |
+|MISO                           |Master In Slave Out (SPI Bus Definition)                                                                             |
+|MOSI                           |Master Out Slave In (SPI Bus Definition)                                                                             |
+|null register                  |Non-existent register, where written data is ignored and reads back as all 0's                                       |
+|PIO                            |Programmed read/write access to hardware capabilities on an individual register basis.                               |
+|PLL                            |Phase Locked Loop                                                                                                    |
+|PWM                            |Pulse-Width Modulated                                                                                                |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 wire component interconnect                                                   |
+|TDM                            |Time Division Multiplexed                                                                                            |
+|THCTL                          |Test Head Control board, providing the PCIe and EventBus interface to the instrument CPI.                            |
+
+
+
+
+
+
+
+   2 Reference Documents
+
+   Table 2 shows the documents or files that are pertinent to this Specification.
+
+                                                           Table 2: Reference Documents
+
+|DESCRIPTION                                         |DOCUMENT              |Location/URL etc.                                                                |
+|System FPGA loading definition                      |                      |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering/   Approved |
+|                                                    |                      |documents/                                                                       |
+|IS CPIn segment                                     |                      |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/CPIn    |
+|HB CPLD Pinout                                      |                      |                                                                                 |
+|CPIn Segbus Interface                               |                      |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/CPIn/IS_|
+|External slave logic                                |                      |CPIn_segbus_interface.doc                                                        |
+|FS CPIN with register definitions                   |                      |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/CPIn/Phx|
+|                                                    |                      |_CPIn_FS.doc                                                                     |
+|TI ADC's                                            |                      |http://www.ti.com/lit/ds/symlink/ads42lb69.pdf                                   |
+|                                                    |                      |http://www.ti.com/lit/ds/symlink/ads5474.pdf                                     |
+|ADC HS Timing Analysis                              |                      |http://pdeng.ltx.com/projects/Hummingbird/Phase_3_-_Design/adchs_idelay_timing.xl|
+|                                                    |                      |sx                                                                               |
+|HBDIG FS                                            |                      |http://pdeng.ltx.com/projects/Hummingbird/Phase_3_-_Design/Hummingbird_Phase_1_DI|
+|                                                    |                      |G_FS.doc                                                                         |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   CPLD Design Detail
+
+                                                                      [pic]
+
+
+1 Clock and Resets
+
+There are 2 clock domains.   The SPI clock domain which is contained in the SPI Slave module.  And the Clock 33MHz domain, global clock for
+remainder of the CPLD.
+
+The CPLD has a reset from the CPIN Local Reset.   This reset will NOT reset the DDS nor supporting circuitry.
+
+2 Backplane Connections
+
+        The X-Series Backplane connections include:
+         . Slot and Cage which go into a registers accessabile via theCPIN SPI Bus.
+         . Clock 33 MHz input
+         . SyncBus triggers (8 differential bi-direction)   -- ASYNC Triggering mode is not supported
+         . SyncBus clocks (8 source synchronous differential bi-directional)
+
+
+3 CPIN SPI Slave Interface
+
+The intent is to use the Tester Bus SPI Slave Interface.  What is reused may have to be modified for the ability to fit into a CPLD.  This
+device is not going to support resources (will have only 1 resource) and all common registers may not be present.
+
+The CPLD slave does not drive any GPIO for busy, delay nor error as this feature is not applicable to this design.  There are no planned wires
+on the PCB, nor any pins available to date on the CPIN.
+
+There is not Trigger/Event support to the CPLD nor the HB FPGA from the CPIN.
+
+4 AD9912 DDS Interfaces
+
+Upon power up, the 2 DDS interfaces will automatically program the DDS's to hardware defines settings via a set of register writes.
+Implementation will dictate if this is to be done via hardcoded Shift chain or via a sequenced definition defined within the user Flash Memory
+internal to the CPLD.  A reset from the Register map will be available to re-initiate the DDS sequence.   Upon completion and after a pre-
+defined analog settling time, a dds_done bit to the Maximum power sequencer will be active.
+
+The following are the register writes for both DDS's
+|Instr Addr            |Num Data Bytes         |Value                              |Default                                |
+|0x000                 |6                      |0x00_00_19_02_00_99                |0x00_00_09_02_00_18                    |
+|0x010                 |4                      |0x00_00_00_90                      |0x00_00_00_C0                          |
+|0x020                 |3                      |0x06_00_12                         |0x04_00_12                             |
+|0x104                 |3                      |0x00_00_00                         |0x01_00_00                             |
+|0x1A6                 |8                      |<TUNING WORD>                      |0x0000_XXXX_0000_0000                  |
+|0x200                 |2                      |(Default)                          |0x00_05                                |
+|0x40B                 |2                      |(Default)                          |0x01_FF                                |
+|0x500                 |5                      |(Default)                          |0x00_00_00_00_00                       |
+|0x505                 |5                      |(Default)                          |0x00_00_00_00_00                       |
+
+Tuning Word (0x1A6 = 2^18 * FreqInHz)
+The Tuning word for 200Mhz Clock is 0x0000_17D7_8400_0000   (200.8MHz)
+The Tuning word for Power2 Clock is 0x0000_2FDF_DC00_0000  (10Mhz)
+
+5 Trigger Mux and Distribution
+
+As can be seen in the top-level drawing, 8 diffential receive triggers and their 8 source synchronous clocks will be registered into the trigger
+path.  After the registering, the 8 signals will be synchronized into the clk33 domain (which is the defined minimum clock width of any trigger
+over the sync bus).  Post synchronization, the triggers will be de-muxed (selection between 1 of 8 triggers, or none of the triggers) to an Arm
+Trigger, Start Trigger and a Stop Trigger for each of the 4 channels (2 channels per fpga).  The triggers will be sent on the neg-edge of the
+clk33 and the clk33 will be source synchronously sent to each of the fpgas.  A chip select is provided to allow for masking of all 6 triggers to
+each fpga.
+
+There are also 4 spare lines from the CPLD to HB-FPGA that do not have any functionality defined by this specification.
+
+The 8 transmit clk and triggers will be tied off to ground.
+
+
+
+   CPLD registers MAP
+
+<Fpga name=HBDCPLD>
+<Module name=SpiIP>
+|Address       |Name                    |Function                                                                            |
+|0x0000        |STATUS                  |Module status register                                                              |
+|0x0004        |FPGA_REV                |CPLD Revision                                                                       |
+|0x0008        |SBUS_LFSR               |Segbus LFSR test register                                                           |
+|0x000C        |FPGA_DIAG               |FieldNames: B0, B1, B2, B3                                                          |
+|0x0010        |RSRC_MSK                |Resource Mask hydrant                                                               |
+|0x0014        |RSRC_MSK_P              |Resource Mask Hydrant pointer                                                       |
+
+
+   <Register size=16>
+
+ 1: STATUS
+   Status returned for the HBDIG CPLD will be the SlotID and CageID of the X-Series Backplane.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:7]      |R         |            |Reserved                                                                                        |
+|[6:5]       |R         |-           |CAGEID                                                                                          |
+|[4:0]       |R         |-           |SLOTID                                                                                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 2: FPGA_REV
+   Revision of the CPLD
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:12]     |R         |-           |MAJOR: Major version number                                                                     |
+|[11:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 3: SBUS_LFSR
+   This register is intended for SpiBus data robustness testing with the BusSmash mechanism.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(16) + 2**(15) +       |
+|            |          |            |2**(13) + 2**(4) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next |
+|            |          |            |number in the sequence. Writing to this register updates the SEED and generates an error if the |
+|            |          |            |write value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error |
+|            |          |            |bit.                                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 4: FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 5: RSRC_MSK
+   This Register is not implemented and will always read 0 and writes will be dropped.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |R         |            |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:13]     |R         |0           |MAXR : Max Resource Number set by module strapping (design hardwire).                           |
+|            |          |            |0= no resources, 1=16, 2=32, 3=64, ... 7= 1024                                                  |
+|[12:10]     |R         |            |Reserved                                                                                        |
+|[9]         |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[8]         |R         |            |Reserved                                                                                        |
+|[7]         |R         |            |Reserved                                                                                        |
+|[6:0]       |R         |            |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   </Module>
+<Module name=REG>
+|Address       |Name                    |Function                                                                            |
+|0x0020        |SYN_INT_RCV             |SyncBus Interal Receiver On                                                         |
+|0x0024        |SYN_EXT_RCV             |SyncBus External Receiver On                                                        |
+|0x0028        |START_SEL               |Start Trigger SyncBus Selection                                                     |
+|0x002C        |ARM_SEL                 |Arm Trigger SyncBus Selection                                                       |
+|0x0030        |STOP_SEL                |Stop Trigger SyncBus Selection                                                      |
+
+   <Register size=16>
+
+ 7: SYN_INT_RCV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |            |Reserved                                                                                        |
+|[7:0]       |RW        |0           |SEL : set the bit to enable the FPGA on the associated synch line                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 8: SYN_EXT_RCV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |            |Reserved                                                                                        |
+|[7:0]       |RW        |0           |SEL : set the bit to enable the backplane xcvr for the associated synch line                    |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+ 9: START_SEL
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |WE        |            |CH3_WE:                                                                                         |
+|[14:12]     |RW        |0           |CH3: Sync Bus Selection for CH3 Start Trig                                                      |
+|[11]        |WE        |            |CH2_WE:                                                                                         |
+|[10:8]      |RW        |0           |CH2: Sync Bus Selection for CH2 Start Trig                                                      |
+|[7]         |WE        |            |CH1_WE:                                                                                         |
+|[6:4]       |RW        |0           |CH1: Sync Bus Selection for CH1 Start Trig                                                      |
+|[3]         |WE        |            |CH0_WE:                                                                                         |
+|[2:0]       |RW        |0           |CH0: Sync Bus Selection for CH0 Start Trig                                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+10: ARM_SEL
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |WE        |            |CH3_WE:                                                                                         |
+|[14:12]     |RW        |0           |CH3: Sync Bus Selection for CH3 Arm  Trig                                                       |
+|[11]        |WE        |            |CH2_WE:                                                                                         |
+|[10:8]      |RW        |0           |CH2: Sync Bus Selection for CH2 Arm  Trig                                                       |
+|[7]         |WE        |            |CH1_WE:                                                                                         |
+|[6:4]       |RW        |0           |CH1: Sync Bus Selection for CH1 Arm Trig                                                        |
+|[3]         |WE        |            |CH0_WE:                                                                                         |
+|[2:0]       |RW        |0           |CH0: Sync Bus Selection for CH0 Arm  Trig                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+11: STOP_SEL
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |WE        |            |CH3_WE:                                                                                         |
+|[14:12]     |RW        |0           |CH3: Sync Bus Selection for CH3 Stop Trig                                                       |
+|[11]        |WE        |            |CH2_WE:                                                                                         |
+|[10:8]      |RW        |0           |CH2: Sync Bus Selection for CH2 Stop Trig                                                       |
+|[7]         |WE        |            |CH1_WE:                                                                                         |
+|[6:4]       |RW        |0           |CH1: Sync Bus Selection for CH1 Stop Trig                                                       |
+|[3]         |WE        |            |CH0_WE:                                                                                         |
+|[2:0]       |RW        |0           |CH0: Sync Bus Selection for CH0 Stop Trig                                                       |
+
+
+   </BitField>
+   </Register>
+
+
+   </Module>
+   </Fpga>
+
+   SPECIFICATIONS
+
+
+                                                        Table 8: THC Specifications Table
+
+|Number   |DESCRIPTION                     |Internal Target               |External Target                |Customer published spec?              |
+|         |                                |                              |                               |                                      |
+|         |                                |(Spec we would like to        |(Spec we have 80% confidence   |                                      |
+|         |                                |achieve)                      |that we will achieve)          |                                      |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   1 Design Tools
+
+   The (Instrument Name) was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |ISE                                                          |                    |
+|Synthesis, PAR                                               |ISE                                                          |                    |
+
+
+
+   2 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+   HISTORY
+
+
+1 Revision History
+
+|DATE          |REV       |WHO               |DESCRIPTION                                                                                                    |
+|01/27/13      |0.1       |A. Peltz          |Copied CPLD from HBDIG FS to it's own document; initial revision                                               |
+|02/04/14      |0.3       |A. Peltz          |Post Review Updates                                                                                            |
+|02/06/14      |1.0       |A. Peltz          |Final Review Updates.  POR FS                                                                                  |
+|06/12/14      |1.1       |A. Peltz          |Add </Module> to document to fix xml parse error                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+
+
+2 Decision Journal
+
+   Questions to be answered:
+|Who                |Comment                                                                        |Assigned To                                      |
+|                   |                                                                               |                                                 |
+|                   |                                                                               |                                                 |
+|                   |                                                                               |                                                 |
+
+
+   Resolved Issues:
+|Who                |Comment                                                                        |Resolution                                       |
+|Adam               |Re-group Triggers into Start register, Arm Register and Stop Register          |Resolved in Rev 0.2                              |
+|Adam               |Remove MARK_SEL not in PHASE 1                                                 |Resolved in Rev 0.3                              |
+|Adam               |CPLD 2.1 - Need comment local reset has no impact to DDS                       |Resolved in Rev 0.3                              |
+|Adam               |Need write sequence for 2 DDS's                                                |Resolved in Rev 0.3                              |
+
+
+
+3 Included History
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   Appendix
+
+
+1 Archived items
+
+
+
+
+      2 Use Model examples
+
+
+
+
+   3 Embedded VISO drawings
+
+   This document contains embedded VISIO drawings.  To open, any particular drawing, select the object (within the document) and "Right-Mouse-
+   Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.  Make updates as needed.

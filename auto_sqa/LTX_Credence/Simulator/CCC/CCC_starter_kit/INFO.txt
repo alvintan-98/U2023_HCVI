@@ -1,0 +1,58 @@
+Cadence Calling C Starter Kit
+-----------------------------
+
+Note: This software is all covered under the LTXC Shareware License, see included LSLv1.2.txt
+
+Everything you need to build a library should be contained in the Cfiles directory.
+
+It contains sample code to create a ramp, create a sin wave, do an fft (forward fft), do an inverse fft.  It also contains code to demonstrate the use of strings in library calls.
+
+The CADENCE directory contains a test program to open the library and call each of the functions in it.  You will need to add the arrays to the status display to see the results of the program.
+
+As far as the BINARY directory is concerned, this whole directory structure can be used whenever one wants to create a new library of some kind. The BINARIES directory would contain any binary files that may need to be read into the test program to verify the operation of the library. Since this sample program does not need any binaries, there are none there to copy.
+
+The create_REL_DIR script will create a REL_DIR directory and copy all the libraries and Cadence code into it as well as the verify test program. It will also create a tar'd/zipped version of the REL_DIR.
+
+If you are in the REL_DIR when you run launcher, you can open the verify.eva file and the test program assumes that the libraries will be contained in the same directory as the test program. This is the recommended location for the libraries.
+
+The verify.tp program has a procedure in it to open the library. It detects which OS and which platform you are running on and opens the appropriate library. The code that allows you to detect the architecture of the tester is the following in the eva file:
+
+OperatorVariable WS_type {
+    Comment = "";
+    Expr = Expr { String = "getenv('ARCH_NAME')"; }
+    UserMode = Production;
+}
+
+The Cadence code to use this is as follows:
+
+    R14_3=false
+    os_name=tester_os
+    if os_name[1:3] = "R11" then
+        lib_name="libMyLib.R11.so." + chr(0x30+CCC_LIB_VERSION)
+    elseif os_name[1:3] >= "R14" then
+        get_expr("WS_type",WS_type)
+        if WS_type[1:3] = "sun" then
+            if ((os_name[1:3] = "R14" and os_name[5] >="3") or (os_name[1:3] >= "R15")) then
+                lib_name="libMyLib.R14.3.so." + chr(0x30+CCC_LIB_VERSION)
+                R14_3=true
+            else
+                lib_name="libMyLib.R12.so." +chr(0x30+CCC_LIB_VERSION)
+            endif 
+        elseif os_name[5] >="3" then
+            lib_name="libMyLib.LinuxR14.3.so." + chr(0x30+CCC_LIB_VERSION)
+            R14_3=true
+        else
+            lib_name="libMyLib.Linux.so." + chr(0x30+CCC_LIB_VERSION)
+        endif
+    else
+        lib_name="libMyLib.R12.so." +chr(0x30+CCC_LIB_VERSION)
+    endif
+    
+This does not work in OS's prior to R14, and since earlier OS's do not support Linux, it is not needed when we are working in those OS's.
+
+The status_display file contains a snapshot of what the status display should look like after all calls have been made to the library. You can look at the file using the SUN Image Viewer application or Gimp in Linux.
+
+The Cfiles/Makefile has comments at it's beginning to help you customize the Makefile for your application.
+
+Any questions, email ian_harrison@ltxc.com
+

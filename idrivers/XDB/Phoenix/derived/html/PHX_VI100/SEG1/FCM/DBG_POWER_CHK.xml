@@ -1,0 +1,145 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DBG_POWER_CHK">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x2EC
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Debug access to calculated power
+          This register can be read to get the most recent power calculation result for the channel.
+          --------------------------------------------------------------------------------
+          NOTE: THIS REGISTER IS FOR DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="OVERPOWER" column="2">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Overpower error for last power calculation for which a register write was dropped. This could be Overcurrent for exceeding 20mA with RAIL_REF.EN100==1, CHK1_POWER or CHK2_POWER violation.
+      </field_description>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="CHECK2_FAIL" column="2">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Check2 from Table 7 of IS failed power check, corresponding to CHK1_POWER. Only updated when OVERPOWER is clear.
+      </field_description>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="CHECK1_FAIL" column="2">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Check1 from Table 7 of IS failed power check, corresponding to CHK2_POWER. Only updated when OVERPOWER is clear.
+      </field_description>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="OVERCURRENT" column="2">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This indicates that the overpower failure was due to too much current or the 500mA range is requested for EN100=1, and is independent of the CHK1 or CHK2 POWER below. Only updated when OVERPOWER is clear.
+      </field_description>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="CHK2_POWER" column="2">
+      <bit_mask>
+        0x0FFFC000
+      </bit_mask>
+      <bitrange>
+        27:14
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Except that this is the second check, per column `Check 2' of Table 7 of IS, same behavior as CHK1_POWER
+      </field_description>
+      <param name="LSB">
+        2.1654e-3
+      </param>
+    </bit_field>
+    <bit_field name="CHK1_POWER" column="2">
+      <bit_mask>
+        0x00003FFF
+      </bit_mask>
+      <bitrange>
+        13:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        The calculated active power for the latest register write that updates force mode, value, clamp, rail, or range. This is the first check, per column `Check 1' of Table 7 of IS. This value will not be updated once an overpower calculation has been made. Once OVERPOWER has been cleared, update of CHK1_POWER will resume on next SW register write. On multi-resource write, some channels may drop the write (when violating) and others that do not violate would have no OVERPOWER set. SW can use this active power field and combine with DBG_QUIESCENT to compare the computations made in SW vs FW for each component of channel power.
+      </field_description>
+      <param name="LSB">
+        2.1654e-3
+      </param>
+    </bit_field>
+  </register>

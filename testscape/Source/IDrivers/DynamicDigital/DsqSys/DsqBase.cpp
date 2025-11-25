@@ -1,0 +1,298 @@
+//*****************************************************************************
+//            Copyright(C) 1999 StepTech Inc.                                 *
+//*****************************************************************************
+#include "DsqBase.h"
+#include "../../StepBusIo.h"
+
+//**************************************************************************
+//
+// PROJECT:     
+// PROGRAM:     
+// FILE:			DSQDrv.cpp
+//
+// AUTHOR:      
+// DATE:        
+//
+// USAGE:       
+//
+// CONTENTS:
+//              
+//
+// PRECONDITIONS:       
+//              
+//
+// POSTCONDITIONS:      
+//              
+//
+// PURPOSE:
+//              
+//
+//**************************************************************************
+
+static BoardRegDef DSQRegDefTbl[] = {
+	{DSQ_SBI_BDID,			0,		DSQ_OFFSET_SBI_BDID	},	
+	{DSQ_SBI_PPROM,			0,		DSQ_OFFSET_SBI_PPROM},	
+	{DSQ_SBI_IRQ_EN,		0,		DSQ_OFFSET_SBI_IRQ_EN},	
+	{DSQ_SBI_IRQ,			0,		DSQ_OFFSET_SBI_IRQ},			
+	{DSQ_SBI_CSR,			0,		DSQ_OFFSET_SBI_CSR},			
+	{DSQ_SBI_SYN_DIR,		0,		DSQ_OFFSET_SBI_SYN_DIR},	
+	{DSQ_SBI_SYN_CTRL,		0,		DSQ_OFFSET_SBI_SYN_CTRL},	
+	{DSQ_SBI_SYN_MST_SEL,	0,		DSQ_OFFSET_SBI_SYN_MST_SEL},	
+	{DSQ_SBI_SYN_SLV_SEL,	0,		DSQ_OFFSET_SBI_SYN_SLV_SEL},	
+	{DSQ_SBI_SYN_TRG_DET,	0,		DSQ_OFFSET_SBI_SYN_TRG_DET},
+	{DSQ_SBI_LCR,			0,		DSQ_OFFSET_SBI_LCR},		  	
+	{DSQ_SBI_WAIT,			0,		DSQ_OFFSET_SBI_WAIT},
+	{DSQ_SBI_TMU_CTRL,		0,		DSQ_OFFSET_SBI_TMU_CTRL},		
+
+// SVM Reg's 0,
+	{DSQ_SVM_CR,    	0,	DSQ_OFFSET_SVM_CR},
+	{DSQ_MRAM_DATA_0,	0,	DSQ_OFFSET_MRAM_DATA_0},
+	{DSQ_MRAM_DATA_1,	0,	DSQ_OFFSET_MRAM_DATA_1},
+	{DSQ_FRAM_DATA_0,	0,	DSQ_OFFSET_FRAM_DATA_0},
+	{DSQ_FRAM_DATA_1,	0,	DSQ_OFFSET_FRAM_DATA_1},
+
+// LVM Reg;s
+	{DSQ_LVM_ADDR_LO,  0,	DSQ_OFFSET_LVM_ADDR_LO},
+	{DSQ_LVM_ADDR_HI,  0,	DSQ_OFFSET_LVM_ADDR_HI},
+	{DSQ_LVM_DATA_0,   0,	DSQ_OFFSET_LVM_DATA_0 },
+	{DSQ_LVM_DATA_1,   0,	DSQ_OFFSET_LVM_DATA_1 },
+	{DSQ_LVM_CONTROL,  0,	DSQ_OFFSET_LVM_CONTROL },
+	{DSQ_LVM_STATUS,   0,	DSQ_OFFSET_LVM_STATUS },
+
+// HRAM Reg's
+	{DSQ_HRAM_ADDR,		0, DSQ_OFFSET_HRAM_ADDR},
+    {DSQ_HRAM_DATA_0,	0, DSQ_OFFSET_HRAM_DATA_0},
+    {DSQ_HRAM_DATA_1,	0, DSQ_OFFSET_HRAM_DATA_1},
+    {DSQ_HRAM_DATA_2,	0, DSQ_OFFSET_HRAM_DATA_2},
+    {DSQ_HRAM_DATA_3,	0, DSQ_OFFSET_HRAM_DATA_3},
+    {DSQ_HRAM_DATA_4,	0, DSQ_OFFSET_HRAM_DATA_4},
+    {DSQ_HRAM_DATA_5,	0, DSQ_OFFSET_HRAM_DATA_5},
+    {DSQ_HRAM_DATA_6,	0, DSQ_OFFSET_HRAM_DATA_6},
+    {DSQ_HRAM_DATA_7,	0, DSQ_OFFSET_HRAM_DATA_7},
+    {DSQ_HRAM_TRIG_LO,	0, DSQ_OFFSET_HRAM_TRIG_LO},
+    {DSQ_HRAM_TRIG_HI,	0, DSQ_OFFSET_HRAM_TRIG_HI},
+    {DSQ_HRAM_COUNTER,	0, DSQ_OFFSET_HRAM_COUNTER},
+
+// Control Reg's
+
+
+    {DSQ_CONTROL_1,			0,	DSQ_OFFSET_CONTROL_1},	
+    {DSQ_CONTROL_2,			0,	DSQ_OFFSET_CONTROL_2},	
+    {DSQ_STATUS,			0,	DSQ_OFFSET_STATUS},	
+    {DSQ_READ_CODE,			0,	DSQ_OFFSET_READ_CODE},
+    {DSQ_STATE,				0,	DSQ_OFFSET_STATE},	
+    {DSQ_CYCLE_COUNT_LO,	0,	DSQ_OFFSET_CYCLE_COUNT_LO},
+    {DSQ_CYCLE_COUNT_HI,	0,	DSQ_OFFSET_CYCLE_COUNT_HI},
+    {DSQ_FAIL_COUNT_LO,		0,	DSQ_OFFSET_FAIL_COUNT_LO},
+    {DSQ_FAIL_COUNT_HI,		0,	DSQ_OFFSET_FAIL_COUNT_HI},
+    {DSQ_CUR_ADDR,			0,	DSQ_OFFSET_CUR_ADDR},	
+    {DSQ_KA_TSET,   		0,	DSQ_OFFSET_KA_TSET},	
+    {DSQ_COND,  			0,	DSQ_OFFSET_COND},	
+    {DSQ_DUT_PATTERN,		0,	DSQ_OFFSET_DUT_PATTERN},
+    {DSQ_DUT_MASK,  		0,	DSQ_OFFSET_DUT_MASK},
+	{DSQ_REVISION,			0,	DSQ_OFFSET_REVISION},
+	{DSQ_JSRI_JMPI_ADDR,	0,	DSQ_OFFSET_JSRI_JMPI_ADDR},
+
+// Clock dividers
+
+    {DSQ_A0_DIVIDER,		0,	DSQ_OFFSET_A0_DIVIDER},
+    {DSQ_A1_DIVIDER,		0,	DSQ_OFFSET_A1_DIVIDER},
+    {DSQ_C0_DIVIDER,		0,	DSQ_OFFSET_C0_DIVIDER},
+    {DSQ_T0_DIVIDER,		0,	DSQ_OFFSET_T0_DIVIDER},
+
+// Dsq STack Reg's
+
+    {DSQ_PC_STACK_DATA_0,	0,  DSQ_OFFSET_PC_STACK_DATA_0},
+    {DSQ_PC_STACK_DATA_1,	0,  DSQ_OFFSET_PC_STACK_DATA_1},
+    {DSQ_PC_STACK_DATA_2,	0,  DSQ_OFFSET_PC_STACK_DATA_2},
+    {DSQ_PC_STACK_DATA_3,	0,  DSQ_OFFSET_PC_STACK_DATA_3},
+    {DSQ_PC_STACK_DATA_4,	0,  DSQ_OFFSET_PC_STACK_DATA_4},
+    {DSQ_PC_STACK_DATA_5,	0,  DSQ_OFFSET_PC_STACK_DATA_5},
+    {DSQ_PC_STACK_DATA_6,	0,  DSQ_OFFSET_PC_STACK_DATA_6},
+    {DSQ_PC_STACK_DATA_7,	0,  DSQ_OFFSET_PC_STACK_DATA_7},
+    {DSQ_PC_STACK_DATA_8,	0,  DSQ_OFFSET_PC_STACK_DATA_8},
+    {DSQ_PC_STACK_DATA_9,	0,  DSQ_OFFSET_PC_STACK_DATA_9},
+    {DSQ_PC_STACK_DATA_10,	0,  DSQ_OFFSET_PC_STACK_DATA_10},
+    {DSQ_PC_STACK_DATA_11,	0,  DSQ_OFFSET_PC_STACK_DATA_11},
+    {DSQ_PC_STACK_DATA_12,	0,  DSQ_OFFSET_PC_STACK_DATA_12},
+    {DSQ_PC_STACK_DATA_13,	0,  DSQ_OFFSET_PC_STACK_DATA_13},
+    {DSQ_PC_STACK_DATA_14,	0,  DSQ_OFFSET_PC_STACK_DATA_14},
+    {DSQ_PC_STACK_DATA_15,	0,  DSQ_OFFSET_PC_STACK_DATA_15},
+
+// Page 4, Subpage 2: Loop Counter Stack Address Space
+
+    {DSQ_LOOP_COUNTER_0,	0,  DSQ_OFFSET_LOOP_COUNTER_0},
+    {DSQ_LOOP_COUNTER_1,	0,  DSQ_OFFSET_LOOP_COUNTER_1},
+    {DSQ_LOOP_COUNTER_2,	0,  DSQ_OFFSET_LOOP_COUNTER_2},
+    {DSQ_LOOP_COUNTER_3,	0,  DSQ_OFFSET_LOOP_COUNTER_3},
+    {DSQ_LOOP_COUNTER_4,	0,  DSQ_OFFSET_LOOP_COUNTER_4},
+    {DSQ_LOOP_COUNTER_5,	0,  DSQ_OFFSET_LOOP_COUNTER_5},
+    {DSQ_LOOP_COUNTER_6,	0,  DSQ_OFFSET_LOOP_COUNTER_6},
+    {DSQ_LOOP_COUNTER_7,	0,  DSQ_OFFSET_LOOP_COUNTER_7},
+    {DSQ_LOOP_COUNTER_8,	0,  DSQ_OFFSET_LOOP_COUNTER_8},
+    {DSQ_LOOP_COUNTER_9,	0,  DSQ_OFFSET_LOOP_COUNTER_9},
+    {DSQ_LOOP_COUNTER_10,	0,  DSQ_OFFSET_LOOP_COUNTER_10},
+    {DSQ_LOOP_COUNTER_11,	0,  DSQ_OFFSET_LOOP_COUNTER_11},
+    {DSQ_LOOP_COUNTER_12,	0,  DSQ_OFFSET_LOOP_COUNTER_12},
+    {DSQ_LOOP_COUNTER_13,	0,  DSQ_OFFSET_LOOP_COUNTER_13},
+    {DSQ_LOOP_COUNTER_14,	0,  DSQ_OFFSET_LOOP_COUNTER_14},
+    {DSQ_LOOP_COUNTER_15,	0,  DSQ_OFFSET_LOOP_COUNTER_15},
+
+// Scan Reg's
+
+    {DSQ_SCAN_ADDR_LO,		0, DSQ_OFFSET_SCAN_ADDR_LO},
+    {DSQ_SCAN_ADDR_HI,		0, DSQ_OFFSET_SCAN_ADDR_HI},
+    {DSQ_SCAN_DATA,			0, DSQ_OFFSET_SCAN_DATA},
+
+// TMU Reg's: TDC-GP1 registers, page 0
+
+    {DSQ_TMUGP1_CNTL_0,		 0, DSQ_OFFSET_TMUGP1_REG0},
+    {DSQ_TMUGP1_CNTL_1,		 0, DSQ_OFFSET_TMUGP1_REG1},
+    {DSQ_TMUGP1_CNTL_2,		 0, DSQ_OFFSET_TMUGP1_REG2},
+    {DSQ_TMUGP1_CNTL_3,		 0, DSQ_OFFSET_TMUGP1_REG3},
+    {DSQ_TMUGP1_CNTL_4,		 0, DSQ_OFFSET_TMUGP1_REG4},
+    {DSQ_TMUGP1_CNTL_5,		 0, DSQ_OFFSET_TMUGP1_REG5},
+    {DSQ_TMUGP1_CNTL_6,		 0, DSQ_OFFSET_TMUGP1_REG6},
+    {DSQ_TMUGP1_CNTL_7,		 0, DSQ_OFFSET_TMUGP1_REG7},
+    {DSQ_TMUGP1_MULFACT_0,	 0, DSQ_OFFSET_TMUGP1_REG8},
+    {DSQ_TMUGP1_MULFACT_1,	 0, DSQ_OFFSET_TMUGP1_REG9},
+    {DSQ_TMUGP1_MULFACT_2,	 0, DSQ_OFFSET_TMUGP1_REG10},
+    {DSQ_TMUGP1_INIT,		 0, DSQ_OFFSET_TMUGP1_REG11},
+
+// read registers
+
+	{DSQ_TMUGP1_RESULT_1,	 0, DSQ_OFFSET_TMUGP1_REG0},
+	{DSQ_TMUGP1_RESULT_2,	 0, DSQ_OFFSET_TMUGP1_REG1},
+	{DSQ_TMUGP1_RESULT_3,	 0, DSQ_OFFSET_TMUGP1_REG2},
+	{DSQ_TMUGP1_RESULT_4,	 0, DSQ_OFFSET_TMUGP1_REG3},
+	{DSQ_TMUGP1_RESULT_5,	 0, DSQ_OFFSET_TMUGP1_REG4},
+	{DSQ_TMUGP1_RESULT_6,	 0, DSQ_OFFSET_TMUGP1_REG5},
+	{DSQ_TMUGP1_RESULT_7,	 0, DSQ_OFFSET_TMUGP1_REG6},
+	{DSQ_TMUGP1_RESULT_8,	 0, DSQ_OFFSET_TMUGP1_REG7},
+	{DSQ_TMUGP1_STAT_1,		 0, DSQ_OFFSET_TMUGP1_REG8},
+	{DSQ_TMUGP1_STAT_2,		 0, DSQ_OFFSET_TMUGP1_REG9},
+	{DSQ_TMUGP1_REF_PLL,	 0, DSQ_OFFSET_TMUGP1_REG10},
+
+// TMU Reg's: TMU FPGA registers, page 1
+
+	{DSQ_TMU_BRD_CNTL,			 0, DSQ_OFFSET_TMU_BRD_CNTL},
+	{DSQ_TMU_FREQ_CNTL,			 0, DSQ_OFFSET_TMU_FREQ_CNTL},
+	{DSQ_TMU_FREQ_STAT,			 0, DSQ_OFFSET_TMU_FREQ_STAT},
+	{DSQ_TMU_FREQ_DIV_HI,		 0, DSQ_OFFSET_TMU_FREQ_DIV_HI},
+	{DSQ_TMU_FREQ_DIV_LO,		 0, DSQ_OFFSET_TMU_FREQ_DIV_LO},
+	{DSQ_TMU_CNTL,				 0, DSQ_OFFSET_TMU_CNTL},
+	{DSQ_TMU_STAT,				 0, DSQ_OFFSET_TMU_STAT},
+	{DSQ_TMU_STOP1_RESULT_HI,	 0, DSQ_OFFSET_TMU_STOP1_RESULT_HI},
+	{DSQ_TMU_STOP1_RESULT_LO,	 0, DSQ_OFFSET_TMU_STOP1_RESULT_LO},
+	{DSQ_TMU_STOP2_RESULT_HI,	 0, DSQ_OFFSET_TMU_STOP2_RESULT_HI},
+	{DSQ_TMU_STOP2_RESULT_LO,	 0, DSQ_OFFSET_TMU_STOP2_RESULT_LO},
+	{DSQ_TMU_MUX_SELECT,		 0, DSQ_OFFSET_TMU_MUX_SELECT},
+	{DSQ_TMU_HOLD_OFF_CNTL,		 0, DSQ_OFFSET_TMU_HOLD_OFF_CNTL},
+	{DSQ_TMU_STOP1_HOLD_OFF_TIME_HI, 0, 
+									DSQ_OFFSET_TMU_STOP1_HOLD_OFF_TIME_HI},
+	{DSQ_TMU_STOP1_HOLD_OFF_TIME_LO, 0, 
+									DSQ_OFFSET_TMU_STOP1_HOLD_OFF_TIME_LO},
+
+
+// MCLK Reg's
+    {DSQ_MCLOCK_REFDIV,     0, DSQ_OFFSET_MCLOCK_REFDIV},
+    {DSQ_MCLOCK_CLKDIV,     0, DSQ_OFFSET_MCLOCK_CLKDIV},
+    {DSQ_MCLOCK_FILTSEL,    0, DSQ_OFFSET_MCLOCK_FILTSEL},
+    {DSQ_MCLOCK_STAT,		0, DSQ_OFFSET_MCLOCK_STAT},
+    {DSQ_MCLOCK_DDSWR,      0, DSQ_OFFSET_MCLOCK_DDSWR},  
+    {DSQ_MCLOCK_DDSUPDT,    0, DSQ_OFFSET_MCLOCK_DDSUPDT},      
+    {DSQ_MCLOCK_DDSRST,		0, DSQ_OFFSET_MCLOCK_DDSRST},     
+
+
+};
+
+
+
+//**************************************************************************
+//
+// FUNCTION:    
+//
+// AUTHOR:      
+// DATE:        
+//
+// PARAMETERS:
+//              
+//
+// RETURN VALUE:
+//              
+//
+// PRECONDITIONS:
+//             
+//
+// POSTCONDITIONS:
+//              
+//
+// PURPOSE:
+//              
+//
+//**************************************************************************
+
+// Environmental
+
+DSQBase::DSQBase ( )
+{
+	m_slotNum = 1;
+}
+
+DSQBase::DSQBase ( unsigned short slot )
+{
+	m_slotNum = slot;
+}
+
+int DSQBase::GetSlotNum (void )
+{
+	return m_slotNum;
+}
+
+const PBoardRegDef DSQBase::RegisterTable ( void )
+{
+	return DSQRegDefTbl;
+}
+	
+const unsigned short DSQBase::PageShift ( void )
+{
+	return 0;
+}
+
+const unsigned short DSQBase::PageOffset ( void )
+{
+	return 0;
+}
+
+// Low Level Register Control: basic register access
+
+const register_t DSQBase::GetReg ( int reg, BOOL doPreRead )
+{
+	unsigned short regVal;
+
+	ReadRegister (m_slotNum, reg, &regVal, doPreRead);
+	return (regVal);
+}
+
+void DSQBase::SetReg ( int reg, register_t val)
+{
+
+	WriteRegister (m_slotNum, reg, val);
+
+	return;
+}
+
+void DSQBase::SetMaskedReg ( int reg, register_t val, register_t mask)
+{
+	unsigned short regVal;
+	unsigned short newVal;
+
+    regVal = GetShadowedRegister(m_slotNum, reg);
+//	ReadRegister  (m_slotNum,reg, &regVal);
+	newVal = (regVal & ~mask) | (val & mask);
+	WriteRegister (m_slotNum,reg, newVal);
+}
+
+
+
+		

@@ -1,0 +1,189 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DIG_REL">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      SW
+    </page>
+    <address>
+      0x804
+    </address>
+    <resource_mask>
+      8,12..15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      DIG Relay Control                                 
+          This resource-based, per-channel register controls the DIG relays. Note that the write to VCM_BAL or TERM may or may not be realized if it's not
+          proper based on the current DUT CONNECT state. The read back value of the register will always reflect the last value wrote to this register.
+          However, it may or may not be the current status of the switches if the last write was not realized. The UPD_INV bit is set with any write to
+          the DIG TERM related switches via the DBG_DIG_CONNECT register. It will be re-set when written to it (RC behavior), which will restore all its
+          controlling relays/state to default state as defined by DIG_REL register reset state.
+    </register_description>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high if DIG GAIN or TERM change operation is in-progress and has not yet
+            completed. Deasserted low when no operation is in-progress.
+      </field_description>
+    </bit_field>
+    <bit_field name="UPD_INV" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write '1' to this bit to restore all DIG TERM related relays/state to the default reset
+            value defined by DIG_REL register.  Read this bit to determine if any write to DIG TERM related
+            switches via DBG_DIG_CONNECT register occurred and the current state of this register may be
+            invalid due to writes to the DBG_DIG_CONNECT register.
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_BAL_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_BAL" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Controls the TERM_BAL relay
+            0 - Not Balanced VCM: close the TMER_BAL relay
+            1 - Balanced VCM: open the TERM_BAL relay when DUT_CON field of DUT_CONNECT register is set to
+            DUT to DSP (channel) or LOOPBACK Differential connection state
+      </field_description>
+    </bit_field>
+    <bit_field name="TERM_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="TERM" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        This fileds control either the MB_DIG_TERM_P switch or MB_DIG_TERM_N switch or both
+            simutanously based on different DUT connection states defined in DUT_CON field of DUT_CONNECT
+            register.
+            Four possible cases are shown below. In any of the case, 0 means open (HighZ), 1 means closed
+            (terminated).
+            When DUT_CON field of DUT_CONNECT register is set to DUT to DSP and LOOPBACK for P channel SE,
+            this field only controls the MB_DIG_TERM_P switch (MB_DIG_TERM_N switch is closed by F/W to make
+            sure N channel is terminated).
+            When DUT_CON field of DUT_CONNECT register is set to DUT to DSP and LOOPBACK for N channel SE
+            only, this field only controls the MB_DIG_TERM_N switch (MB_DIG_TERM_P switch is closed by F/W
+            to make sure P channel is terminated).
+            When DUT_CON field of DUT_CONNECT register is set to DUT to DSP and LOOPBACK for diff channel,
+            this field only controls both the MB_DIG_TERM_P and MB_DIG_TERM_N switches simutaniously.
+            When DUT_CON field of DUT_CONNECT register is set to DUT to ALT, both MB_DIG_TERM_P and
+            MB_DIG_TERM_N switches are closed by F/W)
+            When DUT_CON filed of DUT_CONNECT register is set to disconnect, both the MB_DIG_TERM_P and
+            MB_DIG_TERM_N switches are always closed.
+      </field_description>
+    </bit_field>
+    <bit_field name="GAIN_CTL_WE" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="GAIN_CTL" column="1">
+      <bit_mask>
+        0x00000003
+      </bit_mask>
+      <bitrange>
+        1:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        00: gain 1x
+            01: gain 2x
+            10: gain 5x. This is for DEBUG only, not for SW use.
+            11: gain 10x
+      </field_description>
+    </bit_field>
+  </register>

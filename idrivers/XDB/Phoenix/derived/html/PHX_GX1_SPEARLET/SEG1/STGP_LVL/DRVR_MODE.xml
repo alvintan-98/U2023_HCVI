@@ -1,0 +1,146 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DRVR_MODE">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      STGP_LVL
+    </page>
+    <address>
+      0xE48
+    </address>
+    <resource_mask>
+      0-63
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Driver HV/HS and Slew Mode         
+          DRVR_MODE is the new method of choosing the driver mode.  Previously this function was provided in the HS_MODE register.  The HS_MODE register
+          allowed the selection of either high speed or low speed/high voltage mode.  The DRVR_MODE register allows one of eight modes to be selected,
+          including, but not limited to: high speed (HS), high voltage (HV), high voltage with slew control, or super speed (SS).  Super speed mode is
+          intended for engineering use only.
+          When this register is written, it does not affect levels calibration.  The contents of the COR registers are not affected until the next
+          update of a DRH, DRL or VTERM REF register.  The LVL_CAL table will then use either its high or low speed values, depending on the value of
+          DRVR_MODE_LEV.
+          When this register is written, it does cause an immediate update of RLOAD and ROUT values, depending on whether high speed or high voltage
+          mode is selected.
+          Writing DRVR_MODE will also update the Spear chip PWRCTL register SLEW and BIAS fields according to the contents of DRVR_PWRCTL.  The bits in
+          DRVR_PWRCTRL which are used to update Spear are selected based on the SLEW and LEV selections in this register.
+          |SLEW      |LEV    |User Mode             |Selected mode for LVL_CAL, ROUT_CAL and      |DRVR_PWRCTL PTR        |DRVR_PWRCTL bits used for     |
+          |          |       |                      |RLOAD_CAL registers                          |                       |Spear SLEW/BIAS update        |
+          |0         |00     |High Voltage          |Low speed / High Voltage                     |0                      |[3:0]                         |
+          |          |       |Slew Control          |                                             |                       |                              |
+          |1         |00     |High Voltage          |Low speed / High Voltage                     |1                      |[7:4]                         |
+          |1         |01     |High Speed            |High Speed                                   |3                      |[15:12]                       |
+          |1         |11     |Super Speed           |High Speed                                   |7                      |[31:28]                       |
+    </register_description>
+    <bit_field name="SS_CAL_ENA_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="SS_CAL_ENA" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable the use of the LVL_CAL tables for super speed (if SS mode is set in DRVR_MODE register)
+      </field_description>
+    </bit_field>
+    <bit_field name="SLEW_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="SLEW" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: low slew rate
+            1: high slew rate
+      </field_description>
+    </bit_field>
+    <bit_field name="LEV_WE" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="LEV" column="1">
+      <bit_mask>
+        0x00000003
+      </bit_mask>
+      <bitrange>
+        1:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0:: HV use LVL_CAL tables for low speed
+            1:: HS use LVL_CAL tables for high speed
+            2: RSVD use LVL_CAL tables for low speed
+            3: SS use LVL_CAL tables for high speed
+      </field_description>
+    </bit_field>
+  </register>

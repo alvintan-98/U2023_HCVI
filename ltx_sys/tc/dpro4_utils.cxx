@@ -1,0 +1,17 @@
+//////////////////////////////////////////////////////////////////////
+//             Copyright 2005, LTX Corporation, Westwood, MA
+//
+// Author: Yufeng Xiong
+// dpro4_utils.cxx  --  
+// 
+//////////////////////////////////////////////////////////////////////
+
+
+static unsigned short dpro_lite_bank_mask;
+
+//
+// Local Variables:
+// c-file-style: "envision"
+// End:
+//
+

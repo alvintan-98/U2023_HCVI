@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_PMU_RELAYS_CAL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      CalLoads
+    </page>
+    <address>
+      0x50304
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Pmu calibration connection relay controls 
+          unused in SW!
+          This register controls the PMU calibration relays.
+          connected to CHANNEL3
+          Set Bits are 0..3, Reset Bits are 16..19
+          logic table for bit x:
+          bit x &amp;lt;&amp;lt; 16 ! bit x ! description
+          ------------+-------+------------
+          0      !   0   ! no op
+          0      !   1   ! set   (1)
+          1      !   0   ! reset (0)
+          1      !   1   ! set   (1)
+          HW REG_ENA -&amp;gt; 39
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_PMU_RELAYS_CAL_SENSE" column="1">
+      <bit_mask>
+        0x00000007
+      </bit_mask>
+      <bitrange>
+        2:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=DAC1
+            Value= 1 Title=ADC1
+            Value= 2 Title=DAC2
+            Value= 3 Title=ADC2
+            Value= 4 Title=DAC3
+            Value= 5 Title=ADC3
+            Value= 6 Title=DAC4
+            Value= 7 Title=ADC4
+            This bit field selects the PMU Calibration sense relays.
+            IC_PMU_RELAYS_CAL_ENA must be set to take enable this bit field.
+            Default is 'b000.
+            bits [2:0] ! Cal PMU Sense
+            -----------+--------------
+            000    ! DAC1 Sense
+            001    ! ADC1 Sense
+            010    ! DAC2 Sense
+            011    ! ADC2 Sense
+            100    ! DAC3 Sense
+            101    ! ADC3 Sense
+            110    ! DAC4 Sense
+            111    ! ADC4 Sense
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_PMU_RELAYS_CAL_ENA" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the PMU calibration relays.
+            This bit must be set to use IC_PMU_RELAYS_CAL_MUX.
+            bit 3 ! impedances
+            ------+-----------
+            0  ! disable
+            1  ! enable
+      </field_description>
+    </bit_field>
+  </register>

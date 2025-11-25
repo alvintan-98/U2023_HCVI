@@ -1,0 +1,347 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_ALIGN_CSR">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MPAT_CTL_Pg11_Pg13
+    </page>
+    <address>
+      0x1310
+    </address>
+    <resource_mask>
+      0,12..83
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE Clock alignment engine control                          
+          PE clock alignment engine control and status register. The master search engine(s) can only search for clock edge attached to the clock input
+          of the associated PE, i.e. channels [11:10] of a given PE. The receive clock for the entire PE and any slaved PEs will be adjusted accordingly
+          once triggered via the appropriate sequence command.
+    </register_description>
+    <bit_field name="DLY_RB" column="1">
+      <bit_mask>
+        0xFFF00000
+      </bit_mask>
+      <bitrange>
+        31:20
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Read back of the alignment delay in use for this port
+      </field_description>
+    </bit_field>
+    <bit_field name="ERR_BUSY" column="1">
+      <bit_mask>
+        0x00080000
+      </bit_mask>
+      <bitrange>
+        19:19
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Sequencer busy error, cleared upon pattern initialization when in the idle state.
+            Occurs when the alignment is busy searching as a master and the sequencer busy goes away, or
+            sequencer enters keep alive mode.
+      </field_description>
+    </bit_field>
+    <bit_field name="ERR_SETUP" column="1">
+      <bit_mask>
+        0x00040000
+      </bit_mask>
+      <bitrange>
+        18:18
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Setup error, cleared upon pattern initialization when in the idle state and can
+            occur if:
+            - as Master: engine is enabled and align command is issued by the sequencer with replication or
+            decimation set to greater than one
+            - as Slave: engine is enabled and align command is issued by the sequencer to search as a master
+      </field_description>
+    </bit_field>
+    <bit_field name="ERR_STEP" column="1">
+      <bit_mask>
+        0x00038000
+      </bit_mask>
+      <bitrange>
+        17:15
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Alignment step error, cleared upon pattern initialization when in the idle state. Any
+            bit set indicates that the alignment failed to properly align to the incoming signal.
+            - Bit[15] is a fail with the big step and can occur if the incoming clock has no eye, is a
+            steady state or non-clock signal. An improper big step size could also cause this.
+            - Bit[16] is a fail with the medium step, this could indicate an unlikely unexpected change in
+            the signal since the big step occurred, or an improper medium step size.
+            - Bit[17] is a fail with the small step, and may indicate a threshold issue with the PE input,
+            i.e. the 50% fail count point was never crossed. An improper small step size could also cause
+            this.
+      </field_description>
+    </bit_field>
+    <bit_field name="FRC_RST" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing this bit to a one will force a reset of the output delay to zero, but only when
+            the state machine is in an IDLE state as identified with the IDLE bit below and it is not setup
+            as an enabled slave. The output is typically cleared when the sequencer is in the IDLE state and
+            a pattern INIT is received.
+      </field_description>
+    </bit_field>
+    <bit_field name="IDLE" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Engine is in the idle state. When enabled as a master and in this state, the engine is
+            waiting for a sequencer alignment command to begin search. This bit will be active in slave
+            mode.
+      </field_description>
+    </bit_field>
+    <bit_field name="FRC_ALIGN" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Force sequencer Align command. This is used for diagnostics only to eliminate the
+            need for a full sequencer setup. Use the VGEN_CSR register to trigger a pattern init prior to
+            executing this bit for proper align state machine sequencing.
+      </field_description>
+    </bit_field>
+    <bit_field name="FRC_SEQBSY_WE" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="FRC_SEQBSY" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Force sequencer busy and keep alive off for diagnostic use. Allows testing of the
+            interface without a full sequencer setup.
+      </field_description>
+    </bit_field>
+    <bit_field name="UI_OS_WE" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="UI_OS" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        UI Offset correction - starts with a 1/2UI phase correction that is removed at the end of
+            the search. This is used to center align the clock when the PE clock channel is setup to use the
+            negative edge of the Rx clock for CK/DQS capture.
+      </field_description>
+    </bit_field>
+    <bit_field name="SLV_SEL_WE" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="SLV_SEL" column="1">
+      <bit_mask>
+        0x00000070
+      </bit_mask>
+      <bitrange>
+        6:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Slave select, alignment is set by the following master
+            0: PE0
+            1: PE1
+            ...
+            6: PE6
+            7: Reserved
+      </field_description>
+    </bit_field>
+    <bit_field name="CTL_WE" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="CTL" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Control select
+            0: Slave - clock alignment is slaved to a defined master via SLV_SEL
+            1: Master - clock alignment is adjusted via this engine during a search
+      </field_description>
+    </bit_field>
+    <bit_field name="EN_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="EN" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable - if setup as a master, this allows the search engine to wait for Align trigger from
+            sequencer to do a search. If setup as a slave, this allows a different master to set the timing
+            of this port.
+      </field_description>
+    </bit_field>
+  </register>

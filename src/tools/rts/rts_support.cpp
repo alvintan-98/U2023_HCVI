@@ -1,0 +1,16 @@
+/////////////////////////////////////////////////////////////////////////////
+// Name:        rts_support.cpp 
+// Purpose:     wx version of real time stats
+// Author:      
+// Copyright:   (c) LTXC  2010
+/////////////////////////////////////////////////////////////////////////////
+
+#ifndef RTS_SUPPORT_H  
+#include <rts_support.h>
+#endif
+
+#ifndef RTS_MAIN_H  
+#endif
+
+#include <unistd.h>
+

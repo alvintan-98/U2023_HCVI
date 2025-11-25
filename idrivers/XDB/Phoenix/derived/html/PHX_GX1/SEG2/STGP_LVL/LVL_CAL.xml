@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="LVL_CAL">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      STGP_LVL
+    </page>
+    <address>
+      0xE18
+    </address>
+    <resource_mask>
+      0-63
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Levels Calibration Ram             
+          This register contains the 17-bit  current source and the 11-bit gain. Each current source represents level with DAC=0. The DAC span is 1024
+          so the 64 sources are stored with each gain.
+          DAC :  The MSB is sign bit and it's 1 if the DAC value is less than -1.4V. The 64 values in this field provide voltage level measurements
+          corresponding to a DAC value of 0.
+          LSB = 112.9e-6 (same as LSB of DRH_REF , DRL_REF, VTERM_REF, CMPH_TH_REF, CMPL_TH_REF )
+          DAC_cal = (((reference - optimal DAC) x gain ) &gt;&gt;10) + (((reference - optimal DAC) x gain ) &gt;&gt;9) &amp; 0x1
+          COR value = DAC_cal | (optimal DAC index &lt;&lt; 10)
+    </register_description>
+    <memory depth="512" pointer="LVL_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="GAIN" column="1">
+      <bit_mask>
+        0x0FFE0000
+      </bit_mask>
+      <bitrange>
+        27:17
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Calibration DAC : 0x400 = gain 1
+            Lsb = (1/(2^10)) = 0.00098 = 0.1%
+            The initial gain is 0x400
+      </field_description>
+    </bit_field>
+    <bit_field name="DAC" column="1">
+      <bit_mask>
+        0x0001FFFF
+      </bit_mask>
+      <bitrange>
+        16:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Calibration DAC
+            0-63 : apply for DRH in High Voltage mode
+            64-127 : apply for DRL in High Voltage mode
+            128-191 : apply for VTERM in High Voltage mode
+            192-255 : apply for DRH in High Speed mode
+            256-319 : apply for DRL in High speed mode
+            320-383 : apply for VTERM in High speed mode
+            384-447 : apply for CMPH
+            448-511 : apply for CML
+            The initial value is as follows,
+            0x400 * LVL_CAL_P[5:0]
+      </field_description>
+    </bit_field>
+  </register>

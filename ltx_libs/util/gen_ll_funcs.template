@@ -1,0 +1,138 @@
+//////////////////////////////////////////////////////////////////////
+//             Copyright 2002, LTX Corporation, Westwood, MA
+//
+// Author: David Phu
+// gen_ll_funcs.template  --  
+// 
+// Revision History
+// Date       Who      What
+//
+// 03-27-02   phu      Created
+//
+//////////////////////////////////////////////////////////////////////
+
+
+template <class ItemPtr>
+BOOL gen_ll_delete(ItemPtr link, ItemPtr *list)
+    {
+    ItemPtr cur_ptr, prev_ptr;
+    
+    for (cur_ptr = *list, prev_ptr = NULL;  cur_ptr; prev_ptr = cur_ptr, cur_ptr = cur_ptr->next)                    
+        if (cur_ptr == link)
+        {       
+            gen_ll_remove_link (cur_ptr, prev_ptr, list);
+            return (YES);
+        }
+            
+    /* Reached end of list without a match */                                          
+    return (NO);
+    }
+
+
+template <class ItemPtr>
+ItemPtr gen_ll_remove_link(ItemPtr link, ItemPtr prev_link, ItemPtr *list)
+    {
+    if ( !link || !(*list) )
+        return (*list);
+
+    if (prev_link == NULL) 
+        *list = link->next; 
+    else 
+        prev_link->next = link->next; 
+    return (*list); 
+    }
+
+
+template <class ItemPtr>
+ItemPtr gen_ll_insert_end(ItemPtr new_link, ItemPtr *list)
+    {
+    ItemPtr cur_ptr;
+    
+    /* if list is empty put it up front, else stick it on end of list */ 
+    if ( *list == NULL )
+        *list = new_link;
+    else
+        {
+            cur_ptr = gen_ll_find_tail(*list);
+            cur_ptr->next = new_link;       
+        }
+    return *list;
+    }
+
+
+template <class ItemPtr>
+ItemPtr gen_ll_insert_head(ItemPtr new_link, ItemPtr *list)
+    {
+    if (!new_link)
+       return (*list);
+     
+    new_link->next = *list;    
+    return (*list = new_link);
+    }
+
+
+
+template <class ItemPtr>
+ItemPtr gen_ll_insert_middle(ItemPtr *list, ItemPtr prev, ItemPtr item)
+   {
+   if (!item)
+       return (*list);
+
+   if (prev) 
+       { 
+       item->next  = prev->next; 
+       prev->next  = item; 
+       return *list;
+       } 
+   else 
+       return (gen_ll_insert_head(item, list));
+   }
+
+
+template <class ItemPtr>
+ItemPtr gen_ll_add_sorted_list(ItemPtr *list, ItemPtr elem,
+                               BOOL (*cmp) (ItemPtr, ItemPtr))
+    {
+    ItemPtr prev, cur;
+    if (!elem)
+        return (*list);
+
+    for (cur = *list, prev = NULL; cur; prev = cur, cur = cur->next) 
+        if ((*cmp) (elem, cur))    
+            break;
+
+    return (gen_ll_insert_middle(list, prev, elem));
+    }
+
+
+template <class ItemPtr>
+ItemPtr gen_ll_find_tail(ItemPtr list)
+    {
+    ItemPtr cur_ptr;
+
+    /* find end of linked list */
+    for (cur_ptr = list; cur_ptr && cur_ptr->next != NULL; cur_ptr = cur_ptr->next)
+            ;            
+    return cur_ptr;
+    }
+
+
+template <class ItemPtr>
+BOOL gen_ll_inlist(ItemPtr list, ItemPtr item)
+    {
+    ItemPtr cur; 
+
+    /* find item in the linked list */
+    for (cur = list; cur; cur = cur->next)
+        if (cur == item)
+            return (YES); 
+
+    return (NO);
+    } 
+
+//
+// Local Variables:
+// c-file-style: "ltx"
+// End:
+//
+

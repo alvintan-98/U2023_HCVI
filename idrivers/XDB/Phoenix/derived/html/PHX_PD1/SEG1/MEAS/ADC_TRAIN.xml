@@ -1,0 +1,258 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="ADC_TRAIN">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x250
+    </address>
+    <resource_mask>
+      0,8..312
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Training and control of ADC SPI read data sample     
+          This register is used to control ADC SPI read data sampling timing.  The RD_EDGE field can be written to set the sampling timing for each ADC.
+          Alternatively, optimal sampling timing can be achieved by training each ADC SPI read interface.  Training is initiated by writing a logic 1 to
+          the TRAIN bit, at which time the BUSY bit will go high.  When training is complete, the BUSY bit will return low and the TRAINED bit will
+          indicated whether or not training was successful.  Following successful training, the RD_EDGE field will report the optimal sampling timing
+          settings, RD_WIN_LO will report the lowest value of RD_EDGE for which SPI read data could be successfully sampled and RD_WIN_HI will report the
+          highest value.
+          Note that the pattern trained against should be set in the ADC_TRAIN_PAT register and should correspond to the voltage setting applied by
+          software on all ADC channels prior to hitting the ADC_TRAIN register TRAIN bit.
+          IMPORTANT NOTE: SOFTWARE MUST CONFIGURE THE VOLTAGE ON EVERY ADC INPUT CHANNEL TO CORRESPOND TO THE ADC_TRAIN_PAT REGISTER VALUE BEFORE
+          INITIATING TRAINING.
+    </register_description>
+    <bit_field name="ADC_SPI_EN_WE" column="1">
+      <bit_mask>
+        0x00100000
+      </bit_mask>
+      <bitrange>
+        20:20
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ADC_SPI_EN field.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_SPI_EN" column="1">
+      <bit_mask>
+        0x00080000
+      </bit_mask>
+      <bitrange>
+        19:19
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Enable SPI transactions at the end of each ADC conversion.  By default, SPI transactions are
+            enabled. THIS BIT IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.  0: Do not perform SPI transactions after each
+            conversion.  1: Perform SPI transactions after each conversion.
+      </field_description>
+    </bit_field>
+    <bit_field name="TRAIN_CTL_WE" column="1">
+      <bit_mask>
+        0x00040000
+      </bit_mask>
+      <bitrange>
+        18:18
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the TRAIN_CTL bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="TRAIN_CTL" column="1">
+      <bit_mask>
+        0x00020000
+      </bit_mask>
+      <bitrange>
+        17:17
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Determines whether training is performed automatically or under measurement control.  If
+            TRAIN_CTL is a 0, then training is performed automatically.  When TRAIN is written, the firmware will
+            automatically complete training over the next 16 ADC conversions and set the results in the RD_EDGE,
+            RD_WIN_LO, RD_WIN_HI, TRAINED, and FAILED fields.  When training is complete, the BUSY bit will be
+            deasserted.  If TRAIN_CTL is a 1, then writing the TRAIN bit will put the FPGA in training mode.  Software
+            must then perform 16 measurements.  When complete, the BUSY bit will be deasserted and the training results
+            updated in the RD_EDGE, RD_WIN_LO, RD_WIN_HI, TRAINED, and FAILED fields.  In addition, the measurements
+            associated with each of the 16 training steps will be available in measurement memory.  The first
+            measurement is for RD_EDGE equal to 0, the second for RD_EDGE equal to 1, the third for RD_EDGE equal to 2,
+            etc.
+      </field_description>
+    </bit_field>
+    <bit_field name="RD_EDGE_WE" column="1">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the RD_EDGE field.
+      </field_description>
+    </bit_field>
+    <bit_field name="RD_EDGE" column="1">
+      <bit_mask>
+        0x0000F000
+      </bit_mask>
+      <bitrange>
+        15:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0xa
+      </param>
+      <field_description>
+        Specifies the 183.333 MHz internal spi clock edge on which ADC read data will be sampled.  Even
+            values indicate a positive edge and odd values a negative edge.  The number of clock edges is relative to
+            the falling edge of the ADC SPI clock at the FPGA pin.  Using a 183.333MHz clock, the instant when ADC SPI
+            read data is sampled can be controlled in increments of 2.73 nsec. RD_EDGE applies to all ADC read data.
+            After successful training, this field is updated with the optimum value for RD_EDGE based on the RD_WIN_LO
+            and RD_WIN_HI results. IMPORTANT NOTE -  THE RESET VALUE FOR THIS FIELD SHOWN HERE IN THE TABLE IS FOR
+            PD1X.  FOR PD2X, THE RESET VALUE IS 0x9.
+      </field_description>
+    </bit_field>
+    <bit_field name="RD_WIN_LO" column="1">
+      <bit_mask>
+        0x00000F00
+      </bit_mask>
+      <bitrange>
+        11:8
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        After successful training, this field reports the lowest value of RD_EDGE at which SPI data
+            could be successfully sampled.   This bit is cleared when the TRAIN bit is written.
+      </field_description>
+    </bit_field>
+    <bit_field name="RD_WIN_HI" column="1">
+      <bit_mask>
+        0x000000F0
+      </bit_mask>
+      <bitrange>
+        7:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        After successful training, this field reports the highest value of RD_EDGE at which SPI data
+            could be successfully sampled.  This field is cleared when the TRAIN bit is written.
+      </field_description>
+    </bit_field>
+    <bit_field name="FAILED" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Inidicates that training was failed.  This bit is cleared when the TRAIN bit is written.  0 :
+            Training either not performed or training successful.  1 : Training failed
+      </field_description>
+    </bit_field>
+    <bit_field name="TRAINED" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Inidicates that training was successful. This bit is cleared when the TRAIN bit is written.  0 :
+            Training either not performed or training not successful  1 : Training successful.
+      </field_description>
+    </bit_field>
+    <bit_field name="TRAIN" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A write to this bit will initiate SPI read training for all ADCs.  This is a self-clearing bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that a training sequence is in progress. 0 : Training not in-progress.  1 : Training
+            in-progress.
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="LVL_CAL">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      XPAT_LVL_PgB
+    </page>
+    <address>
+      0xB10
+    </address>
+    <resource_mask>
+      0-83
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Levels Calibration co-efficient Ram 
+          This register contains the 16-bit coefficients for linearizing the levels DACs in the pin electronics. Each level has 4 coefficients which are
+          applied c0 +c1*Ref + c2*REF^2 + c3*REF^3
+          C0 : LSB is 183.1uV.
+          0x7FFF: +6V - LSB
+          0x0000: 0V
+          0x8000: -6.0V
+          C1 : LSB is 1/ 2^(15)
+          0x0000 = gain 0
+          0x4000 = gain 0.5
+          0x8000 = gain 1.0
+          0xFFFF = gain 2.0 - LSB
+          C2 : LSB is 1 / 2^(32)
+          0x7FFF = gain is +32767*(1/2^30)
+          0x0000 = gain is 0
+          0x8000 = gain is -32768*(1/2^30)
+          C3 : LSB is 1 / 2^(48)
+          0x7FFF = gain is +32767*(1/2^45)
+          0x0000 = gain is 0
+          0x8000 = gain is -32768*(1/2^45)
+          The calibration formula is as follows, Note the reference is twos complement
+          x1 = reference
+          Vcal= c0 + ((c1*x1)&gt;&gt;15)  +  ((c2*x1*X1)&gt;&gt;30) + ((c3*x1*x1*x1)&gt;&gt;45)
+    </register_description>
+    <memory depth="16" pointer="LVL_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="CALDAT" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Calibration Coefficient
+            0-3: apply to DRH (c0, c1, c2, c3)
+            4-7: apply to DRL (c0, c1, c2, c3)
+            8-11: apply to VTERM (c0, c1, c2, c3)
+            12-15: apply to CMP_TH (c0, c1, c2, c3)
+      </field_description>
+      <param name="RANGE">
+        C0_6V
+            C1_2.0
+            C2_30.5166u
+            C3_931.294p
+      </param>
+      <param name="LSB">
+        183.1e-6
+            30.517578e-6
+            2.3283064e-10
+            3.5527136e-15
+      </param>
+    </bit_field>
+  </register>

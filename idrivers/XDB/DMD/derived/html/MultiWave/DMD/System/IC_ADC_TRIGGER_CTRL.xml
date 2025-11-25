@@ -1,0 +1,243 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_ADC_TRIGGER_CTRL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      System
+    </page>
+    <address>
+      0x70
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Acp trigger selection 
+          Only 0x70 is implemented,
+          the other three are reserved for ADC trigger (0x74 to 0x7c)
+          HW REG_ENA -&amp;gt; 92
+          Select Acp start trigger source
+          value    ! Acp start trigger source
+          ------------+-------------------------
+          0x101F0000 ! software
+          0x101F1003 ! gate direct Loadboard
+          0x101F1002 ! gate direct Backplane
+          0x101F1007 ! gate inverted Loadboard
+          0x101F1006 ! gate inverted Backplane
+          0x101F0009 ! rising edge Loadboard
+          0x101F0008 ! rising edge Backplane
+          0x101F0011 ! falling edge Loadboard
+          0x101F0010 ! falling edge Backplane
+          0x101F0019 ! any edge Loadboard
+          0x101F0018 ! any edge Backplane
+          Select Acp step trigger mode in the case of single trigger mode
+          value    ! Acp step trigger source
+          ------------+------------------------
+          0x00E00800 ! software
+          0x00E00860 ! rising edge Loadboard
+          0x00E00840 ! rising edge Backplane
+          0x00E00890 ! falling edge Loadboard
+          0x00E00880 ! falling edge Backplane
+          0x00E008E0 ! any edge Loadboard
+          0x00E008C0 ! any edge Backplane
+          0x08E00000 ! disabled
+          Select Acp force event trigger mode
+          value    ! Acp force event trigger mode
+          ------------+-----------------------------
+          0x00008000 ! force event step trigger
+          Set Bits are 0..15, Reset Bits are 16..31
+          logic table for bit x:
+          bit x &amp;lt;&amp;lt; 16 ! bit x ! description
+          ------------+-------+------------
+          0      !   0   ! no op
+          0      !   1   ! set   (1)
+          1      !   0   ! reset (0)
+          1      !   1   ! set   (1)
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_START_SRC" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=backplane
+            Value= 1 Title=loadboard
+            This bit selects the source of the start trigger: loadboard or backplane.
+            bit 0 ! start trigger source
+            ------+---------------------
+            0  !   backplane
+            1  !   loadboard
+            There is only one trigger line from the Loadboard per intrument.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_START_MODE" column="1">
+      <bit_mask>
+        0x00000006
+      </bit_mask>
+      <bitrange>
+        2:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 'b00 Title=edge
+            Value= 'b01 Title=direct
+            Value= 'b10 Title=edgeinverted
+            Value= 'b11 Title=inverted
+            This bit field selects the start mode of the start trigger: direct/inverted/edge detect.
+            bits [2:1] ! start trigger mode
+            -----------+-------------------
+            00    !   edge detect output (see IC_ADC_TRIGGER_CTRL_START_EDGE)
+            01    !   direct
+            10    !   edge detect output inverted (see IC_ADC_TRIGGER_CTRL_START_EDGE)
+            11    !   inverted
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_START_EDGE" column="1">
+      <bit_mask>
+        0x00000018
+      </bit_mask>
+      <bitrange>
+        4:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 'b00 Title=cpu
+            Value= 'b01 Title=rising
+            Value= 'b10 Title=falling
+            Value= 'b11 Title=any
+            This bit field selects the edge of the start trigger if edge detect output is selected in bit field IC_ADC_TRIGGER_CTRL_START_MODE. The edge detect direct output is high for 10 ns if a matching edge is detected.
+            bits [4:3] ! start trigger edge
+            -----------+-------------------
+            00    ! soft start (gets a pulse when writing 1 to IC_ADC_CTRL[4])
+            01    ! rising
+            10    ! falling
+            11    ! any (rising and falling)
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_TRIGGER_SRC" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=backplane
+            Value= 1 Title=loadboard
+            This bit selects the source of the step trigger in the case of single trigger mode: loadboard or backplane.
+            bit 5 ! step trigger source
+            ------+--------------------
+            0  !   backplane
+            1  !   loadboard
+            There is only one trigger line from the Loadboard per intrument.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_TRIGGER_EDGE" column="1">
+      <bit_mask>
+        0x000000C0
+      </bit_mask>
+      <bitrange>
+        7:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 'b00 Title=cpu
+            Value= 'b01 Title=rising
+            Value= 'b10 Title=falling
+            Value= 'b11 Title=any
+            This bit field selects the edge that drives the step trigger. The edge detect direct output is high for 10 ns if a matching edge is detected.
+            bits [7:6] ! step trigger edge
+            -----------+------------------
+            00    ! soft start (gets a pulse when writing 1 to [15] of this register)
+            01    ! rising
+            10    ! falling
+            11    ! any (rising and falling)
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_SINGLE_STEP_MODE" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disabled
+            Value= 1 Title=enable
+            This bit field enables the single step trigger mode.
+            Only with set to 1 the step trigger has an effect on the ADC data generation.
+            bit 11 ! single step trigger mode
+            -------+-------------------------
+            0   ! disable, sampling with ADC clock
+            1   ! enable, sampling at each received trigger
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_TRIGGER_CTRL_SW_DO_TRIGGER" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing a 1 to this register generates a 10 ns high pulse on the trigger input. If armed and start line set up for soft trigger (see bits [5:0]) the ADC starts generating data.
+      </field_description>
+    </bit_field>
+  </register>

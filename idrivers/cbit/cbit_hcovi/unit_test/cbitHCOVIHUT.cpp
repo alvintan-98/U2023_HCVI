@@ -1,0 +1,14 @@
+//
+// Copyright (C) LTX Corporation 2007
+//               ALL RIGHTS RESERVED
+//
+//
+
+#include <unit_test/LtxHutMacros.h>
+
+// need a ".una" unison session
+// need to modify first line of the ".una" file to start with "enVision-Unison"
+// probably can remove the "./"
+
+LOAD_RUN_APPLICATION( "./cbitHCOVIHUT.una")
+

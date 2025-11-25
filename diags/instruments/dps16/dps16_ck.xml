@@ -1,0 +1,133 @@
+<TaskDescription>
+	<Group Name="DPS16.CHK">
+		<Attribute>Check</Attribute>
+		<ExtName>DPS16 Checker</ExtName>
+		<Description/>
+		<Parent>Root</Parent>
+		<Order>410</Order>
+		<STDF>dps16_ck</STDF>
+		<HWType>DPS16</HWType>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+	<!-- Tasks of DPS16 Checker -->
+
+	<Group Name="DPS16.CHK.CommonTests">
+		<ExtName>DPS16 Common Instrument Checker</ExtName>
+		<Description>Checker tasks common to all instruments</Description>
+		<Class>StandardDiagTask</Class>				
+		<Library>libsystem.so</Library>
+        <TesterType>PHX</TesterType>
+		<Parent>DPS16.CHK</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+	</Group>
+
+	<Task Name="DPS16.CHK.CommonTests.Cpi_LoadPort_Test">
+		<Parent>DPS16.CHK.CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+	    <Task Name="DPS16.CHK.CommonTests.Pll_Status_Test">
+		    <Parent>DPS16.CHK.CommonTests</Parent>
+		    <ExtName>CPID Phase Lock Chk</ExtName>
+		    <Description>Verify Phase lock loop can lock the phase steadily</Description>
+		    <Order>15</Order>
+		    <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Pll_Status_Test</Value> </Parameter>
+	    </Task>
+
+		<Task Name="DPS16.CHK.CommonTests.Data_Seq_Mem_Test">
+			<ExtName>Data Sequencer Memory Chk</ExtName>
+			<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+			<Parent>DPS16.CHK.CommonTests</Parent>
+			<Attribute>RegTest</Attribute>
+			<Order>20</Order>
+			<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+		</Task>
+
+	<Group Name="DPS16.CHK.BoardTests">
+		<ExtName>DPS16 Instrument Checker</ExtName>
+		<Description>Checker tasks unique to DPS16 instruments</Description>
+		<Parent>DPS16.CHK</Parent>
+		<Library>DMDDps16Task.utso</Library>
+		<Class>DMDDps16Task</Class>
+		<Order>2</Order>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>TEST_DETAIL_LEVEL,DPS_TO_TEST</Value>
+		</Parameter>
+		<Parameter Name="TEST_DETAIL_LEVEL">
+			<Type>String</Type>
+			<Value>STANDARD</Value>
+		</Parameter>
+		<Parameter Name="DPS_TO_TEST">
+			<Type>String</Type>
+			<Value>0:15</Value>
+		</Parameter>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>libDMDSmcDps16Diags</Value>
+		</Parameter>
+	</Group>
+
+	<Task Name="DPS16.CHK.BoardTests.Read_FPGA_Version">
+		<ExtName>Read FPGA Version Chk</ExtName>
+		<Description>Display the FPGA Versions</Description>
+		<Parent>DPS16.CHK.BoardTests</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>CSC::Diag::Dps16::CSCDpsDiagReadFPGAWrapper</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DPS16.CHK.BoardTests.Check_Dps16_Memory">
+		<ExtName>Memory Chk</ExtName>
+		<Description>Check Dps16 Memory</Description>
+		<Parent>DPS16.CHK.BoardTests</Parent>
+		<Order>2</Order>
+		<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>CSC::Diag::Dps16::CSCDpsDiagMemTestWrapper</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DPS16.CHK.BoardTests.DPS16_DUT_IO_Check">
+		<!-- FACTORY -->
+		<ExtName>DUT IO Chk</ExtName>
+		<Description>Test to verify Connectivity at all pogo pins.  Fingerboard
+	LTXC_PHX_FINGER_VISDPS or LTXC_FB_VIS16_DPS16, PN 974-1392.</Description>
+		<Parent>DPS16.CHK.BoardTests</Parent>
+		<Order>3</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>CSC::Diag::Dps16::CSCDpsDutIoTestWrapper</Value>
+		</Parameter>
+		<Attribute>Connect_ck</Attribute>
+		<!-- DUT IO test does not run on Diamond.  There is no suitable fingerboard.  -->
+		<TesterType>PHX</TesterType>
+		<Loadboard>MAINSTREET</Loadboard>
+	</Task>
+
+	<Task Name="DPS16.CHK.Clean_Up_Test">
+			<ExtName>Cleanup</ExtName>
+			<Description></Description>
+			<Library>DMDDps16Task.utso</Library>
+			<Class>DMDDps16Task</Class>
+			<Parent>DPS16.CHK</Parent>
+			<Attribute>Mandatory</Attribute>
+			<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>CSC::Diag::Dps16::CSCDpsDiagCleanUpWrapper</Value>
+			</Parameter>
+			<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>libDMDSmcDps16Diags</Value>
+			</Parameter>
+			<Order>3</Order>
+			<HWType>DPS16</HWType>
+			<Loadboard>Removed</Loadboard>
+	</Task>
+</TaskDescription>

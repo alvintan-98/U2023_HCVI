@@ -1,0 +1,2565 @@
+// *************************************************************************************
+//  Module      : TesterBus.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2002-2012.  All rights reserved.
+// *************************************************************************************
+
+/// @defgroup TesterBus TesterBus and Config Overview
+/// @{
+/// @ingroup Overview
+///
+/// @par Table Of Contents 
+/// @ref tb100 \n
+/// @ref tb200 \n
+/// @ref tb300 \n
+/// ........ @ref tb310 \n
+/// ........ @ref tb320 \n
+/// ........ @ref tb330 \n
+/// ........ @ref tb340 \n
+/// ........ @ref tb350 \n
+/// @ref tb400 \n
+/// ........ @ref tb410 \n
+/// ........ @ref tb420 \n
+/// ........ @ref tb430 \n
+/// ........ @ref tb440 \n
+/// ........ @ref tb450 \n
+/// @ref tb500 \n
+/// ........ @ref tb510 \n
+/// ........ @ref tb520 \n
+/// ........ @ref tb530 \n
+/// ........ @ref tb540 \n
+/// ........ @ref tb550 \n
+/// @ref tb600 \n
+/// ........ @ref tb610 \n
+/// ........ @ref tb620 \n
+/// @ref tb700 \n
+/// ........ @ref tb710 \n
+/// ........ @ref tb720 \n
+/// ........ @ref tb730 \n
+/// ........ @ref tb740
+///
+/// @section tb100 INTRODUCTION
+/// This document describes a detailed view of how an instrument fits into the Unison SW from a configuration standpoint.  This includes an overview of the required instrument HW topology for the Diamondx system from a Databus and Event infrastructure standpoint.
+/// 
+///         
+/// @image html TesterBus1.jpg Figure 1: Unison Instrument runtime area relationships
+/// 
+/// From a global standpoint, an Instrument in the Unison SW is composed of three main runtime components.
+///-	Instrument HW
+///-	Instrument Configuration Driver, responsible to provide instrument configuration / initialization, status monitoring, error recovery support, and object registration for the Unison SW.
+///-	Instrument Physical Drivers, mapping the Instrument capabilities to the Unison Test-program interface
+/// 
+/// Underlying the overall system is the TesterBus layer which provides the HW access and Event synchronization interface.  The SW provides a tool-box of object-based Instrument Generic building blocks to assist the configuration driver in describing the instrument access points and capabilities.  Associated with this is a debug interface and simulation support area based on these common objects, which can be used to assist the developer in creation and debug of the associated instrument drivers. 
+/// 
+///         
+/// @image html TesterBus2.jpg Figure 2: ConfigDriver / PhysicalDriver / Unison dependency overview
+/// 
+/// The configDriver provides the glue for the system.  It is the object the SW initially loads to assist in identifying and configuring the instrument.  It provides the linkage to identify the Physical Drivers that are associated with the Instrument functional capability. To facilitate this and to maintain a clean and efficient environment, the configDriver is required to have dependencies limited to the SW building block and infrastructure objects.  For this reason the configDriver is structurally separate from the Physical Drivers. Allowing the Physical drivers the freedom to bring any dependencies they need to provide the required functionality.
+///             
+/// @image html TesterBus3.jpg Figure 3: Unison supported instrument types
+/// 
+/// From a conceptual standpoint, instruments are designed for usage in a particular system level infrastructure.  For this the Unison SW supports 3 infrastructure types.
+///-	Xseries: The basis of the Xseries system family of testers, using a proprietary Databus environment.
+///-	Diamond: The basis of the Diamond system, using a PCI based Databus environment.
+///-	Phoenix: The basis of the Diamondx system, using a PCIe based Databus environment. Phoenix also supports both Xseries and Diamond instruments through the use of HW based infrastructure adapters.  This adaptation is then mirrored in the ConfigDriver by the usage of a matching SW adapter.
+/// 
+///  
+/// @image html TesterBus4.jpg Figure 4: Unison object relationships for Instrument ConfigDriver
+/// 
+/// At the system level, the TesterBus mechanism and the Instrument ConfigDriver provide HW access and indexing support. It also defines the system capabilities thru the detected instruments and their associated Physical drivers: \n
+/// 1.	Unison UTLDriverManager informs TesterBus::BusManager to configure. \n
+/// 2.	TesterBus::BusManager detects and instantiates the detected Instrument ConfigDrivers. \n
+/// 3.	Each instrument type defines the associated Instrument PhysicalDrivers for usage in Unison. \n
+/// 4.	Each Instrument ConfigDriver contains: 
+///-	System Infrastructure object for the SW to reference
+///-	RegisterBus(s) for access to the Instrument HW.
+///-	EventLink describing the instruments Event capability.
+///-	ResourceItem's for each programmable DUT connection, referencing the RegisterBus it is supported through along with a reference back to its parent Instrument object. 
+/// 5.	ResourceItems are referenced by the TesterBus Resource mechanism which adds group and logic operation support, including various iteration capabilities and HW group programming support. 
+/// 
+/// Unison then references the ResourceId from the PinML and pin_srec structures which are used for all pin related interactions to the Instrument Physical drivers, thus closing the loop for efficient HW access capability.
+/// 
+/// The underlying goal of the TesterBus mechanism is to provide a fixed interface structure for the upper levels of Unison SW and the Instrument Physical drivers to depend on regardless of the underlying HW Databus and Event infrastructure.   This conceptually can be extended farther, where a common Physical driver is used across instruments implementing the functional HW with a common device and DUT inter-connect structure.
+/// 
+/// @image html TesterBus5.jpg Figure 5: Physical Driver data path to TesterBus HW interface
+/// 
+/// From a data flow standpoint the Physical drivers communicate to the instrument HW through the TesterBus interface using the combined capabilities of the UTLResourceManager and the TesterBus::Resource mechanism.  Underlying the TesterBus interface is the instrument / system specific infrastructure implementation.  
+/// 
+///  
+/// @image html TesterBus6.jpg Figure 6: TesterBus data path to instrument HW 
+/// 
+/// The instrument ConfigDriver is responsible to establish the infrastructure implementation as part of the TesterBus initialization process.  Once this initialization process driven from the UTLDriverManager, is complete, the ConfigDriver moves to the background to provide instrument status/health check and reset recovery support when requested by the Unison SW.
+/// 
+/// @section tb200 REFERENCE
+/// Terms, acronyms, and special-use words in this document. Also see next section on Document Conventions
+/// Table 1: Terminology
+/// @starttable
+/// @startrow
+/// @header{ TERM }
+/// @header{ DEFINITION }
+/// @endrow
+/// @startrow
+/// @cell{ CPI }
+/// @cell{ Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for the instrument over the PCI express interface }
+/// @endrow
+/// @startrow
+/// @cell{ DUT }
+/// @cell{ Device Under Test }
+/// @endrow
+/// @startrow
+/// @cell{ EEPROM }
+/// @cell{ Electrically Erasable Programmable Read Only Memory }
+/// @endrow
+/// @startrow
+/// @cell{ FPGA }
+/// @cell{ Field Programmable Gate Array }
+/// @endrow
+/// @startrow
+/// @cell{ HWContext }
+/// @cell{ SW object used to contain the current thread HW access information\, see @ref tb542 }
+/// @endrow
+/// @startrow
+/// @cell{ Hydrant }
+/// @cell{ Register access interface to a memory composed of a Data / Address register pair. }
+/// @endrow
+/// @startrow
+/// @cell{ I2C }
+/// @cell{ Inter-Integrated Circuit bus. A standard interconnect bus for small devices }
+/// @endrow
+/// @startrow
+/// @cell{ IMA }
+/// @cell{ Integrated Multi-system Architecture }
+/// @endrow
+/// @startrow
+/// @cell{ JTAG }
+/// @cell{ Joint Test Action Group - Interface commonly used for programming FPGA's }
+/// @endrow
+/// @startrow
+/// @cell{ MSI }
+/// @cell{ Message Signaled Interrupts - A PCI protocol for handling interrupts }
+/// @endrow
+/// @startrow
+/// @cell{ MSYNC }
+/// @cell{ System Event Synchronization  time mark used for various system clock sync needs }
+/// @endrow
+/// @startrow
+/// @cell{ PCI }
+/// @cell{ Peripheral Component Interface - standard card interface common in PCs }
+/// @endrow
+/// @startrow
+/// @cell{ PCIe }
+/// @cell{ PCI express - next generation card interface based on packet transfers }
+/// @endrow
+/// @startrow
+/// @cell{ Phoenix }
+/// @cell{ Code name for the PCIe infrastructure project the Diamondx system is based on. }
+/// @endrow
+/// @startrow
+/// @cell{ PHX }
+/// @cell{ Interface name for Instruments running on a CPI based interface. }
+/// @endrow
+/// @startrow
+/// @cell{ SegBus }
+/// @cell{ Segment Bus Interface provided to Instrument logic by CPI }
+/// @endrow
+/// @startrow
+/// @cell{ SPI }
+/// @cell{ Serial Peripheral Interface - simple 3 wire component interconnect }
+/// @endrow
+/// @startrow
+/// @cell{ THCTL }
+/// @cell{ Test Head Control board which provides the PCIe fabric and Event Bus to the IMA module. }
+/// @endrow
+/// @endtable
+/// 
+/// @section tb300 UNISON INSTRUMENT CONFIG DRIVER
+/// @subsection tb310 Driver responsibilities
+/// The configuration driver primary responsibility is to provide instrument identification, configuration, initialization, and error recovery support.  It operates primarily at system startup time to setup the instrument then moves to a background position providing status monitoring support. If / when errors are detected it provides mechanisms for various levels of error recovery.
+/// 
+/// Key aspects of the Instrument configDriver (in order of execution) are:
+///-	Databus initialization to allow HW access
+///-	Power-On-Reset: fully reset / init instrument HW, recover from clock shut-down / restart.
+///-	Instrument configuration: identify installed components, load FPGAs for required features, register and initiate linkage of instrument capabilities to Unison for efficient test-program access and control.
+///-	Initialize (clear all persistent instrument info) & reset instrument
+///-	Provide instrument status updates when requested
+/// 
+/// As part of startup process the configDriver creates the instrument resources, named to match the Unison Adapter board block naming conventions, and registers the required information to the TesterBus mechanism.  It also identifies the instrument Unison Physical Drivers.  This provides the link from the user test-program to the underlying instrument HW, with a tool-kit of capabilities to help improve data access efficiency.
+/// 
+/// @subsection tb320 Driver structure
+/// The config driver is intended to have a SW structure closely matching the HW block structure of the instrument. A toolbox is provided with a set of object definitions to facilitate this construction.  These include:
+///-	TesterBus hardware access objects: \n
+/// -	RegisterBus: A base-class object providing low-level data access to the Instrument HW. \n
+/// -	ResourceItem: An identify object used to describe an addressable instrument item / channel. \n
+/// -	EventLink: A linkage object coupling the system event structure to the instruments capabilities. \n
+/// -	ResourceGroup: Used to define arbitrary groups of ResourceItems.
+///-	Instrument structural objects: \n
+/// -	Instrument:	Top level instrument, which owns the instrument config process. \n
+/// -	InstrumentBusSM	Provides databus interface and status monitor for the instrument. \n
+/// -	InstrumentModule	Modules owns the instrument functional capabilites. \n
+/// -	InstrumentInfo	Reference object, referenced by all needing any InstrumentInfo \n
+/// -	InstrumentId	Contains the Id information, read from eeprom, for instrument and modules.
+///-	Construction objects: \n
+/// -	Eeprom 	Base class objects describing a data storage / access device.  \n
+/// -	FPGA		FPGA device objects with revision / id / load control and path info. \n
+/// -	JTAG 		IEEE-JTag interface support objects used for FPGA loading. \n
+/// -	I2C 		I2C databus base-class and various device objects. \n
+/// -	SPI 		SPI databus base-class and eeprom / flash device objects. \n
+/// 
+/// From a construction/functional standpoint, the Instrument is the top-level object in the hierarchy.  It contains all the required objects and orchestrates access through the top-level interfaces.  All of the objects are designed with object-oriented principals in mind to limit structural dependencies, allowing full freedom in the development of arbitrary capabilities while still maintaining a viable / robust system environment.
+/// 
+///    
+/// @image html TesterBus7.jpg Figure 7: ConfigDriver top-level LTXC::Core class structure
+/// 
+/// In concept, the Instrument object has no direct HW ownership.  The InstrumentModule is the primary object for HW ownership and control. It contains the FPGA's and associated identity, configuration, initialization and monitor control SW. All control methods on the InstrumentModule are intended to be private/protected to assure they are only accessed, in a controlled manner from the parent instrument, through the InstrumentConfig base- class. The InstrumentConfig base-class also provides a consistent set of public identity access methods to both the Instrument and InstrumentModule.  An InstrumentBusSM is defined which every instrument is required to implement, which owns the DataBus and StatusMonitoring HW interface to the instrument.
+/// 
+/// From an object structure standpoint, InstrumentTypeInfo, InstrumentInfo and InstrumentId hard objects (non- subclassed) are provided to eliminate dependency issues. These are defined in the TesterBus layer of the object structure.  The InstrumentId implements a simple string container of all information related to instrument Identity.  Every instrument contains an InstrumentId. Modules reference the parent Id or may provide there own as determined by the individual implementation requirements.  The InstrumentInfo object has no dependency on anything, but has access to all Instrument information, including the Instrument itself through forward references.  Any code which needs to maintain a reference to an instrument should do so through this object rather than the instrument itself, to maintain this independence.  The InstrumentTypeInfo object contains the global type based information of the instrument. 
+/// 
+/// When the Instrument is created and configured, it defines and registers its HW interface via the TesterBus RegisterBus and ResourceItem objects to provide HW access.  If the instrument supports synchronization, generate and/or receive, it may also register an EventLink object defining these capabilities. For group access to multiple ResourceItems, a ResourceGroup is provided which can be extended to the HW level with support from the TesterBus::Resource area and instrument specific RegisterBus capabilities.
+/// 
+/// @subsection tb330 Configuration startup process
+/// From a startup standpoint the configuration process is structured in 3 layers. \n 
+/// 1.	TesterBus::BusManager: Owns the Databus and Instrument tables, defining the overall initialization and error processing sequences, as shown in the BootTP sequence below. \n
+/// 2.	TesterBus::InstrConfigurator: Defines an instrument family supporting a common InstrumentBusSM structure, involving a specialized HW and SW interface. \n
+/// 3.	Instruments:  Each instrument owns its own specialized HW initialization and error handling needs.
+/// 
+/// Instrument configurators come in two styles, system configurators and optional configurators.  For system configurators there can only be one active, which establishes the system type. For Unison there are currently three system configurators: Xseries, DMD, and DMDx. The optional configurators support various plug-on items that act as actual instruments, providing Unison testprogram support in an integrated fashion.  There are currently two types of optional configurators defined: the Rack_configurator handling the various Rhode&Schwarz devices used in the RF subsystem, and the Independent CPI (ICpi) devices such as the new NightHawk instrument.
+/// 
+/// From a processing standpoint the instrument configuration process proceeds as:  (This is detailed inO) \n
+/// 1.	Bus-Detect: All InstrumentConfigurators are loaded, determine system type, and real / simulation mode. \n
+/// 2.	Instantiate-Instruments: Active configurators instantiate the available (simulation requested) instruments.  \n
+/// 3.	InstrumentTable config: The InstrumentTable is sequenced and Databus access is activated. \n
+/// 3B.  Power-On-Reset: System clocks are (re-)initialized and instruments are Power-On-Reset. \n
+/// 4.	Probe-Instruments: Instruments are probed, establishing their TesterBus::ResourceItems. \n
+/// 5.	Configure TesterBus::ResourceManager: The ResourceManager constructs the needed tables. \n
+/// 6.	Configure-Instruments: Instruments configure there hardware, performing FPGA loading as required. \n
+/// 7.	Register Instrument Drivers:  Instrument load there Unison runtime drivers. \n
+/// 8.	Reset/Initialize system:  All system HW and Drivers are initialized for active usage. \n
+/// ***	At this point control is passed to the Unison SW. 
+/// 
+/// @subsection tb340 System / Databus error handling
+/// The Unison SW contains specific control points to assure proper operation of the system and data-bus.  These are checked at specific points in time, being: Start of lot, End of device test, End of lot. This check by: \n
+/// 1.	TesterBus::BusManager:  Checks and logs system errors, the calls each active configurator. \n
+/// 2.	InstrConfigurator: Checks for family specific infrastructure errors, then calls each instrument. \n
+/// 3.	Instruments:  Checks for instrument & module specific errors. \n
+/// The detection process is intended to look for latched error conditions that occurred since the last check.  The error structure support recording of fatal, warning, and informational messages.  Fatal errors will trigger an exception from the TesterBus area so that they are properly handled for the active test-program.  Warning messages are reported to the system log file: /var/log/messages.  Informational messages are ignored.
+/// 
+/// @subsection tb350 Structural detail
+/// @subsubsection tb351 Instrument object
+/// The Instrument object is the top-level object, providing initialization, registration, and management of the instrument HW.  It is required to provide underlying TesterBus interfaces objects used to access the HW.
+///-	ResourceItem: The fundamental index item used to access the instrument HW. This is directly linked to the Unison AdapterBoard signal assignments by name.
+///-	RegisterBus: Implements the data read/write interface to the instrument HW, specialized as needed.
+///-	EventLink: Connects the instrument to the event system for synchronization definition and control from Unison Sync-Block, in conjunction with the Unison Digital execution model.
+///-	InstrumentInfo: A low cohesion object referenced by all needing access to the Instrument.
+///-	InstrumentId: A simple container of strings representing the instrument identity and revision.
+/// 
+/// @image html TesterBus8.jpg Figure 8: LTXC::Core::Instrument class structure
+/// 
+/// The primary objects the instrument provides are:
+///-	ResourceItemList containing the instruments provided ResourceItems.
+///-	InstrumentBusSM module provides the interface(s) used to access the instrument HW. A common definition is provided (both HW & SW) for all instruments of a given family type. \n
+/// -	RegisterBus used for normal runtime data access to the HW. \n
+/// -	I2C interfaces used for ID, power/temp monitoring and possible HW control. \n
+/// -	JTag interfaces used to configure the instrument FPGA's based on SW release / feature. \n
+/// -	EventLink used for runtime synchronization, providing the HW setup and control interface.
+///-	InstrumentModule list with associated Fpga's and underlying JTag interface for runtime loading.
+///-	Generic list of Eeprom that the instrument provides for its runtime Driver usage, as need.
+///-	CalStorage eeprom providing dedicated storage for instrument calData.
+///-	InstrumentHistory, providing a health record for usage in the diagnostic / calibration / repair cycle.
+///-	IdEeprom device used to translate InstrumentID information to/from on board Eeprom storage.
+/// 
+/// All of these objects can be specialized for the specific instrument needs to extend the default capability; given the system requirements are maintained.  
+/// 
+/// For operation in Unison, each instrument implementation must be specialized to provide the methods: \n
+/// NOTE: These are part of an example implementation described in Appendix X. \n
+/// NOTE: Interfaces without HWContext operate on the individual instrument instance.	  \n
+///   Interfaces with HWContext operate on the instruments (slots / resources) as the HWContext defines.
+/// 
+/// **** FOLLOWING interfaces are called as part of the startup bootTP configuration sequence. \n
+///-	static void identifyUnisonDrivers(): \n 
+/// This method registers the Unison HwResourceType description and IDriver names.  This method is called when the instrument library is loaded, prior to any instrument instantiation.  This typically occurs as part of step2 in the bootTP startup sequence.  \n
+/// *UnderDevelopment*: The specific content requirement for this method is currently in development. 
+///-	Class %constructor: \n
+/// This method needs to properly instantiate the specialized instrument structure. This includes construction of the JTag device chains used for Fpga status checking and image loading, and the instruments eventLink. For register simulation and debug support, it is recommended to provide RegisterTable definitions.  The instrument is constructed as part of step2 in the bootTP startup sequence.
+///-	void instantiateDependencies(ConfigMode, const InstrumentIDMap &simMap);  \n
+/// This method allows an instrument to instantiate instrument objects it is "dependent" on that are not handled by a configurator.  This is called as part of step 3 after all instruments have performed busConfig assuring HW access.  For instantiated instruments, this parent is responsible, to assure proper instantiation and busConfig is performed. Detectable instruments failing to instantiate should have a configModule added to this parent instrument so the standard ID/FPGA programming tools can be used for recovery.
+///-	int getResourceSpaceSize();  \n
+/// This method defines the resource allocation require for the instrument.  This is a fixed value by instrument type representing the maximum possible size.  This method is called, as part of step3 in the bootTP startup sequence, for Resource allocation needs.
+///-	void powerOnReset(HWContext&);  
+/// The instrument base-class supplies a default which performs getBus().powerOnReset();.  If the instrument requires additional support for powerOnReset recovery this must be specialized, but the BusSM powerOnReset must be called first to assure proper handling of the system clock resyncronization. This is called prior instrument configuration so there must be minimal downstream dependencies.  This method is called, as part of step3B in the bootTP startup sequence.
+///-	void hwProbe(HWContext&);  \n
+/// This is required to probe the hw configuration, determining any plugon modules and to identify the active resources, registering them with the method: registerRsrcList(const Cosmos::BitMask&). The instrument needs to create any specialized ResourceItems needed, and stuff them into the _instrRsrcs table.  The base-class will handle creation of generic ResourceItem's for all the active resources, not existing in the _instrRsrc table when this method returns.  This method is called as part of step4 in the bootTP startup sequence.
+///-	void createSpecialGroups();  \n
+/// For operation in Unison this is a required specialization. It is optional from an object standpoint. It is required to define the Adapterboard ResourceItem names and any other systematic names required by the instrument functional iDriver(s). It is also required to establish the submodule resource assignments.  busSM.assignBusToModule() should be used for modules with a  has dedicated segment interface, otherwise .module.setRsrcList(const Cosmos::BitMask&); should be used.  This method is called as part of step5 in the bootTP startup sequence.
+///-	void configInitialize();  \n
+/// This is optional. At the instrument level this is called as first step in the instrument configuration sequence prior to configuration of any sub-module.  This method is called as part of step6 in the bootTP startup sequence.
+///-	void configFinalize();  \n
+/// For a CPI-BusSM based instrument this is a required specialization. It is optional from an object standpoint.  At the instrument level this is called as the last step in the instrument configuration process after all sub-modules have completed configuration.  For a CPI based instrument this is required to initiate the CPI-StatusPoller state-machine.  This method is called as part of step6 in the bootTP startup sequence.
+///-	void instantiateDrivers();  \n
+/// Triggers instantiation of the IDriver and other associated runtime interfaces.  This method is called, once per instrument type, as part of step7 in the bootTP startup sequence. \n
+///  *UnderDevelopment*: The specific content requirement for this method is currently in development.
+///-	void getThreadableRsrcTable(Core::InstrumetBase::ThreadableRsrcTable&);  \n
+/// This method returns the threadable groups that this instrument supports.  For a typical instrument this information is provided via the LTXC supplied InstrumentBusSM module for the system family type.  This method is called during startup, to establish the Threadable Resource Table for the SW.
+/// 
+/// **** FOLLOWING are required query interfaces called at runtime.
+///-	const std::string &getInstallDir() const;  \n
+/// This method returns the library installation directory, obtained from the factory object, used to locate diagnostic and system calibration information for the instrument.
+///-	const std::string &getFactoryName() const;  \n
+/// This method returns the factory name for the library, obtained from the factory object.  This is used in associated information and exception messages.
+///-	bool checkAndClearStatus(Core::TesterBus::ErrorStatus&);  \n
+/// This method performs all the required actions to check for any status error conditions detected by the instrument since the last time this method was called.  Error conditions are logged into the ErrorStatus structure and then cleared.  The system logs the error status to the appropriate system facilities including the console and /var/log/messages file.	 This method is expected to be called after every device tested.  At the instrument level this is expected to be an order based delegation to the InstrumentBusSM module and the other instrument Modules in order of priority.  All modules should be queried.
+/// 
+/// **** FOLLOWING interfaces are public and are required to operate on all selected Resources in the HWContext, iteration over all referenced instruments instances.
+///-	void initialize(Core::HWContext&);  \n
+/// This method must fully initialize the instrument hardware, performing any calibration HW initialization and initialization (clearing) of all instrument memories.  It should include a FullReset of the instrument hardware to unlock any stuck at conditions.  A base-class helper is provided: initSerial to process all submodules and the instrument itself for all selected instruments.  This calls selfInit on all selected objects. 	 NOTE: Modules not selected by the HWContext resource are not included.	 This method is called at process startup / restart time.
+///-	void fullReset(Core::HWContext&);  \n
+/// This method must fully reset the instrument, unlocking any stuck at condition and returning the instrument to the standard LoadBoard-Safe, ready to run Tester-State, without affecting any persistent user information loaded in HW (pattern memories). 	 This method is called whenever the Reset button is pressed (GUI tools), without affecting the loaded status of the test-program.  The system is expected to be in a usable state when fullReset completes. \n
+/// *UnderDevelopment*: The specific usage sequence of this method is currently in development, along 
+/// with the synchronization needed with the Physical Driver cached information.
+/// 
+/// **** FOLLOWING interfaces are protected and are called from the top-level initialize / fullReset interfaces for each selected instrument instance.  For each selected instrument all modules are called. These are all optional interfaces with the base-class providing a do-nothing, empty {} implementation.
+///-	void selfInit(Core::HWContext&); \n
+/// Called before processing the submodules selfInit method.
+///-	void selfInitFinal(Core::HWContext&); \n
+/// Called after processing the submodules selfInit method.
+///-	void selfReset(Core::HWContext&); \n
+/// Called before processing the submodules selfReset method.
+///-	void selfResetFinal(Core::HWContext&); \n
+/// Called after processing the submodules selfReset method.
+/// 
+/// @subsubsection tb352 InstrumentModule object
+/// The InstrumentModule is the HW management object for the instrument, providing configuration, 
+/// initialization, and monitoring support.  It is where all the HW specific specializations are provided.  To facilitate 
+/// usage of FPGA(s) in the HW design, the infrastructure provides a robust set of FPGA management objects 
+/// based on industry standard JTag and SPI interfaces.  For hard-logic devices, the module specialization has full 
+/// design freedom to provide the required interfaces.
+/// 
+///  
+/// @image html TesterBus9.jpg Figure 9: LTXC::Core::InstrumentModule class structure
+/// 
+/// For support of loadable Fpgas in the instrument design the SW defines a structure of:
+///-	FPGA, containing revision id, image path, JTagDevice, and FpgaLoader object.
+///-	FpgaLoader, loads an FpgaParser image to the Fpga HW programming interface.
+///-	FpgaParser, parses an Fpga image file for loading to HW.
+/// The FpgaLoader / FpgaParser objects are managed by the SW to efficiently operate in a multi-threaded 
+/// environment to load the FPGA's as quickly as the HW implementation allows. Three common FPGA loading 
+/// models are provided, based on the typical HW implementations:
+///-	JTagFpga: (recommended) runtime loaded fpga. Using the JTagLoader / JTagParser.	
+///-	SpiFlashFpga: A SPI flash eeprom loaded Fpga. Updates with the SpiFlashLoader / SrecParser.	
+///-	JTagEepFpga: A JTag eeprom loaded Fpga. Updates with the JTagEepLoader / JTagParser. 
+/// See Section XX for the Hw description of each.  These can be specialized to provide customized loading / 
+/// parsing as required to handle any HW implementation details.
+/// 
+/// All instrument FPGA's are recommended to be runtime loaded FPGA without eeprom.  This allows quick 
+/// switch-over based on the selected Unison release. Typical SW JTag load-times for FPGAs are 5 to 10 seconds, 
+/// including SW overhead, using a 20Mbit/sec load speed.  Flash/Eeprom usage extends this time to 2 to 3 
+/// minutes to support the typical Flash/Eeprom erase (100sec), load (2 minute+), and verify (0.5 sec) times.  This 
+/// extended time makes the programming interface more error prone because users often interrupt this sequence 
+/// in-advertantly.
+/// 
+/// From an object standpoint, an InstrumentModule can be created with no specialization. However this simply 
+/// creates a named object and defeats the intended purpose of the module, which is to manage the HW for 
+/// configuration, initialization, and status monitoring.  For this the following methods are typically specialized:
+///-	\<module\>::%constructor:  \n
+/// Properly initialize the module objects. This includes registering Core::HwStatus items to the assigned RegisterBus for all register ErrorStatus and BusyStatus entries.
+///-	bool isAlive(Core::HWContext&, std::ostream *str=0); \n
+/// Perform a simple thread-safe / non-invasive query of the module to see if it is alive.  Typically this involves reading / writing a couple module registers (diag / rev) and verifying valid data is returned.  If given the str, the state value is written to it.  This method is called at various times in the config process and during config display activities.
+///-	bool checkAndClearStatus(Core::TesterBus::ErrorStatus&); \n
+/// Check for any module errors. Record to the ErrorStatus structure and clear the condition.  Called from the parent checkAndClearStatus method.
+///-	void selfInit(Core::HWContext&); \n
+/// For the module, perform all reset activities, initialize / reload calibration data, and clear all module persistent memories. Called from parent initialize method.
+///-	void selfReset(Core::HWContext&); \n
+/// For the module, perform all reset activities, doing whatever is necessary to unlocking all state-machines.  This must not effect any persistent user data, such as pattern memory.  Called from parent fullReset method.
+/// 
+/// By default a module provides the Id of the parent instrument.  This is the standard structure expected where the module is used to simply sub-divide the instrument HW implemented on the primary PCB.  If however the module represents a separate PCB with a unique ID, the module needs to instantiate the associated: Eeprom, IdEeprom, and InstrumentId objects and provide the following methods.  This is expected for all plug-on modules.
+///-	const Core::InstrumentId &getId() const; \n
+/// Returns a reference to the module InstrumentId.  	 The default is to return a reference to the parent instrument InstrumentId.
+///-	Core::IdEeprom *findIdEeprom(); \n
+/// Returns a pointer to the module IdEeprom.  The default is to return NULL, indicating the module does not have a unique InstrumentId.
+///-	bool validId(Core::HWContext&); \n
+/// Verify the moduleId existence, typically by detecting presence of the HwEeprom providing storage for the InstrumentId.  For I2c/Spi eeproms this is a built-in method. The default returns false; indicating the module does not have a unique InstrumentId.
+/// 
+/// For usage by the module, the following specializations are expected.
+///-	\<module\>.h: \n
+/// Define the FPGA object type based on the Hw construction. Three basic FPGA types are pre-defined, supporting Sw update capability. If the FPGA requires Id information independent from the parent instrument, the module will need to additionally include an Id, with the associated IdEeprom and Eeprom objects.
+///-	\<module\>::%constructor: \n
+/// Properly construct and register the Fpga device.  This includes construction of the matching JTagDevice chains as they exist on the module HW, attaching them to the appropriate JTagPort obtained from the instrument BusSM module. The Core::JTagDevice is implemented to handle any type of industry standard JTag HW device.
+///-	void configFinalize(); \n
+/// This is called after the Fpga has been loaded, it is required to read the Fpga rev information and update it using the base-class method: setDesignRev(\<fpga\>, value);  The loader checks the Fpga HwDesign rev with the Sw required revision to determine when the Fpga needs reloaded.
+///-	Core::Eeprom *findEeprom(const std::string &name, std::string *fillList=0);  \n
+/// This is a debug interface, used to see internal (raw format) eeprom structure that the developer wants to make accessible for interactive debugging.  Eeprom objects accessed thru this interface are never intended to be used by active system SW.  Typical accesses are the raw memory for module ID and Data Flash devices.
+/// 
+/// **** FOLLOWING optional interfaces:
+///-	void configInitialize();  \n
+/// This is called prior to loading the module FPGA(s).
+///-	void selfInitFinal(Core::HWContext&); \n
+/// Called after processing all modules selfInit method.
+///-	void selfResetFinal(Core::HWContext&); \n
+/// Called after processing all modules selfReset method.
+/// 
+/// @section tb400 DIAMONDX INSTRUMENT STRUCTURE
+/// @subsection tb410 Diamondx system based on Phoenix infrastructure 
+/// For the Diamondx system is based on an LTXC infrastructure development project that was executed with the code name "Phoenix". This has resulted in all of the support mechanisms to live in the LTXC::Phoenix code space.  Likewise the internal infrastructure name for the Diamondx system is "PHX".
+/// 
+/// From this point on, the Phoenix infrastructure and Diamondx system name can be assumed to be referring to the same concepts and structures, interchangeably.
+/// @subsection tb420 Phoenix infrastructure = PCI-express + Event fabric
+/// The Phoenix infrastructure is based on the industry standard PCI-express interface, adding an event fabric, to provide the synchronization and data communication capabilities required for Device testing.   
+///    
+/// @image html TesterBus10.jpg Figure 10: Diamondx system based on Phoenix Infrastructure
+/// 
+/// The PCIe fabric is built from industry standard components able to take advantage of the CPU capabilities in 
+/// threading and memory data-band width.  The Phoenix infrastructure delivers the following capabilities:
+///-	CPU interconnect: PCIe 8GByte / sec single direction, 16GByte duplex bandwidth.
+///-	CPU memory bandwidth: Dual channel = 24GByte / sec
+///-	CPU threading: 4 cores * 2 = 8 fully parallel threads of execution
+///-	Instrument databus interconnect: PCIe-Gen2 x4 = 2GByte/sec, 4GByte duplex bandwidth.
+///-	Instrument event bus:  100MHz fail path, 33MHz event path, 11MHz opcode path.
+/// This in effect connects the CPU directly to the instrument hardware, allowing efficient data transfer and hardware 
+/// control.  
+/// 
+/// The instrument developer has the choice on how much Databus / Event capability they need for there design and 
+/// costs targets.  The PCIe interface will auto negotiate down to Gen1 x1 (250MB) capability as detected for each 
+/// instrument connected to the fabric.  This all occurs during the CPU Bios Boot-Up process.
+/// @subsubsection tb421 Each instrument is a PCIe end-point
+/// Each instrument in a Diamondx system is a PCIe end-point fully adhering to the rules for an end-point device.  
+/// This allows the interface to be implemented using industry proven IP, providing a memory mapped interface to 
+/// the SW supporting the following PCIe capabilities.
+///-	Non prefetchable memory mapped register space
+///-	Message Signaled Interrupts (MSI)
+///-	All transactions are 32bit aligned
+///-	All instrument registers are 32bit width (64bit transactions act as a hydrant access)
+/// 
+/// The end-point supports the following PCIe transaction types for both read / write interfaces.
+///-	Memory Read Request (MRd)
+///-	Memory Write Request (MRw)
+///-	Completion W/Data (CplD)
+///-	Configuration Type0 requests.
+/// 
+/// Any packet received by the end-point not adhering to these will cause a generation of a malformed packet 
+/// exception, matching how the PCIe fabric handles un-expected packet data. 
+/// 
+/// NOTE: Properly formatted memory transactions to non-existent memory space (registers)  
+/// are treated as NULL writes or 0 value reads and do not issue an exception.
+/// 
+/// Optimized data throughput is obtained in the PCIe fabric using DMA controllers in the Instrument end-point.
+/// 
+/// @subsubsection tb422 Diamondx standardized Instrument interface ==/> CPI
+/// For the Diamondx system a standard interface has been defined, termed the "Common Phoenix Interface".  This 
+/// interface defines a common capability set, which the Unison SW is dependent.
+///  
+/// @image html TesterBus11.jpg Figure 11: Standard CPI block diagram
+/// 
+/// This capability set include:
+///-	Full PCIe compliant flow control, with MSI based interrupt support to minimize CPU overhead and maximize overall through-put capabilities.
+///-	Segmented topology supporting the logical division of instrument capabilities.  The segmentation maps to the PCI BAR space layout, for an efficient data interface, provided through the PCIe fabric
+///-	DMA controller: providing throughput (taking advantage of PCIe capabilities)
+///-	DataSequencer: providing synchronized / timed-control register sequences.  Facilitating TestProgram event control (DUT-time) hardware actions, and / or hardware required make-before-break operations.
+///-	StatusPoller: providing a reflection of instrument specific status information directly into CPU memory, eliminating the need for register polling operations.
+///-	EventLink: providing a consistent, and configurable, synchronization capability. 
+///-	Industry standard interface, with flow-controlled, DMA capable, data ports:  \n
+/// -	I2C: Used to access identity eeproms, temp sensors, power-controllers, etc. \n
+/// -	JTag: Used to program down stream FPGA's \n
+/// -	SPI: Used to access large eeprom / flash memory devices.
+/// @subsubsection tb423 CPI Segment construction
+/// Segment0 is used primarily for Kernel data-bus management.  The other segments are for runtime control of the 
+/// instrument capabilities and have the same capabilities; with the following exceptions.
+///-	Segment 0: internal CPI management access.  No DMA engine, Data Sequencer or SW helpers
+///-	Segment 1: standard + EventLink, JTag, SPI & I2C interfaces
+///-	Segment 2toN: standard + EventLink & JTag.
+/// The JTag interface is provided on each segment to facilitate local segment isolation with the associated 
+/// segment FPGA. This provides DMA control of the FPGA load process for fast SW change-over times.
+/// @subsubsection tb424 CPI variants
+/// The Diamondx system supports several interfaces for different Instrument types, with a different CPI variant.
+///-	Native interface family - providing full CPI capability and efficiency mapping to the Instrument HW. \n
+/// -	CPIn = Provides dual segment interface to the instrument hardware. \n
+/// -	CPIq = Provides quad segment interface to the instrument hardware.
+///-	Diamond board adapter - providing interface translation to the Diamond Compact PCI bus interface. The bandwidth is limited to the existing Diamond board capability of 100Mbyte/sec. \n
+/// -	CPId = Translates the CPI capabilities for usability on Diamond instruments.
+///-	X-series adapter - providing interface translation to the X-Series proprietary step-tech bus.  The bandwidth is limited to the existing X-Series board capability of 66Mbyte/sec. \n
+/// -	CPIx = Translates the CPI capabilities for usability on X-Series instruments.
+/// 
+/// @subsubsection tb425 System / Databus error handling
+/// The PCIe specification defines specific rules for data robustness handling.  This is implemented in all PCIe 
+/// devices making up the fabric of the system.  These will generate system level interrupts when error conditions 
+/// are detected.  Additionally the CPI has specific data monitoring and error detection support related to the 
+/// runtime nature of the Data Sequencer and its control of the Databus internal to the instrument. 
+/// 
+/// @subsubsection tb426 Instrument FPGA's SW configured based on SW release
+/// Diamondx instruments support SW configuration of Instrument FPGA's based on the SW release.  The PCIe 
+/// fabric bandwidth and CPI instrument capabilities provide the means to SW load the FPGA's.
+/// 
+/// @subsubsection tb427 Instrument power-up / safety
+/// Diamondx instruments are not expected to need any special power-handling control by SW. However there is 
+/// support for specialization where this is needed. 
+/// 
+/// Three I2C buses are available from the CPI interface, using a common interface engine.
+///-	Instr I2C:  Instrument Id Eeprom, Temperature. 
+///-	Two Segment I2C:  For plug-on modules Id Eeprom
+/// Power control devices can be attached to any of these busses, based on the topology of the control needed 
+/// by the specific instrument.  SW drivers are available for all of these busses and are accessible from the 
+/// instrument specific driver SW.  The system configuration process then defines specific points where the 
+/// instrument driver must insert the code need to properly verify and control the power of the instrument during 
+/// the initialization process.
+/// 
+/// An instrument temperature monitor is required as part of the standard CPI interface on all instruments.  This is 
+/// used by the instrument calibration process to help establish temperature adjusted cal factors where needed.
+/// 
+/// Access these I2C busses is also available from the python interactive / scriptable debug interface.  This is how 
+/// the optional devices are handled on many instrument implementations, where the onboard controllers power-
+/// up with a fixed eeprom based setup for proper instrument configuration.  Data access or debug scripts are then 
+/// run from the command-line to analyze / update board configuration information as needed.
+/// 
+/// @subsection tb430 Diamondx Instrument Interface
+/// @subsubsection tb431 Phoenix infrastructure - Instrument Slot Interface
+/// The Phoenix infrastructure provides a standard slot interface to all Diamondx system instruments.
+///  
+/// @image html TesterBus12.jpg Figure 12: Diamondx - Phoenix infrastructure slot interface
+/// 
+/// This provides the system instruments with:
+///-	4-lane PCIe link, adhering to PCIe Gen2 specification, allowing a max bandwidth of 2GByte / sec.
+///-	Event link, supporting a 100MHz fail path, 33MHz event path, 11MHz opcode path.
+///-	CPI load port, providing failsafe infrastructure support to load Flash memory with the CPI FPGA image.
+///-	System clocks: Fixed 10MHz reference, variable 50MHz reference.
+/// The instrument can selectively limit what capabilities it implements provided it meets the minimal PCIe and 
+/// instrument identification requirements.
+/// @subsubsection tb432 PCIe boot time requirements
+/// To adhere to the PCIe standards, the instrument PCIe interface must be active 200ms following a PciReset, 
+/// which will occur at power-on or any time the CPU is reset/rebooted.  This is necessary for the CPU BIOS 
+/// properly enumerate the instrument as an available PCI device.  Failure for this to happen will result in the 
+/// instrument being un-identifiable.  For this reason the CPI Fpga is loaded from a Flash memory device.
+/// 
+/// From Linux, the command "lspci" can be used to show all the recognized PCI devices.  This must show all 
+/// instruments for the Unison SW to be able to begin the configuration process.  
+/// @subsubsection tb433 CPI load port
+/// The infrastructure supplies each slot with a CPI load-port.  This is intended to provide a fail-safe interface to 
+/// download an FPGA image for the CPI device, whether the instrument in the slot has been identified or not, 
+/// maintaining the SW loadable support for all instrument Fpgas, including the CPI Fpga. This load-port interface 
+/// is the default load-path for loading the instrument CPI Fpga which is performed whenever the Unison SW 
+/// starts up.  The instrument can change this with its specialized driver if needed, but the fail-safe path must 
+/// always exist to handle cases where the image is corrupted.
+/// 
+/// Instruments that do not properly enumerate during the BIOS boot process may show up to the Unison SW as 
+/// unconfigured modules, IF they have a properly implemented CPI load port which shows an viable SPI Flash 
+/// memory device is connected to the Slot Interface, CPI load port.
+/// 
+/// NOTE:: If the CPI PCI device and SPI device are not detected, the instrument must be manually configured via 
+/// FPGA vendor specific (JTag) programming tools 
+/// @subsubsection tb434 Diamondx System Configurator
+/// The Diamondx system configurator owns the Phoenix Infrastructure and uses it to determine what instruments 
+/// are installed.  It does this without prior instrument knowledge, so is dependent on a consistent interface to 
+/// access the required Id information. This consistent interface is provided thru the industry standard PCI 
+/// interface which is managed by the CPU BIOS, and a common CPI interface required on all Diamondx 
+/// instruments.  The CPI is identified as a unique PCI device type and assigned to be serviced by a LTXC defined 
+/// OS-driver, within the OS (linux) startup process.
+/// 
+/// @image html TesterBus13.jpg Figure 13: Diamondx system configurator class objects
+///  
+/// The Diamondx system configurator queries for the presence of the LTXC-Phoenix infrastructure driver 
+/// (/dev/phoenixIf).  If this driver is not located the system has no detected CPI devices and cannot be a 
+/// Diamondx system type. Unison uses this knowledge to determine the tester system type for non-simulation.  
+/// 
+/// For each detected CPI device (underlying Diamondx instrument), a CpiBusConfig module is created to load the 
+/// appropriate specialized Instrument configDriver.  This object is used to both identify and, in case of an error, 
+/// to provide configuration recovery support for the instrument. Since the object is an InstrumentModule all the 
+/// FPGA and ID programming tools are available to properly initialize, restore, and/or debug the instruments 
+/// configuration issues.  See @ref tb435 for unconfigured module handling.
+/// 
+/// The CpiBusConfig module reads the Instrument Id from an 2-byte addressable I2c eeprom required to be 
+/// located on the CPI-Seg1 - I2cBus0 - Address 0xA0 position.  If valid id information is read (valid CRC), and a 
+/// corresponding instrument configDriver can be located.  The instrument driver is created and populated into 
+/// the TesterBus::InstrumentTable for the appropriate slot, after which the CpiBusConfig module is deleted.  Any 
+/// error in creating the Instrument configDriver will result in the CpiBusConfig to be added to an un-configured 
+/// module list and an un-identified instrument error is issued.
+/// 
+/// The configurator also scans all slots without a PCI device to see if the LoadPort can detect an available SPI 
+/// programming device.  For each device detected a CpiBusConfig module is created and placed on the un-
+/// configured module list, and a un-initialized instrument error is issued.
+/// 
+/// @subsubsection tb4341 Required Diamondx Instrument ConfigDriver Factory signature
+/// All Diamondx system instruments are required to implement an Instrument ConfigDriver which provides a 
+/// Phoenix::InstrFactoryItf named with the Instruments SwDriverName as contained in the InstrumentId 
+/// eeprom, implementing the required create method:
+/// 
+///     Core::Instrument *create(const Core::InstrumentId&, Phoenix::InstrumentPciFabric&);
+/// 
+/// A standard template exists which will provide a InstrFactoryItf for the instrument passing the create 
+/// method parameters directly to the instruments class %constructor.  The configurator will use this create 
+/// method to instantiate named an instrument object for each slot it is found in. 
+/// @subsubsection tb4342 Required Instrument ConfigDriver library location
+/// Standard Diamondx instrument configDrivers are located at:
+/// 	\<UnisonReleaseHome\>/plugins/hw/optional/PHX/lib/\<SwDriverName\>.so
+/// 
+/// 3rd party developed Diamondx instrument configDrivers are located at:
+/// 	\<3rdPartyInstrumentHome\>/config/PHX/lib/\<SwDriverName\>.so
+/// 
+/// The configurators search through these paths to locate the instruments as identified by there 
+/// SwDriverName found in the InstrumentId eeprom on the instrument.
+/// 
+/// @subsubsection tb435 Unconfigured instrument handling
+/// An instrument may shows up as an unconfigured module due to several reasons:
+/// @subsubsection tb4351 Corrupted / non-initialized CPI Fpga image
+/// This requires the user to directly initiate loading of the CPI image.  This is required because the SW can 
+/// not differentiate what type of instrument exists in the slot based on only the SPI-Flash device presence.  
+/// This is performed with the following command:
+/// 
+/// 	/ltx/python/LoadFpga.py -cpi[n,q,x,d]=\<slotList\>
+/// 
+/// @subsubsection tb4352 Invalid / Corrupted Instrument Id (SwDriverName)
+/// The instrument Id must be directly programmed with the proper information for the SW to properly 
+/// identify the instrument.  This is always a manual process using the following command. 
+/// 
+/// 	/ltx/python/CapConfigUpdater.py -s=\<slot#\> -v=\<Vendor\> -p=\<PartName\> [-d=\<SwDriver\>]
+/// 
+/// The SwDriver name defaults to the \<Vendor\>_\<PartName\> if it is not programmed.  This is the name used 
+/// by the SW to locate the instrument Driver.  
+/// 
+/// Once located, the instrument configDriver may have additional checks it performs to assure a proper Id is 
+/// provided.  These could also trigger an invalid / corrupt ID to be detected.  It is suggested that all 
+/// InstrumentId fields be programmed as expected for the instrument.
+/// 
+/// Use the -h option to see the available InstrumentId fields for updating.
+/// 
+/// @subsubsection tb436 Event link
+/// The infrastructure supplies each system instrument an EventLink connection to the event structure.  This is 
+/// routed through the CPI.  This provides 3 user events types and the CPI provides 2 levels of support to the 
+/// Instrument HW.
+///-	Event: 8 in / 8 out, at 33MHz data rate.  This is available on all CPI configs.
+///-	Fails: 2 fail bits in / out, at 100MHz data rate.  This is only available in CPI: High-Speed config. 
+///-	Cpu opcodes: at an 11MHz data rate.  This is only available out-side the CPI in High-Speed config.
+///-	System synchronization events. This is available to the instrument on the CPI MSYNC pin.
+/// 
+/// The instrument can selectively implement support for any of the event capabilities within its specialized HW 
+/// and associated physical drivers for test-program interaction, from full access all the way to no usage.  Internal 
+/// to the CPI, the DataSequencer maintains full event access independent of the particular HW implementation.
+/// @subsubsection tb437 System clocks
+/// The system supplies each instrument several system clocks.
+///-	10MHz system standard.  This is the system reference. All clocks are required to be derived from this.
+///-	ClkRef 50. This is the digital system reference clock.  It is variable from 49.0MHz to 50.0MHz.
+///-	PCI 100MHz clock.  It is supplied as a required part on the PCIe link.  It is typically derived from the 10Mhz reference, but can be driven directly from the CPU clock for system databus debug.
+///-	EventLink 600Mhz clock: This is derived from the ClkRef 50 used for event transmission
+/// 
+/// The Power-On-Reset sequence at the start of the configuration process is where clock coherency is 
+/// established, that must be maintained from that point on to support system integrity.
+/// 
+/// The SW will periodically issue synchronization marks (CPI-MSync pin) to establish consistent time-reference 
+/// marks between the ClkRef50 and the 10MHz system clock.  Instruments may take advantage of this to support 
+/// coherent test-program / DUT alignment that maintains a fixed (programmable / calibrated) timing relationship 
+/// with other system instruments.
+/// 
+/// @subsubsection tb4371 Varilable frequency ClkRef50 requirements
+/// The system supports runtime changing of the system ClkRef50.  This is limited to a range of 49.0MHz to 
+/// 50.0 MHz, using a maximum step size of 0.25MHz with a 4ms delay to minimize phase changes so clock 
+/// coherency can be maintained.  The SW will use a series steps for changes larger than the max step size.
+/// 
+/// ANY HW dependent on the ClkRef50 must maintain system clock coherency with this phase change 
+/// without data loss or corruption.
+/// 
+/// @subsection tb440 Diamondx native instrument CPIn interface module
+/// The Diamondx system has two variations of native instrument CPI interface modules available.  Each provides a 
+/// common set of capabilities.  The dual segment CPIn version is show in Figure 14. This is implemented in an 
+/// ALTERA FPGA containing a hard-mac PCIe core supporting the Gen1 specification.  A quad segment version 
+/// (CPIq) is also available; it adds 2 additional segments using a larger FPGA. 
+/// 
+/// @image html TesterBus14.jpg Figure 14: Diamondx - CPIn instrument layout
+///      
+/// This is provides the following interfaces to the Instrument for its needs.
+///-	PCIe interface: Providing the CPU data path.
+///-	EventLink: Providing the system event synchronization.
+///-	2x SegBus interface: 42 pins each, providing 200MBs / 400MBs data bandwidth to the Instrument logic.  Includes dedicated SegmentIP module for the instrument logic, providing a simple Register interface that transparently supports all CPI data handling mechanism for optimal data through-put.
+///-	4x JTagPort interface: Providing a high-speed load port to the instrument logic.  Speed selectable for 1M, 5M, 10M, and 20MHz clock rate.
+///-	3x I2C_Bus interface: Providing access to industry standard id, power control devices. Bus0 has special SW requirements, for Id and Temp access.  Speed selectable for 100k, 400k, and 1MHz clock rate.
+///-	3x SPI_Bus interface: Providing support for standard low-cose Flash devices. Bus0 is dedicated for CalData and InstrumentHistory storage.  Speed selectable for 1M, 5M, 16M, and 31MHz clock rate.
+///-	DDR2 Dram interface: Providing data storage for InstrumentDriver DataSequencer usage.
+///-	MSync output: System Clock synchronization event to Instrument logic
+///-	DC-DC converter clock to allow movement of the system noise point away from the DUT test frequency
+///-	Strapping inputs: Informing the CPI of segment specific requirements.  \n
+/// -	6 pins:	(3pins per segment) Resource (channel) width. \n
+/// -	2 pins: 	(1pin per segment) HighSpeed interface select (200MBs / 400MBs mode) \n
+/// -	2 pins:	(1pin per segment) Variable 50MHz / fixed clock segment interface.
+/// 
+/// Coupled to these interfaces are the following required devices and there locations.
+/// Table 3: Required CPI interface components
+/// @starttable
+/// @startrow
+/// @header{ Part Name }
+/// @header{ Vendor }
+/// @header{ Part# }
+/// @header{ Location }
+/// @header{ Usage }
+/// @endrow
+/// @startrow
+/// @cell{ CPIn FPGA }
+/// @cell{ Altera }
+/// @cell{ EP2AGX45DF25C }
+/// @cell{  }
+/// @cell{ CPI Databus FPGA }
+/// @endrow
+/// @startrow
+/// @cell{ PCIe Probe pattern }
+/// @cell{ Agilent }
+/// @cell{ N422BAPattern }
+/// @cell{ PCIe link }
+/// @cell{ PCIe analyzer }
+/// @endrow
+/// @startrow
+/// @cell{ 8MByte SPI flash }
+/// @cell{ Atmel }
+/// @cell{ M25PX64 }
+/// @cell{ CPI load port }
+/// @cell{ CPI Code storage }
+/// @endrow
+/// @startrow
+/// @cell{ 8MByte SPI flash }
+/// @cell{ Atmel }
+/// @cell{ M25PX64 }
+/// @cell{ SPI_Bus0 }
+/// @cell{ Cal Data storage }
+/// @endrow
+/// @startrow
+/// @cell{ 4kB I2C ID Eeprom }
+/// @cell{ Atmel }
+/// @cell{ AT24C64C }
+/// @cell{ I2C_Bus0:Eep[0] }
+/// @cell{ Instrument ID }
+/// @endrow
+/// @startrow
+/// @cell{ 64MByte DDR2 SDRam }
+/// @cell{ Micron }
+/// @cell{ MT47H64MB }
+/// @cell{  }
+/// @cell{ Data Sequencer }
+/// @endrow
+/// @startrow
+/// @cell{ I2C Temp Sensor }
+/// @cell{ NXP }
+/// @cell{ LM75A }
+/// @cell{ I2C_Bus0:Temp[0] }
+/// @cell{ Hot temp * }
+/// @endrow
+/// @startrow
+/// @cell{ I2C Temp Sensor }
+/// @cell{ NXP }
+/// @cell{ LM75A }
+/// @cell{ I2C_Bus0:Temp[1] }
+/// @cell{ Cold temp * }
+/// @endrow
+/// @endtable
+/// * Note: Position I2c sensors near hottest expected board section (hot) and air input for the board (cold).
+/// Hot air temp is recorded with system calibration records and is supplied to the system display utilities.
+///  
+/// LTXC has defined a "Copy-Exact" layout pattern for this interface that should be used on all instruments. This 
+/// includes proper layout and ground relief on the PCIe interface traces, and SPI memory paths to maintain optimal 
+/// integrity of the data-paths.  This practice should be followed in the Instrument specific development.  
+/// 
+/// @ref tb454 defines Register development rules which need to be adhered to provide optimal support for the 
+/// Instrument Hardware capabilities.  The referenced instrument Check-list should also be followed to assure the 
+/// instrument meets all the required system constraints.
+/// 
+/// @subsubsection tb441 Instrument Segmented Interface
+/// The native CPI provides the instrument developer a segmented interface to the instrument HW. The goal of 
+/// segmentation is to divide a high-capability instrument into multiple sections matching the natural layout of the 
+/// instrument HW. This results in increased data bandwidth and parallelism on the instrument, where:
+///-	Instrument capabilities are logically divided into multiple sections on the same PCB.  \n
+/// Examples of this may be:
+///-	Identical sections:  Analog / digital instrument with similar channel based segments.  
+/// IE.  24 channels per segment.
+///-	Different sections:  A multi-wave instrument with an Audio / Video digitizer on separate segments. 
+/// 
+/// @image html TesterBus15.jpg Figure 15: CPU thread to instrument segmentation assignment
+///           
+/// This is intended to match directly to the Unison SW with support of concurrent-test and multi-site data access 
+/// and program efficiency, where each segment can be operated on from independent threads from both the Test-
+/// Control and Data-path standpoint.
+/// 
+/// @subsubsection tb442 CPInModule::InstrumentBusSM SW model
+/// The SW provides a matching InstrumentBusSM module for the CPIn instrument interface. This presents all the 
+/// interfaces that the CPIn hardware provides, through the LTXC::Core InstrGeneric toolbox - a standard set of 
+/// interface objects. The CPIn internally contains the specialized implementations which fill in the HW specific 
+/// driver control sections.  
+///  
+/// @image html TesterBus16.jpg Figure 16: Diamondx - CPInModule::InstrumentBusSM class structure
+/// 
+/// CPInModule provides the following specialized methods to fulfill the parent instrument construction needs:
+///-	Instrument IdEeprom: Sub-sectioned from the CPI-I2cBus[0]:Eep[0] InstrumentId device.
+///-	InstrumentHistory: Sub-sectioned from the CPI-SPIBus[0] CalData flash device
+///-	CalStorage eeprom: Sub-sectioned from the CPI-SPIBus[0] CalData flash device
+/// 
+/// It provides specialized interfaces to return available objects to the parent instrument.
+///-	Core::SPI_Bus &allocateSpiBus(int portId); with ports 1 & 2, using the CpiSpi implementation.
+///-	Core::Eeprom &allocateIdSection(CpiIdEep::SecType); with sections AdapterId, InterposerId, and FlyOverId, all sub-sectioned from the CPI-I2cBus[0]:Eep[0] InstrumentId device These allocate the associated object when called and will issue an exception for non-available items.
+/// 
+/// It fills in the parent InstrumentBusSM class for generic access to the following objects, each matched to the HW with a specialized CPI implementation supporting the HW interface capabilities:
+///-	RegBusTable: with the CpiRegBus for segments: "Seg0", "Seg1", and "Seg2".
+///-	JTagPortTable: with the CpiJTagPort for ports: "JTag1_0", "JTag1_1", "JTag2_0", and "JTag2_1".
+///-	I2cBusTable: with the CpiI2c for busses: "CpiB0", "CpiB1", and "CpiB2".
+///-	EventLink: with the CpiEventLink.
+/// 
+/// The CPI Fpga is registered to the parent InstrumentModule for generic FPGA programming support.  This 
+/// uses the specialized CpiFpga implementation of a SpiFlashFpga which provides the specialized LoadPort 
+/// mapped to the fail-safe CpiLoadPort interface provided by the Diamondx SlotInterface.
+/// 
+/// For the devices connected to the interface ports, the CPInModule uses the InstrGeneric toolbox elements:
+///-	CPI Image Flash, using the Core::SPI_Flash25 device, connected to the LoadPort SPI interface.
+///-	CalData Flash, using the Core::SPI_Flash25 device, connected to the CPI::Spi_Bus[0] interface.
+///-	Instr Id eeprom, using the Core::I2C_EepromT1 device, connected to the CPI::I2c_Bus[0] interface.
+/// 
+/// @subsubsection tb4421_EepromSection Core::EepromSection used to sub-divide Hw devices for general usage
+/// The CPInModule provides multiple Core::Eeprom interface objects to the SW for various usages.  To 
+/// support this with a minimal HW impact, the available HW eeprom / flash space is sub-sectioned, as shown 
+/// in Table 4, using the Core::EepromSection object which is provided specifically for this purpose.  This 
+/// basic structure of this division and associated id enumerations are defined in the CpiEep.h file.
+/// 
+/// The code flash eeprom is not sub-divided because it is dedicated to the CpiFpga for image support as 
+/// required by the Fpga vendor supplied tools. 
+/// Table 4: Named CPI Eeprom/Flash sections
+/// @starttable
+/// @startrow
+/// @header{ Eeprom name }
+/// @header{ Hw Device }
+/// @header{ Addr }
+/// @header{ Size (bytes) }
+/// @header{ Usage }
+/// @endrow
+/// @startrow
+/// @cell{ InstId-Scratch }
+/// @cell{ I2c-InstId }
+/// @cell{ 0 }
+/// @cell{ 256 }
+/// @cell{ Diagnostic access (Note2) }
+/// @endrow
+/// @startrow
+/// @cell{ InstId }
+/// @cell{ I2c-InstId }
+/// @cell{ 256 }
+/// @cell{ 1024 }
+/// @cell{ InstrumentId storage }
+/// @endrow
+/// @startrow
+/// @cell{ AdapterId }
+/// @cell{ I2c-InstId }
+/// @cell{ 1280 }
+/// @cell{ 256 }
+/// @cell{ AdapterId storage (Note1) }
+/// @endrow
+/// @startrow
+/// @cell{ InterposerId }
+/// @cell{ I2c-InstId }
+/// @cell{ 1536 }
+/// @cell{ 256 }
+/// @cell{ InterposerId storage (Note1) }
+/// @endrow
+/// @startrow
+/// @cell{ FlyoverId }
+/// @cell{ I2c-InstId }
+/// @cell{ 1792 }
+/// @cell{ 256 }
+/// @cell{ FlyoverId storage (Note1) }
+/// @endrow
+/// @startrow
+/// @cell{ InstId-Spare }
+/// @cell{ I2c-InstId }
+/// @cell{ 2048 }
+/// @cell{ 6148 }
+/// @cell{ ** Available ** (Note3) }
+/// @endrow
+/// @startrow
+/// @cell{ Data-Scratch }
+/// @cell{ Spi-CalData }
+/// @cell{ 0 }
+/// @cell{ 64k }
+/// @cell{ Diagnostic access (Note2) }
+/// @endrow
+/// @startrow
+/// @cell{ CalData }
+/// @cell{ Spi-CalData }
+/// @cell{ 64k }
+/// @cell{ 6M-64k }
+/// @cell{ CalData storage }
+/// @endrow
+/// @startrow
+/// @cell{ InstrHistory }
+/// @cell{ Spi-CalData }
+/// @cell{ 6M }
+/// @cell{ 2M }
+/// @cell{ InstrumentHistory storage }
+/// @endrow
+/// @endtable
+/// NOTE1:  Id sections are available for allocation using the described allocateIdSection() interface. \n
+/// NOTE2:  The diagnostic access sections include "Scratch" in there names and are registered to the top-
+/// level instrument Eeprom list to be accessible to the diagnostic and debug tool interfaces.  \n
+/// NOTE3: The InstId-Spare space is un-allocated space which is available for the instrument developer.
+/// 
+/// @subsubsection tb4421_CPIn CPInModule raw eeprom debug access support
+/// As part of the InstrumentModule interface the CPInModule provides access to the following eeproms, 
+/// allowing generic support using the available debug tools and access interfaces.  This is provided through 
+/// the standard InstrumentModule::findEeprom and python InstrumentModule::rawEeprom interfaces.
+/// 
+/// Table 5: Module raw eeprom names for debug access
+/// @starttable
+/// @startrow
+/// @header{ Eeprom name }
+/// @header{ Hw Device }
+/// @header{ Comment }
+/// @endrow
+/// @startrow
+/// @cell{ InstId }
+/// @cell{ I2c-InstId }
+/// @cell{ 8K I2C-InstId eeprom  }
+/// @endrow
+/// @startrow
+/// @cell{ Cal }
+/// @cell{ CalData flash }
+/// @cell{ 8M SPI-CalData flash device }
+/// @endrow
+/// @startrow
+/// @cell{ Code }
+/// @cell{ Code flash }
+/// @cell{ 8M SPI-Code flash device }
+/// @endrow
+/// @endtable
+/// 
+/// ** As defined for this interface, this is access to the raw eeprom (full HW image space).  Updates to this 
+/// space will typically corrupt the associated images.  User must take care when operating in this mode and 
+/// assure that all affected images are restored using the standard update interfaces or by reloading the raw 
+/// image directly.  These are intended for debug access only in the instrument bring-up process.
+/// 
+/// @subsubsection tb443 CpiEventLink specialization
+/// 
+/// @subsubsection tb444 CpiSegBus specialization
+/// 
+/// @subsubsection tb445 Cpu register memory mapped address layout
+///             
+/// @image html TesterBus17.jpg Figure 17: CpiSegBus PCIe address to Resource/Function mapping
+/// 
+/// Figure 17 shows the segment address which is made up of the Function and Resource values. This address 
+/// space is mapped into the CPU memory by the PCIe fabric as non-prefetchable memory. Because it is non-
+/// prefetchable memory it must live in the 32bit address space of the CPU.  Due to this, the size usage of the 
+/// register space needs to be managed.  To facilitate this, the resource portion of the register address is 
+/// configurable for the specific requirements of the segment.
+/// 
+/// The SW provides access to this space through the TesterBus::Register and TesterBus::Resource objects, 
+/// allowing the CpiSegBus to properly manage the interface for optimal through-put and threading support. SW 
+/// should never directly access the PCIe address space or the CpiSegBus / RegisterBus object interface directly.
+/// 
+/// @subsubsection tb4451 Function select to CPU address mapping
+/// Function select is mapped to the lower 13 bits of the segment register address.  Since registers are always 
+/// sized in multiples of 32bits in size bits 0/1 are always 0.  This provides 2048 possible 32bit Functions.  
+/// 
+/// Within the Function space a page concept is been over-laid to aid in space allocation. 
+///-	Upper 5 bits = Page#, for a total of 32 pages
+///-	Lower 6 bits = Register address within page, for 64 32bit registers.
+/// Along these lines page 0 of each segment is allocated to interface management support.  This provides 1984 
+/// Function codes per segment to support the instrument capabilities.
+/// 
+/// @subsubsection tb4452 Resource select to CPU address mapping
+/// The Resource select is mapped to the upper 11 bits of the segment address and is configured based on the 
+/// specific needs of the instrument via per-segment strapping pins on the CPI.  This allows minimization of the 
+/// memory space consumption as much as possible. 
+/// 
+/// Table 6: BARx / Resource size strapping codes
+/// @starttable
+/// @startrow
+/// @header{ BARx[2:0] }
+/// @header{ Resources }
+/// @header{ NumBits }
+/// @header{ Bar size }
+/// @header{ Selected mode }
+/// @endrow
+/// @startrow
+/// @cell{ 0 }
+/// @cell{ 0 }
+/// @cell{ 2 }
+/// @cell{ 32k }
+/// @cell{ Global only }
+/// @endrow
+/// @startrow
+/// @cell{ 1 }
+/// @cell{ 28 }
+/// @cell{ 5 }
+/// @cell{ 256k }
+/// @cell{  }
+/// @endrow
+/// @startrow
+/// @cell{ 2 }
+/// @cell{ 60 }
+/// @cell{ 6 }
+/// @cell{ 512k }
+/// @cell{  }
+/// @endrow
+/// @startrow
+/// @cell{ 3 }
+/// @cell{ 124 }
+/// @cell{ 7 }
+/// @cell{ 1M }
+/// @cell{  }
+/// @endrow
+/// @startrow
+/// @cell{ 4 }
+/// @cell{ 252 }
+/// @cell{ 8 }
+/// @cell{ 2M }
+/// @cell{ Max recommended usage }
+/// @endrow
+/// @startrow
+/// @cell{ 5 }
+/// @cell{ 508 }
+/// @cell{ 9 }
+/// @cell{ 4M }
+/// @cell{  }
+/// @endrow
+/// @startrow
+/// @cell{ 6 }
+/// @cell{ 1020 }
+/// @cell{ 10 }
+/// @cell{ 8M }
+/// @cell{  }
+/// @endrow
+/// @startrow
+/// @cell{ 7 }
+/// @cell{ 1024 }
+/// @cell{ 11 }
+/// @cell{ 16M }
+/// @cell{ Architectural limit }
+/// @endrow
+/// @endtable
+/// 
+/// Architecturally the system can support a resource width of up to 1024 for a segment. For practicality it is 
+/// recommended to limit this to 252 resources per segment.
+/// 
+/// The resource value is a coded value to support the individual and group selection.  The last three values 
+/// provide mode control to select between these modes and are reserved for system usage.
+/// 
+/// Table 7: Resource coding for 6bit width configuration
+/// @starttable
+/// @startrow
+/// @header{ Resource value }
+/// @header{  }
+/// @header{ Selected mode }
+/// @endrow
+/// @startrow
+/// @cell{ 0 - 60 }
+/// @cell{  }
+/// @cell{ Individual resource select }
+/// @endrow
+/// @startrow
+/// @cell{ 61 }
+/// @cell{ Max -2 }
+/// @cell{ No selection (Noop) }
+/// @endrow
+/// @startrow
+/// @cell{ 62 }
+/// @cell{ Max -1 }
+/// @cell{ Use resource Mask value }
+/// @endrow
+/// @startrow
+/// @cell{ 63 }
+/// @cell{ Max -0 }
+/// @cell{ All resources selected }
+/// @endrow
+/// @endtable
+/// 
+/// This must be taken account of in the configured Resource field width.  This is why the configuration space 
+/// shows an extra bit to account for this when the segment requires a binary weighted number of resources.  I.E. 
+/// Segment needs 16 resources a 5bit field width (32 values) is allocated so the system can use codes 29-31.
+/// 
+/// @subsection tb450 Diamondx native instrument segmented RegisterBus interface
+/// Diamondx CPIn delivers to the instrument end-point a segmented interface which contains a data-management 
+/// engine.  This mechanism extends into the instrument HW with a drop-in logic block to simplify the development 
+/// process, maintaining an efficient and robust data-path through-out.
+///                
+/// @image html TesterBus18.jpg Figure 18: CPI - Segment interface
+/// 
+/// The CPI provides the following capabilities per segment:
+///-	SegBus interface to instrument HW
+///-	DMA engine, providing a pipe to move Tester results into CPU memory
+///-	Data Sequencer, providing X-series system capability to any instrument using the Phoenix infrastructure.
+///-	Status / Error handler, maintaining a mirrored image in CPU memory of instrument HW status
+///-	SW helpers: Status Poller & Delay Accumulator, for throughput support
+///-	Event Interface, delivering system events to/from the Instrument HW.
+///         
+/// @image html TesterBus19.jpg Figure 19: Instrument logic view of CPI provided SegBus interface
+/// 
+/// From a system level, the TesterBus mechanism and CPI together manage the translation of CPU access to the 
+/// instrument HW, regardless of the data source (CPU, DMA, DataSeq, StatusPollers). 
+///  
+/// @image html TesterBus20.jpg Figure 20: SegBus external IP module block diagram
+/// 
+/// This is supported with a drop-in SegBus IP module providing a simple, flow-controlled interface:
+///-	Resource selection (mask), each line representing an individual HW resource item (channel).
+///-	Function select (11 bits), 31 pages x 64 registers each ==> 1984 possible registers.
+///-	32bit Data (read/write). 
+///-	Control signals for data direction and flow control. \n
+/// -	Write/Read direction \n
+/// -	Data available (for read result return). \n
+/// -	Ready (1 line per page).  Hold high for full speed, Hold Low (pulse Hi) for slow registers (pages). \n
+/// -	Quiet: Allows instrument to suspend all data traffic (other than interface reset) on segment to allow a measurement to be with no data activity.  System imposes 5ms time-out on Quiet time without error.
+/// 
+/// Transactions to the same function / resource concatenate as a continuous stream of data requests, up to the 
+/// selected interface data-rate of 400MB/sec (fast) or 200MB/sec (slow) modes. This can be throttled by the 
+/// instrument HW using the Rdy[page#] and Dava signals.  
+/// 
+/// The SegBus IP interface detail is provided in the referenced SegBus interface reference document.
+/// 
+/// @subsubsection tb451 Segment register map ==> Resource / Function select matrix
+/// This Segment interface offers a matrix interface to the instrument hardware, representing the instrument 
+/// register space.  This is derived directly from the PCIe address space providing efficient (and atomic) access to 
+/// the instrument HW. The register map is defined as a two dimensional table using:
+///-	Row 	= Function select, tied directly to CPU address.
+///-	Column 	= Resource select, individual (atomic) or group mode.
+/// The concepts these represent are common to all testers but have many terms used for there definition. The 
+/// resource concept supports individual HW item or SW defined group select.  Individual resourceItem selection 
+/// is "Thread" atomic, while group selection is not, so this usage is managed by the TesterBus SW.  Group 
+/// selection supports broadcast write and wire-or'd read capability within a segment. 
+/// 
+/// @image html TesterBus21.jpg Figure 21: Function / Resource matrix layout of segment register map
+///  
+/// Figure 21 shows a conceptual view of a segment register map.  The Function (row) select is mapped directly 
+/// into CPU address.  The Resource (column) selection can be individual or group mode.
+/// 
+/// In group Resource mode the register value in the resource Mask register becomes the column select allowing 
+/// an arbitrary list of resources to be written / read with a single register transaction.  The groups map directly to 
+/// the user defined pin / signal lists defined in the test program.  This is very efficient for writes where the 
+/// broadcast mode will program a group of registers and multiple writes of Resource Mask / Register data can be 
+/// mixed in a DMA scatter buffer for optimal test setup with no CPU involvement.  For status reads it is powerful 
+/// in that a single read can return an overall fail / done indication where needed.
+/// 
+/// In individual Resource mode the resource and function value are fully contained in the CPU address the 
+/// instrument is mapped to supporting atomic register transactions to any register value.  This is key requirement 
+/// in supporting periodic status-poller checks (restricted to atomic access) during active CPU / DMA resource 
+/// (group or single) transactions.
+/// @subsubsection tb452 Register decode = Resource & Function selection
+/// All registers decode based on logical AND of the Function select and Resource select, as follows:
+///-	Global registers: Resource select always 1.
+///-	PerResource: Selection is AND of resource and function select.
+///-	PerN select:  Resource selection is the OR of the associated Resource selects, such as: \n
+/// -	By2:  Select0 = Rsrc 0+1,  Select2 = Rsrc 2+3, ... \n
+/// -	By4:  Select0 = Rsrc 0+1+2+3,  Select4 = Rsrc 4+5+6+7,  ... \n
+/// -	By8:  Select0 = Rsrc 0+1+2+3+4+5+6+7,  Select8 = Rsrc 8+9+10+11+12+13+14+15,  ... \n
+/// -	Odd/Even:  Select0 = Rsrc 0+2+4+6+8+..., Select1 = Rsrc 1+3+5+7+9+...
+/// 
+/// @subsubsection tb453 Data readback is OR of selected Resource data
+///-	Registers support resource group selection, both write and read. \n
+/// For reads, data is combined in a wire-or'd fashion across all selected resources.
+/// 
+/// @subsubsection tb454 Data-Bus Rules for Native Phoenix Instruments:
+///-	Every individually addressable DUT connection needs to have an assigned resource.  \n
+/// For single-ended / simple VI pins this is a straight forward mapping.  For differential channels with separate controls (fet/relay connection) / measurement (PMUPP) capabilities for the high / low path,  each path needs to be a separate resource.   A multi-wire DPS connection (Force/Sense, Hi/Lo) does NOT need separate resources since these signals all operate as an individual unit and are inseparable.
+/// 
+///-	Registers support resource group selection, both write and read.   \n
+/// For reads, data is combined in a wire-or'd fashion across all selected resources.  For value based registers where group read does not make sense (group read VForce), the read can return random data, but must not trigger an error condition that affects following transactions.
+/// 
+///-	Each FPGA should provide a top-level global Status register, for Status-Polling to reflect the instrument status into the CPU.  This should roll up FPGA Busy status and latched Error status by functional area.  The system supports 40 bits per segment for assignment.  The poller reads one register every 500ns and will process all identified bits in this time.
+/// 
+///-	Memory access is provided through a Hydrant interface.  A Hydrant has an auto-inc address register and a data register.  Access to the Data register causes a post increment on the address register so the next data access will be to the following location, allowing the CPU to issue a stream of data read or writes to efficient access the memory contents.  If needed, separate Read/Write address registers are allowed.  For optimal cache fill support, the cache initialization is typically triggered when the Address is written. \n
+/// ** Hydrant DMA access will be broken into individual read/write bursts of 128 words (Max) with Status-Poller and or CPU-PIO requests occurring between bursts.  This activity must not impact the active Hyrdrant access assuming it does not access the Hyrdant Address or Data register.
+/// 
+///-	For runtime Status register reads with per-resource PASS/FAIL indications, the status needs to be provided in 2 bits.  PASS and FAIL (PASS/).  This combined with the wire-or nature allows a single group read to determine (All Pass = Fail/, All Fail = Pass/, Mixed = Pass/ & Fail/).
+/// 
+///-	Registers should be organized in logical groups by functional area and by speed capability.  Mapping this to the function space page structure.
+/// 
+///-	Instruments with multiple FPGA's with the same functionality should use the segment JTag interface so that the FPGA's can be loaded in parallel on the instrument, optimizing Instrument configuration time.
+/// 
+///-	All JTag programmable devices should be visible on the CPI provided JTag interfaces, supporting SW update support to all devices.  This includes the CPI itself so that the FPGA device revisions and programming error status (visible through JTag interface) can be detected
+/// 
+///-	Instrument FPGA's must be reloadable (firmware) and be able to be re-initialized into a viable system (usable) condition without power-cycling the FPGA.
+/// 
+/// @section tb500 HARDWARE ACCESS USING TESTERBUS INTERFACE
+/// @subsection tb510 CPU mapped Instrument address space
+/// From the CPU standpoint the system hardware is viewed as a collection of PCI devices, each with a set of assigned 
+/// memory spaces. These are termed BAR space from the PCI defined Base Address Register which is used by the 
+/// Bios and Kernel SW to map physical CPU address space the detected devices.
+/// 
+/// @image html TesterBus22.jpg Figure 22: Example CPU address map of instrument HW
+///               
+/// On a Linux this can be viewed using the command:
+///-	lspci -v     # -v == Verbose output showing assigned memory.
+/// 
+/// @subsection tb520 TesterBus::RegisterBus provides HW access
+///    
+/// @image html TesterBus23.jpg Figure 23: Instrument HW access thru TesterBus::RegisterBus
+/// 
+/// The TesterBus::RegisterBus object provides the access pathway to the instrument HW.  The Instrument 
+/// ConfigDriver is required to provide a RegisterBus for each PCI-Bar space assigned to the instrument HW. The SW 
+/// provides a generic RegisterBus object to wrap the PciConfigSpace itself, so that this is also available. 
+/// The RegisterBus base-class has two basic read/write methods that must be implemented by any specialization. 
+///-	unsigned int read(unsigned int hwRelativeAddr);
+///-	 void write(unsigned int hwRelativeAddr, unsigned int data);
+/// 
+/// All other interfaces and RegisterBus capabilities have emulation support that derive to these to methods if no 
+/// instrument specializations are available.  This provides the upper level SW a consistent interface independent of 
+/// the various DataBus capabilities that the Instrument supports, while also allowing instrument specialization to 
+/// provide the optimized interfaces for improved through-put.  These include:
+///-	DMA support (Hydrant/Block - Rd/Wr), (Data Scatter - Wr only), (Dma Access - full mix Rd/Wr)
+///-	HwStatusRegister - Defined register bits to check / poll for status / alarm conditions.
+///-	DataSequencer - Record a series of registers transactions, with fixed timing requirements,  for HW playback with possible Test-Event synchronization.   
+/// ** Without HW support, timing emulation or Event usage will trigger an exception if used. **
+/// 
+/// @subsection tb530 TesterBus::ResourceId linkage to instrument HW
+///                    
+/// @image html TesterBus24.jpg Figure 24: TesterBus::ResourceManager and ResourceId
+/// 
+/// The TesterBus::ResourceId is the primary object providing linkage to the Instrument HW and general instrument 
+/// information.  The ResourceId is defined with two implementations:
+///-	ResourceItem:  referenced by ItemTable, representing an individually addressable HW item.   This is a static-const object established during the system configuration process.
+///-	ResourceGroup, contained in GroupTable, representing an arbitrary group of ResourceItems.  ResourceGroups can be created / modified at any point in time.  A ResourceGroup once created cannot be deleted, but can have contents re-mapped.
+/// 
+/// A fundamental basis of the ResourceID, is that the object will NEVER be deleted for the life of the process.  Providing a consistent reference that any SW object can depend on regardless of it's lifetime.
+/// @subsubsection tb531 TesterBus::ResourceManager initialization 
+/// During the system BootTP configuration process, the constant ResourceItem set is filled in and an initial set of 
+/// ResourceGroups are defined, establishing a baseline that all SW drivers can depend on.
+///-	BootTP Step 3: Each instrument assigned a BaseResource value, based on its needs.
+///-	BootTP Step 4: Each instrument creates its ResourceItems for each individually addressable item. \n
+/// The system also creates a ResourceItem representing the slot# the instruments is installed in the TesterBus::InstrumentTable.  This references the instrument RegisterBus used for SW management.
+///-	BootTP Step 5: The ResourceManager builds the system ResourceItem table referencing the available instrument ResourceItems.  It then proceeds to create the following predefined resource groups. \n
+/// -	InstrumentFactoryName, _InstrFactoryName: Contains all resources for the instrumentType. The _version includes the InstrumentTable Slot# ResourceItem reference. \n
+/// -	Slot#, _Slot# : Contains all instrument resources.  _Slot# includes the Slot# itself. \n
+/// -	Instrument ConfigDriver :: createSpecialGroups is called to create all instrument defined ResourceId names.  This includes the Unison Adapterboard references used to estabilish the Unison PinML and pin_srec connection to the TesterBus::ResourceId mechanism.  Internally the ResourceManager supports the structure with a thread protected interface for Name lookup and creation of new ResourceGroup items.  It also maintains a Null access object set, including reference to the provided Null InstrumentInfo and RegisterBus object.
+/// 
+/// @subsubsection tb532 System Resource table layout
+///      
+/// @image html TesterBus25.jpg Figure 25: Example TesterBus::ResourceId mapping of system HW
+/// 
+/// Following the TesterBus::ResourceManager initialization process, the SW has created an overall System Resource table map of the HW.  The table and resource assignments are based on the progression of:
+///-	By Slot 0 to 255: If instrument exists and has not been assigned.
+///-	For all instruments of this type.
+///-	Assign BaseResource value, incrementing pointer by needed size normalized to 32bit intervals
+/// 
+/// @subsection tb540 Runtime HW access interface
+/// The TesterBus HW access interface provides a mechanism designed to handle a context based execution model in a multi-thread process environment.  This is implemented with a divided object model.
+///-	System access objects, with lifetimes of the process, these are: \n
+/// -	ResourceId: providing a indexing mechanism with linkage the required instrument information. \n
+/// -	RegisterBus: providing the underlying HW access, specialized for the available HW capabilities. 
+///-	Runtime interface objects.  Which exist on a per-thread / per-context basis, maintaining the lifetime of the runtime context/scope they exist in.  Included are "stack-based pusher" objects used to provide context updates while maintaining context coherency in an exception based SW environment.
+/// 
+/// @image html TesterBus26.jpg Figure 26: TesterBus HW access runtime object structure
+///                      
+/// HW access is facilitated with three objects designed to support context based indexing and register access. 
+///-	Resource: Wrapping the ResourceId's with runtime iteration and logic support, where the basic ResourceItem selection is maintained in a dynamic BitMask object.  The iteration process is a closed system, iterating back to a Resource object with a subset of the parents selected ResourceItems. \n
+/// -	The Resource and ResourceIter: provide a full suite of information access methods to the currently selected instrument information, such as selected: RegisterBus, SlotId, InstrType.   These will return -1 or null if not valid for the query. \n
+/// -	For proper HW access, the driver must iterate either the Segment or individual ResourceItem level, depending on instrument HW capabilities and programmed value uniqueness.  A ResourceMemory object is provided to help instruments with HW group programming capability, optimally combine individual pin values into dynamically created groups for direct usage by the Register object.
+///-	Register: Providing the context defined register access method. In normal operation this is the direct HwAccess interface, but could be a DataSequencer or DMA capture buffer used to record the sequence for later usage or optimized HW access. \n
+/// -	The Register class family is a set TesterBus defined objects. These are recognized by the underlying RegisterBus implementation, allowing it to efficiently map the requested operation to the available HW capabilities or provide a suitable emulation of the requested action.
+///-	HWContext: A specialized container intended for usage in the underlying driver call structure to pass the currently established Resource and Register environment.  \n
+/// -	It includes a MicroSecDelay object which allows data-flow tag and delay items to be accumulated across separate segments / transactions, which are either consumed in the upper level driver code or passed back to the UTL_Delay_Manager.  \n
+/// -	The SW maintains a default HWContext, for each thread, which is to be used when one is not passed as a direct parameter. \n
+/// Example: Core::HWContext &hwc(Core::TesterBusIf().getThreadInfo().getHWContext());
+/// 
+/// @subsubsection tb541 Runtime interface objects 
+/// The HW Access interface is based on managed system static objects which are provided by the Instrument ConfigDriver(s).  These are wrapped by runtime objects used for accessing and checking the status of the system HW.  The design is split between system static objects and runtime dynamic to optimize the data flow in a multi-thread environment, eliminating the need for mutex objects on the primary data-flow path.
+/// 
+/// @image html TesterBus27.jpg Figure 27: TesterBus HW access runtime object structure
+///           
+/// Here the runtime objects are defined by:
+///-	Resource providing indexing to the current HW, wrapping the defined ResouceId's.
+///-	Register providing a capture / access interface, shielding direct access to the specialized RegisterBus.
+///-	HwStatus support with delay wait / timeout capability: \n
+/// -	Runtime dataflow Tag used to determine when the written data has complete transfer to the HW. \n
+/// -	Instrument defined status items providing a simple Boolean state of current HW conditions. \n
+/// -	Runtime event to capture status item expected and detected status for wait on capability.
+/// 
+/// @subsubsection tb542 HWContext contains the Runtime access objects
+/// Supporting the runtime objects is a HWContext container object which is used to hold the current HW access 
+/// environment in the given thread for the given call sequence.  The HWContext is expected to become part of 
+/// future SW structures in the upper levels of the system SW.  The exact usage of this is not important to the 
+/// usage of the context, given it is properly initialized prior to passing to thru the call stack or being update to the 
+/// current threads default environment.
+/// 
+/// @image html TesterBus28.jpg Figure 28: Register HW access  (DMA) and Resource Iteration objects
+///  
+/// To assure the HWContext maintains coherency in an exception based environment, it provides internally 
+/// defined pusher objects to protect the Resource and Register information it contains.  These pushers provide 
+/// the only way to update the current state contained in the context.  
+/// 
+/// @code
+/// Core::HWContext &hwc(Core::TesterBusIf().getThreadInfo().getHWContext());
+/// Core::Resource myRsrc(myPin.getResourceId());
+/// for(Core::SegmentRsrcIter segItr(myRsrc); !segItr.atEnd(); ++segItr) {
+///  	Core::HWContext::ResourcePusher push(hwc, *segItr);
+/// 	setupPinLevels(hwc, data);
+/// }
+/// @endcode
+/// Figure 29: Example Code : ResourcePusher usage with HWContext
+/// 
+/// In this example the ResourcePusher updates the HWContext for each interation, restoring the original content 
+/// when the C++ scope is exited, either by normal execution or by the C++ exception call stack processing.
+/// 
+/// @subsubsection tb543 Core::Register object and variations
+/// The Core::Register interface is a defined family of objects.  The base-class Register object maintains the 
+/// current register offset and encoded resource index based on the currently selected RegisterBus capabilities.  It 
+/// uses this to build up the actual HW address given to the RegisterBus shielded interfaces. 
+///-	HwAccess: Providing the general purpose runtime direct access interface.
+///-	DmaScatterBuffer: Providing a random write register capture buffer for DMA play back.  Read is not possible and will issue exception.
+///-	DmaAccessBuffer: Providing a mixed write / read buffer for DMA execution.  Reads are supported with the posted interfaces only.  Non posted reads will issue exceptions.
+///-	DataSequencer: Provides data capture (write, status waits, posted reads) for local play back with the RegisterBus sequencer capabilities.  Usage across RegisterBus segments will issue an exception.
+///-	DataSeqCorrodinator: An object designed for system level control directed by the user test-program.  This will manage localized (per segment) DataSequencer objects linking them together with CpiEvents for synchronous & repeatable test execution, providing event driven test control.
+/// 
+/// Table 8: Register interface methods
+/// @starttable
+/// @startrow
+/// @header{ Register access method }
+/// @header{ HwAccess }
+/// @header{ DmaScat }
+/// @header{ DmaAccess }
+/// @header{ DataSeq Note7 }
+/// @endrow
+/// @startrow
+/// @cell{ setResource(const Resource&) }
+/// @cell{ Yes }
+/// @cell{ Yes  Note2 }
+/// @cell{ Yes  Note2 }
+/// @cell{ Yes  Note2 }
+/// @endrow
+/// @startrow
+/// @cell{ setRegisterBus(RegisterBus &) }
+/// @cell{ Yes  Note1 }
+/// @cell{ Yes  Note2 }
+/// @cell{ Yes  Note2 }
+/// @cell{ Yes  Note2 }
+/// @endrow
+/// @startrow
+/// @cell{ HWStatus::Tag getTag(usDly) }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Exception }
+/// @cell{ Yes  Note8 }
+/// @endrow
+/// @startrow
+/// @cell{ void waitForTag(HWStatus::Tag) }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Exception }
+/// @cell{ Yes  Note8 }
+/// @endrow
+/// @startrow
+/// @cell{ write(func#\, data) }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @endrow
+/// @startrow
+/// @cell{ dmaWrite(func\, array) }
+/// @cell{ Yes }
+/// @cell{ Yes  Note4 }
+/// @cell{ Yes  Note4 }
+/// @cell{ Yes  Note4 }
+/// @endrow
+/// @startrow
+/// @cell{ dmaScatter(DmaScat buffer) }
+/// @cell{ Yes }
+/// @cell{ Yes  Note4 }
+/// @cell{ Yes  Note4 }
+/// @cell{ Yes  Note4 }
+/// @endrow
+/// @startrow
+/// @cell{ postDmaWrite(func\, array) }
+/// @cell{ Yes }
+/// @cell{ Yes  Note5 }
+/// @cell{ Yes  Note5 }
+/// @cell{ Yes  Note4 }
+/// @endrow
+/// @startrow
+/// @cell{ postDmaScatter(DmaScat buffer) }
+/// @cell{ Yes }
+/// @cell{ Yes  Note5 }
+/// @cell{ Yes  Note5 }
+/// @cell{ Yes  Note4 }
+/// @endrow
+/// @startrow
+/// @cell{ unsigned int read(func#) }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Exception }
+/// @cell{ Exception }
+/// @endrow
+/// @startrow
+/// @cell{ dmaRead(func\, array) }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Exception }
+/// @cell{ Exception }
+/// @endrow
+/// @startrow
+/// @cell{ id=postRead(func)                Note3 }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Yes  Note6 }
+/// @cell{ Yes  Note6 }
+/// @endrow
+/// @startrow
+/// @cell{ postRead(func\, &data) }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Yes  Note5\,6 }
+/// @cell{ Yes  Note5\,6 }
+/// @endrow
+/// @startrow
+/// @cell{ postDmaRead(func\, buffer) }
+/// @cell{ Yes }
+/// @cell{ Exception }
+/// @cell{ Yes  Note5\,6 }
+/// @cell{ Yes  Note5\,6 }
+/// @endrow
+/// @endtable
+/// Notes: \n
+///     1. Setting RegisterBus on Register object forces selection of ResourceItem 0 on the segment. \n
+/// 	2. First RegisterBus selected locks in selection, changing the selection issues an exception. \n
+/// 	3. postRead needs prior initPostRead(size), data retrieved with retrieveRead(id) \n
+/// 	4. Dma data is serialized into the recording buffer. \n
+/// 	5. Data buffers/values must have a lifetime longer than the parent Dma, DataSeq objects. \n
+/// 	6. Read data is not available until "isProcessed" is true. \n
+/// 	7. DataSeq can be defined externally to the called methods imply appropriate rules to be followed. \n
+/// 	8. Tag and wait operations are encoded in the dataSequencer to provide precise timing control.
+/// 
+/// Operational specifics:
+///-	DataScatter buffer is intended to play back thru the current context Register.dmaScatter() interface.
+///-	DmaAccess buffer is owned by the creation point. \n
+/// -	doDma() performs the DMA operation with the available RegisterBus capabilities which could be an emulation.  After complete it will set "isProcessed()" true, so the read results are available.
+///-	DataSeq has several control methods supporting the additional control needed: \n
+/// -	closeRecording - indicating the recording process is complete, enabling the load state. \n
+/// -	loadSequence - loads the sequence to the available RegisterBus dataSequencer.  Will produce an exception if the selected RegisterBus cannot properly play the sequence (real or emulation mode). \n
+/// -	HwStatus::Tag startSequence(timeout);  Triggers sequence execution returning a waitable tag. \n
+/// -	stopSequence();  Terminates an executing sequence. This is not necessarily a bad thing if the sequence is setup to capture the last N values of a given execution. In this case only the outside control SW knows when the capture process is complete and can stop the sequencer process.  \n
+/// -	processResults(); will process the results of a completed data sequence operation moving the requested read data into the read result space, setting "isProcessed" true when complete.
+/// 
+/// @subsubsection tb544 Core::Resource object and iteration
+/// The Resource object is the primary indexing mechanism, to move from the SW space to the HW space, including information reference to the matching instrument ConfigDriver objects.  It provides a full suite of creation and logic operations to support whatever selection process is most efficient for a given HW and SW driver implementation.  Along with this a suite of predefined iteration objects are defined.  Additionally, both the Resource and ResourceIter can be printed to std::cout to display there current state.
+/// 
+/// Table 9: Resource creation / logic / test methods
+/// @starttable
+/// @startrow
+/// @header{ Resource(); }
+/// @header{ Empty resource selecting NullRsrcItem }
+/// @endrow
+/// @startrow
+/// @cell{ Resource(std::string&); }
+/// @cell{ Name lookup to known items\, may result in NullRsrcItem. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource(const char*); }
+/// @cell{ Name lookup to known items\, may result in NullRsrcItem. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource(const ResourceId&); }
+/// @cell{ Auto conversion supported for C++ compiler usage. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource(const Resource&); }
+/// @cell{ Copy of self. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource   = Resource / ResourceId }
+/// @cell{ Replaces contents }
+/// @endrow
+/// @startrow
+/// @cell{ Resource &= Resource / ResourceId }
+/// @cell{ BitWise AND\, May result in NullRsrcItem. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource |= Resource / ResourceId }
+/// @cell{ BitWise OR\,  Grows to include both items. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource -= Resource / ResourceId }
+/// @cell{ BitWise Subtract of rhs\, May result in NullRsrcItem. }
+/// @endrow
+/// @startrow
+/// @cell{ Resource += Resource / ResourceId }
+/// @cell{ Same as BitWise OR\, Grows to include both items. }
+/// @endrow
+/// @startrow
+/// @cell{ bool any() const  }
+/// @cell{ Fast test for any selected items. }
+/// @endrow
+/// @startrow
+/// @cell{ bool empty() const }
+/// @cell{ Fast test for NO selected items. }
+/// @endrow
+/// @startrow
+/// @cell{ bool hasIntersect(Rsrc/RsrcId/BitMask) }
+/// @cell{ Fast test for set overlap has contained items. }
+/// @endrow
+/// @startrow
+/// @cell{ bool isAndEmpty(const Resource&) }
+/// @cell{ == !hasIntersect();  Fast logic based interface. }
+/// @endrow
+/// @startrow
+/// @cell{ bool hasUnion(const Resource&) }
+/// @cell{ Fast test for set union has contained items. }
+/// @endrow
+/// @startrow
+/// @cell{ bool isOrEmpty(const Resource&) }
+/// @cell{ == !hasUnion();  Fast logic based interface.  }
+/// @endrow
+/// @startrow
+/// @cell{ bool hasConjunction(const Resource&) }
+/// @cell{ Fast test for set conjunction\, not in both\, contained items. }
+/// @endrow
+/// @startrow
+/// @cell{ bool isXorEmpty(const Resource&) }
+/// @cell{ == !hasConjunction();  Fast logic based interface.  }
+/// @endrow
+/// @startrow
+/// @cell{ bool isInclusive(const Resource &rhs) }
+/// @cell{ Fast test for self fully contains items in RHS. }
+/// @endrow
+/// @startrow
+/// @cell{ bool fullyContains(const Resource &rhs) }
+/// @cell{ == isInclusive();  Better understood name?? }
+/// @endrow
+/// @startrow
+/// @cell{ bool isExclusive(const Resource &rhs) }
+/// @cell{ Fast test for RHS / LHS are unique. Non-empty / no overlap. }
+/// @endrow
+/// @startrow
+/// @cell{ bool isEquivalent(const Resource&) }
+/// @cell{ Test for equivalence of bitMask and other content. }
+/// @endrow
+/// @endtable
+/// 
+/// The Resource and ResourcedItem / ResourceId offer some additional interfaces.
+///-	int getInstrRelativeId() const;  This returns the instrument relative index for the currently selected item, or -1 if a group or null is selected.
+///-	const std::string &getName() const;  Returns the current content name. In the case of the Resource this could be a built-up list of Name logic operation Name, ....
+/// 
+/// @subsubsection tb5441 ResourceIter specializations
+/// The SW provides the following ResourceIteration types, which all offer a common interface.  
+///-	InstrTypeRsrcIter:  Iterates a resource for each instrument type it contains.
+///-	SlotRsrcIter: Iterates a resource for each slot it contains.
+///-	SegmentRsrcIter: Iterates a resource for each separate segment / RegisterBus grouping it contains.
+///-	RsrcItemIter: Iterates to the individual ResourceItem for all contained items.
+/// 
+/// The ResourceIter objects include the following standard interfaces:
+///-	\<ResourceIterType\>(const Resource &);  Creation referencing given resource object.
+///-	bool atEnd() const;  This is the basic test method for all Resource iterators.
+///-	++iter;	The Resource iterators only offer pre-iteration to assure efficient usage.
+///-	setBegin(); setEnd();  Restart or terminate the iteration sequence.
+///-	int getIterId() const; Returns the iterator types unique id assignment for the current position.
+///-	int numItems() const;  Returns the number of iteration items selected in the current iterator.
+///-	Standard /< /> == const iterator comparison operations.
+/// 
+/// Table 10: Common Resource / ResourceIter  object / data access methods
+/// @starttable
+/// @startrow
+/// @header{ Const ResourceItem &getFirstResourceItem(); }
+/// @header{ Returns first selected Resource Item or NullRsrcItem.  	Note1 }
+/// @endrow
+/// @startrow
+/// @cell{ Const InstrTypeInfo &getInstrTypeInfo(); }
+/// @cell{ Returns selected InstrumentTypeInfo or NullTypeInfo.	Note1 }
+/// @endrow
+/// @startrow
+/// @cell{ Const InstrumentInfo &getInstrInfo(); }
+/// @cell{ Returns selected InstrumentInfo or NullTypeInfo. 	Note1 }
+/// @endrow
+/// @startrow
+/// @cell{ RegisterBus &getRegisterBus(); }
+/// @cell{ Returns selected RegisterBus or NullRegBus.	Note1 }
+/// @endrow
+/// @startrow
+/// @cell{ Instrument &getInstrument(); }
+/// @cell{ Returns selected Instrument;  or issues Exception }
+/// @endrow
+/// @startrow
+/// @cell{ int getSiteId() const }
+/// @cell{ Returns -1 or selected siteId.	Note1 }
+/// @endrow
+/// @startrow
+/// @cell{ int getSlotId() const }
+/// @cell{ Returns -1 or selected slotId.	Note1 }
+/// @endrow
+/// @startrow
+/// @cell{ int getInstrItemId() const }
+/// @cell{ Returns -1 or selected InstrItemId.	Note1\,2 }
+/// @endrow
+/// @startrow
+/// @cell{ int getInstrTypeId() const }
+/// @cell{ Returns -1 or selected InstrTypeId.	Note1\,2 }
+/// @endrow
+/// @startrow
+/// @cell{ Const InstrTypeInfo *currInstrTypeInfo(); }
+/// @cell{ Returns selected InstrumentTypeInfo or \<null\> 0. }
+/// @endrow
+/// @startrow
+/// @cell{ Const InstrumentInfo *currInstrInfo(); }
+/// @cell{ Returns selected InstrumentInfo or \<null\> 0. }
+/// @endrow
+/// @startrow
+/// @cell{ InstrumentBase *currInstrumentBase(); }
+/// @cell{ Returns selected InstrumentBase or \<null\> 0. }
+/// @endrow
+/// @startrow
+/// @cell{ RegisterBus *currRegisterBus(); }
+/// @cell{ Returns selected RegisterBus or \<null\> 0. }
+/// @endrow
+/// @endtable
+/// Note:	1.ResourceIter issues exception on data access interfaces if not valid.  Not valid indicates either nothing is 
+/// selected or the group spans multiple items with different information. \n
+/// 	2. InstrTypeId and InstrItemId are each a sequence guaranteed to be unique, but indeterminate order.
+/// 
+/// For a given Resource of unknown origin, the user can only guarantee access by passing the Resource through 
+/// the associated iterator before accessing the needed information, as follows:
+/// 
+/// Table 11: Resource iteration guaranteed access 
+/// @starttable
+/// @startrow
+/// @header{ Common access method }
+/// @header{ RsrcItemIter }
+/// @header{ SegmentRsrcIter }
+/// @header{ SlotRsrcIter }
+/// @header{ InstrTypeRsrcIter }
+/// @endrow
+/// @startrow
+/// @cell{ getInstrTypeInfo() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @endrow
+/// @startrow
+/// @cell{ getInstrTypeId() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @endrow
+/// @startrow
+/// @cell{ getInstrInfo() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ No }
+/// @endrow
+/// @startrow
+/// @cell{ getInstrument() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ No }
+/// @endrow
+/// @startrow
+/// @cell{ getInstrItemId() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ No }
+/// @endrow
+/// @startrow
+/// @cell{ getSlotId() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ No }
+/// @endrow
+/// @startrow
+/// @cell{ getRegisterBus() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ No }
+/// @cell{ No }
+/// @endrow
+/// @startrow
+/// @cell{ getFirstResourceItem() }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @cell{ Yes }
+/// @endrow
+/// @endtable
+/// 
+/// @subsubsection tb545 HWContext dataflow delay handling
+/// Facilitating dataflow and status handling in a write-posted Databus environment, and also provide transparent 
+/// DataSequencer support, the SW provides a set of data access objects. 
+///-	HwStatus::Item:  Identifying a boolean status item which can be waited on.  The ConfigDriver is expected to fill in the table in the RegisterBus for commonly used register status for a given instrument.  With the CPI based HW capabilities, these items are programmed into the CPI Status Poller for mirroring directly into CPU memory.  They can also be directly encoded into DataSequencer executions.
+///-	HwStatus::Event:  This wraps the HwStatus:Item capturing the current Item state and the requested state.  It provides runtime support to check the status each time requested, until the requested state is reached.  With the CPI DataSequencer, this encoded in the sequencer wait-for condition when used.
+///-	HwStatus::Tag: Including delay. This provides a dataflow check point to be appended to the end of a data-transfer, followed by a fixed delay.  With the CPI DataSequencer, the basic tag is encoded in the sequencer as a wait-for time pause, matching the captured tag delay value.
+/// 
+/// Usage of the Tagging process is a REQUIRED element in all driver HW transactions, both the Physical and 
+/// Config drivers.  This is required because the PCIe fabric has a buffer capacity of 1MByte in the data-path 
+/// between the CPU and the instrument HW.  Using the Tagging process assures the data has been received by 
+/// the HW and the associated wait-for events have been processed by the HW.
+/// 
+/// @image html TesterBus30.jpg Figure 30: HW based dataflow and delay objects
+///  
+/// To assure proper handing, both the HW implementation and SW emulation environment follow a specific 
+/// sequence in processing the HwStatus Tag, Delay, and Event elements, as follows:
+/// 1st DataFlow tag is waited for, assuring all prior register transactions have been received.
+/// 2nd TagDelay value is waited on, assuring the proper initialization delay is processed.
+/// 3rd Each Event is processed unit it occurs or the defined time-out condition is meet.
+/// The MicroSecDelay can accumulate a series of Tag items across multiple and or the same RegisterBus 
+/// segments to be waited for by others as needed to support proper HW / SW handshaking. 
+/// 
+/// This tagging / event process is supported by the base-class RegisterBus thru emulation objects providing:
+///-	HwStatus::HwRegisterStatus:  Defines a read register, bits to check and resulting true/false polarity.  Active Event checking triggers a register read for each check-point.
+///-	HwStatus::Tag:  Issues a register read to a RegisterBus specified register address.  This forces the executing thread to pause until the read is statisfied which can only occur after all prior write transactions are processed thru the given instrument data-path up to the point the read-register exists.
+///-	HwStatus::Tag delay value is started in the Cpu using the MicroSecDelay timer mechanism.
+/// 
+/// @subsection tb550 HW Access code examples
+/// The following code examples show a several simple usage scenarios.
+///  
+/// @image html TesterBus31.jpg Figure 31: Example register access with setResource single item selection
+/// 
+/// This highlights the usage of the setResource interface, with a single resourceItem selected providing an 
+/// "atomic" access to any data in the HW register space.
+/// 
+/// @image html TesterBus32.jpg Figure 32: Example register access with setResource group mode
+/// 
+/// This highlights the usage of the setResource using a multi-item group mode access.
+///  
+/// @image html TesterBus33.jpg Figure 33: Example register access with setRegisterBus usage
+/// 
+/// This highlights the usage of the setRegisterBus interface, limits register access to global or Item[0] data only.
+/// 
+/// @code
+/// void ProcessLevels(PinML myPin, dataStruct &data) 
+/// {
+///  	Core::HWContext &hwc(Core::TesterBusIf().getThreadInfo().getHWContext());
+///  	Core::Resource myRsrc(myPin.getResourceId());
+///  	for(Core::SegmentRsrcIter segItr(myRsrc); !segItr.atEnd(); ++segItr) {
+///  	 	Core::HWContext::ResourcePusher push(hwc, *segItr);
+///  		setupPinLevels(hwc, data);
+///  	}
+///  	hwc.usDelay().wait();  // Wait for all segments to complete before return.
+/// }
+/// @endcode
+/// Figure 34: Example Code : ResourceIter usage with HWContext
+/// 
+/// This sequence shows a PinML converted to a Resource object, which is then iterated directly to the per-
+/// Segment resource sections to assure the setupPinLevels can directly program the given levels value.
+/// 
+/// @code
+/// void setupPinLevels(Core::HWContext &hwc, dataStruct &data) 
+/// {
+/// 	Core::Register &reg(hwc.getRegister());
+/// 	reg.setResource(hwc.getResource());
+/// 	reg.write(FuncLevelA, data.levelA);
+/// 	reg.write(FuncLevelB, data.levelB);
+/// 	hwc.usDelay() |= reg.tagDelay(100);  // Add 100us delay tag to wait for.
+/// }
+/// @endcode
+/// Figure 35: Example Code : Register access using HWContext
+/// 
+/// This sequences shows a pre-established HWContext resource be directly used in the Register object, group 
+/// programming the select HW resources.  This assumes the HW have Group resource programming capability as 
+/// the instrument specific Physical is expected to be setup to handle.
+/// 
+/// @code
+/// void setupPinLevels(Core::HWContext &hwc, dataStruc &data) 
+/// {
+///  	Core::Register &reg(hwc.getRegister());
+///  	Core::DmaScatterBuffer buf(reg);
+///  	buf.setResource(hwc.getResource());
+///  	buf.write(FuncLevelA, data.LevelA);
+///  	buf.write(FuncLevelB, data.LevelB);
+///  	reg.dmaScatter(buf);
+/// }
+/// @endcode
+/// Figure 36: Example DmaScatter buffer usage code segment
+/// 
+/// This sequence show a similar setup but using a DmaScatterBuffer to collect the register writes so they are 
+/// processed by the DMA engine in a single transaction. 
+/// NOTE:: This usage with just a couple registers is not a practical usage.  It is provide to show the basic usage.
+/// 
+/// @subsubsection tb551 ResourceMemory providing Resource base storage
+/// The SW provides a ResourceMemory object to help instruments with HW group programming capability. 
+/// 
+/// @code
+/// void ProcessLevels(PinML myPin, dataStruct &data) 
+/// {
+/// 	typedef Core::ResourceMemory<unsigned int> RMemStorage;
+/// 	RMemStorage levelA;
+/// 	RMemStorage levelB;
+/// 
+///        Iterate PinML to individual pin_srec.
+/// 	{
+/// 		// Insert individual pin_srec data into Resource memory
+/// 		//  in the easiest method available.
+/// 		
+/// 		levelA.insert(pin_srec.getResourceId(), data.LevelA);
+/// 		levelB.insert(pin_srec.getResourceId(), data.LevelA);
+/// 	}
+/// 
+///   	Core::HWContext &hwc(Core::TesterBusIf().getThreadInfo().getHWContext());
+/// 	Core::Register &reg(hwc.getRegister());
+/// 
+/// 	for(RMemStorage::iterator rItr(levelA.iteratePerValue()); !rItr.atEnd(); ++rItr) {
+/// 		for(Core::SegmentRsrcIter sItr(rmItr.getResource()); !sItr.atEnd(); ++sItr) {
+///  	 		reg.setResource(*sItr);
+/// 			reg.write(FuncLevelA, rItr.data());
+/// 		}
+/// 	}
+/// 	for(RMemStorage::iterator rItr(levelB.iteratePerValue()); !rItr.atEnd(); ++rItr) {
+/// 		for(Core::SegmentRsrcIter sItr(rmItr.getResource()); !sItr.atEnd(); ++sItr) {
+///  	 		reg.setResource(*sItr);
+/// 			reg.write(FuncLevelB, rItr.data());
+/// 		}
+/// 	}
+/// }
+/// @endcode
+/// Figure 37: Example RegisterMemory code segment
+/// 
+/// This sequence shows the usage of the ResourceMemory object which is filled in a pin by pin basis, being 
+/// accessed by unique values for programming to the HW in group mode.
+/// 
+/// @section tb600 EXAMPLE DUAL-SEGMENT INSTRUMENT
+/// The LTXC 3rd party instrument development package includes an example implementation of a DiamondX system 
+/// instrument.  This includes the Instrument ConfigDriver, Physical Driver, diagnostics, and FPGA configuration files.
+/// 
+/// The example is structured to show the many of the available system capabilities, using a 48 channel instrument. The 
+/// channels are split in dual-segment topology to highlight the independent segment capabilities for register access and 
+/// test-program execution. It includes a plug-on relay module to highlight the module Id capability and usage of system 
+/// supplied I2c interface.  The definition includes a simple register definition targeted to highlight the usage of group 
+/// programming and off-line register simulation capabilities provide by the system.  The FPGA configuration provides an 
+/// example definitions file and sample JTag-loadable FPGA image file.
+/// 
+/// @subsection tb610 Example Instrument HW description
+///  
+/// @image html TesterBus38.jpg Figure 38: Example Dual Segment 48 Channel instrument diagram
+/// 
+/// The example is base on a Diamondx 48 channel instrument using the Phoenix infrastructure.
+///-	CPIn Dual-Segment interface device with the system defined support devices. \n
+/// -	Code Flash device to hold the CPIn image, loaded at power-on, to allow BIOS PCI enumeration. \n
+/// -	ID eeprom, used by the Unison SW to identify the instrument ConfigDriver. \n
+/// -	Cal Data Flash device, providing InstrumentHistory and Cal Data storage. \n
+/// -	Temp sensor, for use by the instrument calibration process and runtime cal usage. \n
+/// -	Optional: PCIe probe landing pad and I2c accessible PowerMonitor are included for debug support.
+///-	24 channel Segment providing the instrument functionality, implemented for lower / upper channels. \n
+/// -	Main FPGA, with JTag configured FPGA based on SW release. \n
+/// -	Several CPLD devices providing needed functional support, updatable from JTag interface.
+///-	Plug-on module using the available I2c interfaces, implemented for lower / upper relay connections \n
+/// -	I2c eeprom, used for identity & user storage as needed. \n
+/// -	I2c Mux and GPIO, showing usage of system provided I2c device library.
+/// 
+/// ** NOTE: A real implementation may want to use the CPI-SPI interfaces (CPI-Spi1 / 2) with the available industry standard SPI based relay driver devices.
+/// 
+/// @subsubsection tb611 Configuration display output
+/// @code
+/// =======================================================
+/// IMA0_Slot16 Slot[16]:LTXC_PHX_EXAMPLE48XX, PN# 718-8013, SN# , VRev 99
+///   BusSM:CPIn:: Rsrc 0x0260 ++IsAlive++
+///   Mod:LoChannels::   ++IsAlive++
+///   Mod:HiChannels::   ++IsAlive++
+///   Mod:LoRelay:: **NonExistent_Id**,PN# ,         SN# ,         VRev *     
+/// ConfigError****
+///   Mod:HiRelay:: **NonExistent_Id**,PN# ,         SN# ,         VRev *     
+/// ConfigError****
+///   Fpga:CPIn::    DesignRev 0x00000000
+///   Fpga:FpgaName:LoChan::DesignRev 0x00000000, ImageFile myFpga_255_1_255.svf
+///   Fpga:FpgaName:HiChan::DesignRev 0x00000000, ImageFile myFpga_255_1_255.svf
+///   IMA0[16]:CPI-Native
+///     CPIn PciID10000 BAR[0]=0[8000] BAR[1]=0[8000] BAR[2]=0[8000]
+///   JTagMasterA configuration:: 2 ports, 4 devices, 30bit max IR length, 10MHz max speed.
+///     Port[0]:JTag1_0: 3 devices, 30bit IR length.
+///       Dev[0]:LoChan == XC6V, DevID:0x00000000, UserCode:0x00000000, Status:0x021
+///       Dev[1]:CPLD1 == MAX7K, DevID:0x00000000, UserCode:0x00000000, Status:0x000
+///       Dev[2]:CPLD2 == MAX7K, DevID:0x00000000, UserCode:0x00000000, Status:0x000
+///     Port[1]:JTag1_1: 1 devices, 10bit IR length.  Dev[0]:CPIn == EP2AGX, DevID:0x00000000, UserCode:0x00000000, Status:0x001
+///   JTagMasterB configuration:: 2 ports, 3 devices, 30bit max IR length, 10MHz max speed.
+///     Port[0]:JTag2_0: 3 devices, 30bit IR length.
+///       Dev[0]:HiChan == XC6V, DevID:0x00000000, UserCode:0x00000000, Status:0x021
+///       Dev[1]:CPLD1 == MAX7K, DevID:0x00000000, UserCode:0x00000000, Status:0x000
+///       Dev[2]:CPLD2 == MAX7K, DevID:0x00000000, UserCode:0x00000000, Status:0x000
+///     Port[1]:JTag2_1: 0 devices, 0bit IR length.
+/// 
+///   RegBus's= ['Seg0', 'Seg1', 'Seg2', 'CpiCfgBus']
+///   Eeprom's= ['InstId-Spare', 'InstId-Scratch', 'Data-Scratch', 'LoRelay- Scratch', 'LoRelay-Spare', 'HiRelay-Scratch', 'HiRelay-Spare']
+///   I2cBus's= ['CpiId', 'CpiB1', 'CpiB2', 'LoRelayA', 'LoRelayB', 'LoRelayC', 'HiRelayA', 'HiRelayB', 'HiRelayC']
+/// @endcode
+/// Figure 39: Example instrument configuration output (sim mode)
+/// 
+/// The system provides a detailed configuration display output which shows all the available instrument data, in 
+/// a topology matching the configDriver structure which optimally should mirror the HW structure. This is:
+///-	Top-level Instrument position and ID. The ID contains information as defined in section  The ID provides name, partNumber, serialNumber, revision, and comment information. 
+///-	Module information, with ID and health status. \n
+/// -	Bus interface module, base resource assignment and module health status. \n
+/// -	Lower / Upper channel module health status. \n
+/// -	Plug-on Module ID and health status information.  (I2c devices are non-existent in sim-mode)
+///-	FPGA information, with designRev (read from HW) and current image path (if known). 
+///-	PCI information, with inteface type, connection / health status, PCI-ID and BAR space assignment.
+///-	JTag information, with summary and per-device detail. \n
+/// -	Device detail provides: DeviceId (FPGA silicon rev info), UserCode (design based), program status. \n
+/// -	** Connection issues are detected and displayed in process to determine JTag information.  This is help-full to diagnose FPGA loading issues, as they are typically related to HW connectivity errors.
+///-	Bus / Eeprom availability for usage by available Debug tools. 
+/// 
+/// See @ref tb712 for a description of the ConfigDisplay utility which provides command-line display 
+/// of the system configuration information.
+/// 
+/// @subsection tb620 Example configDriver software structure
+/// 
+/// The instrument configDriver has a structure similar to the HW block-diagram topology, providing the top-level 
+/// Instrument object and contained InstrumentModules used to properly identify and configure the instrument HW.
+/// 
+/// @image html TesterBus40.jpg Figure 40: Example instrument configDriver object structure
+/// 
+/// For the example definition there are three config objects to be created.
+///-	SampleDualSeg: Representing the Instrument, this implements the system required specializations needed to properly configure, initialize and monitor instrument status / health.  It contains: \n
+/// -	CPInModule representing the InstrumentBusSM module required for all instruments. \n
+/// -	Two BrdHwSection's representing the primary board HW capabilities. \n
+/// -	Two RelayModule's representing the Dut connection front-end.
+///-	BrdHwSection: This represents the board FPGA structure and functionality.  In this example this is the 24Channel board section.  This objects primary responsibility is FPGA configuration and initialization.
+///-	RelayModule: This represents the plug-on relay module.  This objects primary responsibility is for ID support and to provide high-level GPIO relay access to the physical Drivers.  Internally it uses an I2c bus provided by the CPI for access to the contained HW.
+/// 
+/// The source tree for the example matches this structure as shown in Figure 41, with additional debug helper files.
+/// 
+/// @code
+///   -r-xr-xr-x  1 developr eng1  6613 Jun 19 17:14 exampleIsAlive.py
+///   -r--r--r--  1 developr eng1  1157 Jun 20 16:28 Makefile
+///   -r--r--r--  1 developr eng1 10040 Jun 21 23:56 SampleBoardSection.cpp
+///   -r--r--r--  1 developr eng1  3815 Jun 19 17:15 SampleBoardSection.h
+///   -r--r--r--  1 developr eng1  9258 Jun 21 23:57 SampleDualSegment_Instrument.cpp
+///   -r--r--r--  1 developr eng1  5943 Jun 21 23:58 SampleDualSegment_Instrument.h
+///   -r--r--r--  1 developr eng1 13411 Jun 19 17:15 SampleFpgaRegDefinition.h
+///   -r--r--r--  1 developr eng1  4603 Jun 21 23:54 SampleModule.cpp
+///   -r--r--r--  1 developr eng1  2712 Jun 21 23:54 SampleModule.h
+///   -r--r--r--  1 developr eng1  1660 Jun 19 17:15 sampleSmash.slot16
+/// @endcode
+/// Figure 41: Directory tree of example ConfigDriver SW components
+/// 
+/// The additional helper files are: \n
+///     sampleSmash.slot16:  \n
+/// Defines a BusSmash recipe file to validate the instrument data integrity and determine the achievable data transfer speeds.  All instruments are recommended to provide a sample busSmash recipe file. \n
+/// NOTE: BusSmash system utility is described in @ref tb7151. 
+/// 
+///    exampleIsAlive.py :  \n
+/// A register access script (in python) which does a simple write/read and also a resource OR operation and register group write operation.  This is provided as an example to be copied and extended to assist the on-line debug and HW check-out process of a new instrument development.  SW developers can also copy & extend the example to model register interactions to determine the most effective ways to setup & control the HW.  \n 
+/// NOTE: The interactive regTalk interface (described in @ref tb7151) provides interactive support. 
+/// 
+/// @subsubsection tb621 Top-level: SampleDualSeg Instrument object
+/// @code
+/// class SampleDualSeg : public LTXC::Core::Instrument {
+/// 
+/// 	LTXC::Phoenix::CPInModule _myBus;   // DataBus-SystemMonitor HW module.
+/// 	BrdHwSection _loChannels;  // HW Channels  0-23
+/// 	BrdHwSection _hiChannels;  // HW Channels 24-47
+/// 	RelayModule  _loRelays;    //  Replacable relay module, lo chan
+/// 	RelayModule  _hiRelays;    //  Replacable relay module, hi chan
+/// 
+/// public:
+/// 	SampleDualSeg(const LTXC::Core::InstrumentId&, LTXC::Phoenix::InstrumentPciFabric&);
+/// 	~SampleDualSeg();
+/// 
+/// 	static void identifyUnisonIDrivers();
+/// 	const std::string &getInstallDir() const;
+/// 	const std::string &getFactoryName() const;
+/// 
+/// 	int getResourceSpaceSize() const;
+/// 	void getThreadableRsrcTable(LTXC::Core::InstrumentBase::ThreadableRsrcTable&);
+/// 
+/// 	bool checkAndClearStatus(LTXC::Core::TesterBus::ErrorStatus&);
+/// 
+/// 	// Instrument runtime init/reset.
+/// 	void initialize(LTXC::Core::HWContext&);
+/// 	void fullReset (LTXC::Core::HWContext&);
+/// 
+/// protected:
+/// 	// Instrument one-time configuration per-type:
+/// 	void instantiateDrivers();
+/// 
+/// 	// Instrument one-time configuration per-slot: 
+/// 	void hwProbe(LTXC::Core::HWContext&);  //  find modules and create resources
+/// 	void createSpecialGroups(); 	//  create special ResourceGroups for the instrument
+/// 	void configFinalize(LTXC::Core::HWContext&, LTXC::Core::InstrumentConfig::ConfigMode);
+/// 
+/// 	// Initialize / reset any top-level instrument SW items.
+/// 	//  Associated modules should take care of the hardware.
+/// 	void selfInit(LTXC::Core::HWContext &);
+/// 	void selfReset(LTXC::Core::HWContext &);
+/// };
+/// @endcode
+/// Figure 42: Sample 48 channel Dual Segment instrument object
+/// 
+/// For the top-level instrument, it designed to mirror the HW structural layout, providing a SW representation of 
+/// the instrument HW.  Being a Diamondx instrument, the instrument %constructor must match the defined Phoenix 
+/// infrastructure signature, taking an InstrumentId and the Phoenix slot interface object.
+/// 
+/// Constructor requirements.
+///-	Instantiate & register the contained modules and configure the Instrument JTag device chains.
+///-	Establish register definition tables, used for register simulation and name lookup by the debug tools.  
+/// 
+/// It then provides the configuration Instrument required interfaces:
+///-	identifyUnsionIDrivers: Registers the instrument DriverNames.  *** Under construction.  
+///-	instantiateDrivers: Initiates the loading of the PhysicalDrivers. *** Under construction.
+///-	getInstallDir:  returning the install directory available from the instrument factory object.
+///-	getFactoryName: returning the defined instrument factory name.
+///-	getResourceSpaceSize: returning the value 48 for this instrument type.
+///-	getThreadableRsrcTable: delegating the request to the CPInModule.
+///-	initialize: For Diamondx instruments, delegates the request to the Instrument::initSerial method.
+///-	fullReset: For Diamondx instruments, delegates the request to the Instrument::resetSerial method.
+/// 
+/// For initialization and setup support it provides detailed specializations for instrument functionality:
+///-	hwProbe: This identifies the instrument ResourceItems and informs the CPInModule of the assignment.
+///-	createSpecialGroups: This creates the ResourceItem naming matching the Unison Adapterboard user syntax.  For this example it also assigns each CPIn segment exclusively to each BrdHwModule.
+///-	checkAndClearStatus: This calls the instrument specific interfaces to check (and capture) status errors.
+/// 
+/// For configuration / initialization / reset, it provides the final wrap-up support for the instrument.
+///-	configFinalize: This starts up the CPIn status pollers after the other modules are configured.
+///-	selfInit: Provides instrument level initialization, after the other modules are all initialized.
+///-	selfReset: Provides instrument level reset, after the other modules are all reset.
+/// 
+/// @subsubsection tb622 DualSegment: BrdHwSection InstrumentModule object
+/// @code
+/// class BrdHwSection : public LTXC::Core::InstrumentModule {
+/// 	LTXC::Core::JTagFpga     _myFpga;
+/// 	LTXC::Core::RegisterBus &_myBus;
+/// 
+/// 	// registered mirrored status used in checkStatus interface.
+/// 	LTXC::Core::HwStatus::ItemPtr _iMainErr;
+/// 	LTXC::Core::HwStatus::ItemPtr _iAnaSeqErr;
+/// 	LTXC::Core::HwStatus::ItemPtr _iDutAlarm;
+/// 	LTXC::Core::HwStatus::ItemPtr _iSeqBusy;
+/// 
+/// public:
+/// 	BrdHwSection(const LTXC::Core::InstrumentInfo&, LTXC::Core::RegisterBus&,  LTXC::Core::JTagPort&);
+/// 	~BrdHwSection();
+/// 
+/// 	bool isAlive(LTXC::Core::HWContext &, std::ostream *str=0) const;
+/// 
+/// 	bool checkAndClearStatus(LTXC::Core::TesterBus::ErrorStatus &);
+/// 
+/// 	// Databus integrity check support (BusSmash items).
+/// 	void addTestRegisters(LTXC::Core::TestSupport::RegisterSet &) const;
+/// 	void addTestHydrants(LTXC::Core::TestSupport::HydrantSet &) const;
+/// 
+/// private:
+/// 	// One time call after FPGA loading to finalize the config.
+/// 	void configFinalize(LTXC::Core::HWContext 
+/// &LTXC::Core::InstrumentConfig::ConfigMode);
+/// 	// Initialize / reset our hw.
+/// 	void selfInit(LTXC::Core::HWContext&);
+/// 	void selfReset(LTXC::Core::HWContext&);
+/// };
+/// @endcode
+/// Figure 43: Sample 24 channel Board Segment object
+/// 
+/// This is the board object representing the primary Hw register space implemented by a JTag (SW-loaded) 
+/// FPGA. It has a primary responsibility to manage the FPGA configuration process by properly defining the 
+/// module and FPGA name information, JTag access interface.  It needs to provide the configuration register 
+/// setups needed after the FPGA is loaded, also optionally any setup needed before loading begins.
+/// 
+/// Constructor requirements.
+///-	Instantiate & register the configurable FPGAs and instantiate the module JTag device /  structure.
+///-	Create & assign module (FPGA) specific HwStateItems for CPIn StatusPoller handling.
+/// 
+/// For initialization and setup support it provides detailed specializations for instrument functionality:
+///-	isAlive: perform a simple register read / write / read sequence to verify module data accessibility.
+///-	configFinalize: perform final initialization after the FPGA is loaded, including update of the FPGA Hw 
+/// Revision value to the FPGA SW object.
+///-	checkAndClearStatus: checks the state of the HwStateItem error items.  If no error, does an immediate return with basically no overhead.  On error, performs a detail analysis and reporting of the error condition, followed by clearing of the error for the next check process.
+///-	selfInit:  Perform any required initialization, clearing / initializing persistent data storage, followed by a fullReset to fully initialize the instrument HW.  Must reload Sw initialized CalData values in the HW.
+///-	selfReset: Perform a full module reset, unlocking the instrument from any / all lockup conditions WITHOUT loosing any test-program related persistent data. IE. Digital Pattern memory is not affected.
+/// 
+/// For system data integrity support the following methods are recommended.  These are for the "busSmash" facility to determine Databus bandwidth capability and assure robustness in a high-data access environment. BusSmash is described in @ref tb7153.
+///-	addTestRegisters: defines atleast one register which can be safely written with random data patterns in a Databus test session with no harm.  Registers should be chosen based on data-path position within the instrument design to highlight data-flow control-points that will influence data congestion / integrity.
+///-	addTestHydrants: defines available internal memory storage areas that can be DMA loaded / read.  Access is used to determine instrument bandwidth capabilities in a fully threaded environment.
+/// 
+/// @subsubsection tb623 DualSegment plug-on: RelayModule InstrumentModule object
+/// @code
+/// class RelayModule : public LTXC::Core::InstrumentModule {
+/// public:
+/// 	RelayModule(LTXC::Core::InstrumentInfo&, LTXC::Core::I2C_Bus&);
+/// 	~RelayModule();
+/// 
+/// 	bool isAlive(LTXC::Core::HWContext&, std::ostream *str=0) const;
+/// 
+/// 	const LTXC::Core::InstrumentId &getId() const { return _modId; }
+/// 	LTXC::Core::IdEeprom *findIdEeprom() { return &_idEp; }
+/// 	bool validId(LTXC::Core::HWContext&);
+/// 	void hwProbe(LTXC::Core::HWContext&);
+/// 
+/// 	LTXC::Core::Eeprom *findEeprom(const std::string&, std::string*);
+/// 	void configFinalize(LTXC::Core::HWContext&, LTXC::Core::InstrumentConfig::ConfigMode);
+///  
+/// private:
+/// 	LTXC::Core::I2C_Bus     &_iBus; // Our parent Bus.
+/// 
+/// 	LTXC::Core::I2C_EepromT1 _eep; // Our ID sitting directly on parent Bus, dev0.
+/// 	LTXC::Core::IdEeprom     _idEp; 
+/// 	LTXC::Core::InstrumentId _modId;
+/// 
+/// 	LTXC::Core::I2C_Expander _pca9546a; // 4-port I2c bus multiplexer.
+/// 
+/// 	LTXC::Core::I2C_Gpio     _gpioDevA;
+/// 	LTXC::Core::I2C_Gpio     _gpioDevB;
+/// 	LTXC::Core::I2C_Gpio     _gpioDevC;
+/// };
+/// @endcode
+/// Figure 44: Sample plug on RelayModule with ID and I2c interface
+/// 
+/// This represents a simple plug-on module where the primary configuration support is module existence and identity.  Here the existence of the Id eeprom on the I2c bus defines both module existence and identity.  The system identity interfaces are specialized so all the standard system tools can be used.
+/// 
+/// Constructor requirements:
+///- Instantiate & register the associated I2c devices and register the module Id to the Id translator object.
+///
+/// For identity and existence support:
+///-	getId: Returns the modules private Id object, versus the default parent instrument Id.
+///-	findIdEeprom: Returns the modules Id translator, indicating the module has its own id.
+///-	validId: Probes the available Id storage device to indicate the modules existence.
+///-	hwProbe: Establishes the modules state (Exists or Non-existent) for the parent instrument.
+///-	findEeprom: Used to access the module Eeprom(s) as raw devices by the debug tools.
+/// 
+/// For initialization and setup support it provides detailed specializations for instrument functionality:
+///-	isAlive:  Provides a runtime check of module access, using the Id eeprom availability check.
+///-	configFinalize:  For an existing module, updates the module Id object from the Hw eeprom.
+/// 
+/// @subsubsection tb624 Instrument Register definition for simulation support
+/// @code
+/// #include "xdb/RegTypes.h"
+/// namespace VENDORX {
+///   namespace DMDX_INSTR_ABC {
+///     namespace MY_FPGA {
+///       // Definitions for SEQ_MEM hydrant (data + pointer register)
+///       const LTXC::XDB::REG_ADDR_TYPE SEQ_MEM_P = 0x2B0;
+///       const LTXC::XDB::REG_MASK_TYPE SEQ_MEM_P_ADR      = 0x00007fff;
+///       const LTXC::XDB::REG_ADDR_TYPE SEQ_MEM   = 0x2B4;
+///       const LTXC::XDB::REG_MASK_TYPE SEQ_MEM_DATA       = 0xffffffffL;
+/// 
+///       // Definitions for PIN_STATUS
+///       const LTXC::XDB::REG_ADDR_TYPE PIN_STATUS = 0x3B0;
+///       const LTXC::XDB::REG_MASK_TYPE PIN_STATUS_ADCBSY  = 0x00000001;
+///       const LTXC::XDB::REG_MASK_TYPE PIN_STATUS_ALARM   = 0x00000002;
+///       const LTXC::XDB::REG_MASK_TYPE PIN_STATUS_ASTAT   = 0x00000010;
+///       const LTXC::XDB::REG_MASK_TYPE PIN_STATUS_ASTAT_N = 0x00000020;
+///       const LTXC::XDB::REG_MASK_TYPE PIN_STATUS_LFAIL   = 0x00000040;
+///       const LTXC::XDB::REG_MASK_TYPE PIN_STATUS_LFAIL_N = 0x00000080;
+/// 
+///       // Definitions for MAGNITUDE
+///       const LTXC::XDB::REG_ADDR_TYPE MAGNITUDE = 0x5E0;
+///       const LTXC::XDB::REG_MASK_TYPE MAGNITUDE_VAL      = 0x003fffff;
+/// 
+/// #ifdef INSTALL_REGTABLE
+///       void installRegTable(LTXC::XDB::RegisterTable *tbl) {
+///         LTXC::XDB::RegisterTable &myRegs = tbl->addLevel("MY_FPGA_NAME");
+///         myRegs.add(new LTXC::XDB::RegisterInfo("SEQ_MEM", SEQ_MEM, 0, 0xffffffffL), new LTXC::XDB::MemHydrant(32768,SEQ_MEM_P,SEQ_MEM_P_ADR));
+///         myRegs.add(new LTXC::XDB::RegisterInfo("PIN_STATUS", PIN_STATUS, "0- 23", 0x00000042),
+///                    new LTXC::XDB::RWBitControl("RC", PIN_STATUS_ALARM, PIN_STATUS_ALARM, "RC", PIN_STATUS_LFAIL, PIN_STATUS_LFAIL, 0));
+///         myRegs.add(new LTXC::XDB::RegisterInfo("MAGNITUDE", MAGNITUDE, "0,2..22", 0x003fffff));
+///       }
+/// #endif // INSTALL_REGTABLE
+///     } // End MY_FPGA_NAME
+///   } // End INSTRUMENT_NAME
+/// } // End VENDOR_NAME
+/// @endcode
+/// Figure 45: Sample Register definition file enabling simulation support
+///
+/// The register definition file is constructed with two primary purposes. \n
+///     1. Provide a fixed definition of instrument Register address assignment for all driver SW to use. \n
+///     2. Provide a RegisterTable description describing to the system the instument register structure.
+///
+/// The first part, the common register definition part is simply a Best Known Metho to assure consisten usage of the HW by the 
+/// system SW. The second part, the RegsiterTable enables the system to provide a register mirror simulation environment, fully
+/// emulating the CPI defined resourcing capabilities. Hydrant support is also provided using the defined simulation memory depth.
+///
+/// The RegisterTable object structure is shown in @ref tb721 with the object definitions detailed in the supplied on-line
+/// Doxygen files. The basic elements of the table are:
+///- RegisterInfo: defining Register Name, Address, BitMask representing ResourceItems, and DataMask.
+///- RWBitControl: definition special write control bits, affect type, and affected bits. This is a null terminated list alloing multiple definitions for a single register. Known affect types are: \n
+/// - RC = Latched status read, write 1 to clear affected bits. Latches to 1. \n
+/// - RS = Latched status read, write 1 to set affected bits. Latches to 0. \n
+/// - WE = Write enable. Affected bits are not updated with written data unless control bit is 1. \n
+/// - W = Write only, reads zero. Used for triggering HW actions. No simulation support.
+///- MemHydrant: defining memory Hydrant interface for simulation support. Definition applied to the Dataport referncing the Pointer register and address field mask. Includes simulation depth requirement.
+/// 
+/// @section tb700 APPENDIX
+/// @subsection tb710 Debug support interface
+/// @subsubsection tb711 cmiService
+///     cmiService [-server]	== system configurator, loading Fpga's, server mode provides python tool access
+///
+/// cmiService is the system "Configuration Management Interface" service. From an overall system standpoint it provides
+/// a light-weight system configuration executable, which is used to configure the system FPGA's. When run in server
+/// mode, it also provides a TesterBus HW access interface, used by most of the system debug/ analysis python tools.
+/// NOTE: Unison OPTool alos provides the TesterBus HW access interface.
+///
+/// Detailed cmiService documentation is provided in the system maintenance documentation.
+/// 
+/// @subsubsection tb712 ConfigDisplay.py
+/// @code
+/// linx-sys20% $CUSTOMER_DIR/python/ConfigDisplay.py -h
+/// ConfigDisplay:
+/// Display system config.
+/// 
+/// Optional Parameters:
+///         -s        : single line display per instrument
+///         -speedchk : do python speed check on each slot
+///         -scani2c  : enable i2c scan on each instrument (with multi-temp read)
+///         -dispRsrc : Display resource setup
+///         -dispEvent: Display event capability & setup
+///         -dispNav  : Display cap navigation information
+/// @endcode
+/// 
+/// The ConfigDisplay utility provides an overall view of the system, with per-slot instrument configuration and 
+/// basic health check status.  The health status includes: PCI Databus connection, Module, and JTag device 
+/// status, all which is useful in isolating issues encountered in the configuration of a given system environment.
+/// @ref tb611 shows an example output for the example instrument configuration.
+/// 
+/// @subsubsection tb713 CapConfigUpdater.py
+/// @code
+/// linx-sys20% $CUSTOMER_DIR/python/CapConfigUpdater.py -h
+/// Must specify a slot number, or unconfig moduleUpdate
+/// CapConfigUpdater.py:
+/// Program IDEEPROM on Unison based Testers
+/// usage: CapConfigUpdater -<instrument type name> -s=<slot> <ID parameters> : 
+/// Program ID parameters to instrument in slot
+///      : CapConfigUpdater -s=<slot> [-m=<module>] : List current ID contents for slot.
+///          : CapConfigUpdater -unconfig -m=<unconfigModuleId> <ID parameters> : 
+/// Program ID parameters to unconfigured ModuleId.
+/// Parameters:
+///     -v=<parent>           : Instrument parent. Manufacturer name for top level (eg LTXC), instrument name for sub modules
+///     -n=<part name>        : Instrument name
+///     -m=<module>           : Name of module. "Instr" for top level (default if not specified). "*" lists ID for all sub-modules. Not valid for programming
+///     -a=<variation>        : Instrument variation
+///     -e=<revision>         : Instrument revision
+///     -p=<part num>         : Instrument part number
+///     -i=<serial num>       : Instrument serial number
+///     -d=<swdriver name>    : Sw Driver name (when different than <parent>_<partName>
+///     -c=<comment>          : General purpose comments
+///     -force                : Force ID update when changing instrument type
+/// @endcod
+/// 
+/// The CapConfigUpdater utility is used to program the various ID eeproms contained in an instrument.
+/// 
+/// @subsubsection tb714 LoadFpga.py
+/// @code
+/// linx-sys20% $CUSTOMER_DIR/python/LoadFpga.py -h
+/// LoadFpga.py:
+/// Load FPGA's on Phoenix tester
+/// 
+/// Load Parameters:
+///     -noDma                : Do not use DMA for FPGA loading (DMA is used by default)
+///     -force=<slots>      : Force FPGA loading of selected slots even if loaded FPGA version is current
+///     -single               : Load FPGA's in serial order, do not attempt parallel load across slots
+///     -trig[=<slots>]       : Trigger the CPI reload from FLASH for the given slots
+///     -cpi[n|d|x][=<slots>] : Load the CPI instead of module FPGA.
+///     where <slots> is a list, range or combination of slots to load on, eg 1-3,4,6,10-12. If omitted, all slots are tried.
+///     appending 'n', 'd', or 'x' on -cpi forces the particular FPGA type for instruments where type cannot be determined.
+/// @endcode
+/// 
+/// The LoadFpga utility is used to manually initiate an FPGA load / reload event.  This is typically only required 
+/// to load the initial CPI image into a blank instrument, in the manufacturing process.
+/// 
+/// @subsubsection tb715 Inhouse development tools:
+/// Inhouse development tools: (installed in $CUSTOMER_DIR/../inhouse/python directory)
+/// 
+/// @subsubsection tb7151 regTalk
+///   regTalk  == interactive python register read/write shell window.
+/// @code
+/// SELECT(slot#)
+/// <bus>.setResource("Slot#[x]") #  Select resourceItem on slot
+/// RS(<bus>, RegAddr)            #  Read Single register with hex display of result
+/// WS(<bus>, RegAddr, data)      #  Write Single register with hex display of written data.
+/// @endcode
+/// 
+/// @subsubsection tb7152 BringUp
+///   BringUp     # Python debug tool set.  
+///      Peek Poke  tool    Gui access to GLOBAL only registers on any instrument with RegTable defined registers.
+/// @subsubsection tb7153 BusSmash
+/// $CUSTOMER_DIR/../inhouse/python/BusSmash.py \<recipeFile\>
+/// 
+/// @subsection tb720 TesterBus / InstrGeneric toolkit models
+/// Several of the commonly used TesterBus / InstrGeneric toolkit items have their object models described here.
+/// Interface definitions for all of these are provided in the 3rd pary Doxygen package.
+///
+/// @subsubsection tb721 TesterBus RegisterTable structure
+///
+/// @image html TesterBus46.jpg Figure 46: TesterBus- Register definition objects
+/// 
+/// @subsubsection tb722 InstrGeneric I2c and SPI interface structure
+///  
+/// @image html TesterBus47.jpg Figure 47: InstrGeneric- I2c and SPI device objects
+/// 
+/// @subsubsection tb723 InstrGeneric Eeprom object structure
+///  
+/// @image html TesterBus48.jpg Figure 48: InstrGeneric- Eeprom objects
+/// 
+/// @subsection tb730 CPI SegBus HW interface
+/// @subsubsection tb731 Segment: DMA engine
+/// The DMA engine allows the system to achieve the throughput provided by the PCIe fabric, which is 
+/// impossible to achieve without it.  The PCIe protocol is designed specifically for optimal flow of data packets 
+/// managed by PCIe end-point devices.  In many cases the DMA engine in the end-point device is the only place 
+/// it is possible to construct a packet with more than 32 bits of data, necessary to achieve efficient throughput.
+///                
+/// @image html TesterBus49.jpg Figure 49: DMA engine data-flow paths
+/// 
+/// The DMA engine supports data movement from a variety of points.
+///-	CPU memory 		==> Register space (Hydrant or Scatter mode)
+///-	Register Hydrant (memory) 	==> CPU memory
+///-	Register List 			==> CPU memory
+///-	Data Sequencer Measure Fifo	==> CPU memory
+/// 
+/// The DMA engine supports the standard descriptor list for scatter-gather support needed for efficient transfer 
+/// of data to/from CPU memory.  This support is extended to facilitate pin-list handling, where the descriptor table 
+/// is used for register-list read-back of measurement data for increased throughput in parametric tests.
+/// 
+/// The DMA engine supports 32bit or 64bit CPU memory addressing.  The 64bit address mode is only used if the 
+/// upper 32bits of CPU address is non-zero.
+///
+/// @subsubsection tb732 Segment: Data Sequencer
+/// The Data Sequencer is an instruction based state-machine providing register write and read capability with 
+/// synchronization with other instruments and test activities through the Event-Bus and time based instructions.  
+/// It is SW programmed from user defined test data.  It has been a key capability on the X-Series system and is 
+/// being carried forward to the Phoenix infrastructure which allows the capability to be used on all instruments, 
+/// including Diamond adapted instruments.
+/// 
+/// @image html TesterBus50.jpg Figure 50: Data Sequencer data-flow paths
+///             
+/// Key additions to the existing X-Series capability include:
+///-	Status register read and wait, combined across all participating instruments
+///-	Per instrument sequence control for parallel actions
+///-	Measurement results collected and DMA'd to CPU during test execution, minimizing up-load overhead
+/// 
+/// @subsubsection tb733 Segment status & error handler
+/// The segment interface status handler supports the requirement to off-load the CPU polling of instrument 
+/// registers.  The status handler supports a 64 bit status word which it maintains an image of in CPU memory.  
+/// The CPU can directly read this memory without read time implications. The status word is composed of:
+///-	16 bits for Segment interface internal status: (DMA, Data Sequencer, Delay, Errors)
+///-	40 bits for the Status Poller which reads the instrument status / error registers.
+///-	8 bit tag value providing SW visibility of the data-flow in the system.
+/// This 64bit image is mask enabled and is updated in CPU memory when there is a change in the enabled bits.
+/// 
+/// The error handler manages the data communications within the segment interface and reports any detected 
+/// error. It controls several time-out monitors which watch for various data flow lock-up conditions, such as: 
+///-	Data-flow hold-off
+///-	Read return time-out
+///-	DMA data return time-out
+/// It is always accessible from the CPU through the Segment0 interface and can be used to abort and recover 
+/// from any bus activity in progress on a segment.
+/// 
+/// These conditions can be selectively turned to interrupts by the CPI interrupt manager, or into local segment 
+/// Events through the Segment Event Interface, when needed.
+/// 
+/// @subsubsection tb734 Segment Status Poller
+/// The Status Poller is a SW helper mechanism to provide assistance for many of the activities that typically 
+/// required CPU polling and/or frequent status checking in prior systems.  The goal of the Status Poller is to off-
+/// load these time intensive CPU activities.
+/// 
+/// @image html TesterBus51.jpg Figure 51: Status Poller engine
+///       
+/// The Status Poller is a register read engine which can read any register in the segment register map and process 
+/// the read result into any of the 40bits available in the segment status register.  Multiple bits can be derived from 
+/// a single register read result.  The engine runs from a table in a circular fashion providing constant monitoring 
+/// of the instrument HW.  Status reads are processed thru the standard segment IO queue the same as any Data 
+/// Sequencer, CPU, or DMA data request.  As such, status read data is assured to represent the status of the 
+/// HW for any prior written data.  From a data-flow standpoint the Status Poller has the lowest priority for access 
+/// to the segment queue to assure low impact to the test setup and execution process.
+/// 
+/// The Status Poller is setup by the instrument configDriver at system initialization time.
+/// 
+/// @subsubsection tb735 Segment: Delay Accumulator with data-flow Tag
+/// The Delay Accumulator is a SW helper mechanism to provide HW delay and data-flow tagging support to 
+/// provide SW visibility when data is actually processed by the instrument HW.  With one-way data write 
+/// operations and data buffering in the communication fabric to achieve maximum overall performance, it is not 
+/// directly obvious from the CPU when HW operations have been started.  In past architectures this is handled 
+/// with CPU reads of HW status registers at the specific points in time.  The goal of the Delay Accumulator and 
+/// data-flow tagging process is to eliminate this on the Phoenix infrastructure. 
+/// 
+/// @subsubsection tb736 CPI: I2C interface
+/// The I2C interface is provided for board and module identification (ID) through-out the system. The CPI 
+/// contains 3 independently selectable data paths for Instrument ID and module ID support.  It provides the 
+/// standard speeds of 100KHz, 400KHz and 1MHz.
+/// 
+/// @image html TesterBus52.jpg Figure 52: Typical I2C circuit layout
+///                           
+/// Figure 52 shows the typical layout of the I2C circuit for all instruments.  Required devices are:
+///-	InstrId:	8K byte I2C eeprom compatible with Atmel AT24C64C,  400KHz @ 2.5V
+///-	TempSensor:	 compatible with NXP LM75A, a low-cost temp sensor.  The Cold sensor is optional.  The 
+/// Hot sensor needs to be placed where the hottest board air temp is expected.
+/// 
+/// @subsubsection tb737 CPI: JTag interface
+/// The CPI contains JTag interface used for SW loading of FPGA images.  It provides four chains driven from 
+/// two independent controllers. The controllers can perform parallel load operations on the two independent 
+/// chains they drive if the chains are identical.  The interface is speed selectable from 1MHz to 20MHz in several 
+/// steps.
+/// 
+/// To optimize load time, the instruments JTag devices should be laid out in a balanced manner, using the 
+/// following rules.
+/// 1.	Divide Jtag devices into 3 or 4 chains, with a balanced number of devices in each chain.
+/// 2.	If two matching chains exist, they should be connected to the same controller (JTag1 or JTag2), to allow 
+/// the SW to perform parallel load operations.
+/// 3.	If possible keep  slower clock devices isolated from the JTag loaded FPGA chain(s). NOTE: The CPI can 
+/// be located on a slow clock chain since it is not SW loaded with this path.
+/// chain layout should be balanced to create a of instrument designer is requested to Access to the JTag 
+/// interface is provided through the Segment Page0 register space.  It is tied to data flow control so that DMA 
+/// can be used for block transfer.  This provides full speed load capability with a minimal CPU involvement.
+/// 
+/// For data read-back there is a dedicated 32bit TDO read register for each load-path providing parallel data 
+/// capture, which is not flow controlled.  The SW must manage the write / read process to retrieve TDO read data 
+/// as is typical for JTag read back during the an FPGA load process.
+/// 
+/// It is required that all JTag capable devices and logic be visible on the JTag interface, with the CPI itself being 
+/// included as the last device in the main Instrument chain.  The JTag chains need to be designed to run as fast 
+/// as the devices can support, as the speed impacts the SW release change-over and system initialization time. 
+/// 
+/// All instruments provide a JTag debug port to allow external access to the instrument JTag chain as a single 
+/// chain. When the external access is selected, CPI JTag access is not possible to assure debug capability of 
+/// error conditions.  The SW is developed to handle this situation assuming the proper images are loaded.
+/// 
+/// @image html TesterBus53.jpg Figure 53: Typical JTag circuit layout on native Phoenix instrument
+///           
+/// Figure 53 shows the typical layout of the JTag circuit for a native instrument with a three segment CPI.  For 
+/// channel related logic which spans multiple segments, using common FPGA images on both segments, parallel 
+/// loading is desired.  To achieve parallel load capability on matching segments, the JTag layout must be exactly 
+/// the same.  If separate images are needed per segment this is not needed. 
+/// 
+/// @subsubsection tb738 CPI: SPI Interface
+/// The nvRam support is provided by a generic SPI interface and circuit topology common to all instruments.  
+/// The interface is speed selectable from 1MHz to 31MHz in several steps, as defined in the CPI FPGA 
+/// specification, and is flow-controlled for optimal CPU data flow.
+/// 
+/// @image html TesterBus54.jpg Figure 54: Common SPI circuit layout for all instruments
+///                      
+/// The interface provides ChipSelects to directly support up to three devices, two available for instrument 
+/// specialization.  ChipSelect0 is dedicated for the required CalData flash device, running at 31MHz.  Care needs 
+/// to be taken in the layout when adding devices to maintain the 31MHz speed to the CalData device.
+/// 
+/// Access to the SPI interface is provided through Segment1 Page0 registers.  The register interface provides a 
+/// byte write and a 32bit word read capability, both tied to data flow so that DMA can be used for block transfer.  
+/// For writes the block size must be within the eeproms page-write size to assure no loss of data.  
+/// 
+/// From a design standpoint the SPI bus needs to be designed for the highest bandwidth supported by the 
+/// devices used, as the speed directly impacts the SW release change-over and system initialization time. 
+/// 
+/// @subsubsection tb739 CPI: SlotLoadPort
+/// The SlotLoadPort circuit topology includes over-ride capability so the SW can recover from possible error 
+/// conditions and can directly trigger CPI reload and associated re-initialization.  
+///                      
+/// @image html TesterBus55.jpg Figure 55: CPI SlotLoadPort circuit layout for all instruments
+/// 
+/// The load port clock speed runs at a 5MHz rate.  The FPGA configuration speed is implementation dependent.
+/// 
+/// @subsubsection tb73A CPI: SDRam interface
+/// The SDRam provides storage for Data Sequencer command sequences and is a mandatory capability for all 
+/// instruments. It is shared by all segments in the CPI and is a key influence to the Data Sequencer speed.
+/// 
+/// DDR2 Ram is the selected memory choice based on the available built-in FPGA support and its perceived 
+/// longevity in the industry as a basic low-cost memory format.  
+/// 
+/// The SDRam selection and design is to deliver the following Data Sequencer performance:
+///-	500ns Data Sequencer instruction speed
+///-	1Meg  instructions per Data Sequencer
+/// 
+/// @subsection tb740 BootTP startup sequence detail
+/// From a processing standpoint the instrument configuration process proceeds as:
+/// 
+/// @code
+/// 1.	Bus-Detect: System configurators are loaded and determine system type and real / simulation mode. 
+/// Multiple configurators are supported and can be active, of which one must be the "system" configurator.
+/// 
+/// Command: BusManager::BusDetect  \n
+///   -> for each detected Configurator::inSimMode() \n
+/// The configurator determines is real or sim mode. Any configurator 
+/// returning "RealMode" puts the system in REAL mode.
+/// 
+/// 2.	Instantiate-Instruments: Active configurators instantiate the available (simulation requested) instruments. 
+/// 
+/// Command: BusManager::ProbeBus \n
+///   -> for each detected Configurator::probe()\n
+/// The configurator instantiates the instruments it detects / supports including infrastructure items. 
+/// Configurators with no instruments are de-activated.
+/// 
+/// 3.	InstrumentTable config: The instrumentTable is fully established and the databus is activated. This is a 
+/// multi-step process involving the configurators and the instrument / busSM modules. 
+/// 
+/// Command: BusManager::configBus / initInstrumentTable / initBus:
+///   -> for each active Configurator::config()
+///        -> for each supported instrument::getBus().busConfig();
+/// This is instrument specialized as needed to establish the basic databus connection. 
+/// Where required this would perform load of the Bus FPGA(s) for the instrument.
+///        -> for each installed instrument::instantiateDependencies();
+/// Each instrument is provided the ability to instantiate (and register to the instrumentTable) any 
+/// dependent instrument objects it may support.  It must perform a busConfig on these locally.
+///   -> InstrumentTable::assignResources();
+///        -> for each instrument::getResourceSpace() and allocate the instrument ResourceItem space.
+///   -> for each active Configurator::init()
+///        -> for each supported instrument::getBus().busInit();
+/// This is instrument specialized as needed to initialize databus for usage, using the 
+/// baseResource assignment now available for the instrument.
+/// 
+/// ***	TesterBus::Resource and HWContext usage is now viable using the base Resource assignments.
+/// 
+/// 3B.  Power-On-Reset: System clocks are (re-)initialized and all instruments are instructed to Power-On-Reset.  The 
+/// configurators assist in this process as they assure the correct sequence on clock initialization / reset as 
+/// required for the specific configuration area of the system.
+/// 
+/// Command: BusManager::powerOnReset
+///   -> for each active Configurator::powerOnReset(HWContext&)
+///        -> for each supported instrument::powerOnReset(HWContext&);
+/// This is instrument specialized as needed to perform the required powerOnReset sequence.
+/// 
+/// ***	This  is the last step the BusManager and Configurators are involved in the startup process as the system 
+/// bus structure is expected to be fully functional at this point in time.
+/// 
+/// 
+/// 4.	Probe-Instruments: All instruments are instructed to probe for there functional pieces and allocate / register 
+/// the instrument provide ResourceItems to the TesterBus::ResourceManager.
+/// 
+/// Command: Instrument::probeConfig(HWContext&);
+///   -> for each instrument:: probeConfig(HWContext&);
+///          -> hwProbe( HWContext &);
+/// This is an instrument required specialization. It is to probe the hw configuration, determining 
+/// any plugon modules and to identify the active resources, which are registered to the 
+/// baseClass with the method:  registerRsrcList(const Cosmos::BitMask&).
+///          -> for all instrument modules::probeWrapup( HWContext &);
+/// This is an optional module specialization.
+/// As part of thie sequence, probeConfig assures the instrument ResourceItems are properly created.
+/// ** probeConfig can be specialized if needed given the ResourceItems are properly created.
+/// 
+/// 5.	Configure TesterBus::ResourceManager: The ResourceManager iterates through all instruments, taking 
+/// management responsibility of the ResourceItem for the whole system.  It creates ResourceGroups for each 
+/// instrument Module / Instance / Type.  It fills in the various system supplied Resource iterator tables.   
+/// Once the ResourceManager tables are fully configured it then re-iterates through all instruments having 
+/// them "createSpecialGroups()" for any other resources they need:
+/// 
+/// Command: Instrument::createSpecialGroups();
+///   -> for each instrument:: createSpecialGroups();
+/// For operation in Unison this is a required specialization. It is optional from an object standpoint. 
+/// Here the instrument is to define the Adapterboard ResourceItem names and any other systematic 
+/// names required by the instrument functional iDriver(s).
+/// 
+/// 6.	Configure-Instruments: All instruments are instructed to configure there hardware, performing FPGA 
+/// loading as required if given the Load or ReLoad command. 
+/// 
+/// Command: Instrument::hwConfig(HWContext&);   *** Iteration BY TYPE
+///   -> for each instrument TYPE:: hwConfig(HWContext&);
+///          -> for all instruments - modules::configInitialize( HWContext &, mode);
+/// *** This is performed individually on all instrument modules for this instrument type.
+/// This is an optional module specialization.  The standard default is typically all that is required 
+/// unless there is some special HW initialization needed prior to FPGA loading.  The baseClass 
+/// implementation will, if in Load or Reload mode and the Fpga is loaded, call the finalizeConfig 
+/// method to  establish the FPGA HW rev information so the flowing load step will only reload 
+/// FPGAs which do not have matching revisions.
+/// 
+///       If Load or Reload mode:  
+/// Find all instrument / module / rev matching FPGA images and associated FPGA instance. 
+///    If Reload, all FPGAs are reloaded.  If Load mode, only rev mis-matched FPGA are loaded 
+/// Create FpgaLoaders for all common groups based on FPGA image. 
+/// Have each loader open and parse the file, ONCE. 
+/// Instruct each loader to load the associated FPGA's.
+/// 
+///          -> for all instruments - modules::configFinalize( HWContext &, mode);
+/// *** This is performed individually on all instrument modules for this instrument type.
+/// This is an optional module specialization. This should execute in all modes to assure proper 
+/// instrument configuration. This must perform any required one-time initialization needed After the 
+/// FPGA has been loaded.  This must properly establish the FPGA HW rev information and if the 
+/// module state is "Configured" verify proper configuration and move the state to either : 
+/// ConfigError or IsAlive.
+/// 
+/// 
+/// 7.	Register Instrument Drivers:  All instrument types are instructed to instantiateDrivers.
+/// 
+/// Command: InstrumentTable::registerDrivers();  *** Iteration BY TYPE
+///   -> for each instrument TYPE:: instantiateDrivers();
+/// *** This is where the Unison IDrivers are identified that belong to this instrument type.
+/// 
+/// 8.	Reset/Initialize system:  Instrument HW and Drivers are initialized for active usage.
+/// 
+/// Command: CAP::Config.Reset = SystemInitialize;
+///   -> for each instrument TYPE:: initialize(HWContext&);
+/// This is a required instrument specialization. This method must fully initialize the instrument hardware, 
+/// performing any calibration HW initialization, clearing of all instrument memories. 
+/// It should include a FullReset of the instrument hardware to unlock any stuck at conditions.
+/// 
+///   -> for all register IDrivers:: initialize();
+/// This is a required iDriver specialization. This method must fully initialize the iDriver data structures 
+/// and establish default hardware settings as required for optimal system operations.
+/// 
+/// ***	At this point control is passed to the Unison system. 
+/// @endcode
+/// @}

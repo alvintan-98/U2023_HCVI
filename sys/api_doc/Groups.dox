@@ -1,0 +1,1995 @@
+/** @mainpage
+@htmlonly
+<a href="modules.html"><img alt="Unison Test Language API Help" src="splash.gif" align="left" border=0></a>
+@endhtmlonly
+*/
+
+/** 
+@defgroup Drivers Instrument Drivers
+@par Instrument Drivers
+
+See these Instrument Driver topics:
+- @ref InstrSupported "Supported Platforms and Instruments"
+- @ref InstrClass "Instrument Classes"
+- @ref InstrTables "Instrument Applicability Tables"
+- @ref InstruArrays "Driver Measure into Arrays"
+- @ref DriverSimArrays "Simulator Measurements"
+- @ref DriverIgnoreUnits "Drivers Ignore Units"
+- @ref DriverDelays "Driver Time Delays"
+
+@anchor InstrSupported
+@par Supported Platforms and Instruments
+
+There are APIs defined in the Unison language for many instruments, for
+use in the Diamond<sub>X</sub>, DxV and X-Series test systems. The
+following tables give the supported hardware.
+
+@starttable
+   @startrow
+       @header{ %Test Systems }
+       @header{ Diamond<sub>X</sub> }
+       @header{ DxV }
+       @header{ X-Series }
+   @endrow
+   @startrow
+	   @cell{ Supported }
+       @cell{ X }
+       @cell{ X }
+       @cell{ X }
+   @endrow
+@endtable
+@newline
+
+- @ref CBITsupport "CBIT Support by Instrument"
+- @ref CLOCKsupport "CLOCK Support by Instrument"
+- @ref CPMUsupport "CPMU Support by Instrument"
+- @ref DCTESTsupport "DCTEST Support by Instrument"
+- @ref DIGITALsupport "DIGITAL Support by Instrument"
+- @ref DSPsupport "DSP Support by Instrument"
+- @ref MATRIXsupport "MATRIX Support by Instrument"
+- @ref RFsupport "RF Support by Instrument"
+- @ref SERDESsupport "SERDES Support by Instrument"
+- @ref TMUsupport "TMU Support by Instrument"
+- @ref VIsupport "VI Support by Instrument"
+
+
+@anchor InstrClass
+@par Instrument Classes
+
+The APIs given here all apply to classes of instruments. For example,
+the API calls for power supply instruments (VI), apply to all of the
+supported X-Series VI instruments (OVI, HCOVI, HVVI, etc.), all of the
+supported Diamond<sub>X</sub>, DxV VI instruments (DPS16, HDVI, VIS16), and all of the 
+PPMU instruments (FX Digital PPMU, DPIN96 PPMU, etc.).
+
+The user programs the class of instruments using a public instance of 
+the corresponding Unison software class. For example, you can program
+all of the VI instruments using "VI." - @ref VIAPIs "VI" is the public
+instance of the %UTL_VI class.
+
+@starttable
+   @startrow
+       @header{ Class Instance Name }
+       @header{ Class Name }
+       @header{ Meaning }
+   @endrow
+   @startrow
+       @cell{ @ref CBITAPIs "CBIT" }
+       @cell{ %UTL_CBIT }
+       @cell{ Control bits\, often used for control of relays }
+   @endrow
+   @startrow
+       @cell{ @ref CLOCKAPIs "CLOCK" }
+       @cell{ %UTL_CLOCK }
+       @cell{ Clocks\, used for controlling AWG and Digitixer CLOCK instruments }
+   @endrow
+   @startrow
+       @cell{ @ref CPMUAPIs "CPMU" }
+       @cell{ %UTL_CPMU }
+       @cell{ Central parametric measure unit }
+   @endrow
+   @startrow
+       @cell{ @ref DCTESTAPIs "DCTEST" }
+       @cell{ %UTL_DCTEST }
+       @cell{ DC measurements based on Levels objects }
+   @endrow
+   @startrow
+       @cell{ @ref DIGITALAPIs "DIGITAL" }
+       @cell{ %UTL_DIGITAL }
+       @cell{ Digital Instruments }
+   @endrow
+   @startrow
+       @cell{ @ref DMMAPIs "DMM" }
+       @cell{ %UTL_DMM }
+       @cell{ Central Digital Multimeter }
+   @endrow
+   @startrow
+       @cell{ @ref DSPAPIs "DSP" }
+       @cell{ %UTL_DSP }
+       @cell{ Arbitrary waveform generators and digitizers }
+   @endrow
+   @startrow
+       @cell{ @ref GPIBAPIs "GPIB" }
+       @cell{ %UTL_GPIB }
+       @cell{ Tester GPIB Bus }
+   @endrow
+   @startrow
+       @cell{ @ref MATRIXAPIs "MATRIX" }
+       @cell{ %UTL_MATRIX }
+       @cell{ Smart Mux on Diamondx and DxV instruments }
+   @endrow
+   @startrow
+       @cell{ @ref RFAPIs "RF" }
+       @cell{ %UTL_RF }
+       @cell{ Radio Frequency }
+   @endrow
+   @startrow
+       @cell{ @ref SERDESAPIs "SERDES" }
+       @cell{ %UTL_SERDES }
+       @cell{ SerDes pin }
+   @endrow
+   @startrow
+       @cell{ @ref SEQUENCER "SEQ" }
+       @cell{ %UTL_SEQ }
+       @cell{ Command sequencer }
+   @endrow
+   @startrow
+       @cell{ @ref SYSTEM "SYS" }
+       @cell{ %UTL_SYS }
+       @cell{ Central tester resources or controls }
+   @endrow
+   @startrow
+       @cell{ @ref TMUAPIs "TMU" }
+       @cell{ %UTL_TMU }
+       @cell{ Time Measurement Units }
+   @endrow
+   @startrow
+       @cell{ @ref VIAPIs "VI" }
+       @cell{ %UTL_VI }
+       @cell{ Voltage and current source and measure }
+   @endrow
+@endtable
+
+Not all API calls are supported on all instruments. Some API calls may
+include multiple signatures, with some signatures supported only on
+some instruments. Some API calls include the use of enumerations, and
+some enumeration values are supported on only a subset of the class of
+hardware.
+           
+@note
+When different instruments are mixed within a single PackageTool PinType,
+all of the pins in the PinType are bound to the tightest constraints of
+any of the hardware included in the PinType.
+
+@anchor InstrTables
+@par Instrument Applicability Tables
+
+For all of the instrument driver APIs, tables are given that list the
+supported instruments. These tables use X to denote the feature is
+supported on the instrument.
+
+@starttable
+   @startrow
+       @header{ Character }
+       @header{ Meaning }
+   @endrow
+   @startrow
+       @cell{ X }
+       @cell{ Feature is supported on this hardware }
+   @endrow
+   @startrow
+       @cell{ * }
+       @cell{ Feature is not supported on this hardware\, but driver does not fault }
+   @endrow
+   @startrow
+       @cell{ V }
+       @cell{ Feature goes to underlying RF driver for overlay drivers when not in RF_MEASURE_EXTENDED mode }
+   @endrow
+   @startrow
+       @emptycell
+       @cell{ (blank) - Feature is not supported on this hardware\, driver will usually fault }
+   @endrow
+@endtable
+
+For the case of *, the driver silently does nothing to the hardware on
+the unsupported pins, but also the driver does not fault. For the
+unsupported (blank) features, the driver will fault if the command is
+executed on hardware that does not support the feature. When a fault
+occurs, the OnRunTimeFault entry subflow is executed, terminating
+program execution, and the 
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Programming_Tools&topic=section_ErrorTool">Error Tool</a>
+is popped up with a message describing the fault.
+
+For example, the feature table for VI.Connect(Pins, Path, Mode) is
+
+@starttable
+  @startrow
+     @header{ Argument }
+     @header{ In/Out }
+     @header{ Acceptable Values }
+     @header{ <center>V<br>I<br>1<br>6<br> <br>&amp;<br> <br>V<br>I<br>1<br>6<br>B</center> }
+     @header{ <center>O<br>V<br>I</center> }
+     @header{ <center>H<br>C<br>O<br>V<br>I</center> }
+     @header{ <center>P<br>P<br>V<br>I</center> }
+     @header{ <center>H<br>V<br>V<br>I</center> }
+     @header{ <center>F<br>C<br>S</center> }
+     @header{ <center>Q<br>F<br>V<br>I</center> }
+     @header{ <center>D<br>P<br>S<br>1<br>6</center> }
+     @header{ <center>H<br>D<br>V<br>I</center> }
+     @header{ <center>V<br>I<br>S<br>1<br>6</center> }
+     @header{ <center>M<br>W<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>F<br>X<br>1<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>F<br>X<br>-<br>H<br>V<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>F<br>X<br>2<br> <br>&amp;<br> <br>F<br>X<br>-<br>H<br>S<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>D<br>P<br>I<br>N<br>9<br>6<br> <br>P<br>P<br>M<br>U</center> }
+  @endrow
+  @startrow
+     @cell{ PinML Pins }
+     @cell{ I }
+     @cell{ VI and digital pins }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+  @endrow
+  @startrow
+     @cell{ VIConnectPathM1D Path }
+     @cell{ I }
+     @stackcell2{ VI_TO_DUT, VI_LOOPBACK }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @stackcell2{ X,X}
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+  @endrow
+  @startrow
+     @cell{ VIConnectModeM1D Mode }
+     @cell{ I }
+     @stackcell5{ #VI_MODE_LOCAL, #VI_MODE_REMOTE, #VI_MODE_REMOTE_HIZ, #VI_MODE_VM, #VI_MODE_THROUGH }
+     @stackcell4{ X,X, ,X}
+     @stackcell4{ X,X,X,X}
+     @stackcell4{ X,X,X,X}
+     @stackcell4{ X,X, ,X}
+     @stackcell4{ X,X, , }
+     @cell{ X }
+     @stackcell4{ X,X, ,X}
+     @stackcell2{  ,X}
+     @stackcell5{ X,X, , ,X}
+     @stackcell4{ X,X, , }
+     @stackcell2{ X,X}
+     @stackcell4{ X,*, ,X}
+     @stackcell4{ X,*, ,X}
+     @stackcell4{ X,*, ,X}
+     @stackcell2{ X,*}
+  @endrow
+@endtable
+
+The table shows that #VI_MODE_REMOTE_HIZ is supported on OVI but not
+VI16; on VI16 it will fault. #VI_MODE_REMOTE does not work on FX1 PPMU,
+but the driver tolerates (ignores) any pins in the call that use FX1
+PPMU resources.
+
+@anchor InstruArrays
+@par Driver Measure into Arrays
+          
+If a driver statement returns results into an array, the driver will
+automatically size the array if the array has not been sized when
+defined by the user. The user can also resize the array to zero length
+using array.Resize(0, SV_CONTENT_LOSE), and the driver will resize it
+when it is used as a destination. In some cases there may an execution
+time expense to perform this array sizing in the driver, particularly
+for M2D data. The array results are returned faster if the user has
+sized the array large enough. If the array is sized too small, a runtime
+error will result. 
+
+@anchor DriverSimArrays
+@par Simulator Measurements
+
+For most driver APIs which return a value from the instrument, such as
+a measurement, there is also a parameter for setting the
+SimulatedValue. The SimulatedValue is the value returned when the API
+is run on a simulated tester. The SimulatedValue is ignored when run on
+real tester hardware, the actual reading is returned.
+
+If a driver API returns results into an array, the driver on the
+simulator will not resize the SimulatedValue data array, it will return
+it as-is. This allows the user to simulate error cases where less data
+than expected, or more, is returned from the API. To simulate normal
+expected test cases, the SimulatedValue array should be correctly sized
+for the number of pins and the number of samples. It can be loaded with
+the expected DSP waveform, for example, to allow follow-on DSP math to
+correctly analyze passing test results.
+
+@anchor DriverIgnoreUnits
+@par Drivers Ignore Units
+
+It is possible to assign units to Float type structured variables (see
+@ref Type_Float). However, unit settings are ignored in driver API
+arguments; 0.002, 2mV, and 2mA are all treated the same.
+          
+@anchor DriverDelays
+@par Driver Time Delays
+          
+Driver statements are either applied right away by the driver, or
+collected and deferred. Non-deferrable statements are all APIs after
+which the user's expectation is to be able to measure some effect on the
+loadboard. APIs for which the user cannot observe any effect until some
+other action is taken (e.g. start a pattern or a DPS instrument) can be
+deferred by the driver until that action. When a runtime driver
+statement which changes the instrument setup occurs, the driver checks
+to see if the settings are the same or if settings are being changed.
+
+- The instrument drivers check the API arguments for redundant settings 
+if the checking doesn't take longer than just applying the settings.
+- If new settings are found and if the given API is not to be deferred, 
+the driver will apply the settings and queue a settling delay.
+- Queuing a delay means that the expiration time stamp is remembered. 
+If another delay comes in, its expiration time stamp is compared with 
+the previous delay expiration time stamp, and the latest of the two is remembered.
+- The action statements such DSP.Start, VI.Measure*, VI.StartMeasure 
+wait for that time stamp to expire before they execute the action.
+- If the user executes the TIME.Wait statement, it will force a wait for 
+the expiration of the time stamp and then wait for the user delay.
+- Not all driver statements queue settling delays. Typically these are 
+the connection, clock setting, and force voltage statements. The force 
+voltage settling delays assume the clamps are open and there is no load.
+
+The intent is to help writing programs portable from one hardware 
+platform to another, but is by no means a 100% solution, i.e., the user 
+delays may need to absorb some portion of the system settling times.
+
+There are two BIFs - @ref EnableSystemDelays "TIME.EnableSystemDelays()"
+and @ref DisableSystemDelays "TIME.DisableSystemDelays()" - that 
+disable/enable the queuing of delays from drivers. By default the delays are 
+enabled. If the user disables it, they will have to take care of the system 
+delays, but may be able to optimize a program for a given tester.
+A program optimized in this way may fail on another tester.
+
+*/
+
+/** 
+@defgroup BIFS Built-In Functions
+*/
+
+/**
+@defgroup Sites Sites
+
+@{
+@par Sites
+
+The Sites object is a support object that provides view and
+control of test sites of the test program. The Sites object acts as a set. The
+interface to the Sites object is a global enumeration called #SITE. The Sites
+object provides an iteration class called SiteIter which can be used to iterate
+through the sites.
+        
+The Unison software creates four global instances of Sites
+which are maintained by the system software: #ActiveSites, #EnabledSites,
+#SelectedSites, and #LoadedSites.
+
+- #LoadedSites are the sites defined by the Active Adapterboard that also
+have their physical resources present in the tester.
+
+- #SelectedSites are the sites set for a specific run of the program; it
+is typically controlled by the prober / handler interface. When running
+by hand, sites can be selected in the
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Programming_Tools&topic=section_BinTool">Bin Tool</a>.
+
+- #EnabledSites is controlled by the Flow interpreter and represents the
+active sites upon entry into a specific FlowNode.
+
+- The #ActiveSites variable is initialized to the sites of the
+FlowNode by the Flow object before entry into the TestGroup object. Within the scope
+of the TestGroup object (user code) the responsibility for maintaining the
+ActiveSites is given to the end user.
+
+Any attempt by the user to change the #EnabledSites,
+#SelectedSites, or #LoadedSites global variables will result in a fault. The user
+has no means to change #EnabledSites. #SelectedSites can only be changed through
+EVXA before the program run is started. #LoadedSites is inferred from the Active
+Adapterboard upon resolve.
+
+@note
+The maximum number of sites supported is 1024.
+
+@par Sites Instantiation
+
+The Sites object is a support object but it does not get created in
+shared memory. The #ActiveSites, #EnabledSites, #SelectedSites, and
+#LoadedSites global variables are created by the system software. The
+user can create local variables and assign them to be equal to any of
+the global classes. The user can manipulate their local variables with
+the methods of the Sites object. The user can iterate through the sites
+using the SiteIter object. The user can also manipulate the #ActiveSites
+global variable within the scope of the sites upon entry to the TestGroup. 
+
+ @} */
+
+/**
+@defgroup StructuredVariableInfo Structured Variables
+*/
+/**
+@defgroup AboutStructuredVariables About Structured Variables
+@ingroup StructuredVariableInfo
+@par Structured Variables
+
+The Unison %Test Language uses unique classes called "structured
+variables" to simplify programming the LTX-Credence test systems that
+run under Unison.
+
+The structured variable is the foundation of the procedural language
+component of UTL. Structured variables:
+
+- support the data types available in C++, and support data constructs common to device test programs
+- relieve the test programmer from having to consider C++ memory programming issues, such as out-of-bounds array access, memory leaks, heap violations, class definition, template instantiation, working with pointers, and working with complex data structure types
+- support multiple DUT sites
+- support "Smart Copy" for fast operation
+- supply iterators for fast traversal of arrays and sites
+- allow usage by name as if they are simple variables
+- know how to print themselves when called by std::cout
+- include a full set of operators and member functions for comparisons, math, etc.
+
+@par Fundamental Types for Structured Variables
+
+UTL, like C or C++, includes typing of variables, like int, float,
+string. Structured variables are similarly typed. Structured variables
+are actually classes, but are meant to be used in the same way one would
+use the fundamental types in C++. The difference is that structured
+variables include their own bounds checking, garbage collection,
+iterators, and more.
+
+Structured variables use a naming convection using suffixes to the type
+
+@starttable
+  @startrow
+     @header{ Suffix }
+     @header{ Meaning }
+  @endrow
+  @startrow
+      @cell{S}
+      @cell{Site-less\; not multisite\, the same value is used for all sites}
+  @endrow
+  @startrow
+      @cell{M}
+      @cell{Multisite\, a potentially different value is available for each site.}
+  @endrow
+  @startrow
+      @cell{1D}
+      @cell{a one-dimensional array}
+  @endrow
+  @startrow
+      @cell{2D}
+      @cell{a two-dimensional array}
+  @endrow
+  @startrow
+      @cell{L}
+      @cell{a List}
+  @endrow
+@endtable
+          
+          
+@starttable
+  @startrow
+     @header{ C++ type }
+     @header{ Scalar }
+     @header{ 1D Array }
+     @header{ 2D Array }
+     @header{ List }
+  @startrow
+      @cell{int}
+      @cell{IntS}
+      @cell{IntS1D}
+      @cell{IntS2D}
+      @cell{IntSL}
+  @endrow
+  @startrow
+      @emptycell
+      @cell{IntM}
+      @cell{IntM1D}
+      @cell{IntM2D}
+      @cell{IntML}
+  @endrow
+  @startrow
+      @cell{unsigned}
+      @cell{UnsignedS}
+      @cell{UnsignedS1D}
+      @cell{UnsignedS2D}
+      @cell{UnsignedSL}
+  @endrow
+  @startrow
+      @emptycell
+      @cell{UnsignedM}
+      @cell{UnsignedM1D}
+      @cell{UnsignedM2D}
+      @cell{UnsignedML}
+  @endrow
+  @startrow
+      @cell{double}
+      @cell{FloatS}
+      @cell{FloatS1D}
+      @cell{FloatS2D}
+      @cell{FloatSL}
+  @endrow
+  @startrow
+      @emptycell
+      @cell{FloatM}
+      @cell{FloatM1D}
+      @cell{FloatM2D}
+      @cell{FloatML}
+  @endrow
+  @startrow
+      @cell{bool}
+      @cell{BoolS}
+      @cell{BoolS1D}
+      @cell{BoolS2D}
+      @emptycell
+  @endrow
+  @startrow
+      @emptycell
+      @cell{BoolM}
+      @cell{BoolM1D}
+      @cell{BoolM2D}
+      @emptycell
+  @endrow
+  @startrow
+      @cell{char[]\, std::string}
+      @cell{StringS}
+      @cell{StringS1D}
+      @cell{StringS2D}
+      @cell{StringSL}
+  @endrow
+  @startrow
+      @emptycell
+      @cell{StringM}
+      @cell{StringM1D}
+      @cell{StringM2D}
+      @cell{StringML}
+  @endrow
+  @startrow
+      @cell{n/a}
+      @cell{ObjectS}
+      @cell{ObjectS1D}
+      @cell{ObjectS2D}
+      @cell{ObjectSL}
+  @endrow
+  @startrow
+      @emptycell
+      @cell{ObjectM}
+      @cell{ObjectM1D}
+      @cell{ObjectM2D}
+      @cell{ObjectML}
+  @endrow
+  @startrow
+      @cell{enum}
+      @cell{EnumS}
+      @cell{EnumS1D}
+      @cell{EnumS2D}
+      @cell{EnumSL}
+  @endrow
+  @startrow
+      @emptycell
+      @cell{EnumM}
+      @cell{EnumM1D}
+      @cell{EnumM2D}
+      @cell{EnumML}
+  @endrow
+  @startrow
+      @cell{n/a}
+      @cell{PinM}
+      @emptycell
+      @emptycell
+      @cell{PinML}
+  @endrow
+@endtable
+          
+This table shows a hierarchy, because for each of the data types,
+adjacent cells to the right or down are made up of multiples of the cell
+to the left or up. For example, a FloatS1D is an array made up with a
+FloatS as each element. A FloatM1D can be thought of as an array of
+FloatM, or as a multisite FloatS1D.
+
+@par BasicVar Type
+          
+All of the structured variable types are derived from the BasicVar type.
+This is useful to know because a BasicVar can be used as a parameter
+when the type of the incoming variable is not known or could be of more
+than one valid type. There are methods for all of the types to allow the
+user to find out its type, configuration, and for Float types, the units
+and other settings.
+
+@par Arrays
+
+Structured variable arrays may be of one or two dimensions. They may be
+instantiated by giving the size, for example,
+@code
+IntS1D myArray(4);
+@endcode
+or instantiated without a size and resized later.
+
+@note
+Do not declare a structured variable array using the C array brackets.
+Unlike C/C++ arrays, the declaration to set the array size uses the
+constructor argument (in parentheses "(size)") not brackets ("[size]").
+It is perfectly legal to declare an array using brackets, but the
+results may not be what is expected.
+
+@code
+FloatM1D array_name[5] // Oops, creates a C array of 5 elements,
+// each of the FloatM1D type.
+// array_name[x] will yield a FloatM1D, not a FloatM         
+@endcode
+
+@par Lists
+
+A list is a an aggregate of all one type, of any length including zero
+elements. A multisite list can have a length that can be different per
+site. In contrast, a 1D or 2D array always has the same number of
+elements per site.
+
+@par Multisite versus Site-less
+
+For the multisite data types, there is space allocated for a separate
+value for each site. To get at the value for a given site, the data must
+be indexed using a variable of type Site. Site-less variables have no
+per-site data, the data is the same for all sites.
+
+When operations are performed on multisite data, generally only the
+active sites are acted on. Data for sites that are not active is not
+touched.
+
+@par Indexing Data
+
+When indexing data in an array, the index is of type int. With a M1D
+variable, there is a 1D array per site. There is an index for the site
+and an index for the data in the 1D array. The compiler uses the data
+type of Site or int to know which index is being referred to. 
+
+@image html SV_array.gif "Example array indexing" 
+
+In the example shown in Figure 1, a Multisite Float 8-element array is
+declared, named V1. V1[4] gives the FloatM per-site data for that array
+element. V1[SITE_3] gives the FloatS1D array for site 3. A single FloatS
+element can be accessed using V1[SITE_1][2].
+
+@par Smart Copy
+
+UTL attempts to minimize the copying of data from one place to another,
+especially for large arrays, in the effort to minimize test time.
+Towards this end, copies that may explicitly look like a copy of data
+may actually be performed as a reference instead. For example,
+
+@code
+FloatM1D arrayA(big_array_size) = 5.0 // only a scalar is stored
+FloatM1D arrayB = arrayA // creates a reference to arrayA
+arrayB[SITE_1][2] = 3.0 // now the arrays differ, arrayB stuffed here
+@endcode
+
+Whether passing data out of a routine as return data or by an output
+argument, users can always treat the structured variable as if it is a
+simple argument type, and pass it as if it is to be copied by value.
+There is no need for memory allocation or pointers. Only in rare
+instances is there a need to use references (&). Behind the scenes, the
+smart copy always passes the data by reference, keeping track of whether
+a copy of the data is required, and only performing the copy as needed.
+
+@sa
+- For more information on Structured Variables, see
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Unison_Test_Language&topic=section_StructuredVariables">Unison Structured Variables</a>.
+
+*/
+
+/** 
+@defgroup GroupSureTests SureTest
+@{
+Unison includes a set of SureTests modules that implement core features and common tests.
+These SureTests provide plug-and-play test construction sufficient to cover many test situations.
+SureTests modules typically address a single item from the device test list.
+SureTests modules are highly optimized for test time performance, and have built in validation, debugging, characterization attributes with no additional C++ coding.
+A SureTest can be used in a test program that is generated by Composer or added manually to a Unison test program using the Unison TestTool.
+SureTests are modular in nature, allowing development of composite tests.
+
+TestGroup objects support a mixture of test methods, SureTests, and function types in a single test object.
+
+@anchor testtool_suretest_sections
+The SureTest module is composed of several sections. Each section focuses on a different aspect of the test.
+These sections are executed in the TestTool as shown below, in the order shown in the following list.
+\htmlonly <style>div.image img[src="TestTool_SureTest_With_Circle.gif"]{width:1000px}</style> \endhtmlonly 
+@image html TestTool_SureTest_With_Circle.gif "Components of a SureTest Within TestTool"
+
+Following provides details on SureTest Sections:
+- @ref SureTestSetupSection      "Setup"
+- @ref SureTestAfterSetupSection "AfterSetup"
+- @ref SureTestExecuteSection    "Execute"
+- @ref SureTestResultsSection    "Results"
+- @ref SureTestAfterTestSection  "AfterTest"
+- @ref SureTestExitSection       "Exit"
+
+@anchor SureTestSetupSection
+@par Setup
+<br>
+The "Setup" section of the SureTest can be used to prepare the DUT for the execution phase of the SureTest, by transitioning the DUT from its current state to the newly required state for the test.
+This section is optional. It utilizes a @ref SureTests_DeviceSetup "DeviceSetup" object for this purpose (refer to @ref SureTests_DeviceSetup "DeviceSetup" for additional details).
+
+@anchor SureTestAfterSetupSection
+@par AfterSetup
+<br>
+The "AfterSetup" section is a breakpoint, that the user can enable after the "Setup" section has executed, for debug purposes.
+
+@anchor SureTestExecuteSection
+@par Execute
+<br>
+The "Execute" section is where the measurements and the test of the SureTest takes place.
+Each SureTest defines the set of input parameters it requires to perform the measurement.
+The user interface supports multiple rows for multiple measurements of the same SureTest.
+Refer to the individual supported SureTest designs for description of the input / output
+parameters along with the overall test methodology.
+<br>
+When a SureTest row is disabled, the resulting SureTest "Value" field is set to UTL_VOID
+(displayed as a blank entry in the GUI) and "Result" field is set to TM_RESULT:TM_NOTEST.
+
+@anchor SureTestResultsSection
+@par Results
+<br>
+The "Results" section of a SureTest can be used to call C++ user functions if required, depending on measurement result values. 
+There can be multiple rows in the "Results" section for multi-step / complex result processing.
+This section is optional.
+<br>
+The user function can take an arbitrary number of input and output reference parameters.
+As with existing Unison function calls, the parameters must be of type SV (Structured Variable).
+Any output reference parameters will by default be elevated to @ref ReferenceOutputExpressions "Reference Output Expression (ROE)" at the
+TestGroup block level.
+The return value of a "Results" processing function must be of type TM_RESULT.
+
+@anchor SureTestAfterTestSection
+@par AfterTest
+<br>
+The "AfterTest" section is a breakpoint, that the user can enable after the "Setup", "Execute" and "Results" sections have executed, for debug purposes.
+
+@anchor SureTestExitSection
+@par Exit
+<br>
+The "Exit" section of the SureTest can be used to transition the DUT from the point of test to a post-test condition.
+It utilizes a @ref SureTests_DeviceSetup "DeviceSetup" object for this purpose. This section is optional.
+Refer to @ref SureTests_DeviceSetup "DeviceSetup" for additional details.
+
+@anchor ReferenceOutputExpressions
+@par Reference Output %Expression (ROE)
+<br>
+The SureTest output expressions are throughput optimized for data handling and data passing.
+Internally these expressions maintain a reference to an SV (Structured Variable). Thus, passing
+such data from one SureTest to another, or from a SureTest to a user function induces minimal
+TT (Test Time) overhead. These expressions are referred to as "Reference Output Expressions" (ROE).
+<br>
+There is one side effect to these expression types. They are not supported by the expression
+processor for inline math operations, such as "expr1 * 20%". When such expressions are misused,
+the system will error with detailed error text.
+@}
+*/
+
+/**
+@defgroup GroupSureTests_DeviceSetup DeviceSetup
+@ingroup GroupSureTests
+@anchor SureTests_DeviceSetup
+@par %DeviceSetup
+<br>
+A %DeviceSetup object is a standalone Unison object with its own object identifier (object name) and una syntax.
+A %DeviceSetup object contains a collection of "Tasks", where a Task is a command that either alters an input condition to the DUT or prepares the DUT for test.
+<br>
+Fundamentally, a Task is composed of the following: 1) a token identifying the task, 2) a pin-group on which to perform the task, 3) the value associated with the task.
+<br>
+The %DeviceSetup object also supports a group of %DeviceSetup objects, thereby allowing the user to compartmentalize common setup tasks that can be reused across multiple %DeviceSetups.
+<br>
+A %DeviceSetup object is available as part of the SureTest in the "Setup" and "Exit" sections. The user can add %DeviceSetup tasks directly to "Setup" and "Exit" section and/or mix with other %DeviceSetup objects for common setup reuse.
+A %DeviceSetup in the "Setup" section is used to prepare the DUT for the execution phase of the SureTest by transition the DUT from its current state to the newly required state in preparation for the test.
+A %DeviceSetup in the "Exit" section is used to transition the DUT from the point of test to a post-test condition.
+<br>
+The following table lists supported %DeviceSetup tasks.
+<br>
+<table>
+<caption id="devicesetup_tasks" align=top>%DeviceSetup tasks</caption>
+<tr><th>Category                           <th>Task               <th><center>Pin Based</center> <th>Value                  <th>Description
+<tr><td rowspan="8">Digital %Levels        <td>Vil                <td><center>Yes</center>       <td>%Expression            <td>Sets the driver low level.
+<tr>                                       <td>Vih                <td><center>Yes</center>       <td>%Expression            <td>Sets the driver high level.
+<tr>                                       <td>Vol                <td><center>Yes</center>       <td>%Expression            <td>Sets the comparator low level.
+<tr>                                       <td>Voh                <td><center>Yes</center>       <td>%Expression            <td>Sets the comparator high level.
+<tr>                                       <td>Iol                <td><center>Yes</center>       <td>%Expression            <td>Sets the sink load current level for pins with active loads.
+<tr>                                       <td>Ioh                <td><center>Yes</center>       <td>%Expression            <td>Sets the source load current level for pins with active loads.
+<tr>                                       <td>Rlv                <td><center>Yes</center>       <td>%Expression            <td>Sets the resistive load value.
+<tr>                                       <td>Vref               <td><center>Yes</center>       <td>%Expression            <td>Sets the reference voltage value for loads.
+<tr><td rowspan="4">Digital Modes & States <td>DriveMode          <td><center>Yes</center>       <td>%Expression            <td>Sets the drive mode of the channel.<br>Valid selections are: DS_DriveMode:%Pattern, DS_DriveMode:Low, DS_DriveMode:High, DS_DriveMode:Off, DS_DriveMode:On.
+<tr>                                       <td>CompareMode        <td><center>Yes</center>       <td>%Expression            <td>Sets the compare mode of the channel.<br>Valid selections are: DS_CompareMode:%Pattern, DS_CompareMode:%Mask.
+<tr>                                       <td>LoadMode           <td><center>Yes</center>       <td>%Expression            <td>Sets the load mode of the channel.<br>Valid selections are: DS_LoadMode:Off, DS_LoadMode:VTT, DS_LoadMode:Rload, DS_LoadMode:Active.
+<tr>                                       <td>DriveState         <td><center>Yes</center>       <td>%Expression            <td>Sets the drive state of the channel.<br>Valid selections are: DS_DriveState:Low, DS_DriveState:High, DS_DriveState:Off.<br><br>Note: A "DriveState" task will only be realized if the DriveMode selection is not set to a force condition for the IO or Data state.
+<tr><td rowspan="3">Digital %Pattern       <td>KeepAlivePattern   <td><center>No</center>        <td>%Expression (optional) <td>Single site string expression that selects the active keep-alive pattern to be used with the sub-sequent pattern bursts within the active %PatternSetup.<br>An empty string (or empty %Expression) will clear the active-keep alive pattern.
+<tr>                                       <td>ExecutePattern     <td><center>No</center>        <td>%Expression            <td>Single site string expression specifying the %Pattern or %PatternBurst to be executed.<br>The %Pattern or %PatternBurst must exist in the %PatternSetup object specified in the TestGroup object Entry object field.<br>This task will execute the pattern without performing a test.
+<tr>                                       <td>HaltPattern        <td><center>No</center>        <td>None                   <td>This task will stop the currently running pattern.
+<tr><td rowspan="2">VI Connect             <td>SupplyConnectMode  <td><center>Yes</center>       <td>%Expression            <td>Sets the connection mode of the instrument.<br>Valid selections are: DS_SupplyConnectMode:Local, DS_SupplyConnectMode:Remote.<br>For power supply instruments the default connection mode will be Remote.<br>For PMUs the default connection will be Local.<br>Executing this task without a "SetVoltage" or a "SetCurrent" task will cause the value to be cached for a subsequent call to "SetVoltage" and/or "SetCurrent" task.
+<tr>                                       <td>RemoveSupply       <td><center>Yes</center>       <td>None                   <td>Transitions the state of the VI from its current state to a disconnected state.<br>It will disconnect both the High Force and the Low Sense line from the DUT.<br>The sequence of the disconnect will be a) gate-off the instrument (HiZ), b) disconnect the pins for instruments that support relay connections.
+<tr><td rowspan="4">VI Force Voltage       <td>SetVoltage         <td><center>Yes</center>       <td>%Expression            <td>Sets the desired voltage level for the device's power supply pins.<br> If the power supply pins are disconnected, gated off or in force current mode, the "SetVoltage" task will transition the power supply to a connected state with force voltage. In this scenario, it depends on the "MaxExpectedVoltage" and "Max/MinAllowedCurrent" tasks for range selection and current clamp selection, respectively. If "MaxExpectedVoltage" and "Max/MinAllowedCurrent" task are not supplied, the driver will default to the PinType object for range and clamps selection. If the PinType object does not contain user defined constraints, the driver will issue a runtime fault.<br> If the power supply pins are already in force voltage mode and connected, the "SetVoltage" task will only adjust the forcing voltage to the desired level. If a range change is needed, the user must include the "MaxExpectedVoltage" for range selection as the power supply will not auto-range.
+<tr>                                       <td>MaxExpectedVoltage <td><center>Yes</center>       <td>%Expression            <td>Controls the force range of the instrument.<br>This task cannot be executed by itself.<br>It must be accompanied by the "SetVoltage" task.
+<tr>                                       <td>MaxAllowedCurrent  <td><center>Yes</center>       <td>%Expression            <td>Sets the source current clamp value of the instrument connected to the supplied pins.<br>This field requires a positive value.
+<tr>                                       <td>MinAllowedCurrent  <td><center>Yes</center>       <td>%Expression            <td>Sets the sink current clamp value of the instrument connected to the supplied pins.<br>This field requires a negative value.
+<tr><td rowspan="4">VI Force Current       <td>SetCurrent         <td><center>Yes</center>       <td>%Expression            <td>Sets the desired current level for the device's power supply pins.<br> If the power supply pins are disconnected, gated off or in force voltage mode, the "SetCurrent" task will transition the power supply to a connected state with force current. In this scenario, it depends on the "MaxExpectedCurrent" and "Max/MinAllowedVoltage" tasks for range selection and voltage clamp selection, respectively. If "MaxExpectedCurrent" and "Max/MinAllowedVoltage" task are not supplied, the driver will default to the PinType object for range and clamps selection. If the PinType object does not contain user defined constraints, the driver will issue a runtime fault.<br> If the power supply pins are already in force current mode and connected, the "SetCurrent" task will only adjust the forcing current to the desired level. If a range change is needed, the user must include the "MaxExpectedCurrent" for range selection as the power supply will not auto-range.
+<tr>                                       <td>MaxExpectedCurrent <td><center>Yes</center>       <td>%Expression            <td>Controls the force range of the instrument.<br>This task cannot be executed by itself.<br>It must be accompanied by the "SetCurrent" task.
+<tr>                                       <td>MaxAllowedVoltage  <td><center>Yes</center>       <td>%Expression            <td>Sets the source voltage clamp value of the instrument connected to the supplied pins.<br>This field requires a positive value.
+<tr>                                       <td>MinAllowedVoltage  <td><center>Yes</center>       <td>%Expression            <td>Sets the sink voltage clamp value of the instrument connected to the supplied pins.<br>This field requires a negative value.
+<tr><td rowspan="4">Miscellaneous          <td>CBit               <td><center>Yes</center>       <td>%Expression            <td>Loadboard relay control.<br>Valid selections are: DS_CBit:Open, DS_CBit:Close.
+<tr>                                       <td>Delay              <td><center>No</center>        <td>%Expression            <td>Delay statement. Single site expression that resolves to seconds.
+<tr>                                       <td>%DeviceSetup       <td><center>No</center>        <td>%Expression            <td>Execute nested %DeviceSetup object.
+<tr>                                       <td>%FunctionCall      <td><center>No</center>        <td>%Expression            <td>Execute user defined function.
+</table>
+<br>
+
+@par %DeviceSetup Supported Instruments
+<br>
+The following table lists supported instruments per %DeviceSetup tasks.
+    <table>
+        <caption id="devicesetup_instruments" align=top>%DeviceSetup Instruments</caption>
+        @startrow
+            <th colspan="1">Group
+            <th colspan="1">Task
+            <th colspan="9">Instruments
+        @endrow
+        @startrow
+            @emptycell
+            @emptycell
+            @stackheader4{ G,X,1,x }
+            @stackheader4{ P,D,3,x }
+            @stackheader5{ D,P,S,1,6 }
+            @stackheader5{ D,P,S,1,x }
+            @stackheader4{ H,D,V,I }
+            @stackheader5{ V,I,S,1,6 }
+            @stackheader4{ V,I,1,x }
+            @stackheader3{ S,D,U }
+            @stackheader6{ S,y,s,t,e,m }
+        @endrow
+        @startrow
+            <td rowspan="8">Digital %Levels</td>
+            @cell{ Vil }
+            @cellCenter{ X }
+            @cellCenter{ * }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Vih }
+            @cellCenter{ X }
+            @cellCenter{ * }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Vol }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Voh }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Iol }
+            @cellCenter{ * }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Ioh }
+            @cellCenter{ * }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Rlv }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Vref }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            <td rowspan="4">Digital Modes & States</td>
+            @cell{ DriveMode }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ CompareMode }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ LoadMode }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ DriveState }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            <td rowspan="3">Digital %Pattern</td>
+            @cell{ KeepAlivePattern }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ ExecutePattern }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ HaltPattern }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            <td rowspan="2">VI Connect</td>
+            @cell{ SupplyConnectMode }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ RemoveSupply }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            <td rowspan="4">VI Force Voltage</td>
+            @cell{ SetVoltage }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ MaxExpectedVoltage }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ MaxAllowedCurrent }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ MinAllowedCurrent }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            <td rowspan="4">VI Force Current</td>
+            @cell{ SetCurrent }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ MaxExpectedCurrent }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ MaxAllowedVoltage }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ MinAllowedVoltage }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            <td rowspan="4">Miscellaneous</td>
+            @cell{ CBit }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @cellCenter{ X }
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Delay }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @cellCenter{ X }
+        @endrow
+        @startrow
+            @cell{ %DeviceSetup }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @cellCenter{ X }
+        @endrow
+        @startrow
+            @cell{ %FunctionCall }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @cellCenter{ X }
+        @endrow
+    </table> * - Not supported, but no fault will be set
+
+@par %DeviceSetup Resolve and Execute
+<br>
+The list of Tasks within a %DeviceSetup object will be evaluated by the system.
+The goal is for the system to understand the user's intent.
+Once the intent is understood the system will resolve (compile) the task entries into data structures for executions.
+Each task is potentially grouped with other tasks to 1) fully interpret the user's intent, and 2) assemble tasks that have a common function.
+Any redundant tasks are filtered out by the system. For example, a SetVoltage of 2.2V followed by a SetVoltage of 3.4V (for the same pin group) will cause the first SetVoltage to be ignored.
+The general rule is that the last task wins for redundant setups.
+For cases where the user does not want to combine tasks, such as the need to step a power supply, the user can utilize a Sync Point.
+A sync point will cause the system to resolve and execute all tasks prior to the sync point and not group tasks that are pre and post the sync point.
+The "Delay" task will be used to convey a Sync Point (and also provides capability of adding user delay where needed).
+Along with "Delay" task, "ExecutePattern" and "FunctionCall" tasks also function as a sync point.
+
+@par %DeviceSetup Fault Detection
+<br>
+The VI tasks of a %DeviceSetup object undergo an error check to ensure the intent from the user is understood.
+When conflicting or incomplete setup tasks are detected within the %DeviceSetup resolved section, an error is reported.
+<br>
+The following table lists the VI task fault checking:
+<table>
+<tr><th>Conflicting or Incomplete Setup Tasks <th>Description
+<tr><td>RemoveSupply and SetVoltage           <td>Conflicting connection setup. The "RemoveSupply" and "SetVoltage" tasks cannot be resolved together.
+<tr><td>RemoveSupply and SetCurrent           <td>Conflicting connection setup. The "RemoveSupply" and "SetCurrent" tasks cannot be resolved together.
+<tr><td>SetVoltage and MaxExpectedCurrent     <td>Conflicting setup. The "SetVoltage" is a voltage setup task, while the "MaxExpectedCurrent" is a current setup task.
+<tr><td>SetCurrent and MaxExpectedVoltage     <td>Conflicting setup. The "SetCurrent" is a current setup task, while the "MaxExpectedVoltage" is a voltage setup task.
+<tr><td>SetVoltage and SetCurrent             <td>Conflicting setup. The "SetVoltage" and "SetCurrent" tasks cannot be resolved together.
+<tr><td>MaxExpectedVoltage without SetVoltage <td>Incomplete setup. The "MaxExpectedVoltage" task requires an associated "SetVoltage" task.
+<tr><td>MaxExpectedCurrent without SetCurrent <td>Incomplete setup. The "MaxExpectedCurrent" task requires an associated "SetCurrent" task.
+</table>
+<br>
+
+@par Min/MaxAllowedCurrent and Min/MaxAllowedVoltage rules:
+<br>
+Use of "Max/MinAllowedCurrent" while the instrument is in force voltage mode will take effect immediately. If the instrument is not in force voltage, use of "Max/MinAllowedCurrent" will be disregarded and an extended validation check will be logged stating the task was ignored due to the instrument forcing state. When the connected instrument does not support non-symmetric clamps and the absolute values of Min and Max are different, the maximum absolute value of Min and Max will be applied to both clamp settings (with Min using the negative polarity of Max). If the Max task is called without the Min task (or vice versa) the system will program the same value to both clamp settings.<br>
+Similar rules apply for "Max/MinAllowedVoltage" tasks.
+<br>
+*/
+
+/**
+@defgroup GroupSureTests_Executives Executives
+@ingroup GroupSureTests
+@anchor SureTest_Executives
+
+Each SureTest executive typically addresses unique test list items and requires different sets of input parameters and provides different core test functionality.<br>
+Although all SureTests are different, they share common attributes and support common functionality across them.
+The following section gives an overview of these common attributes that are functionality seen across all SureTests executives.
+
+@par SureTest Common Parameters
+@anchor SureTest_Common_Parameters
+<br>
+The following table lists common parameters for SureTests.
+<table>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the list of pins to be measured.
+<tr><td>...             <td>...                              <td>...                  <td rowspan="3"><b>SureTest specific parameters</b>
+<tr><td>...             <td>...                              <td>...                  
+<tr><td>...             <td>...                              <td>...                  
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the return value of the measurement using a floating-point expression with units set to 'A' for current measurement and 'V' for voltage measurement.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.<br>In case the MeasureRange parameter is omitted, it will provide the measure range of the instrument based on the min / max limits of the limit structure.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+The following TestTool snippet displays common parameters and their order:
+\htmlonly <style>div.image img[src="TestTool_SureTest_With_CommonParameters.gif"]{width:1000px}</style> \endhtmlonly 
+@image html TestTool_SureTest_With_CommonParameters.gif
+<br>
+All SureTests executives have the following common debug functionality support.
+- @ref SureTest_Debug_Breakpoints       "Breakpoints"
+- @ref SureTest_Debug_DisplayValue      "Display Measurements Value"
+- @ref SureTest_Debug_TestContext       "Test Context for Characterization Tools"
+- @ref SureTest_Debug_ContextualDisplay "Contextual Debug Display"
+- @ref SureTest_Debug_Trace             "Program trace"
+<br>
+@anchor SureTest_Debug_Breakpoints
+@par Breakpoints
+SureTest includes the ability to add breakpoints in all the sections ("Setup", "Execute", "Exit", and "Results") of the SureTest.
+SureTest also supports "AfterSetup" and "AfterTest" breakpoints directly in respective sections in TestTool.
+The user enables the breakpoint capability by setting the "Break" control to ON from various Unison tools.
+<br>
+<br>
+The decision of where breakpoints are available will be decided by the system and it will depend on the context.
+For %DeviceSetup objects (thus in the "Setup" and "Exit" sections) the breakpoint placement points will be determined by the system by grouping related tasks together.
+For such grouped %DeviceSetup tasks, a single breakpoint will be provided. The GUI will reflect where breakpoints can be set in "Setup" and "Exit" section.
+In a similar fashion the breakpoint placement locations for the "Execute" section will be determined by the SureTest executive.
+The SureTest executive will evaluate the rows within the execute section and determine the most optimum execution strategy (such as grouping rows where possible).
+For such grouped executive tasks, a single breakpoint will be provided. The SureTest GUI will show where breakpoints can be set within the "Execute" section.<br>
+<br>
+For the "Results" section, the user will be allowed to breakpoint on each result row.
+<br>
+<br>
+Note: Breakpoint enabling is local for current session and not saved.
+<br>
+@anchor SureTest_Debug_DisplayValue
+@par Display Measurements Value
+All SureTests includes the ability to display the "Value" output expression of a given row for debug purposes.
+The format and content displayed is decided by the method to best suit the test.
+<br>
+The following shows an example of how a typical FloatM1D output "Value" parameter is displayed:<br>
+\htmlonly <style>div.image img[src="SureTest_Leakage_DisplayValue_example.gif"]{width:300px}</style> \endhtmlonly 
+@image html SureTest_Leakage_DisplayValue_example.gif
+<br>
+@anchor SureTest_Debug_TestContext
+@par Test Context for Characterization Tools
+All SureTests provides support for Unison characterization tools, such as %Shmoo and %Margin, by establishing test context.
+SureTest supports two test contexts:
+- Row context - when user is at a "Row" breakpoint
+- Block context - when user is at a "AfterTest" breakpoint
+<br>
+When at "Row context," the callback executes the currently active row on which the breakpoint is active and uses "row-result" for characterization.
+When at "Block context", the callback executes the entire block and uses "block-result" for characterization.
+<br>
+@anchor SureTest_Debug_ContextualDisplay
+@par Contextual Debug Display
+All SureTests are provides additional information for debugging purposes.
+The type of additional information is tailored by each SureTest.
+Refer to each SureTest's description for additional details.
+<br>
+@anchor SureTest_Debug_Trace
+@par Program Trace
+All SureTests provide the user with the additional information on how the %DeviceSetup, and Test executive functions interact with the DUT.
+For example, the %DeviceSetup communicates user intent for configuring the DUT. The output int the Program Trace feature will show how the user intent got applied.
+<br>
+The Program Trace is controlled (ON/OFF) from the TestTool. The output of Program Trace uses a separate "Debug" IO stream under user control.
+<br>
+<br>
+Following is an example of trace output:
+@code
+TestGroup: "DpsStaticIdd_0", Block: "DpsStaticIDDSureTestHighCurrent", Exec: "UTL::SureTest::StaticIDD"
+    DeviceSetup: "DpsStaticIdd_GX1.DpsStaticIDDSureTestHighCurrent.Setup"
+        Patterns:
+            SR1.SR1: Calling pattern: "DpsStaticIddPatBurst"
+        Power Supply:
+            SR1.SR2: SupplyConnectMode on pins "DPS_VDD1" at DS_SupplyConnectMode::Remote (DS_SupplyConnectMode:Remote)
+            SR1.SR3: SetVoltage on pins "DPS_VDD1" at 0.95 (DpsVddSat)
+            SR1.SR4: MaxExpectedVoltage on pins "DPS_VDD1" at 0.95 (DpsVddSat)
+            SR1.SR5: MinAllowedCurrent on pins "DPS_VDD1" at 0 (0A)
+            SR1.SR6: MaxAllowedCurrent on pins "DPS_VDD1" at 2 (2A)
+    Exec:
+        ER0: Executing on Pins: "DPS_VDD1", Comment: FV=950 mV, RLoad=2.11 Ohm, ExpMI = 450 mA
+            Using NumAverages: 5 (5)
+            Using MeasureRange: 1A (1A)
+            Using Delay: 0s ()
+@endcode
+
+@par %SureTest Supported Instruments
+<br>
+The following table lists supported instruments per SureTest executive.
+    <table>
+        <caption id="suretest_instruments" align=top>SureTest Instruments</caption>
+        @startrow
+            <th colspan="1">SureTest
+            <th colspan="7">Instruments
+        @endrow
+        @startrow
+            @emptycell
+            @stackheader4{ G,X,1,x }
+            @stackheader4{ P,D,3,x }
+            @stackheader5{ D,P,S,1,6 }
+            @stackheader5{ D,P,S,1,x }
+            @stackheader4{ H,D,V,I }
+            @stackheader5{ V,I,S,1,6 }
+            @stackheader4{ V,I,1,x }
+        @endrow
+        @startrow
+            @cell{ DCMeasure }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+        @endrow
+        @startrow
+            @cell{ FrequencyMeasureAsync }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ Leakage }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+        @endrow
+        @startrow
+            @cell{ OpensShorts }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+        @endrow
+        @startrow
+            @cell{ %PatternBurst }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+            @emptycell
+        @endrow
+        @startrow
+            @cell{ StaticIDD }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+        @endrow
+        @startrow
+            @cell{ VoltageMeasureDiff }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+            @cellCenter{ X }
+        @endrow
+    </table>
+
+*/
+
+/**
+@defgroup GroupSureTests_DCMeasure_SureTest DCMeasure
+@ingroup GroupSureTests_Executives
+@anchor SureTest_DCMeasure
+@par DCMeasure
+<br>
+The DCMeasure SureTest interface provides a focused user interface specifically designed for measuring
+a voltage or a current at the device pin. This SureTest performs the measurement without modifying the
+force setup of the pins. DCMeasure will take care of making sure that a device connection is made,
+for voltage measurements only.
+- If a pin passed to the method is already connected the measurement will be made using the existing connection and it will not be removed after the measurement(s).
+- If a pin passed to the method is not connected and a voltage measurement is requested, the pin will be connected using VM mode or Force 0mA depending on instrument capabilities, the measurement completed, and the connection will be removed after the measurement is done.
+- Attempts to perform current measurements on unconnected pins will cause a fault.
+<br>
+@par Parameters
+<table>
+<caption id="suretest_dcmeasure_parameters" align=top>DCMeasure Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the list of pins to be measured.
+<tr><td>Method          <td>%Expression Enum                 <td><center>I</center>   <td>A required method of the SureTest measurement to be used.<br>Valid selections are: ST_DCMethod:MV - Measure voltage at the device pin, ST_DCMethod:MI - Measure current at the device pin
+<tr><td>NumAverages     <td>%Expression                      <td><center>I</center>   <td>A required single site integer expression for the number of measurements to average.
+<tr><td>MeasureRange    <td>%Expression                      <td><center>I</center>   <td>An optional argument. Provides hint for the measurement range to be used on the corresponding instrument. In case this field is omitted, the measure range will be determined by the min/max limits of the limit structure.<br>Expected units: MI is 'A', MV is 'V'.
+<tr><td>Delay           <td>%Expression                      <td><center>I</center>   <td>An optional floating-point expression of type seconds that specifies the user delay forced after the test setup and preset but before the measurement is performed. If omitted, only the default driver delay will be asserted.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the return value of the measurement using a floating-point expression with units set to 'A' for MI measurement and 'V' for MV measurement.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.<br>In case the MeasureRange parameter is omitted, it will provide the measure range of the instrument based on the min / max limits of the limit structure.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+@par TestTool Example
+The following shows DCMeasure SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_DCMeasure_Exec.gif"]{width:1000px}</style> \endhtmlonly 
+@image html SureTest_DCMeasure_Exec.gif "Arguments of DCMeasure SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the  DCMeasure:<br>
+\htmlonly <style>div.image img[src="SureTest_DCMeasure_DebugDisplay_example.gif"]{width:500px}</style> \endhtmlonly 
+@image html SureTest_DCMeasure_DebugDisplay_example.gif "Contextual Debug information by DCMeasure"
+*/
+
+/**
+@defgroup GroupSureTests_FrequencyMeasureAsync_SureTest FrequencyMeasureAsync
+@ingroup GroupSureTests_Executives
+@anchor SureTest_FrequencyMeasureAsync
+@par FrequencyMeasureAsync
+<br>
+The FrequencyMeasureAsync SureTest interface provides a focused user interface specifically designed for measuring
+a free-running signal at the device pin. In general, the SureTest will make/break any required TMU connections as part of its execution.
+If the user pattern is left in a CPU loop to allow the measurement, it is the user's responsibility to halt it after execution is no longer required.
+@note
+<ol>
+<li>GX1x requires the TMU connection to be made while the pattern system is idle (i.e. halted, or in keep alive) and this is the user's responsibility if they wish to have the pattern running prior to SureTest execution. A runtime error will result if the TMU connection is not made prior to making the measurement and no pattern is given in the SureTest row parameters.</li>
+<li>GX1x requires a running pattern to make the measurement.  If the user wishes to enter the SureTest with a running pattern the GX1x TMU connection and the pattern execution is the responsibility of the user, through the DeviceSetup or other means.  A runtime error will result during execution if GX1x is being used and no pattern is running and a pattern is not provided through the SureTest parameters. Such a pattern can be started in a DeviceSetup using the ExecutePattern task or a FunctionCall, and should end in a CPU loop or RPT_CPU vector which will allow program execution to continue leaving the pattern in a loop.</li>
+</ol>
+
+@par Parameters
+<table>
+<caption id="suretest_frequencymeasureasync_parameters" align=top>FrequencyMeasureAsync SureTest Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the pins to be measured.
+<tr><td>BurstName       <td>String                           <td><center>I</center>   <td>An optional argument. Provides the %Pattern or %PatternBurst that will be started if present.
+<tr><td>NumSamples      <td>%Expression                      <td><center>I</center>   <td>A required single site integer expression for the number of measurements to average.
+<tr><td>ExpectedValue   <td>%Expression                      <td><center>I</center>   <td>An optional argument. If given it will be used to determine the expected frequency.  The value can be given as a period or a frequency. In case this field is omitted, the expected frequency will be determined by the min / max limits of the limit structure.
+<tr><td>Handshake       <td>%Expression Enum                 <td><center>I</center>   <td>If CPU_FLAG the executive will wait for the CPU flag to be set before the user delay and the measurement.<br>Valid selections are:<br>HANDSHAKE:NONE - No handshake required.<br>HANDSHAKE:CPU_FLAG - Waits for the Pattern CPU_FLAG to be set before the user delay and the measurement.
+<tr><td>Delay           <td>%Expression                      <td><center>I</center>   <td>An optional floating-point expression of type seconds that specifies the user delay forced before the measurement is performed.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the return value of the measurement using a floating-point expression with units set to 'Hz'.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.<br>In case the ExxpectedValue parameter is omitted, it will provide the expected value of the measurement based on the max limits of the limit structure.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+The following shows FrequencyMeasureAsync SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_FrequencyMeasureAsync_Exec.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_FrequencyMeasureAsync_Exec.gif "Arguments of FrequencyMeasureAsync SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the FrequencyMeasureAsync:<br>
+\htmlonly <style>div.image img[src="SureTest_FrequencyMeasureAsync_DebugDisplay_example.gif"]{width:500px}</style> \endhtmlonly 
+@image html SureTest_FrequencyMeasureAsync_DebugDisplay_example.gif "Contextual Debug information by FrequencyMeasureAsync"
+*/
+
+/**
+@defgroup GroupSureTests_Leakage_SureTest Leakage
+@ingroup GroupSureTests_Executives
+@anchor SureTest_Leakage
+@par Leakage
+<br>
+The Leakage SureTest interface provides a focused user interface specifically designed for measuring
+a pin leakage. Typical usage includes testing for Digital pin input leakage (IIL/IIH), Analog pin
+input leakage and tri-state digital output leakage (IOZ).
+<br>
+@par Parameters
+<table>
+<caption id="suretest_leakage_parameters" align=top>Leakage SureTest Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the list of pins to be measured.
+<tr><td>PresetPattern   <td>String                           <td><center>I</center>   <td>An optional argument. Provides the %Pattern or %PatternBurst to be executed prior to the measurement.
+<tr><td>ForceVoltage    <td>%Expression                      <td><center>I</center>   <td>A required floating-point expression of type Volt that specifies the forcing magnitude for the pins under test.
+<tr><td>MaxAllowedCurrent <td>%Expression                    <td><center>I</center>   <td>A required floating-point expression of type Ampere that specifies the maximum allowed current limit (clamp) to set for the pins under test.
+<tr><td>NumAverages     <td>%Expression                      <td><center>I</center>   <td>A required single site integer expression for the number of measurements to average.
+<tr><td>MeasureRange    <td>%Expression                      <td><center>I</center>   <td>An optional argument. Provides hint for the measurement range to be used on the corresponding instrument. In case this field is omitted, the measure range will be determined by the min/max limits of the limit structure.<br>Expected units: 'A'.
+<tr><td>Delay           <td>%Expression                      <td><center>I</center>   <td>An optional floating-point expression of type seconds that specifies the user delay forced after the test setup and preset but before the measurement is performed. If omitted, only the default driver delay will be asserted.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the return value of the measurement using a floating-point expression with units set to 'A'.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.<br>In case the MeasureRange parameter is omitted, it will provide the measure range of the instrument based on the min / max limits of the limit structure.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+@par TestTool Example
+The following shows Leakage SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_Leakage_Exec.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_Leakage_Exec.gif "Arguments of Leakage SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the Leakage:<br>
+\htmlonly <style>div.image img[src="SureTest_Leakage_DebugDisplay_example.gif"]{width:600px}</style> \endhtmlonly 
+@image html SureTest_Leakage_DebugDisplay_example.gif "Contextual Debug information by Leakage"
+*/
+
+/**
+@defgroup GroupSureTests_OpensShorts_SureTest OpensShorts
+@ingroup GroupSureTests_Executives
+@anchor SureTest_OpensShorts
+@par OpensShorts
+<br>
+The OpensShorts SureTest interface provides a focused user interface specifically designed for
+opens / shorts testing. Typical usage includes testing for opens and short testing on Logic Pins,
+Analog Reference Pins and Power Supply Pins (power shorts)
+<br>
+@par Parameters
+<table>
+<caption id="suretest_opens_shorts_parameters" align=top>OpensShorts SureTest Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the list of pins to be tested.
+<tr><td>MeasurementType <td>%Expression Enum                 <td><center>I</center>   <td>A required type of SureTest measurement to be performed.<br>Valid selections are:<br>CONTINUITY_TYPE:GO_NOGO - Use pattern plus comparator/load settings to perform the test.<br>CONTINUITY_TYPE:PARAMETRIC - Use PPMU or VI instrument to perform the test.<br>CONTINUITY_TYPE:PARAMETRIC_ON_FAIL - Use PPMU or VI intrument to repeat the test if a pin has failed in a previous GO_NOGO row.
+<tr><td>MeasureMethod   <td>%Expression Enum                 <td><center>I</center>   <td>A required measurement method for a PARAMETRIC measurement type rows. Ignored on GO_NOGO measurement type.<br>Valid selections are: MEASURE_METHOD:MEASURE_SERIAL - Measurements will be taken serialized (one pin at a time) to detect posible pin-to-pin shorts.<br>MEASURE_METHOD:MEASURE_PARALLEL - Measurements will be taken in parallel where possible.
+<tr><td>ForceValue      <td>%Expression                      <td><center>I</center>   <td>A floating-point expression of type Volt or Ampere that specifies the forcing magnitude for the pins under test. Required on PARAMETRIC measurement type rows. Ignored on GO_NOGO measurement type.
+<tr><td>MaxAllowed      <td>%Expression                      <td><center>I</center>   <td>A floating-point expression of type Ampere or Volt that specifies the maximum allowed current or voltage limit (clamp) to set for the pins under test. Required on PARAMETRIC measurement type rows. Ignored on GO_NOGO measurement type.
+<tr><td>MeasureRange    <td>%Expression                      <td><center>I</center>   <td>An optional argument. Provides hint for the measurement range to be used on the corresponding instrument. In case this field is omitted, the measure range will be determined by the min/max limits of the limit structure. Ignored on GO_NOGO measurement type.<br>Expected units (for MeasurementType PARAMETRIC and PARAMETRIC_ON_FAIL): 'A' for current measurement; if ForceValue is of type Volt ('V'), and 'V' for voltage measurement; if ForceValue is of type Ampere ('A').
+<tr><td>Delay           <td>%Expression                      <td><center>I</center>   <td>An optional floating-point expression of type seconds that specifies the user delay forced after the test setup and preset but before the measurement is performed. If omitted, only the default driver delay will be asserted. Ignored on GO_NOGO measurement type.
+<tr><td>BurstName       <td>String                           <td><center>I</center>   <td>An optional argument. Provides the %Pattern or %PatternBurst to run on GO_NOGO measurement type rows. Ignored on PARAMETRIC measurement type rows.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the result of the measurement. The expression will contain either a TM_RESULT for a GO_NOGO measurement type or floating-point expression (with units as either 'V' or 'A').
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.<br>For a GO_NOGO measurement type the limit structure must be of type Boolean and of type Float for PARAMETRIC measurement types.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+@par TestTool Example
+The following shows OpensShorts SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_OpensShorts_Exec_GO_NOGO.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_OpensShorts_Exec_GO_NOGO.gif "Arguments of OpensShorts SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the OpensShorts:<br>
+\htmlonly <style>div.image img[src="SureTest_OpensShorts_DebugDisplay_example_udc_alldigital.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_OpensShorts_DebugDisplay_example_udc_alldigital.gif "Contextual Debug information by OpensShorts"
+*/
+
+/**
+@defgroup GroupSureTests_PatternBurst_SureTest PatternBurst
+@ingroup GroupSureTests_Executives
+@anchor SureTest_PatternBurst
+@par PatternBurst
+<br>
+The %PatternBurst SureTest interface provides a focused user interface specifically designed for
+execution of a %Pattern or a %PatternBurst object and tests the result against expected pass/fail.
+<br>
+The %PatternBurst SureTest supports structural test pattern execution (functional test, SCAN, and BIST pattern executions).
+It provides the ability to associate a test-id to each %Pattern object, and to sequence multiple %Pattern objects and/or %PatternBurst objects.
+It also supports the ability to narrow down the active pin list (test pins) and patterns with Match mode.
+<br>
+@par Parameters
+<table>
+<caption id="suretest_pattern_burst_parameters" align=top>%PatternBurst SureTest Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the list of pins to be tested. Pins that are masked via a PinMode driver will not be enabled via this field.
+<tr><td>BurstName       <td>String                           <td><center>I</center>   <td>A required single site string expression specifying the %Pattern or %PatternBurst to be executed. The %Pattern or %PatternBurst must exist in the %PatternSetup object specified in the %TestGroup object Entry object field.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the pattern burst result.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+@par TestTool Example
+The following shows %PatternBurst SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_PatternBurst_Exec.gif"]{width:1000px}</style> \endhtmlonly 
+@image html SureTest_PatternBurst_Exec.gif "Arguments of PatternBurst SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the %PatternBurst:<br>
+\htmlonly <style>div.image img[src="SureTest_PatternBurst_DebugDisplay_example_12.gif"]{width:1000px}</style> \endhtmlonly 
+@image html SureTest_PatternBurst_DebugDisplay_example_12.gif "Contextual Debug information by PatternBurst"
+*/
+
+/**
+@defgroup GroupSureTests_StaticIDD_SureTest StaticIDD
+@ingroup GroupSureTests_Executives
+@anchor SureTest_StaticIDD
+@par StaticIDD
+<br>
+The StaticIDD SureTest interface provides a focused user interface specifically designed for measuring
+the current draw on power supply pins.
+<br>
+@par Parameters
+<table>
+<caption id="suretest_staticidd_parameters" align=top>StaticIDD SureTest Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the power supply pins to be measured.
+<tr><td>NumAverages     <td>%Expression                      <td><center>I</center>   <td>A required single site integer expression for the number of measurements to average.
+<tr><td>MeasureRange    <td>%Expression                      <td><center>I</center>   <td>An optional argument. Provides hint for the measurement range to be used on the corresponding instrument. In case this field is omitted, the measure range will be determined by the min/max limits of the limit structure.<br>Expected units: 'A'.
+<tr><td>Delay           <td>%Expression                      <td><center>I</center>   <td>An optional floating-point expression of type seconds that specifies the user delay forced after the test setup and preset but before the measurement is performed. If omitted, only the default driver delay will be asserted.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the return value of the measurement using a floating-point expression with units set to 'A'.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.<br>In case the MeasureRange parameter is omitted, it will provide the measure range of the instrument based on the min / max limits of the limit structure.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+The following shows StaticIDD SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_StaticIDD_Exec.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_StaticIDD_Exec.gif "Arguments of StaticIDD SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the StaticIDD:<br>
+\htmlonly <style>div.image img[src="SureTest_StaticIDD_DebugDisplay_example_12.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_StaticIDD_DebugDisplay_example_12.gif "Contextual Debug information by StaticIDD"
+*/
+
+/**
+@defgroup GroupSureTests_VoltageMeasureDiff_SureTest VoltageMeasureDiff
+@ingroup GroupSureTests_Executives
+@anchor SureTest_VoltageMeasureDiff
+@par VoltageMeasureDiff
+<br>
+The VoltageMeasureDiff SureTest interface provides a focused user interface specifically designed for measuring
+a voltage at the device pin or pins relative to the voltage measured on a reference pin or pins.
+This SureTest performs the measurement without modifying the force setup of the pins.
+VoltageMeasureDiff will take care of making sure that a device connection is made for measurements.
+- If a pin passed to the method is already connected the measurement will be made using the existing connection and it will not be removed after the measurement(s).
+- If a pin passed to the method is not connected, the pin will be connected using VM mode or Force 0mA depending on instrument capabilities, the measurement completed, and the connection will be removed after the measurement is done.
+<br>
+@par Parameters
+<table>
+<caption id="suretest_voltagemeasurediff_parameters" align=top>VoltageMeasureDiff Parameters</caption>
+<tr><th>Arguments       <th>Type                             <th><center>I/O</center> <th>Description
+<tr><td>Tag Name        <td>String                           <td><center>I</center>   <td>Tag name used for naming parameter expression.
+<tr><td>Enable          <td>%Expression                      <td><center>I</center>   <td>Boolean expression to enable/disable execution of the row.
+<tr><td>Pins            <td>Pin %Expression                  <td><center>I</center>   <td>A required pins expression that specifies the list of pins to be measured.
+<tr><td>ReferencePins   <td>Pin %Expression                  <td><center>I</center>   <td>A required pin or pins expression that specifies the pins to be used as reference. There must be either a single pin to be used with all Pins, or a list the same length as the Pins list to be used each with the corresponding pin in Pins list.
+<tr><td>NumAverages     <td>%Expression                      <td><center>I</center>   <td>A required single site integer expression for the number of measurements to average.
+<tr><td>MeasureRange    <td>%Expression                      <td><center>I</center>   <td>Required argument. Provides the measurement range to be used on the corresponding instrument. In the initial release this is required because although the difference between the two sets of pins being measured may be small, with corresponding small limits, the absolute voltage on the pins may be large, so the range cannot be inferred from the test limits of the LimitStruct.<br>Expected units is 'V'.
+<tr><td>Delay           <td>%Expression                      <td><center>I</center>   <td>An optional floating-point expression of type seconds that specifies the user delay forced after the test setup and preset but before the measurement is performed. If omitted, only the default driver delay will be asserted.
+<tr><td>Value           <td>Reference Output %Expression     <td><center>O</center>   <td>A reference output expression with the return value of the measurement using a floating-point expression with units set to 'V'.
+<tr><td>LimitStructure  <td>%LimitStruct                     <td><center>I</center>   <td>An optional limit structure which defines the test number, limits, datalog text and fail bin for the pass/fail result of the measurement.
+<tr><td>Result          <td>TM_RESULT                        <td><center>O</center>   <td>Result of the test when limit structure is used; otherwise, the result output will be set to TM_NOTEST.
+<tr><td>Comments        <td>String                           <td><center>I</center>   <td>User comments for test documentation.
+</table>
+<br>
+@par TestTool Example
+The following shows VoltageMeasureDiff SureTest interface arguments and their order:<br>
+\htmlonly <style>div.image img[src="SureTest_VoltageMeasureDiff_Exec.gif"]{width:1200px}</style> \endhtmlonly 
+@image html SureTest_VoltageMeasureDiff_Exec.gif "Arguments of VoltageMeasureDiff SureTest"
+<br>
+@par Contextual Debug Display Example
+The following shows contextual debug display information displayed by the  VoltageMeasureDiff:<br>
+\htmlonly <style>div.image img[src="SureTest_VoltageMeasureDiff_DebugDisplay_example.gif"]{width:600px}</style> \endhtmlonly 
+@image html SureTest_VoltageMeasureDiff_DebugDisplay_example.gif "Contextual Debug information by VoltageMeasureDiff"
+*/
+
+/** 
+@defgroup Methods Supplied Test Methods
+@{
+@par Unison %Test Methods
+        
+Unison includes a set of test methods which implement core features and
+common tests. These methods provide plug-and-play test construction
+sufficient to cover many test situations. Each method also includes
+"hooks" where applicable, to allow users to insert their own
+FunctionCall objects to be executed in strategic locations within the
+execution of the method code.
+        
+- TestGroup objects support mixed test method and function types in a single test object
+- %Test methods are modular in nature allowing development of composite tests
+- Optional exceptions at all appropriate locations (AfterSetup, AfterPreset, AtEnd, etc.) using FunctionCalls
+- Per-pin, per-site simulation measurements for parametric tests
+- Per-site simulated test results for all tests
+- Runtime characterization using Margin
+
+@par Exception routines
+
+Exception routines allow the user to customize the functionality of the
+test method, without having to make a private copy.
+
+This mechanism allows the test developer to focus on the device test
+requirements, and to benefit from the system provided test method
+features.
+
+Examples of the type of things that would be done in exception routines
+are opening/closing relays, disabling comparators, controlling external
+equipment, etc.
+
+@par Simulation results
+
+When executing the test program during simulation, it is desirable to
+have the tests return results and measurements that are similar to
+actual device performance to allow validation of test flow and limits.
+
+Unison-supplied test methods allow the user to define the simulated test
+result and measurement results on a per-site, per-pin basis, as
+applicable.
+
+If both the simulated test result and measurements are supplied, the
+test result returned by the method will be determined by the
+measurements and test limits.
+
+The CoreFamily library includes functions to assist with generating
+seeded random values for simulated values and results. These are:
+RandomizedTestResult(), RandomizedMultiple(), and RandomizedOffset().
+
+@par %Test Method Characterization
+
+%Test methods that support run-time characterization have the two
+arguments CharacterizationEnable, and CharacterizationObject. 
+
+The characterization operation is performed through the execution of a
+Margin object at a selected point in the test method Execute function,
+after the test has been setup, performed, and datalogged, but before
+the setup has been disconnected. 
+
+The characterization is facilitated through the registration of a
+CallbackFunction, which is a function that stands apart from the test
+method and is able to re-execute the most recently executed test and
+return a pass/fail result. 
+
+The Margin object contains one or more lines of variances, described by
+Axis objects, that vary test parameters according to a pre-defined
+algorithm to converge upon a value for the parameter that defines the
+pass/fail boundary. 
+
+The resultant value is reported to the user through the
+characterization data output stream.
+
+@par Characterization at Breakpoints
+
+All of the methods that support run-time characterization also allow the
+user to use the 
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Characterization&topic=section_MarginTool">Margin Tool</a>
+ and 
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Characterization&topic=section_PlotDataTool">Plot Data Tool</a>
+TestSource CallbackFunction, if the user is stopped at the method AfterTest
+breakpoint. At other method breakpoints, the callback function is
+undefined. Characterization using the TestSource %Test %Object works at
+all of the breakpoints. The difference is that using the
+CallbackFunction source means the test entry objects and other test
+blocks are not re-executed for each pass of the characterization, so the
+data is available faster.
+
+ @}
+*/
+/** 
+@defgroup Method_Create Test Method Creation
+@{
+@par Creating Unison %Test Methods
+
+%Test methods allow encapsulating common tasks into easily-reused code.
+
+The 
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Programming_Tools&topic=section_TestTool">Test Tool</a>
+ and the Unison %Test Method software work together to
+support Unison as the %Test Method development language. This combines
+all the features of Unison and its debugger, with the encapsulation of
+test techniques in easy-to-use methods. The TestTool directly handles
+many of the infrastructure requirements common to all methods, so that
+the Unison methods can be simple to create and easy to understand.
+
+Unison Methods have extra capabilities above and beyond Unison
+FunctionCall objects. Unison Methods have special language features and
+special interactions with the TestTool that allow them to serve as
+stand-alone, easy-to-use, portable software containers for tests or
+other activities. The system includes built-in support for many method
+features such as parameter checking, automatic initialization, a
+library finder, and method parameter help. The features promote the
+ease of method re-use, by the method writer or by anyone else.
+
+The creation of Unison test methods is covered in much more detail in
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Unison_Test_Language&topic=section_MethodProgramming">Unison Methods</a>
+
+ @}
+*/
+
+/** 
+@defgroup GlobalEnums Global Enums
+@{
+@par Global Enums
+
+These are system-wide generic public enumerations.
+
+@par System Global Enum Typedefs
+
+Nearly all of the system-supplied enums also have public typedefs to
+allow system enum use as EnumS, EnumM, etc. without needing to create a
+new type.
+
+For example, the UTL Function code below only allows the user to
+enter per-site #TM_RESULT values to the my_result argument.
+
+@code
+IntS MyRoutine(TMResultM my_result)
+{
+@endcode
+
+TMResultM is an EnumM publicly declared as
+@code
+typedef EnumM<TM_RESULT> TMResultM;  
+@endcode
+ @}
+*/
+
+/** 
+@defgroup ObjectAccess Object Access
+@{
+@par Object Access
+
+A subset of the Unison test language is a set of syntax that is
+used to access the Unison objects as programmed and controlled in the Unison
+GUI tools. This feature is called %Object Access and is implemented with a set
+of C++ classes, one for each Unison object that will be accessible from
+the Unison test language.
+        
+Unison supports three types of %Object Access classes: Access,
+Support, and Global Objects.
+
+- Access 
+\n The %Object Access provides a set of services that act upon a Unison object that
+is created, deleted, and otherwise maintained in the Unison GUI tools. The
+%Object Access is a procedural interface to the system object that it
+represents. Examples of Access objects are @ref PatternAPIs "Pattern" and 
+@ref SpecAPIs "Spec".
+
+- Support
+\n The Support %Object Access provides creation, deletion, and a set of services to an object
+that is implemented within the environment of the system Unison objects.
+The Support %Object Access has a fast access to a collection of Unison objects that
+can then be used to accomplish higher level tasks. Examples of Support objects
+are @ref SearchAPIs "Search" and PinML.
+
+- Global 
+\n The Global %Object Access provides access to a set of global Unison objects. Examples of
+Global objects are @ref TestProgramAPIs "TestProgram" and 
+@ref RunTimeCacheAPIs "RunTimeCache". These contain information
+specific to the program setup and runtime environment.
+
+@par Object Types and Uses
+
+- Global objects
+    - @ref FunctionCallAPIs "FunctionCall"
+    - @ref LimitTableAPIs "LimitTable"
+    - @ref RunTimeCacheAPIs "RunTimeCache"
+    - @ref SyncTableAPIs "SyncTable"
+    - @ref TestProgramAPIs "TestProgram"
+
+- Context objects
+    - @ref AdapterboardAPIs "Adapterboard"
+    - @ref BinAPIs "Bin"
+    - @ref BinMapAPIs "BinMap"
+    - @ref MaskAPIs "Mask"
+    - @ref ParameterAPIs "Parameter"
+    - @ref PinTypeAPIs "PinType"
+    - @ref SERMAP "SerMap"
+    - @ref Site_ACCESS "Sites"
+    - @ref SITESContext "SitesContext"
+    - @ref SpecAPIs "Spec"
+    - @ref WaferMapAPIs "WaferMap"
+    
+- %Test structure objects
+    - @ref DeviceSetupAPIs "DeviceSetup"
+    - @ref FlowAPIs "Flow"
+    - @ref FlowNodeAPIs "FlowNode"
+    - @ref LevelsAPIs "Levels"
+    - @ref LimitStructAPIs "LimitStruct"
+    - @ref SubFlowAPIs "SubFlow"
+    - @ref TestAPIs "TestGroup"
+    
+- Variable objects
+    - @ref ExpressionAPIs "Expression"
+    - @ref LogAPIs "Log "
+    - @ref OpVarAPIs "OpVar"
+
+- Variance objects
+    - @ref AxisAPIs "Axis"
+    - @ref MarginAPIs "Margin"
+    - @ref SearchAPIs "Search"
+
+- Digital objects
+    - @ref BitMapAPIs "BitMap"
+    - @ref MemoryDescriptorAPIs "MemoryDescriptor"
+    - @ref PatternAPIs "Pattern"
+    - @ref PatternBurstAPIs "PatternBurst"
+    - @ref PatternSetupAPIs "PatternSetup"
+    - @ref WaveformTableAPIs "WaveformTable"
+
+ @}
+*/
+/** 
+
+@defgroup Plug-Ins Unison Plug-Ins
+@{
+
+@par Plug-Ins
+
+Unison has the capability of including software Plug-Ins.
+These may be separate GUI tools, application libraries, instrument drivers,
+and more. They get installed in the <tt>/opt/ltx/releases/$TARGET_NAME/$ARCH_NAME/plugins/</tt> directory.
+
+
+ @}
+*/
+ 
+
+
+

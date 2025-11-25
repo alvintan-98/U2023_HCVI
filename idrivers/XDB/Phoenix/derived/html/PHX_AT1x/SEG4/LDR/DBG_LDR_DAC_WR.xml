@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DBG_LDR_DAC_WR">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      LDR
+    </page>
+    <address>
+      0x61C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      LIN DAC write                                        
+          Single-resource register. This register mirrors the input register in the LIN DAC device (the Linear Technology LTC2668).  The LIN DAC device is
+          a 16-channel DAC with a single SPI interface.  A write to this register will initiate programming of the LIN DAC device.  The LDR_CSR register
+          DBUSY bit is asserted when this register is written and deasserted when the corresponding SPI transation is complete.
+          A write to this register results in a 32-bit SPI transaction with the DAC device.  A 32-bit transaction is used rather than the 24-bit
+          transactions when using the LDR_DAC_REF regsiter in order to capture the 32-bit data SDO output from the DAC in the DBG_LDR_DAC_RD register at
+          the same time the DAC is written.
+          IMPORTANT NOTE: THIS REGISTER IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        32-bit data to transfer to LIN DAC.  Writing this register will initiate a 32-bit SPI transaction with
+            the LIN DAC.  When this register is written, the LDR_CSR register DBUSY bit is immediately asserted high.
+            When the SPI transaction is complete the DBUSY bit is deasserted low.  While the SPI transaction is in
+            progress, back pressure on LIN Drive/Receive address page accesses will stall any reads or writes to the
+            page until the SPI transaction is complete.
+            Note that the SPI transaction will result in the data from the previous SPI transaction being loaded from
+            the DAC device to the DBG_LDR_DAC_RD register.
+            [31:24] Don't Care Bits
+            [23:20] DAC Command Field, C[3:0]
+            [19:16] DAC Address Field, A[3:0]
+            [15:0] DAC Data Field
+      </field_description>
+    </bit_field>
+  </register>

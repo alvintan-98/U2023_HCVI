@@ -1,0 +1,175 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="ADC_CAL">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x23C
+    </address>
+    <resource_mask>
+      0-79
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Measure ADC Calibration co-efficient  hydrant
+          This register contains the 19-bit coefficients for linearizing the Measure ADC Voltage/Current Measurements. Each level has 4 coefficients which are applied c0 +c1*Ref + c2*REF^2 + c3*REF^3. For the Common mode cal only 1 coefficient(c1) is provided for common mode correction.
+          It is used to guarantee the encoding of PMU_ADC MEASURED when measuring a voltage or when measuring a current without regard to errors introduced by the common mode performance of the PMU. The PMU modes and measure ranges are specified in CONTROL register.
+          If ADC_CAL_INH=1 in ADC_CAL_MODE register, the polynomial correction to the measured value will be bypassed.
+          ADC_CAL_MODE register is used for setting common mode correction when measuring current.  If ADC_CAL_CM_INH = 0 in ADC_CAL_MODE register, the Common Mode corrections are applied to the   PMU_ADC_MEASURED value.
+          This memory will be implemented as part of internal memory. See Figure 60.
+          For Voltage Measure Calibration (MODE1, MV1):
+          	Range: -12.5V to +12.5V (PE_RNG_MV_LV_RNG=0)
+          ADC Fixed Offset: 0x00000 (applied by RTL)
+          M0_MV_C0 : LSB is 25V/(2^18) = 95.367uV.
+          18b ADC Return:  		19b Post Offset
+          0x1FFFF: 12.5V		0x1FFFF
+          0x00000:   0V                        	0x00000
+          0x20000: -12.5V		0x60000
+          For Voltage Measure Calibration (MODE1, MV2): Note: ADC sample data returned as 18b Unipolar value, Post offset 19b 2's Complement
+          Range: 0V to +6.25V (PE_RNG_MV_LV_RNG=1)
+          	ADC Fixed Offset: 0x00000 (applied by RTL)
+          M0_MV_C0 : LSB is 6.25V/(2^18) = 23.842uV.
+          18b ADC Return		19b Post Offset
+          0x3FFFF: 6.25V		0x3FFFF
+          0x20000 : 3.125V		0x20000
+          0x00000:  0V		0x00000
+          For Voltage Measure Calibration (MODE2, MV1):
+          LP Range : -2V to +25V  (PE_CSR_MV_HV_RNG=0)
+          ADC Fixed Offset: Add 0x1999A (20V offset applied by RTL)
+          M0_MV_C0 : LSB is 25V/(2^18)*2 = 190.735uV .
+          18b ADC Return	 	19b Post Offset
+          0x1FFFF : 45V (illegal)	0x39999
+          0x06666 : 25V 		0x20000
+          0x00000 : 20V		0x1999A
+          0x23D70 : -2V		0x7D70A
+          0x20000 : -5V (illegal)	0x7999A
+          For Voltage Measure Calibration (MODE2, MV2):
+          HP Range : 0V to +25V (PE_CSR_MV_HV_RNG=1)
+          ADC Fixed Offset: 0x20000 (applied by RTL)
+          M0_MV_C0 : LSB is 25V/(2^18) = 95.367uV.
+          18b ADC Return  		19b Post Offset
+          0x1FFFF: 25V		0x3FFFF
+          0x00000: 12.5V                         0x20000
+          0x20000: 0V			0x00000
+          For Current Measure Calibration:
+          ADC Fixed Offset (applied by RTL)
+          	MI MODE 1 (Any MI range)  -  Subtract 0x0CCCC or add 0x73334
+          	MI MODE 2 (Any MI range)  -  Add 0x20000 then subtract 0x0CCCC (add 0x13334)
+          The calibration formula is as follows
+          x1 = reference value to be calibrated
+          Normalized floating point calibration formula (all operands are normalized floating point numbers):
+          Vcal = c0 + c1.x1 + c2.(x1^2) + c3.(x1^3) + FV_REF.CMC
+          Fixed point calibration formula (all operands are 18bit fixed-point integers):
+          Vcal= c0 + ((c1*x1)&gt;&gt;18)  +  ((c2*x1*x1)&gt;&gt;36) + ((c3*x1*x1*x1)&gt;&gt;54) + ((FV_REF*CMC)&gt;&gt;18)
+          MODE 1:
+          18b ADC Return  		19b Post Offset
+          	       0x1FFFF: 20uA (illegal)	0x19999
+          0x0CCCD: Max legal		0x06667
+          0x0B851: Max spec'd		0x051EB
+          0x06666 : 0A   		0x00000
+          0x0147A: Min spec'd		0x7AE14
+          0x00000: Min legal		0x7999A
+          MODE 2:
+          18b ADC Return  		19b Post Offset
+          0x1FFFF: 45uA (illegal)	0x39999
+          0x0CCCD: Max legal		0x06667
+          0x2B852  : Max spec'd	0x051EC
+          0x06666  :  0A   		0x00000
+          0x2147B  :  Min spec'd	0x3AE15
+          0x20000   : Min legal		0x7999A
+          IR0_C0: LSB is 95.367 pA
+          IR1_C0: LSB is 7.6294nA = 953.67 pA
+          IR2_C0: LSB is 76.294nA = 9.5367 nA
+          IR3_C0: LSB is 762.94nA = 95.367 nA
+          	C1 : LSB is 1/ 2^(18) = 3.814697e-6 (Note c1 is unsigned)
+          	    0x00000 = gain 0
+          0x10000 = gain 0.5
+          0x20000 = gain 1.0
+          0x3FFFF = gain 2.0  -  LSB
+          	 C2 : LSB is 1 / (2^36 * C0_LSB)
+          0x3FFFF = gain is +263143*(1/(2^36 * C0_LSB))
+          0x00000 = gain is 0
+          0x40000 = gain is -263144*(1/(2^36 * C0_LSB))
+          	C3 : LSB is 1 / (2^54 * C0_LSB^2)
+          0x3FFFF = gain is +263143*(1/(2^54 * C0_LSB^2))
+          0x00000 = gain is 0
+          0x40000 = gain is -263144*(1/(2^54 * C0_LSB^2))
+          The Common Mode Correction (CMC) resolution is as follows:
+          CMC_LSB=MI_LSB/FV_LSB*2^18)
+          FV LSB = 488uV
+          Range 0 :  Current Meas range +/- 4uA ==&gt; MI_LSB = 95.367pA
+          R0_CMC_LSB = 745.48E-15 A/V
+          Range 1 :  Current Meas range +/- 40uA ==&gt; MI_LSB = 953.67pA
+          R1_CMC_LSB = 7.4548E-12 A/V
+          Range 2 :  Current Meas range +/- 400uA ==&gt; MI_LSB = 9.5367nA
+          R2_CMC_LSB = 74.548E-12 A/V
+          Range 3 :  Current Meas range +/- 4mA ==&gt; MI_LSB = 95.367nA
+          R3_CMC_LSB = 745.48E-12 A/V
+    </register_description>
+    <memory depth="56" pointer="ADC_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="CALDAT" column="4">
+      <bit_mask>
+        0x0007FFFF
+      </bit_mask>
+      <bitrange>
+        18:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Calibration Coefficient
+            address 0-27 is for mode0 in below order
+            0-3: apply to MV1 (c0,c1,c2,c3)
+            4-7: apply to MV2 (c0,c1,c2,c3)
+            8-11: apply to MI IR0 (c0,c1,c2,c3)
+            12-15: apply to MI IR1 (c0,c1,c2,c3)
+            16-19: apply to MI IR2 (c0,c1,c2,c3)
+            20:23: apply to MI IR3 (c0,c1,c2,c3)
+            24: apply to CM correction MI IR0 (c1)
+            25: apply to CM correction MI IR1 (c1)
+            26: apply to CM correction MI IR2 (c1)
+            27: apply to CM correction MI IR3 (c1)
+            Address 28-55 is for Mode 2 in same order as Mode 1
+            The MODE, RANGE, and LSB columns list the values for MV_C0, MV_C1, IR0_C0, IR1_C0, IR2_C0, IR3_C0,  C1, C2 and C3 for both mode0 and mode 1.
+            c0, c1, c2, and c3 calibration coefficient LSB calculations for MV (Measure Voltage) and all four IR (Measure Current) ranges:
+      </field_description>
+      <param name="RANGE">
+        MV1
+            MV2
+            IR0
+            IR1
+            IR2
+            IR3
+            CMRR0
+            CMRR1
+            CMRR2
+            CMRR3
+      </param>
+      <param name="LSB">
+        95.367e-6
+            23.842e-6
+            95.367e-12
+            953.67e-12
+            9.5367e-9
+            95.367e-9
+            745.48e-15
+            7.4548e-12
+            74.548e-12
+            745.48e-12
+      </param>
+    </bit_field>
+  </register>

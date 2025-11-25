@@ -1,0 +1,146 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="INT_DISCON_CTL">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x254
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Integrator Disconnect Control
+          Control Integrator Disconnect during three of the Table 7 transitions:
+          FCM: Force V (FV Mode) Vrange Change (DAC &amp; Range switch synchronization happens and settles prior to enable of integrator)
+          FCM: Mode Change (DAC &amp; Range switch &amp; mode switch synchronization happens and settles prior to enable of integrator)
+          FCM: Force I (FI effective mode) Irange Change (DAC change to match new ammeter resistor + external switches in ammeter need to settle prior to enable of integrator)
+          All LSB are 0.5uS. Timer value of 0 disable the integrator disconnect feature for that transition (e.g. FV_RNG_TMR=0 will disable disconnecting the integrator during an FV range change).
+          If multiple transitions are applicable (e.g. fv mode and irng change simultaneously), the values are used in this priority order (FW will not attempt to compare all of them to find the minimum value):
+          Highest:		FV_MODE_TMR
+          		FV_RNG_TMR
+          Lowest:		IRNG_TMR
+          If two events happen back-to-back (e.g. FV_RNG change followed immediately by FV_MODE change) where the second one comes before the integrator has been closed again, the integrator will stay disconnected while processing the second change and only close after the second change.
+          The disconnect switch will open a minimum of ST_ANLG_SW before any of these three transitions take place and no more than 2uS before an event. This is a constant value for the `setup' time from BW_EN=1-&gt;0 to any of the Table 7 transitions.
+          The timer value includes both the basic delay for switch settle time and the `Ta' time. Ta is the `hold' time for the BW_EN to stay 0 after the Table 7 transition, to allow for analog settling time to so glitches before the integrator will have settled before allowing DAC or switch changes to propagate through the PA. The timer loads with this value and then counts down. The integrator disconnect will be closed when the timer is ST_ANLG_SW so that both the basic delay and the analog settle have completed by the time the counter reaches 0.
+          Example:
+          FV_MODE_TMR=7 (3.5us): If ST_ANLG_SW=1us, then Ta is 2.5us.
+          --------------------------------------------------------------------------------
+          NOTE: THIS REGISTER IS FOR FW/HW EDVT/DEBUG ONLY  -  NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="FV_RNG_TMR_WE" column="1">
+      <bit_mask>
+        0x00100000
+      </bit_mask>
+      <bitrange>
+        20:20
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="FV_RNG_TMR" column="1">
+      <bit_mask>
+        0x000FC000
+      </bit_mask>
+      <bitrange>
+        19:14
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x18
+      </param>
+      <field_description>
+        Force Voltage range change in FV Mode
+            0: disabled (basic settle uses ST_ANLG_SW)
+            1 to 3: Reserved
+            4 to 63: Basic settle is Ta + ST_ANLG_SW*2, BW_EN=1 after Ta
+      </field_description>
+    </bit_field>
+    <bit_field name="FV_MODE_TMR_WE" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="FV_MODE_TMR" column="1">
+      <bit_mask>
+        0x00001F80
+      </bit_mask>
+      <bitrange>
+        12:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x18
+      </param>
+      <field_description>
+        FV Mode (FV-&gt;FI or FI-&gt;FV) change
+            0: disabled (basic settle uses ST_ANLG_SW)
+            1 to 3: Reserved
+            4 to 63: Basic settle is Ta + ST_ANLG_SW*2, BW_EN=1 after Ta
+      </field_description>
+    </bit_field>
+    <bit_field name="IRNG_TMR_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="IRNG_TMR" column="1">
+      <bit_mask>
+        0x0000003F
+      </bit_mask>
+      <bitrange>
+        5:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x7
+      </param>
+      <field_description>
+        Current range change in FI Mode
+            0: disabled (basic settle uses ST_RANGE_IRNG)
+            1 to 3: Reserved
+            4 to 63: Basic settle is Ta + ST_ANLG_SW*2, BW_EN=1 after Ta
+      </field_description>
+    </bit_field>
+  </register>

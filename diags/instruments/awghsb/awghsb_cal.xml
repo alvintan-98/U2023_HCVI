@@ -1,0 +1,124 @@
+<?xml version="1.0"?>
+<TaskDescription>
+	<Group Name="AWGHSB_cal">
+		<ExtName>AWGHSB Calibration</ExtName> 
+		<Description /> 
+		<Parent>Root</Parent> 
+		<Order>322</Order> 
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+		<STDF>awghsb_cal</STDF> 
+		<HWType>SWGHSB,AWGHSB,AWGHSB_BASELINE_2,AWGHSB_BASELINE_3</HWType>
+		<Attribute>Calibration</Attribute>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="CalInterval">
+			<Type>Int</Type>
+			<Value>720</Value>
+		</Parameter>
+
+		<!-- Name of the library containing legacy instrument tests -->
+	       	<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type> 
+			<Value>AwgHsbCalibration</Value> 
+		</Parameter>
+
+		<!-- Names of standard tasks used by dispatcher
+		     and their corresponding library function names -->
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type>
+			<Value>InitializeCalibrationTask</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type>
+			<Value>CleanUpCalibration</Value>
+		</Parameter>
+
+		<!-- Names of characterization parameters from var file -->
+	       	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>WriteCalFactorTxtFile, OutputTempCalFactorTextFile, TestDevelopmentMode, LogRelayStates</Value> 
+		</Parameter>
+		<Parameter Name="WriteCalFactorTxtFile">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+		<Parameter Name="OutputTempCalFactorTextFile">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+		<Parameter Name="TestDevelopmentMode">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+		<Parameter Name="LogRelayStates">
+			<Type>Bool</Type> 
+			<Value>False</Value> 
+		</Parameter>
+	</Group>
+
+	<!--  Tasks of AWGHSB Calibration   --> 
+
+	<Task Name="AWGHSB_cal.Meter_Term_Cal">
+		<ExtName>DMM Rear Terminals Cal</ExtName>
+		<Description>Test to see if the system DMM is connected via the rear
+		terminals.  The test reads the DMM status to see if the front/rear switch is
+		set to the correct position. </Description>
+		<Parent>AWGHSB_cal</Parent> 
+		<Attribute>dmm</Attribute>
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>Meter_Terminals_Test</Value>
+		</Parameter>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>dcv_common</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="AWGHSB_cal.InitializeCalibration">
+		<ExtName>Setup</ExtName> 
+		<Description></Description> 
+		<Parent>AWGHSB_cal</Parent> 
+		<Attribute>Calibration,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>InitializeCalibration</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_cal.Characterize">
+		<ExtName>AwgHsb Cal</ExtName> 
+		<Description></Description> 
+		<Parent>AWGHSB_cal</Parent> 
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>Characterize</Value>
+		</Parameter>
+	</Task>
+<!-- The following task is mandatory for all the calibrations for the x series dispatcher. It needs to be executed at the end of the flow and that will cause the calibration to be saved -->
+	<Task Name="AWGHSB_cal.EndOfFlowSaveCal">
+		<ExtName>Save Cal Data</ExtName> 
+		<Description></Description> 
+		<Parent>AWGHSB_cal</Parent> 
+		<Attribute>Calibration,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+      <!-- The following parameter is a unique string for the x series dispatcher. It will cause the calibration to be saved -->
+			<Value>EndOfFlowSaveCal</Value>
+		</Parameter>
+	</Task>
+	<Task Name="AWGHSB_cal.AWGHSB_CleanUp">
+ 	  <Attribute>Calibrate,Mandatory</Attribute>
+		<ExtName>Cleanup</ExtName>
+		<Description>Restore AWGHSB states from calibration mode</Description>
+		<Parent>AWGHSB_cal</Parent>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AWGHSB_CleanUp</Value>
+		</Parameter>
+	</Task>
+</TaskDescription>
+

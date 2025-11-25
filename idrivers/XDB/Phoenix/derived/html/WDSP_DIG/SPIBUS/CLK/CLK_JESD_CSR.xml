@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="CLK_JESD_CSR">
+    <segment>
+      SPIBUS
+    </segment>
+    <page>
+      CLK
+    </page>
+    <address>
+      0x218
+    </address>
+    <size>
+      16
+    </size>
+    <register_description>
+      JESD clock buff/div SPI control
+          Together with registers CLK_JESD_ADR, CLK_JESD_WDATA, and CLK_JESD_RDATA, this register is used to initiate SPI transactions with DIG JESD clock buffer/divider chips.
+          The procedure for performing a read or write operation with the JESD clock buff/divider is as follows:
+          1  -  Write the address of the HMC7043-internal register in the CLK_JESD_ADR register.
+          2  -  For a write operation, store the data to be written in register CLK_JESD_WDATA.
+          3  -  Write the CLK_JESD_CSR register JESD_SEL field to specify the JESD clock buff/divider target for this operation.
+          4  -  Write the CLK_JESD_CSR register RW bit with a 1 for a read operation or a 0 for a write operation. Note that writing the RW_WE bit with a 1 initiates the read or write operation. Note that the CLK_JESD_CSR register JESD_SEL field can be written at the same time as the RW bit.
+          5  -  Poll the STATUS register CLK_JESD_BUSY bit to determine when the read or write operation is complete.
+          6  -  For a read operation, once the STATUS register CLK_JESD_BUSY bit is deasserted low, the read data is available in register CLK_JESD_RDATA.
+          IMPORTANT NOTE 1: ANY ATTEMPT TO WRITE THIS REGISTER WHILE A SPI TRANSACTION IS IN PROGRESS WILL HAVE NO EFFECT. THE WRITE IS ESSENTIALLY DISCARDED; AS IF IT NEVER HAPPENED.
+          IMPORTANT NOTE 2: THE ONLY ACTION THAT INITIATES A SPI TRANSACTION IS WRITING THE RW_WE BIT WITH A LOGIC 1 WHILE NO SPI TRANSACTION IS CURRENTLY IN PROGRESS.
+          IMPORTANT NOTE 3: IF THE DIG_JESD_CLK_RST IS A LOGIC 1 AND JESD_SEL IS A LOGIC ONE A WRITE OF A LOGIC ONE TO THE RW_WE BIT WILL HAVE NO EFFECT; IT WILL NOT CHANGE THE RW BIT VALUE AND WILL NOT INITIATE A SPI TRANSCATION.
+          IMPORTANT NOTE 4: IF AN RST BIT IS CLEARED IN THE SAME WRITE THAT INITIATES A SPI TRANSACTION BY WRITING THE RW_WE BIT A LOGIC 1, THEN A SPI TRANSACTION WILL BE INITIATED.
+    </register_description>
+    <bit_field name="DIG_JESD_CLK_RST_WE" column="1">
+      <bit_mask>
+        0x0020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the DIG_JESD_CLK_RST bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_JESD_CLK_RST" column="1">
+      <bit_mask>
+        0x0010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Reset for the DIG Clock subsystem JESD buff/divider.
+            0  -  Reset deasserted.
+            1  -  Reset asserted.
+      </field_description>
+    </bit_field>
+    <bit_field name="RW_WE" column="1">
+      <bit_mask>
+        0x0008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the RW bit. Also, writing this bit initiates a read or write operation as specified by the RW bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="RW" column="1">
+      <bit_mask>
+        0x0004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0  -  Write operation.
+            1  -  Read operation.
+            While the read or write operation is in progress, the STATUS register CLK_JESD_BUSY bit is asserted high. When a SPI transaction is complete, the CLK_JESD_BUSY bit is deasserted low and read data, if applicable, can be read from the CLK_JESD_RDATA register.
+            Note that the JESD_SEL bit can be written in the same CPU write that writes the RW bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="JESD_SEL_WE" column="1">
+      <bit_mask>
+        0x0002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the JESD_SEL bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="JESD_SEL" column="1">
+      <bit_mask>
+        0x0001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Specifies whether the DIG JESD clock buffer/divider is the target for the next SPI operation
+            0  -  No target specified for the next SPI transaction.
+            1  -  Next SPI transaction is with the DIG JESD clock buffer/divider.
+      </field_description>
+    </bit_field>
+  </register>

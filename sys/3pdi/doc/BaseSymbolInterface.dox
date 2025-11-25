@@ -1,0 +1,49 @@
+// *************************************************************************************
+//  Module      : BaseSymbolInterface.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) Xcerra Corporation 2017  All rights reserved.
+// *************************************************************************************
+
+/// \defgroup UBIBaseSymbol Uipc BaseSymbol Interface
+/// @{
+/// \ingroup Overview
+/// \section ubi100 Introduction
+/// This document is intended to give some background on how the Uipc BaseSymbol Interface is meant to be used.
+/// \subsection ubi110 What is UBI?
+/// This is an API to allow tools to access BaseSymbol objects within the utlrt process in Unison. UBI is created using UIPC. It is recommended that you read the UIPC concept before reading this document.
+/// \section ubi200 Background
+/// Before using UBI in a client, it is important to understand a bit about how the core interfaces and how they are used. In this section, I will describe some of the core APIs of the UBI interface and provide some sequence diagrams showing how the APIs are used by clients to accomplish common operations.
+/// \subsection ubi210 Core Interfaces
+/// These are the core interfaces in the UBI API. This section is only meant as a brief introduction to the purpose of these classes. For more complete documentation, see the comments in the idl source files or the doxygen documentation generated from those files.
+/// \subsubsection ubi211 UBIBaseSymbolLookup
+/// LTXC::UBI::UBIBaseSymbolLookup is the interface used by client applications to get Uipc::Client handles for the BaseSymbol objects.
+/// \subsubsection ubi212 UBIBaseSymbol event interfaces
+/// There are 4 interfaces used for event notifications in UBI. They are: 
+/// LTXC::UBI::UBIBaseSymbolEventPublisher
+/// LTXC::UBI::UBIBaseSymbolEventSubscriber
+/// LTXC::UBI::UBIBaseSymbolListEventPublisher
+/// LTXC::UBI::UBIBaseSymbolListEventSubscriber
+/// \subsection ubi220 How the interfaces are used
+/// \subsubsection ubi221 Sequence Diagrams
+/// @image html UBI1.png Getting the list of client objects
+/// In this sequence, the client application runs in two threads: the GUI thread and the client communications thread. This is done so that time spent in communications with the server will not hang the GUI thread, which allows the GUI to remain responsive even if the server takes time to respond.
+/// A request originates from the GUI thread for the list of objects of a given type. This request is sent as a signal to the communications thread.
+/// The communications thread invokes the subscribe method of the UBIBaseSymbolListEventPublisher interface to subscribe to events about the object list. Then it invokes the GetBaseSymbolList method of the UBIBaseSymbolLookup interface to get the list of objects. The returned list of objects is sent back to the GUI thread using another signal.
+/// @image html UBI2.png Getting data from an object
+/// In this sequence, the client application again has two threads, one for the GUI and one for communications with the server.
+/// A request originates in the GUI thread for data from an object. The ClientObject has already been acquired, using a call to UBIBaseSymbolLookup. The request is sent as a signal to the communications thread.
+/// The communications thread uses the subscribe method of UBIBaseSymbolEventPublisher to subscribe to notifications about changes to the object. Then the communications thread uses a get method on the Client object to get some data from the object. The retrieved data is then sent back to the GUI thread using another signal.
+/// Note that reading data from a BaseSymbol object can have side effects which will end up generating notifications. This can end up causing an infinite loop where handling the generated notifications will involve doing reads which generate more notifications.
+/// To counteract this, we check the transaction counts of incoming notifications against the transaction count of the last received data from the object. Notifications which happened as the result of a get method should have a transaction count less than or equal to the transaction count returned with the last get.
+/// Implementers of UBI interfaces should take care that the transaction_count is the last field filled in to return structs to make sure that this works properly.
+/// @image html UBI3.png Handling an event
+/// In this sequence, something has occurred which generated an event. This may have originated either in utlrt itself, or in a legacy tool. This event might even have occurred as the result of a set method on a UBI interface. Regardless of where the event originated, the method of handling it is the same.
+/// IThe originator of the event calls the publish method on the Publisher interface. The Publisher interface will search its subscribers list for subscribers to the given notification and invoke the callback method on each of them.
+/// IThe callback method of UBIBaseSymbolEventSubscriber will generate a signal to the client’s communications thread. Then the communications thread will start a timer. 
+/// IThis timer is used for filtering redundant events. It’s very common for a single action to a BaseSymbol to result in a large number of events. The time delay will allow us to batch process the events, so if we receive multiple events requiring us to read data from the same object we can read it only once. Each event we receive will restart the timer.
+/// IOnce the timer expires, it sends a signal to the communications thread which will then invoke a get method on the Client object to get the updated data. From this point, the sequence is the same as the Get sequence above.
+/// @image html UBI4.png Setting a value into an API
+/// In this sequence, we are calling a set method on a client object. The request originates in the GUI thread, which sends a signal to the communications thread to do the actual write.
+/// The communications thread calls the set method on the interface. The set method will cause a change which generates an event. That event calls the publish method on the UBIBaseSymbolPublisher object. From this point onward, the sequence is the same as the event sequence above.
+/// @}

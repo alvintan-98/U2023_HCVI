@@ -1,0 +1,63 @@
+#
+# global_rules.mkf - to be included at the end of all makefiles. It includes the
+#                    default rules for all sub-systems. Initialy, these are
+#                    just the autolink rules for setting up a build
+#
+# NOTE: Use of this macro file requires the prior definition of some macros.
+#       These macros are as follows: BIN_LINKS, SRC_LINKS, FETCH_LINKS,
+#       INC_LINKS.
+#
+# Revision History
+# ~~~~~~~~~~~~~~~~
+# 96-09-14      swt      Add checkout_mri and checkin_mri
+# 96-06-19      swt      Hacked up for ClearCase conversion. Modified actions
+#                        of 'make links'
+# 96-02-05      swt      Changed check_target_dir rule to call new script
+#                        chk_target.ksh at introduction of rev5.3 baseline.
+# 94-05-16      swt      If environment var PRINT_LINK_CMDS=on is set
+#                        make will echo auto-link commands.
+# 94-04-22      swt      Supressed echoing of auto-link commands.
+# 94-04-13      swt      Changed SRC_LINKS and INC_LINKS to use LN2. LN2
+#                        can be substituted with COPY_SRC independently of
+#                        the LN macro, enabling us to change the behaviour
+#                        of the auto links when we want a real file copy.
+# 94-02-16      swt      Removed dependency from $(FETCH_LINKS) rule.
+#                        Added linked_ltx rule.
+#                        change recursive make to $(MAKE).
+# 94-02-10      alski    Made the check_target_dir use the ECHO_CMD macro rather
+#                        than the echo command.
+# 94-02-10      bkd      Added check_target_dir target so user gets informative warning 
+#                        if he/she tries to build in a non-(HP, SUN, APOLLO) dir.
+# 94-01-26      alski    Added the clean and clobber targets. They need to have
+#                        the FILES_TO_CLEAN and FILES_TO_CLOBBER macros defined.
+#                        The clean target removes the files listed in FILE_TO_
+#                        CLEAN and clobber removes both.
+# 94-01-20      swt      Fix BIN_LINKS rule to work on HP and look prettier.
+# 94-01-19      alski    Added the "links" target.
+# 94-01-19      swt      Added dummy targets to autolink rules.
+#                        Added ECHO CMDS.
+# 94-01-18      swt      Made part of the SRC_LINKS rule silent.
+# 94-01-17      swt      Created.
+
+install::
+	@ $(ECHO) "WARNING: using: $(MAKE)"
+	@ $(ECHO) "  should be bld_tools/ltx_make"
+
+clean::
+	@ $(RM) $(FILES_TO_CLEAN)
+
+clobber::
+	@ $(RM) $(FILES_TO_CLEAN) $(FILES_TO_CLOBBER)
+
+checkin_mri :
+	@ if [[ $${PWD##*/} != tester ]] ; then \
+	    print "Not in subdir: tester" ; \
+	    exit 1 ; \
+	  fi
+	@ if [[ "$$NO_CKIN_MRI" != on ]] ; then \
+	    $(ECHO) "Releasing MRI License" ; \
+	    $(MRI_CHECK) -in ; \
+	  fi
+
+TAGS :
+	  $(MAKETAGS)

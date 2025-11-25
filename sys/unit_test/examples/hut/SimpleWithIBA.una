@@ -1,0 +1,157 @@
+Unison:U1.0:S3.6;
+__PinType Gerry {
+    __Type = Norm;
+    __Direction = Input;
+    __Mux = __False;
+}
+__PinType Input_Pin {
+    __Type = Norm;
+    __Direction = Input;
+    __Mux = __False;
+}
+
+
+
+
+
+__AdapterBoard Adapt {
+	__Pin { __Name = Lonely; __Ppid = "1"; __XCoord = (360,240); __Shape = 16; __PinType = Input_Pin; 
+		__Connection[0] { __Instrument { "DPIN96" }; __SlotChannel[1] = Slot0.DP_0; __SlotChannel[2] = @Slot0.DP_15; __SlotChannel[3] = Slot0.DP_7; __SlotChannel[4] = Slot0.DP_32; __SlotChannel[5] = Slot10.DP_63; }
+	}
+	__Pin { __Name = NotLonely; __Ppid = "2"; __XCoord = (480,240); __Shape = 16; __PinType = Input_Pin; 
+		__Connection[0] { __Instrument { "DPIN96" }; __SlotChannel[1] = Slot0.DP_1; __SlotChannel[2] = Slot0.DP_16; __SlotChannel[3] = Slot0.DP_8; __SlotChannel[4] = Slot0.DP_33; __SlotChannel[5] = Slot10.DP_62; }
+	}
+	__Background {
+		__Data = (3,0,460,208,146,170,15,3,1,0,281,237,0,0,1,1);
+	}
+	__MaxSite = 5;
+	__SyncToConfig = __True;
+}
+__PinGroup in_pins {
+	__Group = __Expression { __String = " Lonely"; }
+}
+
+// Comment out parts not supported in Unison
+/*
+__ExtInterface EIM {
+    	__Name[0] = Qterm;
+}
+*/
+__Flow main {
+    OnStart = main_OnStart;
+    OnReset = evDefaultReset;
+    OnWaferStart = main_OnWaferStart;
+    OnWaferEnd = main_OnWaferEnd;
+    __LoopNotify = __False;
+}
+/*
+__OldTest Opens_Shorts {
+    __Result = __Expression { __String = "#"; __Mode = Output; }
+    __PortExpression[0] = __Expression { __String = ".Result = tm_rslt:PASS"; }
+    __PortExpression[1] = __Expression { __String = ".Result = tm_rslt:FAIL"; }
+    __LoopDepth = Outside;
+    __Title[0] = Shorts;
+    __TestMethod = OSpins;
+    Test_enable[0] = __Expression { __String = "Seq_en:DEFAULT_EXECUTION"; }
+    Test_pins[0] = __Expression { __String = "in_pins"; }
+    Test_result[0] = __Expression { __String = "#"; __Mode = Output; }
+    Forced_current[0] = __Expression { __String = "-500uA"; }
+    Max_allowed_voltage[0] = __Expression { __String = "-1.9V"; }
+    Shorts_limit[0] = __Expression { __String = "-100mV"; }
+    Simulate_results[0] = __Expression { __String = "tm_rslt:PASS"; }
+    Per_pin_measurements[0] = __Expression { __String = "#"; __Mode = Output; }
+    Characterization_enable[0] = __Expression { __String = "FALSE"; }
+}
+*/
+__Bin PassAll {
+    __Number = 0;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__TestProg Simple {
+    __ParamCheck = 0;
+        __AdapterBoard = Adapt;
+        __Flow = main;
+        __BinMap = Simple_BM;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __ActiveExtInterface = EIM;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+}
+__Bin FailShorts {
+    __Number = 10;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 5;
+}
+
+
+__SubFlow main_OnStart {
+    __Node[0] =     __FlowNode main_OnStart_0_0 {
+        __XCoord = (74,52);
+        __Port[0] {
+            __To = 6;
+            __UIFPort = 3;
+        }
+        __UIFInfo = 0;
+        __TestID = "1";
+        __PortSelect = "0";
+    }
+   /*
+    __Node[4] =     __FlowNode  {
+        __XCoord = (340,53);
+        __Port[0] {
+            __To = 6;
+            __UIFPort = 3;
+        }
+        __Port[1] {
+            __To = 7;
+            __UIFPort = 7;
+        }
+        __UIFInfo = 0;
+        __TestID = "6";
+        __Exec = Opens_Shorts;
+    }
+    */
+    __Node[6] =     __FlowNode  {
+        __XCoord = (490,105);
+        __UIFInfo = 0;
+        __TestID = "9";
+        __Exec = PassAll;
+    }
+    __Node[7] =     __FlowNode  {
+        __XCoord = (256,239);
+        __UIFInfo = 0;
+        __TestID = "10";
+        __Exec = FailShorts;
+    }
+    __StartState = 0;
+}
+__SubFlow main_OnWaferStart {
+    __Node[1] =     __FlowNode main_OnWaferStart_0_1 {
+        __XCoord = (395,72);
+        __UIFInfo = 0;
+        __TestID = "3";
+        __PortSelect = "0";
+    }
+    __StartState = 1;
+}
+__SubFlow main_OnWaferEnd {
+    __Node[2] =     __FlowNode main_OnWaferEnd_0_2 {
+        __XCoord = (561,126);
+        __TestID = "4";
+        __PortSelect = "0";
+    }
+    __StartState = 2;
+}
+
+
+__BinMap Simple_BM {
+    __Bin PassAll = 1;
+    __Bin FailShorts = 10;
+    __Bin evResetBin = 0;
+}

@@ -1,0 +1,130 @@
+Unison:SyntaxRevision1709.1;
+
+__PinType PinTypeVI {
+    __Type = VIPin;
+}
+__PinType PinTypeResource {
+    __Type = ResourcePin;
+}
+
+__PinType my_gang_by2_pt {
+    __Type = VIPin;
+    __ControlFlags EnableGanging = __True;
+    Min {
+        PinCurrent = __Expression { __String = "-600mA"; }
+    }
+    Max {
+        PinCurrent = __Expression { __String = "600mA"; }
+    }
+}
+
+__AdapterBoard AdapterBoard1 {
+	__Pin { __Name = pin1; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_16_A; __SlotChannel[2] = @Slot0.VI_13_A; }
+	}
+	__Pin { __Name = pin2; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_11_A; __SlotChannel[2] = @Slot0.VI_9_A; }
+	}
+	__Pin { __Name = pin3; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_4_A; __SlotChannel[2] = @Slot0.VI_6_A; }
+	}
+	__Pin { __Name = pin4; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_7_A; __SlotChannel[2] = @Slot0.VI_10_A; }
+	}
+	__Pin { __Name = pinm1; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_11_A; __SlotChannel[2] = @Slot0.VI_5_B; }
+	}
+	__Pin { __Name = pinm2; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_14_C; __SlotChannel[2] = @Slot0.VI_9_D; }
+	}
+	__Pin { __Name = pin5; __XCoord = (0,0); __Shape = 16; __PinType = my_gang_by2_pt; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_1; __SlotChannel[2] = @Slot0.VI_1; }
+	}
+	__Pin { __Name = trigOut; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeResource; 
+		__Connection[0] { __Instrument { "SYSTRIGOUT" }; __SlotChannel[1] = SYSTRIGOUT_1; __SlotChannel[2] = SYSTRIGOUT_2; }
+	}
+	__Pin { __Name = trigOutShared; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeResource; 
+		__Connection[0] { __Resource = shared; __Instrument { "SYSTRIGOUT" }; __SlotChannel[1] = SYSTRIGOUT_3; }
+	}
+	__MaxSite = 2;
+	__SyncToConfig = __True;
+}
+__PinGroup pinGroupWithLoadResistors {
+	__Group = __Expression { __String = "pin1+pin2"; }
+}
+__PinGroup pinGroupWithoutLoadResistors {
+	__Group = __Expression { __String = "pin3+pin4"; }
+}
+__PinGroup pinGroupMatrix {
+	__Group = __Expression { __String = "pinm1+pinm2"; }
+}
+
+__PinGroup pinGroupGangBy2 {
+	__Group = __Expression { __String = "pin5"; }
+}
+
+__Bin evResetBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin evDefaultBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__BinMap BinMap1 {
+    __Bin evResetBin = 0;
+    __Bin evDefaultBin = 0;
+}
+__Flow FlowMain {
+    OnStart = SubFlowOnStart;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+__SubFlow SubFlowOnStart {
+}
+__SubFlow evDefaultReset {
+    __Node evResetBin_6 {
+        __XCoord = (-1,-1);
+        __TestID = "9";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = evResetBin;
+    }
+    __StartNode = evResetBin_6;
+}
+__TestProg TestProg_TMU_VI1 {
+    __ParamCheck = 0;
+        __AdapterBoard = AdapterBoard1;
+        __Flow = FlowMain;
+        __BinMap = BinMap1;
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __CalMethod = __Expression { __String = "CalMethod:Standard"; }
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+}
+__SyncTable SyncTable1 {
+    __SyncRow SyncRowNotShared {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "trigOut"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "pin1+pin2+pin3+pin4+pin5"; __Type = PIN; }
+    }
+    __SyncRow SyncRowShared {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "trigOutShared"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "pin1+pin2+pin3+pin4"; __Type = PIN; }
+    }
+}
+
+__ExternalRef {
+   __Type = __UnitTestLibrary;
+   __Cache = tmuVi1HUTLIB.utso;
+   __Path = "./";
+}

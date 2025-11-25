@@ -1,0 +1,41 @@
+#------------------------------------------------------------------------------
+# Overridable defaults
+#------------------------------------------------------------------------------
+
+#CUSTOMER_DIR	optional, defaults to /opt/ltx/ltx_os
+#CXX			optional, defaults to /usr/bin/g++4
+#CPPSOURCES		optional, defaults to all sources
+#BUILD_TYPE		optional, defaults to optimized (not dbg)
+
+# Library type has no default.
+LIB_TYPE := config
+LOAD_TYPE := optional
+FAMILY:= ICPI
+INSTRUMENT := icpi_InstrExample
+REVISION := 1.0
+# Instrument name has no default.
+LIB_NAME := LTXC_ICPI_SAMPLEVI
+
+# Optional extra libraries.
+ifneq "$(BUILD_BITS)" "32"
+LIB := lib64
+else
+LIB := lib
+endif
+
+LIBNAMES := -lPhxInfrastruc
+LIBPATHS := -L$(CUSTOMER_DIR)/$(LIB) \
+    -Wl,-rpath='$$ORIGIN'/../../../../../../../$(ARCH_NAME)/'$$LIB'
+
+# Ordinarly, the rpath should be a relative path (starting with $ORIGIN).
+# Since the 3rd party vendor can install their software in any location
+# they please, a relative path is not possible in this instance.
+#RPATHS := -Wl,-rpath=$(CUSTOMER_DIR)/lib
+
+CPPINCS := \
+	-I$(CUSTOMER_DIR)/../3pdi/include/testerbus/resource \
+
+#------------------------------------------------------------------------------
+# Now include the main makefile.
+#------------------------------------------------------------------------------
+include $(CUSTOMER_DIR)/../3pdi/make/common.mk

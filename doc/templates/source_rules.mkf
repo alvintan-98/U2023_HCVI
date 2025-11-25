@@ -1,0 +1,108 @@
+########################################################################
+# This makefile component is the third of three (common_defines.mkf and
+# common_build_rules.mkf are the other two) which make up the guts
+# of the book_build.mkf and the chapter_build.mkf book makefiles. This
+# file defines rules and targets used in common by the other makefile
+# components.
+#
+# This include has rules for all of the Frame source documents, and for
+# the command file for fmbatch.
+#
+########################################################################
+
+########################################################################
+# Source files have to be copied into the book_build directory. Set
+# VPATH to not use files from the parent directory:
+VPATH=.
+
+# If any of the bookfile templates gets updated or is missing,
+# copy it from the templates directory. Also set permissions 
+# so it can be updated.
+
+${BOOK}TOC.fm: ${TEMPLATE_DIR}/FusionTemplate2TOC.fm
+	$(CP) ${TEMPLATE_DIR}/FusionTemplate2TOC.fm ./$@
+	chmod a+w ./$@
+
+${BOOK}LOT.fm: ${TEMPLATE_DIR}/FusionTemplate2LOT.fm
+	$(CP) ${TEMPLATE_DIR}/FusionTemplate2LOT.fm ./$@
+	chmod a+w ./$@
+
+${BOOK}LOF.fm: ${TEMPLATE_DIR}/FusionTemplate2LOF.fm
+	$(CP) ${TEMPLATE_DIR}/FusionTemplate2LOF.fm ./$@
+	chmod a+w ./$@
+
+${GLOBAL_SETTINGS_FILES}: ${TEMPLATE_DIR}/$$@
+	$(CP) ${TEMPLATE_DIR}/$@ ./
+	chmod a+w ./$@
+
+# The files unique to this book are in the parent directory.
+# If any of those files get updated or are missing, copy from
+# the parent directory, and set permissions so they can be
+# updated from the bookfiles.
+${CHAPTER_FILES} ${BOOK}.book ${BOOK}_cover.fm: ${CHAPTER_SRC}/$$@
+	$(CP) ${CHAPTER_SRC}/$@ ./
+	chmod a+w ./$@
+
+
+########################################################################
+# The Framemaker batch file is a script run by fmbatch. In this case,
+# the book files each get their variables updated from the $BOOK_cover.fm
+# Frame file. The generate/update is run on the bookfile ($BOOK.book),
+# to update the tables of contents, figures, tables, and also the 
+# page numbering in the chapters.
+#
+# We now store global color definitions, page layouts, and reference 
+# pages in the templates cover file. This is so that we can make easy 
+# updates to the look and feel of all books if the LTX logo, slogan or
+# colors should change again. We re-import the template LOT, LOF, and
+# TOC files because the import of page layouts also imports the page
+# numbering style, which is not what is desired.
+#
+# The OS version instructions cause the books to be updated with the 
+# latest settings of the sw version special variable whenever the
+# os_version.fm file is modified. It is defined as a macro here so that
+# the instructions can be skipped or modified by redefining the macro in
+# the BOOK/subdir_makefile. This macro is null for the RelDist book, so
+# that changes to os_version.fm do not over-write the settings in the 
+# RelDist_cover.fm file.
+OS_VERSION_INSTRUCTIONS = $(ECHO) Open os_version.fm >> ${FM_BATCH_FILE} ; \
+                          $(ECHO) ImportFormats fvBO ${TEMPLATE_COVER_FILE} os_version.fm >> ${FM_BATCH_FILE} ; \
+                          $(ECHO) Quit os_version.fm >> ${FM_BATCH_FILE}
+
+${FM_BATCH_FILE}:
+	$(ECHO) Open ${TEMPLATE_COVER_FILE} > ${FM_BATCH_FILE}
+	$(ECHO) Open ${BOOK}_cover.fm >> ${FM_BATCH_FILE}
+	$(ECHO) ImportFormats vx ${TEMPLATE_COVER_FILE} ${BOOK}_cover.fm >> ${FM_BATCH_FILE}
+	$(ECHO) Quit ${BOOK}_cover.fm >> ${FM_BATCH_FILE}
+	${OS_VERSION_INSTRUCTIONS}
+	$(ECHO) Open ${BOOK}.book >> ${FM_BATCH_FILE}
+	$(ECHO) ImportFormats krlBO ${BOOK}.book ${TEMPLATE_COVER_FILE} >> ${FM_BATCH_FILE}
+	$(ECHO) SaveAs d ${TEMPLATE_COVER_FILE} ${BOOK}_cover.fm >> ${FM_BATCH_FILE}
+	$(ECHO) system \"$(RM) ${BOOK}LOF.fm ${BOOK}LOT.fm ${BOOK}TOC.fm\" >> ${FM_BATCH_FILE}
+	$(ECHO) system \"$(CP) ${TEMPLATE_DIR}/FusionTemplate2LOF.fm ./${BOOK}LOF.fm\" >> ${FM_BATCH_FILE}
+	$(ECHO) system \"$(CP) ${TEMPLATE_DIR}/FusionTemplate2LOT.fm ./${BOOK}LOT.fm\" >> ${FM_BATCH_FILE}
+	$(ECHO) system \"$(CP) ${TEMPLATE_DIR}/FusionTemplate2TOC.fm ./${BOOK}TOC.fm\" >> ${FM_BATCH_FILE}
+	$(ECHO) system \"chmod a+w ./${BOOK}TOC.fm ./${BOOK}LOT.fm ./${BOOK}LOF.fm\" >> ${FM_BATCH_FILE}
+	$(ECHO) ImportFormats fvxBO ${BOOK}.book ${TEMPLATE_COVER_FILE} >> ${FM_BATCH_FILE}
+	$(ECHO) Quit ${TEMPLATE_COVER_FILE} >> ${FM_BATCH_FILE}
+	$(ECHO) Update ${BOOK}.book >> ${FM_BATCH_FILE}
+	$(ECHO) Save ${BOOK}.book >> ${FM_BATCH_FILE}
+	$(ECHO) Quit ${BOOK}.book >> ${FM_BATCH_FILE}
+	$(ECHO) Quit >> ${FM_BATCH_FILE}
+
+
+########################################################################
+# The following is a magic target for use with clearmake.
+#        The specified targets will be built as if the -F option
+#        was specified: modification time is used for build
+#        avoidance, and no configuration records or derived objects 
+#        are created. 
+
+.NO_CONFIG_REC :  ${FILES_TO_COPY} ${BOOK_FILES} ${FM_BATCH_FILE} \
+                  ${GLOBAL_SETTINGS_FILES} ${MAIN_TARGET} NO_PDF
+
+
+###################################
+## Include the Global Rules module:
+###################################
+include bld_tools/global_rules.mkf

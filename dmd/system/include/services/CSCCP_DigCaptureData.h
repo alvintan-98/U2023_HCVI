@@ -1,0 +1,6 @@
+#ifndef _CSCCP_DIG_CAPTURE_DATA_H_
+#define _CSCCP_DIG_CAPTURE_DATA_H_
+
+
+
+#endif  // end of _CSCCP_DIG_CAPTURE_DATA_H_

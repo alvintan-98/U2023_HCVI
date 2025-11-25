@@ -1,0 +1,366 @@
+<?xml version="1.0"?>
+<!--
+Copyright (C) LTX-Credence Corporation 2010
+              All Rights Reserved
+Author: Dennis Lia
+Date: May 10, 2010
+File: padps1_cal.xml
+Description: Padps1 DCV description file
+-->
+
+<TaskDescription>
+
+<!-- ################################################################################################## -->
+
+    <Group Name="Padps1CalGroup">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Padps1 Calibration</ExtName>
+        <Description>Calibration Tasks</Description>
+
+        <Class>StandardDiagTask</Class>
+        <Parent>Root</Parent>
+        <Library>libsystem.so</Library>
+        <Class>StandardDiagTask</Class>   <!-- Task derived from UDSTask, inherited by all tasks in the group if not specified -->            
+
+        <Order>202</Order>
+        <STDF>padps1_cal</STDF>
+        <Loadboard>Removed</Loadboard>
+        <HWType>PADPS1</HWType>
+
+        <Parameter Name="DCV_TEST_LIB">    <!-- The library where the tests are located, inherited by all tasks in the group -->
+            <Type>String</Type>
+            <Value>padps1_DCV</Value> <!-- .so is appended to this name -->
+        </Parameter>
+
+       <Parameter Name="CalInterval">
+			<Type>Int</Type>
+			<Value>720</Value>
+		</Parameter>
+    </Group>
+
+
+<!-- ################################################################################################## -->
+
+    <Task Name="Padps1CalSetup">
+        <Attribute>Calibration,Mandatory</Attribute>
+        <ExtName>Setup</ExtName>
+        <Description>Calibration Setup</Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1CalSetup</Value>
+        </Parameter>
+    </Task>
+
+    <Task Name="PADPS1_CAL.TOOLS.Padps1Cal_Meter_Term_Cal">
+      <ExtName>DMM Rear Terminals Cal</ExtName>
+      <Description>Test to see if the system DMM is connected via the rear
+      terminals.  The test reads the DMM status to see if the front/rear switch is
+      set to the correct position. </Description>
+      <Parent>Padps1CalGroup</Parent>
+      <Attribute>dmm</Attribute>
+      <Class>StandardDiagTask</Class>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>Meter_Terminals_Test</Value>
+      </Parameter>
+      <Parameter Name="DCV_TEST_LIB">
+        <Type>String</Type>
+        <Value>dcv_common</Value>
+      </Parameter>
+    </Task>
+
+    <Task Name="Padps1CalFV">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Force Voltage Cal</ExtName>
+        <Description>Calibration Force V</Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>TestVoltageForce</Value>
+        </Parameter>
+        <Limits Name="VforceCalPctOfValue">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="VforceCalPctOfRange">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+        <Limits Name="DAC_LIMITS">           <Type>Unsigned</Type> <Expect>0x8000</Expect> <LowLimit>0x0</LowLimit> <HighLimit>0xFFFF</HighLimit> </Limits>
+
+        <Limits Name="VforceOffset">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="VforceGain">           <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.9</LowLimit> <HighLimit>1.1</HighLimit> </Limits>
+
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,enableOverRangeTest,logDacVals,forceCalSave,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Cal --> 
+        <Parameter Name="enableOverRangeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="logDacVals"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="forceCalSave"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="Padps1CalMV">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Measure Voltage Cal</ExtName>
+        <Description>Calibrate voltage measure accuracy using the PADPS1 Vforce
+        to provide the reference voltage, and the DMM to spot-cal the force
+        voltage.
+        </Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestVoltageMeasure</Value>
+        </Parameter>
+        <Limits Name="VmeasureCalPctOfValue">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="VmeasureCalPctOfRange">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+        <Limits Name="DAC_LIMITS">             <Type>Int</Type>   <Expect>0</Expect> <LowLimit>-32768</LowLimit> <HighLimit>32767</HighLimit> </Limits>
+        <Limits Name="VmeasureOffset">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="VmeasureGain">           <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.9</LowLimit> <HighLimit>1.1</HighLimit> </Limits>
+
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,enableOverRangeTest,forceCalSave,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Cal --> 
+        <Parameter Name="enableOverRangeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="forceCalSave"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    </Task>
+<!-- ################################################################################################## -->
+
+    <Task Name="Padps1CalMI">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Measure Current Cal</ExtName>
+        <Description>
+        Handles Iranges greater than or equal to 500uA. Determines gain and offset for each channel
+        and Irange. Forces and measures a current using the un-calibrated
+        PADPS1 channel, and uses the DMM to spot cal the per-channel Iforce.
+        Sets compensation params on a per-range basis. Offset is measured with
+        Iforce = 0A.  Gain is measured at 85% of minrange and maxrange. For
+        current ranges above 50mA, gain is measured at /- 50mA (DMM
+        limitation).  Current Measure cal is done in 8-channel mode.
+				Breakpoints are disabled for current greater than 700 mA.
+        </Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestMeasureCurrent</Value>
+        </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="ImeasCalPctOfValue_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_500uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_5mA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_50mA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_1A">     <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ADC_LIMITS">                       <Type>Int</Type>   <Expect>0</Expect> <LowLimit>-32768</LowLimit> <HighLimit>32767</HighLimit> </Limits>
+        <Limits Name="ImeasOffsetPctOfRange">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-10.0</LowLimit> <HighLimit>10.0</HighLimit> </Limits>
+        <Limits Name="ImeasGain">                        <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit>1.2</HighLimit> </Limits>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,enableOverRangeTest,forceCalSave,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Cal --> 
+        <Parameter Name="enableOverRangeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="forceCalSave"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    </Task>
+
+    <Task Name="Padps1CalSmallMI">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Small Measure Current Cal</ExtName>
+        <Description>
+        Handles all Iranges.
+        Gain for the first 4 high ranges is copied (not measured) from the Measure Current Cal.
+        Gain for the last 2 low ranges is copied (not measured) from the 5mA range.
+        Offset is measured by forcing 0V with all relays open and
+        measing the current.  The DMM is not used.
+        Sets compensation params on a per-range basis.
+        Current Measure cal is done in 8-channel mode.
+        Pre-requisites:  Measure Current Cal.
+        </Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestSmallMeasureCurrent</Value>
+        </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="ImeasCalPctOfValue_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_5uA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_50uA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_500uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_5mA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_50mA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfValue_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRange_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="ImeasCalPctOfRangePerVolt_1A">     <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ADC_LIMITS">                       <Type>Int</Type>   <Expect>0</Expect> <LowLimit>-32768</LowLimit> <HighLimit>32767</HighLimit> </Limits>
+        <Limits Name="ImeasOffsetPctOfRange">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-10.0</LowLimit> <HighLimit>10.0</HighLimit> </Limits>
+        <Limits Name="ImeasGain">                        <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit>1.2</HighLimit> </Limits>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,enableOverRangeTest,forceCalSave,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Cal --> 
+        <Parameter Name="enableOverRangeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="forceCalSave"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+    <Task Name="Padps1CalFI">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Force Current Cal</ExtName>
+        <Description>
+        Handles Iranges greater than or equal to 500uA.
+        Determines gain and offset for each channel
+        and Irange. Uses the DMM for spot cal of the per-channel Iforce. Sets
+        compensation params on a per-range basis. Offset is measured with Iforce = 0A.
+        Gain is measured at minrange and maxrange. For current ranges
+        above 50mA, gain is measured at /- 50mA (DMM limitation). 
+        Current Force cal is done in 8-channel mode.
+        Breakpoints are disabled for current greater than 700 mA.
+        </Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestForceCurrent</Value>
+        </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="IforceCalPctOfValue_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRange_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRangePerVolt_500uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfValue_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRange_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRangePerVolt_5mA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfValue_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRange_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRangePerVolt_50mA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfValue_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRange_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRangePerVolt_1A">     <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="DAC_LIMITS">                        <Type>Int</Type>   <Expect>0</Expect> <LowLimit>-32768</LowLimit> <HighLimit>32767</HighLimit> </Limits>
+        <Limits Name="IforceOffsetPctOfRange">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-10.0</LowLimit> <HighLimit>10.0</HighLimit> </Limits>
+        <Limits Name="IforceGain">                        <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.9</LowLimit> <HighLimit>1.1</HighLimit> </Limits>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,enableOverRangeTest,forceCalSave,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Cal --> 
+        <Parameter Name="enableOverRangeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="forceCalSave"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="Padps1CalSmallFI">
+        <Attribute>Calibration</Attribute>
+        <ExtName>Small Force Current Cal</ExtName>
+        <Description>
+        Handles Iranges less than 500uA. Determines gain and offset for each channel
+        and Irange.  Sets compensation params on a per-range basis.
+        The test forces zero current on channel N, and measures that current on 
+        channel N+1 (modulo 8), using the calibrated measure current circuit.
+        Gain is copied from the 5mA range.
+        The offset is adjusted by the calibrated offset of the measure pin
+        (from the cal file).
+        The offset is also multiplied by 1.064 to account for ???
+        Current Force cal is done in 8-channel mode.
+        Prerequisites:  Force Current Cal and Small Measure Current Cal.
+        </Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestSmallForceCurrent</Value>
+        </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="IforceCalPctOfValue_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRange_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRangePerVolt_5uA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfValue_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRange_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>5.0</LowLimit> <HighLimit>5.0</HighLimit> </Limits>
+        <Limits Name="IforceCalPctOfRangePerVolt_50uA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="DAC_LIMITS">                        <Type>Int</Type>   <Expect>0</Expect> <LowLimit>-32768</LowLimit> <HighLimit>32767</HighLimit> </Limits>
+        <Limits Name="IforceOffsetPctOfRange">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-10.0</LowLimit> <HighLimit>10.0</HighLimit> </Limits>
+        <Limits Name="IforceGain">                        <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.9</LowLimit> <HighLimit>1.1</HighLimit> </Limits>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,enableOverRangeTest,forceCalSave,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Cal --> 
+        <Parameter Name="enableOverRangeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="forceCalSave"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    </Task>
+
+
+
+<!-- ################################################################################################## -->
+
+    <Task Name="Padps1CalSaveFile">
+        <Attribute>Calibration,Mandatory</Attribute>
+        <ExtName>SaveCalFile</ExtName>
+        <Description>Calibration Save Cal File</Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1CalSaveFile</Value>
+        </Parameter>
+    </Task>
+
+
+<!-- ################################################################################################## -->
+
+    <Task Name="Padps1CalCleanup">
+        <Attribute>Calibration,Mandatory</Attribute>
+        <ExtName>Cleanup</ExtName>
+        <Description>Calibration Cleanup</Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Padps1CalGroup</Parent>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1CalCleanup</Value>
+        </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Group Name="Padps1CalGroup.TOOLS">
+        <!-- TOOLS -->
+        <Attribute>Calibration,Factory</Attribute>
+        <ExtName>PADPS1 Tools</ExtName>
+        <Description>PADPS1 Tools</Description>
+        <Parent>Padps1CalGroup</Parent>
+    </Group>
+
+</TaskDescription>
+
+

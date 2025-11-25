@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="SAMPLE_CNT">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x818
+    </address>
+    <resource_mask>
+      0,2..3
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Sample Count (after averaging)
+          This register can be read to determine the number of samples taken on each channel since the last time the channel was ARM'd.  It is reset to 0 the next time the digitizer is ARM'd, or when software writes DIG_CSR.CLR_SAMPLE_CNT.  When a successful measurement capture sequence is complete, the number stored in this register should equal DIG_CSR.COUNT.
+    </register_description>
+    <bit_field name="DIG_TR_ERR" column="1">
+      <bit_mask>
+        0xC0000000
+      </bit_mask>
+      <bitrange>
+        31:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Trigger errors (clear by writing 3)
+            0: No trigger error
+            1: Trigger ignored during acquisition:
+            Start Trigger received and SAMPLE_CNT.VAL != DIG_CSR.COUNT (or if COUNT=0 and VAL!=0x40000)
+            Step Trigger received and DIG_AVG.COUNT averages not acquired
+            2: Trigger received when DIG_CSR.TRE=1 and DIG_CSR.ARM=0
+            3: Capture trigger occurs before available data (negative trigger)
+            Note: This is also reset to 0 when DIG_CSR.CLR_SAMPLE_CNT is written.
+      </field_description>
+    </bit_field>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0x0007FFFF
+      </bit_mask>
+      <bitrange>
+        18:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Number of samples (each including DIG_AVG.COUNT readings) captured since the last ARM. The count specifies the number of captured samples. For example, 10 for DIG_CSR.EN=1 is 10 MI samples and for DIG_CSR.EN=3 is 10 MV/MI pairs. The value is undefined if DIG_TR_ERR is not 0.
+      </field_description>
+    </bit_field>
+  </register>

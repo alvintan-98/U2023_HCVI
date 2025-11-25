@@ -1,0 +1,62 @@
+#
+#   tm_sts.mkf -- makefile include file for tm status header file building.
+#               This file uses explicit rules for building all headers individually
+#               so that UTIL can use it to build them.  A pair of generic rules is
+#               included to help transition for TMs, both new and old.
+#
+#   Note that macro TOOLS_DIR is expected to be properly defined in the makefile.
+#   Normally TOOLS_DIR=bld_tools but the use of the macro allows redefinition which
+#   is sometimes needed.
+#
+######################################################################################
+#   Revision History:
+#
+#   00-07-19    dlr     Added RFMP_STS_DEF_FILES rules
+#   98-01-22    bkd     Added SMS_DIST_STS_DEF_FILES rules
+#   98-01-21    bkd     Added SMS_STS_DEF_FILES rules
+#   95-08-02    bkd     Added TMUX_STS_DEF_FILES rules
+#   03-07-94    swt     Remove autolink rules and obsolete stuff.
+#   03-03-94    swt     Changed rules to be compatible with new korn shell version of
+#                       create_status_file.
+#   01-25-94    dano    changed $(TOOLS_DIR) to bld_tools for multiplatform conversion.
+#   11-02-91    FLB     Fixed BLT_STS_H_FILES to list tm_tbox_sts.blt.h in place of
+#                           tm_sts.blt.h per 10-02-91 change.
+#   10-22-91    FLB     Added rule to make links to needeed sources.
+#   10-02-91    FLB     Changed tm_sts.blt.h to tm_tbox_sts.blt.h because tm_sts.h
+#                           is a real file maintained by hand to match status codes
+#                           which are in TM_ROM.
+#   08-06-91    FLB     Created file to help util and include build these files
+#                           correctly.  Debugged code using PVI.
+#
+.NO_CMP_SCRIPT : include/tm_tbox_sts.blt.h
+TBOX_STS_DEF_FILES = include/tm_faults.h include/tm_perm_alarms.h include/tm_tran_alarms.h
+include/tm_tbox_sts.blt.h : $(TBOX_STS_DEF_FILES)
+	  $(CREATE_STS_FLE) TM || (rm $@;exit 1)
+
+#
+#   To add a new TM simple copy the rules below and substitues in the TMID
+#   appropriately.  Then add the new definitions to the two assignments above.
+#
+
+
+.NO_CMP_SCRIPT : include/ms_sts.blt.h
+MS_STS_DEF_FILES	= include/ms_faults.h include/ms_perm_alarms.h include/ms_tran_alarms.h
+include/ms_sts.blt.h : $(TBOX_STS_DEF_FILES) $(MS_STS_DEF_FILES)
+	  $(CREATE_STS_FLE) MS || (rm $@;exit 1)
+
+
+TM_STS_DEF_FILES = \
+    $(CBITS_STS_DEF_FILES) \
+    $(AP_STS_DEF_FILES) \
+    $(DPS_STS_DEF_FILES) \
+    $(PPS_STS_DEF_FILES) \
+    $(AWS_STS_DEF_FILES) \
+    $(RFP_STS_DEF_FILES) \
+    $(RFMP_STS_DEF_FILES) \
+    $(RFMP_QUAD_PORT_STS_DEF_FILES) \
+    $(SMS_STS_DEF_FILES) \
+    $(SMS_DIST_STS_DEF_FILES) \
+    $(PPC603_STS_DEF_FILES)
+
+BLT_STS_H_FILES = \
+    include/tm_tbox_sts.blt.h \

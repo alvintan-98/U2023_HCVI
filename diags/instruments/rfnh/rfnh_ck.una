@@ -1,0 +1,325 @@
+Unison-UDS:SyntaxRevision7.000000;
+__TestProg rfnh_ck {
+    __ParamCheck = 0;
+    __Mode = UDSBoardUser;
+        __OperatorVariable[0] = CUSTOMER_FLOW;
+        __OperatorVariable[1] = FACTORY_FLOW;
+        __OperatorVariable[2] = Extended_Memory_Check;
+	__OperatorVariable[3] = Phase_and_Level_Check;
+        __AdapterBoard = __AdapterBoard { }
+        __Flow = MainFlow;
+        __BinMap =         __BinMap  {
+            __Bin Pass = 1;
+            __Bin LoadPass = 9;
+            __Bin Fail = 10;
+            __Bin ResetBin = 0;
+            __Bin evDefaultBin = 0;
+        }
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/dcv/methods";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "./";
+        }
+}
+
+__Flow MainFlow {
+    OnStart = DiagMainFlow;
+    OnUnload = DiagUnloadFlow;
+    OnReset = DiagResetFlow;
+    OnPowerDown = DiagPowerDown;
+    OnInitFlow = DiagInitFlow;
+    __LoopNotify = __False;
+}
+__SubFlow DiagMainFlow {
+    __TestGroup DcvStartFlow {
+        __XCoord = (80,200);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 0;
+        __TestID = "2000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvStartFlow'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __TestGroup RFNH_CHECKER {
+        __XCoord = (190,170);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000001";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Checker;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'RFNH.CHECKER.ALL'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __TestGroup RFNH_TIMESTAMP {
+        __XCoord = (306,85);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000010";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Checker;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'RFNH.CHECKER.TimeStamp'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __TestGroup DcvEndFlow {
+        __XCoord = (464,91);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000002";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvEndFlow'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __Node Pass_50 {
+        __XCoord = (560,310);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = Pass;
+    }
+    __Node Fail_54 {
+        __XCoord = (460,310);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = Fail;
+    }
+    __StartNode = DcvStartFlow;
+    __PortConnections {
+        DcvStartFlow __Port[0] = RFNH_CHECKER;
+        DcvStartFlow __Port[1] = RFNH_CHECKER;
+        RFNH_CHECKER __Port[0] = RFNH_TIMESTAMP;
+        RFNH_CHECKER __Port[1] = RFNH_TIMESTAMP;
+        RFNH_TIMESTAMP __Port[0] = DcvEndFlow;
+        RFNH_TIMESTAMP __Port[1] = DcvEndFlow;
+        DcvEndFlow __Port[0] = Pass_50;
+        DcvEndFlow __Port[1] = Fail_54;
+    }
+}
+__SubFlow DiagInitFlow {
+    __TestGroup DcvInitFlow {
+        __XCoord = (40,40);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "3000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvInitFlow'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __StartNode = DcvInitFlow;
+}
+__SubFlow DiagResetFlow {
+    __Node ResetBin_57 {
+        __XCoord = (-1,-1);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = ResetBin;
+    }
+    __StartNode = ResetBin_57;
+}
+__SubFlow DiagUnloadFlow {
+    __TestGroup DiagUnload {
+        __XCoord = (40,40);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "6000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvUnloadFlow'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __StartNode = DiagUnload;
+}
+__SubFlow DiagPowerDown {
+    __TestGroup DcvPowerDown {
+        __XCoord = (40,40);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "6000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvPowerDown'"; }
+                    TaskPinlist = __Expression { __String = "ALL_PINS"; }
+                }
+            }
+        }
+    }
+    __Node ResetBin_52 {
+        __XCoord = (96,200);
+        __InputPosition = 0;
+        __TestID = "6000001";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = ResetBin;
+    }
+    __StartNode = DcvPowerDown;
+    __PortConnections {
+        DcvPowerDown __Port[1] = ResetBin_52;
+    }
+}
+__Bin Pass {
+    __Number = 1;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 7;
+}
+__Bin LoadPass {
+    __Number = 9;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 7;
+}
+__Bin Fail {
+    __Number = 10;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin ResetBin {
+    __Number = 0;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 4;
+}
+__OperatorVariable CUSTOMER_FLOW {
+    __Comment = "";
+    __Expression = __Expression { __String = "TRUE"; }
+    __UserMode = Production;
+}
+__OperatorVariable FACTORY_FLOW {
+    __Comment = "";
+    __Expression = __Expression { __String = "FALSE"; }
+    __UserMode = Production;
+}
+__OperatorVariable Extended_Memory_Check {
+    __Comment = "True = Run Extended Memory Check";
+    __Expression = __Expression { __String = "FALSE"; }
+    __UserMode = Production;
+}
+__OperatorVariable Phase_and_Level_Check {
+    __Comment = "True = Enables the Phase and Level Check. Requires Cal";
+    __Expression = __Expression { __String = "FALSE"; }
+    __UserMode = Production;
+}
+__Bin evDefaultBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+
+

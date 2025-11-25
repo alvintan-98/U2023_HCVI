@@ -1,0 +1,57 @@
+#
+# This aint yer normal makefile bunky, we got some prerequisites
+# here. In order to compile these bad boys you have to set an
+# enVision target, in order to get "good" X libraries to bind
+# statically.
+#
+# Plus you'll NEVER resolve  $(TRILLIUM_DIR) or $(CUSTOMER_DIR)                                        
+# without a target,tester and stage set.
+#
+# And dont build it on node that has X11R5/Motif.1.2.x installed.
+#
+#
+#                                           2-20-96 VG
+
+
+CC = /usr/lang/CC
+FLEXHOME = /vobs/stage0/flexlm
+INC_DIR = -I$(FLEXHOME)/v4.1/LTXD/machind -I/vobs/src/include -I/vobs/stage0/DevArea
+LIBS = -L$(FLEXHOME)/v4.1/sun4_u4 -llmgr 
+LIBSRC = $(CUSTOMER_DIR)/lib
+TOOL_INC_DIR = -I$(TRILLIUM_DIR)/Motif/include/X11 -I$(TRILLIUM_DIR)/Motif/include/Xm
+TOOL_LIBS =  $(LIBSRC)/libXm.a $(LIBSRC)/libXt.a $(LIBSRC)/libX11.a $(LIBSRC)/libXext.a
+TOOL_CFLAGS = -DNARROWPROTO -DC_PLUSPLUS -DXTFUNCPROTO 
+
+prog:	licenseFeature licenseMessage
+
+licenseFeature:	licenseFeature.o
+	$(CC) $(DEBUG_FLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseFeature.o $(LIBS) $(TOOL_LIBS) -o licenseFeature
+
+licenseFeature.o:	licenseFeature.cxx
+	$(CC) $(DEBUG_FLAGS) $(TOOL_CFLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseFeature.cxx -PIC -c -o licenseFeature.o
+
+licenseMessage:	licenseMessage.o
+	$(CC) $(DEBUG_FLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseMessage.o $(LIBS) $(TOOL_LIBS) -o licenseMessage
+
+licenseMessage.o:	licenseMessage.cxx
+	$(CC) $(DEBUG_FLAGS) $(TOOL_CFLAGS) $(TOOL_INC_DIR) $(INC_DIR) licenseMessage.cxx -PIC -c -o licenseMessage.o
+
+
+install:
+	/usr/atria/bin/cleartool co -nc /vobs/src/LicenseMgr/licenseMessage
+	/usr/atria/bin/cleartool co -nc /vobs/src/LicenseMgr/licenseFeature
+	/bin/rm -f /vobs/src/LicenseMgr/licenseFeature
+	/bin/rm -f /vobs/src/LicenseMgr/licenseMessage
+	/bin/cp -p licenseMessage /vobs/src/LicenseMgr/licenseMessage
+	/bin/cp -p licenseFeature /vobs/src/LicenseMgr/licenseFeature
+	/usr/atria/bin/cleartool ci -nc /vobs/src/LicenseMgr/licenseMessage
+	/usr/atria/bin/cleartool ci -nc /vobs/src/LicenseMgr/licenseFeature
+
+
+
+
+
+
+
+
+

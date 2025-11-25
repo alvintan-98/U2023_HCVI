@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_FI_REF">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      PMU
+    </page>
+    <address>
+      0x71C
+    </address>
+    <resource_mask>
+      0-79
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE Force Current Reference Value
+          This register specifies the PMU Force Crurrent Reference level.  In order to obtain the desired voltage at the DUT pin, the reference level provided by this register is calibrated using data provided via the ADC_CAL table.  The result from the calibration process is then sent to the DACs in the PE Chip (ISINK and ISOURCE DACs). See PE_FIL_COR and PE_FIH_COR registers for the corrected values realized by the hardware. The value written to register field PE_RNG.MI determines which LSB is used.
+          Readback of register should not be performed until STATUS.PE_BUSY is deasserted.
+    </register_description>
+    <bit_field name="VAL" column="3">
+      <bit_mask>
+        0x0001FFFF
+      </bit_mask>
+      <bitrange>
+        16:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        The PMU Force Current value. The range of force current values supported is -4mA to +4mA
+            Take the absolute value of VAL and calibrated results go in PE_FIH_COR and PE_FIL_COR (different cal factors for each COR register).
+            If PE_FI_REF is positive or zero then load the PMU DAC, FV0-#, with the value in the PE_VCH_COR register.
+            If PE_FI_REF is negative, then load the PMU DAC, FV0-#, with the value in the PE_VCL_COR register.
+            Note: The full range of the PMU DAC register is 0 to 26mA although the full range is not being used here. This register supports only 0 to 13mA but software will never program it outside of 0 to 4mA.
+            Although the absolute value of this register is used for the FIL_COR and FIH_COR registers the sign bit is used to select the correct voltage clamp register based on this register's polarity.
+            LSB's for Triton PMU and Mt.Evans respectively
+      </field_description>
+      <param name="LSB">
+        65.9e-9
+      </param>
+    </bit_field>
+  </register>

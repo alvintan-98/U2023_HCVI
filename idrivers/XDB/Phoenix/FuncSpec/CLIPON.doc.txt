@@ -1,0 +1,1753 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|"Clip-On" BowTie                                                                                                                                     |
+|FPGA                                                                                                                                                 |
+|FS                                                                                                                                                   |
+|xxx-xxxx-00 Rev.0.19                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 20-Jun-2016 12:25                                                                                                                           |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1.    INTRODUCTION     4
+      1.1   Main Features    4
+      1.2   Overview   4
+2.    REFERENCE  6
+      2.1   Terminology      6
+      2.2   Reference Documents    7
+3.    DESIGN DETAIL    8
+      3.1   Reset and Clocks 8
+      3.2   SegBus IF  9
+      3.3   SegBus  Interface Timing    11
+      3.4   User SPI Interface     12
+           3.4.1 SPI IO Timing    13
+      3.5   I2C Bus    14
+           3.5.1 I2C IO Timing    15
+      3.6   Event Bus  16
+      3.7   Debouncer  16
+4.    DEBUG AND ANALYSIS     17
+      4.1   FPGA Debug 17
+5.    DEVICE DETAILS   18
+      5.1   Initialization   18
+           5.1.1 COBT FPGA Initialization process  18
+           5.1.2 COBT FPGA loading      18
+      5.2   Device specifics 18
+           5.2.1 Preliminary  DC Specification     18
+           5.2.2 Power Sequencing 19
+           The Spartan-6 device can be powered in any sequence,  however Xilinx recommends Vccint -> Vccaux -> Vcco.  19
+           5.2.3 IO Pin Table     19
+6.    REGISTER MAP     20
+      6.1   COBT SegmentIF Page 0 Registers   20
+      6.2   COBT SegIF Page 0x10 (Mapped to TopHat SegSlave IF Page 0)    23
+      6.3   COBT Control Registers (Page 1)   26
+7.    SPECIFICATIONS   36
+      7.1   Reliability      36
+8.    MISCELLANEOUS    37
+      8.1   Calibration      37
+      8.2   Test & Diags     37
+      8.3   EDVT  37
+      8.4   Design Tools     37
+      8.5   Component Issues 37
+9.    HISTORY    38
+      9.1   Revision History 38
+      9.2   Decision Journal 38
+      9.3   Included History 38
+      9.4   Review Notes     38
+           9.4.1 Pre-review comments    38
+           From: FW Team Tech Review 1/28/2015     38
+           ----------------------------------------------------------------------------------------------------- 38
+           From: Dave Harris 2/3//2015  39
+           ----------------------------------------------------------------------------------------------------- 39
+           From: Ben White  2/4//2015   39
+           ----------------------------------------------------------------------------------------------------- 39
+           ----------------------------------------------------------------------------------------------------- 39
+           ----------------------------------------------------------------------------------------------------- 40
+           9.4.2 Review AR's      42
+10.   APPENDIX   43
+      10.1  Archived items   43
+      10.2  Embedded VISIO drawings     43
+      10.3  IO Pin Table     44
+
+
+
+
+
+
+                                                                 Table of Figures
+
+Figure 1: Tailor system-level block diagram  5
+Figure 2: COBT Top Level Block Diagram  8
+Figure 3: Reset and PLL      9
+Figure 4: SegBus to COBT/TH  10
+Figure 5: SegBus loopback    11
+Figure 6: SegBus Timing      11
+Figure 7 : User SPI    13
+Figure 8: SPI IO Timing (CPOL=0, CPHA=0)     14
+Figure 9 : I2C Port    15
+Figure 10 : I2C IO Timing    15
+Figure 11:  Event Bus  16
+Figure 12: Embedded Visio doc with all document drawings 43
+
+
+
+                                                                 Table of Tables
+
+Table 1: Terminology   6
+Table 2 : Reference Documents     7
+Table 3: SegBus I/O    10
+Table 4 : SegBus Timing Rate=0    12
+Table 5: SegBus Timing Rate=1     12
+Table 6 : SPI Timing requirement  14
+Table 7: I2C Timing requirements  16
+Table 8: XC6SLX25-2FGG484C Resources/Est. Usage    18
+Table 9: DC Voltage/Current requirement 19
+Table 10: COBT Page0 Fixed Control registers 20
+Table 11: COBT Page1 Registers Mapped to TH CPI_SegIG_Pg0     23
+Table 12: COBT Control registers  26
+Table 13 COBT FPGA signal names and IO STDs  45
+
+
+
+
+      INTRODUCTION
+
+   This document describes the functionality of the Clip-On BowTie FPGA, hereafter referred to as the COBT FPGA. This FPGA  is  highly  leveraged
+   from the System DUT Utility FPGA (SDU).
+
+1 Main Features
+
+   The COBT FPGA resides on the BowTie  pcb of the TopHat customization card-set and provides the main utility interface for the TopHat.  The
+   COBT provides the following:
+ . SegBus Slave interface from CPIN
+ . SegBus Master interface to TopHat
+    . 2 Events Out/In
+    . 2 User SPI interfaces
+    . 2 User I2C interfaces
+    . 16 User GPIO
+
+2 Overview
+
+   The COBT FPGA resides on BowTie pcb which provides generic, central resource types of utility functions for the Tailor assembly.  A top-level
+   block diagram of the Tailor Tuxedo/BowTie is shown below to see where COBT fits in the overall system:
+
+
+                                                                      [pic]
+
+                                                   Figure 1: Tailor system-level block diagram
+
+
+      REFERENCE
+
+
+   1.
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document.
+
+|TERM                           |DEFINITION                                                                                                           |
+|TH                             |TopHat                                                                                                               |
+|COBT                           |Clip-On BowTie FPGA                                                                                                  |
+|DCM                            |A Xilinx Digital Clock Manager, similar to a PLL                                                                     |
+|CPI                            |Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for|
+|                               |the instrument over the PCI express interface                                                                        |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments                                                      |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 or 4 wire component interconnect                                              |
+
+
+                                                               Table 1: Terminology
+
+
+
+
+2 Reference Documents
+
+The following documents or files are pertinent to this Specification.
+
+
+
+|DESCRIPTION                                         |DOCUMENT                          |Location/URL etc.                                                   |
+|Phoenix FPGA loading definition.doc                 |                                  |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                    |                                  |/Technical_Spec__Documents_-_Approved/                              |
+|Phoenix native instrument CPI FPGA                  |Phx_CPIn_FPGA.doc                 |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/                                                          |
+|IS CPIn segment                                     |Phx_IS_CPIn_segment.doc           |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/                                                          |
+|CPIn Segbus slave interface IS                      |IS_CPIn_segbus_slave_interface    |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/IS_CPIn_segbus_interface.doc                              |
+|Segbus Interface User Specification                 |User_spec_segbus_interface.doc    |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/User_Spec_segbus_interface.doc                            |
+|CPIn Event Control                                  |IS_CPIn_Event_Control             |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/IS_CPIn_event_ctl.doc                                     |
+|System DUT Utility (SDU) FPGA                       |SDU_FS.doc                        |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/SDU_IC/Phx_SDU_FS.doc                                          |
+|XPAT Segbus Master IS                               |mpt_IS_xpat_segbus_master.doc     |http://pdeng.ltx.com/projects/mpt/Phase3_design/Engineering/FPGA/Pat|
+|                                                    |                                  |tern/xpat_segbus_master_IS.doc                                      |
+|Tailor & uChip Strip Checker SW                     |Tailor_Checker_Specification_Docum|http://pdeng.ltx.com/projects/Tailor./Phase_2_-_Planning/DCV_Documen|
+|Design Spec.                                        |ent.docx                          |ts/Tailor_Checker_Specification_Document_1.3.docx                   |
+|CPIN Serial Interfaces IS                           |IS_CPIn_Serial_I/F                |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/Phx_IS_CPIn_inpkt_proc.doc                                |
+
+
+                                                          Table 2 : Reference Documents
+
+
+   DESIGN DETAIL
+
+Figure 2 shows a block diagram of the COBT FPGA that shows the high-level design hierarchy.
+
+                                                                      [pic]
+
+                                                      Figure 2: COBT Top Level Block Diagram
+
+
+The COBT will ignore resources and respond to any transaction that decode to a valid address. The COBT's main job is to support the needs of the
+BowTie & TopHat pcbs by providing CPU access for configuration, Event control, user SPI interfaces, and DCV test support.
+
+The sections that follow describe each interface in more detail.
+
+   2.
+
+1 Reset and Clocks
+
+Figure 3 shows the reset and clock requirements for the COBT FPGA. External connections are shown with square yellow symbols. Software has the
+ability to issue a global reset to the device, resetting everything in the device except the DCM and any internal memories. Assertion of reset
+will be asynchronous, but the de-assertion of the reset will be synchronous with the main clock domain.
+
+                                                                      [pic]
+
+                                                             Figure 3: Reset and PLL
+
+
+
+2 SegBus IF
+
+   The SegBus interface is the host interface for the COBT & TopHat FPGAs. The COBT receives all communication from the CPIn. It is the
+   responsibility of the COBT to decode its register space and forward all other communications to the TopHat FPGA.  The CPIn and COBT
+   communicate over a 16-bit DDR resource/function/data bus with a single frame bit and clock source.  A similar interface is also adapted
+   between COBT and TopHat FPGA. This bus has independent input and output buses.  SW will allocate 4MB BAR space (support 512 resources) for
+   BowTie/TopHat applications.
+
+
+     A block diagram of the IO is shown in Figure 4. Refer to the Segbus Interface User Specification for SegBus interface timing requirements.
+
+                                                                      [pic]
+
+                                                            Figure 4: SegBus to COBT/TH
+
+
+The interface has 16 data, 1 frame, and 1 DDR clock per direction.  All I/O are SSTL 1.8V, except the clocks which are differential SSTL 1.8V (
+SSTL is a unidirectional interface). This interface also has 3 event triggers going to and from each FPGA.  The segBus rate and ref pins for
+this bus are tied low at the CPIn to use 50MHz (200MB) fixed frequency clock for the interface.
+
+|SIGNAL                         |DIR              |Bits            |Description                                                                       |
+|Seg Slave                      |                 |                |                                                                                  |
+|sData_in                       |In               |16              |SegSlave Data in                                                                  |
+|sFrame_in                      |In               |1               |SegSlave Frame in                                                                 |
+|sClkin p/n                     |In               |2               |SegSlave Clock in                                                                 |
+|sEvent_in                      |In               |3               |SegSlave Event in                                                                 |
+|sSpare                         |In               |2               |SegSlave Spare                                                                    |
+|sData_out                      |Out              |16              |SegSlave Data out                                                                 |
+|sFrame_out                     |Out              |1               |SegSlave Frame out                                                                |
+|sClkout p/n                    |Out              |2               |SegSlave Clock out                                                                |
+|sEvent_out                     |Out              |3               |SegSlave Event out                                                                |
+|Seg Master                     |                 |                |24 Out, 22 In                                                                     |
+|mData_in                       |In               |16              |SegMstr Data in                                                                   |
+|mFrame_in                      |In               |1               |SegMstr Frame in                                                                  |
+|mClkin p/n                     |In               |2               |SegMstr  Clock in                                                                 |
+|mEvent_in                      |In               |3               |SegMstr Event in                                                                  |
+|mSpare                         |In               |2               |SegMstr Spare                                                                     |
+|mData_out                      |Out              |16              |SegMstr Data out                                                                  |
+|mFrame_out                     |Out              |1               |SegMstr Frame out                                                                 |
+|mClkout p/n                    |Out              |2               |SegMstr e Clock out                                                               |
+|mEvent_out                     |Out              |3               |SegMstr Event out                                                                 |
+|                               |                 |                |22 In, 24 Out                                                                     |
+
+
+                                                               Table 3: SegBus I/O
+
+
+A DC override will be added to allow remote loopback using an external finger card. The intent of remote loopback is to establish point to point
+connectivity.  During test mode, the SegBus outputs will be driven and looped back with an external Finger card to respective Segbus inputs.
+Figure 5 shows how the SegBus loopback will be implemented. Only the mSpare[0]  loopback logic is shown for clarity.  During diagnostic readback
+the SegBus Master inputs will be driven to their inactive state.
+
+The SegBus protocol is described in detail in another document, Phx_IS_CPIn_segment.doc located in the list of CPIn implementation
+specifications on the Phoenix webpage.
+
+                                                                      [pic]
+
+                                                            Figure 5: SegBus loopback
+
+
+3 SegBus  Interface Timing
+
+The following information is provided in the Segbus Interface User Specification.  It is duplicated here so that the timing for all COBT
+interfaces will be provided herein.
+The interface from the CPI is source synchronous data with centered clock. The interface to the CPI is source synchronous data with centered
+clock.
+
+
+   [pic]
+
+                                                             Figure 6: SegBus Timing
+
+
+|Spec        |Signal        |DEFINITION                   |Min    |Max    |unit   |notes                           |
+|Tho         |inputs        |SS hold time                 |       |1.8    |ns     |                                |
+|Tod_ck      |outputs       |SS data before clock         |3.5    |       |ns     |                                |
+|Tck_od      |outputs       |SS data after clock          |3.5    |       |ns     |                                |
+|Tco         |sgClkOut      |Clock output delay           |-      |-      |ns     |Required when Rate=1            |
+
+
+                                                          Table 4 : SegBus Timing Rate=0
+
+|Spec        |Signal        |DEFINITION                   |Min    |Max    |unit   |notes                           |
+|Tho         |inputs        |SS hold time                 |       |1.8    |ns     |                                |
+|Tod_ck      |outputs       |SS data before clock         |2.1    |       |ns     |                                |
+|Tck_od      |outputs       |SS data after clock          |2.1    |       |ns     |                                |
+|Tco         |sgClkOut      |Clock output delay           |1.0    |4.0    |ns     |Required when Rate=1            |
+
+
+                                                          Table 5: SegBus Timing Rate=1
+
+
+4 User SPI Interface
+
+   The COBT FPGA will provide two general purpose 4-wire user SPI interfaces to provide additional customer flexibility.  A DC override will be
+   added to provide a remote loopback using an external finger card. The intent of remote loopback is to establish point to point connectivity.
+   During test mode the P0 SPI ports may be driven, and looped back to the P1 SPI ports.  Error! Reference source not found. provides a diagram
+   of the SPI interface.
+
+
+   The Master SPI Interface logic block will use the code from the CPIn. See the CPIn Serial Interfaces Implementation Specification for details
+   on the inner workings of this block.
+
+
+   [pic]
+
+                                                               Figure 7 : User SPI
+
+
+1 SPI IO Timing
+
+      The following information is provided in the Segbus Interface User Specification.  It is duplicated here so that the timing for all COBT
+      interfaces will be provided herein.
+
+
+      The following figure shows the external SPI timing. The SPI interface is source synchronous data with centered clock The SPI module
+      supports the Motorola clock mode CPOL = 0 and CPHA = 0. CPOL = 0 indicates that the clock is idle in the low state. CPHA = 0 indicates that
+      data is valid on the first transition of the clock after SS is asserted. The SS (slave select) signal is controlled by a combination of the
+      CSR register and the WR_REG where the CSR selects which device and the WR_REG activates and deactivates the SS signal. Writes to the WR_REG
+      activating/deactivating the SS signal MUST be associated with no bytes shifts to ensure that the SS signal is asserted at least one clock
+      period before a serial shift occurs
+
+      See the CPIn Serial Interfaces Implementation Specification for additional details this IP block.
+
+
+
+
+
+
+      [pic]
+
+                                                     Figure 8: SPI IO Timing (CPOL=0, CPHA=0)
+
+
+      Target timing requirements are shown in Table 6.
+
+|Spec          |Signal     |DEFINITION                    |Min    |Max    |unit   |notes     |
+|Tho           |MOSI       |Hold time                     |       |2.0    |ns     |          |
+|Tck_out       |outputs    |MOSI data after clock         |       |9.0    |ns     |          |
+
+
+                                                         Table 6 : SPI Timing requirement
+
+
+5 I2C Bus
+
+   The COBT FPGA will provide a general purpose I2C interface to provide additional customer flexibility.  A diagnostic mode will be available
+   through the register so that each I2C output may be driven to a 0/1 logic level and be read back.   Figure 9  provides a diagram of the I2C
+   interface.
+
+
+   The I2C Interface logic block will use the code from the common CPIn.
+.
+
+
+
+
+                                                                      [pic]
+
+                                                               Figure 9 : I2C Port
+
+
+1 I2C IO Timing
+
+      The following information is contained in the CPIN Serial Interfaces IS. It is duplicated here so that the timing for all COBT interfaces
+      will be provided herein.
+      Figure 10 shows the external I2C timing. The I2CI interface is source synchronous data with centered clock.  Data is driven and latched on
+      the falling edge of the SCL as shown. Start and Stop sequences and ACK/NAK follow the I2C specification. There is no hold requirement from
+      data changing relative to the falling edge of the clock, but the I2C master will add at least an 8ns hold delay. On master receive; the
+      data is latched 48ns before the falling edge of the clock.
+
+
+      See the CPIn Serial Interfaces Implementation Specification for additional details this IP block.
+      [pic]
+
+                                                            Figure 10 : I2C IO Timing
+
+      Target timing requirements are shown in Table 6.
+
+|Spec          |Signal     |DEFINITION                         |Min    |Max    |unit   |notes     |
+|Tho           |SDAI       |Input hold time                    |       |2.0    |ns     |          |
+|Tck_out       |outputs    |SCL/SDA data after clock           |       |9.0    |ns     |          |
+
+
+                                                         Table 7: I2C Timing requirements
+
+
+6 Event Bus
+
+
+   The COBT FPGA will provide 2 simple Events In/Out.  Selection of the Event In/Out is done with the EVNTI_CSR/EVNO_CSR.  All event timing
+   control will be external to the COBT FPGA. This interface will also have diagnostic buffer checking capability same as previous interfaces.
+   Figure 11 provides a diagram of the Event Bus.
+
+
+                                                                      [pic]
+
+
+
+                                                              Figure 11:  Event Bus
+
+
+      Target timing requirements are shown in Table 6.
+
+|Spec          |Signal     |DEFINITION             |Min    |Max    |unit   |notes     |
+|Tho           |iEvent     |Input hold time        |       |2.0    |ns     |          |
+|Tck_out       |oEvent     |Data after clock       |       |9.0    |ns     |          |
+
+
+
+7 Debouncer
+
+   A simple module will be reused from SDU design to de-bounce a raw switch input.
+
+      DEBUG AND ANALYSIS
+
+
+   3.
+
+1 FPGA Debug
+
+
+
+      COBT debug will be done using an embedded logic analyzer that may be conditionally compiled into the COBT design. Selected signals may be
+      added as inputs to the analyzer instance.  Access to the analyzer "capture" data is done via the JTAG port using vendor supplied SW tools.
+      Sufficient FPGA resources will be reserved to allow inclusion of the analyzer core as required.
+
+      DEVICE DETAILS
+
+
+   4.
+
+1 Initialization
+
+
+1 COBT FPGA Initialization process
+
+      Initialization is defined as a multi step flow.
+   1. PCI configuration in CPIn, by Bios system level setup
+   2. FPGA code loaded by the SW via the CPIn.
+   3. FPGA self-initialization, built into FPGA logic.
+   4. Instrument configuration, by Unison Instrument driver SW.
+
+
+      As shown the FPGA is responsible for step 3 in the process. The system level initialization process picks up the Instrument level
+      configuration.
+
+2 COBT FPGA loading
+
+      The COBT FPGA loading is done via JTAG by the CPIn during the SW bring up sequence. The external JTAG header can also be used with the FPGA
+      vendor supplied tools.
+
+
+      Upon the proper loading from the CPIn, the FPGA starts its internal initialization process.
+
+
+
+      2 Device specifics
+
+      The COBT FPGA will target a Xilinx Spartan-6 XC6SLX25 device.  The Spartan-6 family is widely used on current DiamondX instruments.
+
+
+      |Max                   |XC6SLX45                   |XC6SLX25                   |Est. Usage              |
+|Total Pins            |484                        |484                        |-                       |
+|User IO               |316                        |266                        |145                     |
+|Block-Ram (18 Kbits)  |58                         |38                         |0                       |
+|Flip-Flops            |54,576                     |30,064                     |1590                    |
+|LUT                   |27,288                     |15,032                     |1430                    |
+|Size                  |23x23 mm                   |23x23 mm                   |23x23 mm                |
+|Std Cost              |$59                        |$45                        |-                       |
+
+
+                                                 Table 8: XC6SLX25-2FGG484C Resources/Est. Usage
+
+
+1 Preliminary  DC Specification
+
+        The COBT FPGA power requirement is targeted to be less than 0.6W total, based on an ambient temperature of 25 C, no heat sink, and an
+        airflow of 200 lfm (1.0m/s).
+
+|Supply             |Voltage (V)                          |Est Current (mA)                     |Maximum Current (A)                  |
+|Vccint             |1.2                                  |68                                   |                                     |
+|Vcco               |3.3                                  |0                                    |                                     |
+|Vcco               |2.5                                  |7                                    |                                     |
+|Vcco               |1.8                                  |617                                  |                                     |
+|Vccaux             |2.5                                  |54                                   |                                     |
+
+
+                                                     Table 9: DC Voltage/Current requirement
+
+
+2 Power Sequencing
+
+
+    The Spartan-6 device can be powered in any sequence,  however Xilinx recommends Vccint -> Vccaux -> Vcco. 
+
+
+4 IO Pin Table
+
+      See Appendix.
+
+      REGISTER MAP
+
+The COBT FPGA is connected to Segment1 of CPIn space. Page 0 of this space contains registers are standard registers from the segbus slave
+module that are common among all slave devices. See the Phoenix CPIn FS for register definitions of the following registers:
+
+No Test: SKIP indicates the register should not be tested with the generic write/read test due to side effects. Lowercase skip is applied to
+registers that are not yet implemented in the design.
+
+|Page Number              |Description                                                                                                           |
+|Addr bits[12:8]          |                                                                                                                      |
+|0x0                      |COBT segment IF page0 registers                                                                                       |
+|0x1                      |COBT Control Registers                                                                                                |
+|0x10                     |COBT Segment IF page0x10 registers mapped to (TopHat) Segment IF page0 register space                                 |
+
+
+   5.
+
+1 COBT SegmentIF Page 0 Registers
+
+<Fpga name=COBT>
+<Module name=CPI_SegIF_COBT_Pg0, prefix=rev0, kind=generic>
+
+                                                   Table 10: COBT Page0 Fixed Control registers
+
+|Address       |Name                      |Function                                             |Do Not Test         |Alt FPGA Name             |
+|0x00E0        |EVRGEN                    |Remote Event Generator                               |SKIP                |CPIN                      |
+|0x00E4        |EVRDBG                    |Remote Event Debug                                   |SKIP                |CPIN                      |
+|0x00E8        |SBUS_LFSR                 |Remote LFSR Debug Register                           |SKIP                |CPIN                      |
+|0x00EC        |SBUS_LFSRU                |Remote LFSR Upper Debug Register                     |SKIP                |CPIN                      |
+|0x00F0        |RSRC_MSK                  |Resource Mask hydrant                                |SKIP                |CPIN                      |
+|0x00F4        |RSRC_MSK_P                |Resource Mask Hydrant pointer                        |SKIP                |CPIN                      |
+|0x00F8        |FPGA_DIAG                 |FieldNames: B0, B1, B2, B3                           |SKIP                |CPIN                      |
+|0x00FC        |FPGA_REV                  |FPGA Revision                                        |SKIP                |CPIN                      |
+
+
+   <Register size=32>
+
+   1: EVRGEN
+   Writing to this register will send an event out of the instrument to the CPIn.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[24]        |W         |            |FLDBG:  fail path debug, generate a single cycle fail                                           |
+|[23]        |WE        |0           |DONE_WE:                                                                                        |
+|[21:20]     |RW        |0           |DONE: generate a DONE event to the event switch with this field as the selection to the EVDSQO  |
+|[16]        |WE        |0           |EV_WE: write enable for LEV and EV, bits[15:0]                                                  |
+|[15:8]      |RW        |0           |LEV :                                                                                           |
+|            |          |            |1: event signal is a static level, note that events are high true and or'ed across segments in  |
+|            |          |            |the same CPIn device.                                                                           |
+|            |          |            |0: pulse, for one cycle of the transport clock (nominally 30ns)                                 |
+|[7:0]       |RW        |0           |EV:  for each bit N in the field 0-7                                                            |
+|            |          |            |1: generates an event to the event switch on segment user event line [N]. This segment event is |
+|            |          |            |mapped to slot link event number by EVMAPO                                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   2: EVRDBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads 1 until event (1 ) is detected.             |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the the 6 ddr data bits to cpin                                           |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[21:20]     |R         |0           |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |R         |0           |OPC: readback of the last Opcode event received from the CPIn, fast rate only                   |
+|[15:8]      |R         |0           |OPR: readback of the last Opcode event operand received from the CPIn, fast rate only           |
+|[7:0]       |R         |0           |EV:  readback of the user events received from CPIn                                             |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   3: SBUS_LFSR
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(32) + 2**(22) + 2**(2)|
+|            |          |            |+ 2**(1) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next number  |
+|            |          |            |in the sequence. Writing to this register updates the SEED and generates an error if the write  |
+|            |          |            |value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error bit.  |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   4: SBUS_LFSRU
+   This address decodes to SBUS_LFSR register to allow for the possibility of a 64-bit split transaction.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: see SBUS_LFSR for definition                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+
+
+   5: RSRC_MSK
+   <Memory depth=8, pointer=RSRC_MSK_P, field=ADR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 32 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations where N=(MAXR>>5)+1                                                                   |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:22]     |R         |0           |Reserved                                                                                        |
+|[21]        |W         |-           |SBUS_LFSR_SPD_WE: write enable for bits[20:19]                                                  |
+|[20:19]     |RW        |0           |SBUS_LFSR_SPD: 0= full speed, 1= half speed, 2= speed/4,  3= speed/8.                           |
+|[18]        |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[17:8]      |R         |0           |MAXR : Max Resource Number set by slave segbus port                                             |
+|[7]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[6]         |WE        |0           |ADR_WE:                                                                                         |
+|[5:0]       |RW        |0           |ADR: Pointer to next 32bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   7: FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |RW        |0           |B3: data                                                                                        |
+|[23:16]     |RW        |0           |B2: data                                                                                        |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+   8: FPGA_REV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |-           |Reserved                                                                                        |
+|[23:16]     |R         |-           |MAJOR: Major version number                                                                     |
+|[15:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+2 COBT SegIF Page 0x10 (Mapped to TopHat SegSlave IF Page 0)
+
+<Module name=COBT_Pg10_to_CPI_SegIF_Pg0, prefix=rev0, kind=generic>
+
+                                            Table 11: COBT Page1 Registers Mapped to TH CPI_SegIG_Pg0
+
+|Address       |Name                        |Function                                                       |Do Not Test              |
+|0x10E0        |TH_EVRGEN                   |Remote Event Generator                                         |SKIP                     |
+|0x10E4        |TH_EVRDBG                   |Remote Event Debug                                             |SKIP                     |
+|0x10E8        |TH_SBUS_LFSR                |Remote LFSR Debug Register                                     |SKIP                     |
+|0x10EC        |TH_SBUS_LFSRU               |Remote LFSR Upper Debug Register                               |SKIP                     |
+|0x10F0        |TH_RSRC_MSK                 |Resource Mask hydrant                                          |SKIP                     |
+|0x10F4        |TH_RSRC_MSK_P               |Resource Mask Hydrant pointer                                  |SKIP                     |
+|0x10F8        |TH_FPGA_DIAG                |FieldNames: B0, B1, B2, B3                                     |SKIP                     |
+|0x10FC        |TH_FPGA_REV                 |FPGA Revision                                                  |SKIP                     |
+
+
+   <Register size=32>
+
+   9: TH_EVRGEN
+   Writing to this register will send an event out of the instrument to the CPIn.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[24]        |W         |            |FLDBG:  fail path debug, generate a single cycle fail                                           |
+|[23]        |WE        |0           |DONE_WE:                                                                                        |
+|[21:20]     |RW        |0           |DONE: generate a DONE event to the event switch with this field as the selection to the EVDSQO  |
+|[16]        |WE        |0           |EV_WE: write enable for LEV and EV, bits[15:0]                                                  |
+|[15:8]      |RW        |0           |LEV :                                                                                           |
+|            |          |            |1: event signal is a static level, note that events are high true and or'ed across segments in  |
+|            |          |            |the same CPIn device.                                                                           |
+|            |          |            |0: pulse, for one cycle of the transport clock (nominally 30ns)                                 |
+|[7:0]       |RW        |0           |EV:  for each bit N in the field 0-7                                                            |
+|            |          |            |1: generates an event to the event switch on segment user event line [N]. This segment event is |
+|            |          |            |mapped to slot link event number by EVMAPO                                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  10: TH_EVRDBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads 1 until event (1 ) is detected.             |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the the 6 ddr data bits to cpin                                           |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[21:20]     |R         |0           |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |R         |0           |OPC: readback of the last Opcode event received from the CPIn, fast rate only                   |
+|[15:8]      |R         |0           |OPR: readback of the last Opcode event operand received from the CPIn, fast rate only           |
+|[7:0]       |R         |0           |EV:  readback of the user events received from CPIn                                             |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  11: TH_SBUS_LFSR
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(32) + 2**(22) + 2**(2)|
+|            |          |            |+ 2**(1) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next number  |
+|            |          |            |in the sequence. Writing to this register updates the SEED and generates an error if the write  |
+|            |          |            |value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error bit.  |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  12: TH_SBUS_LFSRU
+   This address decodes to SBUS_LFSR register to allow for the possibility of a 64-bit split transaction.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: see SBUS_LFSR for definition                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  13: TH_RSRC_MSK
+   <Memory depth=8, pointer=TH_RSRC_MSK_P, field=ADR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 32 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations where N=(MAXR>>5)+1                                                                   |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+  14: TH_RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:22]     |R         |0           |Reserved                                                                                        |
+|[21]        |W         |-           |SBUS_LFSR_SPD_WE: write enable for bits[20:19]                                                  |
+|[20:19]     |RW        |0           |SBUS_LFSR_SPD: 0= full speed, 1= half speed, 2= speed/4,  3= speed/8.                           |
+|[18]        |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[17:8]      |R         |0           |MAXR : Max Resource Number set by slave segbus port                                             |
+|[7]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[6]         |WE        |0           |ADR_WE:                                                                                         |
+|[5:0]       |RW        |0           |ADR: Pointer to next 32bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  15: TH_FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |RW        |0           |B3: data                                                                                        |
+|[23:16]     |RW        |0           |B2: data                                                                                        |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  16: TH_FPGA_REV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |-           |Reserved                                                                                        |
+|[23:16]     |R         |-           |MAJOR: Major version number                                                                     |
+|[15:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+
+
+
+
+
+
+
+
+   3 COBT Control Registers (Page 1)
+
+These are the registers unique to the COBT:
+<Module name=COBT_CTL_Pg1, prefix=rev0, kind=generic>
+
+                                                         Table 12: COBT Control registers
+
+|Address            |Name                                      |Function                                 |Do Not Test     |Alt FPGA Name        |
+|0x100              |STATUS                                    |Status Register                          |                |                     |
+|0x104              |RST                                       |Software Reset Control                   |Skip            |                     |
+|0x108              |SPI_CSR                                   |User SPI_0 Control, Config and Status    |Skip            |                     |
+|0x10C              |SPI_WR                                    |User SPI Write port                      |Skip            |                     |
+|0x110              |SPI_RD_DMA                                |User SPI DMA Read port                   |Skip            |                     |
+|0x114              |SPI_RD                                    |User SPI Read port                       |                |                     |
+|0x118              |SPI_DIAG_CTL                              |SPI diagnostic CSR                       |Skip            |                     |
+|0x11C              |SPI_DIAG_RB                               |SPI diagnostic Readback                  |Skip            |                     |
+|0x120              |I2C_CSR                                   |User I2C Config, Control, and Status     |Skip            |                     |
+|0x124              |I2C_WR                                    |User I2C Write                           |Skip            |                     |
+|0x128              |I2C_RD                                    |User I2C Read                            |                |                     |
+|0x12C              |I2C_DIAG                                  |User I2C Diagnostic CSR                  |Skip            |                     |
+|0x130              |SEG_DIAG_RB                               |SegBus Diagnostic Readback               |Skip            |                     |
+|0x134              |SEG_DIAG_FRC                              |SegBus Diagnostic Force                  |                |                     |
+|0x138              |EVNTO_CSR                                 |Event Output Control Status              |Skip            |                     |
+|0x13C              |EVNTI_CSR                                 |Event Input Control Status               |                |                     |
+|0x140              |GPIO_IO_SEL                               |GPIO In/Out Select                       |                |                     |
+|0x144              |GPIO_WR                                   |GPIO Write                               |                |                     |
+|0x148              |GPIO_RD                                   |GPIO Read                                |                |                     |
+|0x14C              |JTAG_DIAG_RB                              |JTAG Diagnostic Readback                 |                |                     |
+|0x150              |CAL_DIAG                                  |Calibration Diagnostic                   |Skip            |                     |
+
+
+   <Register size=32>
+
+  17: STATUS
+   Status bits
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:4]      |R         |0           |Reserved                                                                                        |
+|[3]         |R         |0           |CC_FBPRSNT: Connect Check Finger Board Present (active high)                                    |
+|            |          |            |FPGA input has weak pull-up. When Finger Board pulls  signal to ground when installed. Polarity |
+|            |          |            |is inverted to make status active high.                                                         |
+|[2]         |R         |0           |DCM_SEGMSTR_LOCK: 50MHz Seg Master PLL lock status; high indicates lock                         |
+|[1]         |R         |0           |DCM_SEGSLV_LOCK: 50MHz Seg Slave PLL lock status; high indicates lock                           |
+|[0]         |R         |0           |DCM_CLK50_LOCK: 50MHz PLL lock status; high indicates lock                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  18: RST
+   Software Reset
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:6]      |R         |0           |Reserved                                                                                        |
+|[5]         |WE        |0           |M_SEGBUS_EN_WE:  Write enable for M_SEGBUS                                                      |
+|[4]         |RW        |0           |M_SEGBUS_EN:  Master Segbus enable                                                              |
+|            |          |            |0 - SegBus Master DCM and Seg Master IDDR2 inputs held in reset                                 |
+|            |          |            |1 -  SegBus Master DCM/IDDR2 normal operation                                                   |
+|[3]         |WE        |0           |FRC_CC_FB_PRSNT_WE:  Write enable for Finger board present force.                               |
+|[2]         |RW        |0           |FRC_CC_FB_PRSNT : Force Connect Finger Board Present                                            |
+|[1]         |WE        |0           |FPGA_RST_WE : Reset Write Enable                                                                |
+|[0]         |W         |0           |FPGA_RST: COBT FPGA software reset; used to put all registers and interfaces back into a powered|
+|            |          |            |up state. This will not affect any internal memories or DCMs in the FPGA. Write a one to reset; |
+|            |          |            |this bit is self clearing.                                                                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  19: SPI_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30:27]     |R         |0           |Reserved                                                                                        |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0                                                                                     |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = Load board user SPI port 1                                                                  |
+|            |          |            |2 = Load board user SPI port 2                                                                  |
+|            |          |            |3 = Not used, reserved for future use                                                           |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 25 MHz operation                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  20: SPI_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  21: SPI_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  22: SPI_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  23: SPI_DIAG_CTL
+   Diagnostic SPI. If loopback fingercard is installed, P0 ports are looped back to corresponding P1 port.
+   It will be up to SW to ensure that only P0 or P1 ports are driven at time.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |WE        |0           |FRC_DIAG_EN_WE:                                                                                 |
+|[16]        |RW        |0           |FRC_DIAG_EN:  Write this bit to a "1" to enable forcing SPI diagnostically                      |
+|[15:8]      |R         |0           |Reserved                                                                                        |
+|[7]         |WE        |0           |FRC_P0_MISO_WE:                                                                                 |
+|[6]         |RW        |0           |FRC_P0_MISO: Force diagnostic MISO                                                              |
+|[5]         |WE        |0           |FRC_P0_MOSI_WE:                                                                                 |
+|[4]         |RW        |0           |FRC_P0_MOSI: Force diagnostic MOSI                                                              |
+|[3]         |WE        |0           |FRC_P0_CSN_WE:                                                                                  |
+|[2]         |RW        |0           |FRC_P0_CSN: Force diagnostic CSn                                                                |
+|[1]         |WE        |0           |FRC_P0_SCLK_WE:                                                                                 |
+|[0]         |RW        |0           |FRC_P0_SCLK: Force diagnostic SCLK                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  24: SPI_DIAG_RB
+   SPI Diagnostic Readback register
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:8]      |R         |0           |Reserved                                                                                        |
+|[7]         |R         |0           |P1_MISO_RB:  Read back of SPI P1 MISO                                                           |
+|[6]         |R         |0           |P1_MOSI_RB:  Read back of SPI P1 MOSI                                                           |
+|[5]         |R         |0           |P1_CSN_RB:  Read back of SPI P1 CSn                                                             |
+|[4]         |R         |0           |P1_SCLK_RB:  Read back of SPI P1 SCLK                                                           |
+|[3:0]       |R         |0           |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  25: I2C_CSR
+   Configure I2C operation, selecting bit speed and port. Need to set PORT_WE to 1 in I2C_CSR register before any I2C write and read transaction
+   Changes to config while the state machine is active will produce undefined results and generate an error status.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY:  Busy status                                                                              |
+|[30]        |R         |0           |ACT_IDLE:  Active Idle                                                                          |
+|[29:28]     |0         |0           |Reserved                                                                                        |
+|[27:24]     |R         |0           |SM: Current state of the state machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle state                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of the byte read pointer                                                  |
+|[21]        |RC        |0           |COL_ERR: a collision occurred on the I2C bus. Write a 1 to clear                                |
+|[20]        |RC        |0           |NAK_ERR: A NAK occurred while in transmit mode. The SM will automatically issue a STOP command  |
+|            |          |            |and will return to the IDLE state. Writes to the Write register will be flushed, but will not be|
+|            |          |            |serialized until this error is cleared. Write a 1 to clear.                                     |
+|[19]        |RC        |0           |NSI_ERR: A start command was not issued with WRITE when SM was in the IDLE state. Write 1 to    |
+|            |          |            |clear.                                                                                          |
+|[18]        |RC        |0           |RD_ERR: Write to Read register while SM is busy. Write 1 to clear                               |
+|[17]        |R         |0           |Reserved                                                                                        |
+|[16]        |RC        |0           |WR_ERR: Write to CSR while SM is busy. Write 1 to clear                                         |
+|[15:11]     |R         |0           |Reserved                                                                                        |
+|[10]        |WE        |0           |SDA_DLY_WE:                                                                                     |
+|[9:8]       |RW        |0           |SDA_DLY: select delay for SDA output                                                            |
+|            |          |            |0 = 24ns delay                                                                                  |
+|            |          |            |1 = 32ns delay                                                                                  |
+|            |          |            |2 = 40ns delay                                                                                  |
+|            |          |            |3 = 48ns delay                                                                                  |
+|[7]         |RW        |0           |RST:  State Machine reset (fatal recovery only)                                                 |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select I2C port for operation.                                                            |
+|            |          |            |0 = port 0 selected, User                                                                       |
+|            |          |            |1 = port 1 selected, Unused for COBT                                                            |
+|            |          |            |2 = port 2 selected, Unused for COBT                                                            |
+|            |          |            |3 = undefined.                                                                                  |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 400KHz default speed                                                                        |
+|            |          |            |1 = 100KHz low speed all devices support.                                                       |
+|            |          |            |2, 3 = 1MHz high-speed mode. Only 64k (LoadBoard) eeproms support this speed.                   |
+|            |          |            |                                                                                                |
+|            |          |            |NOTE: the actual clock speed may be slower depending on the rise and fall times of the clock    |
+|            |          |            |edges in order to guarantee no runt pulses. With slow edges, ~20% slower clock periods have been|
+|            |          |            |observed.                                                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  26: I2C_WR
+   Writes are flow controlled stopping segment data processing until shift operation is complete. In write mode, goes to selected port.  In  read
+   mode, data is collected from the selected port.  Reading of the register after the write-operation completes returns shifted in data.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:30]     |R         |0           |Reserved                                                                                        |
+|[29]        |RW        |0           |RD_RST: Reset the read data byte pointer to 0                                                   |
+|[28]        |RW        |0           |START: Issue Start command prior to data shift.                                                 |
+|[27]        |RW        |0           |STOP: Issue Stop command after shift operation.                                                 |
+|[26]        |RW        |0           |MODE: 1= Do write shift, 0= Do read shift.                                                      |
+|[25:24]     |RW        |0           |SHFT_CNT: 1 to 4 shifts (zero based). 0 = byte0 shifted ([7:0]), 1 = byte1 and byte0 shifted    |
+|            |          |            |([7:0], [15:8]), ... 3 = 4 bytes shifted and should only be used for Mode = 0 or loading costant|
+|            |          |            |value bytes.                                                                                    |
+|[23:16]     |RW        |0           |BYTE2: Thrid byte of data to shift.  Data shifts out the MSB (bit 23)                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out. Data shifts out the MSB first, (bit 15).                       |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out. Data shifts out the MSB first, (bit 7)                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  27: I2C_RD
+   Reads are flow controlled stopping segment data processing until shift operation is  complete.  Reading  of  the  register  after  the  write-
+   operation completes returns shifted in data.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: 1 to 4 bytes of shifted data.  Bit Data shifts in through the LSB (least significant bit)  |
+|            |          |            |of the selected byte. Shifts are initiated through writes to the I2C_WR register.               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  28: I2C_DIAG
+   Diagnostic force and readback for verifying external IO buffer functionality.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:10]     |RW        |0           |Reserved                                                                                        |
+|[9]         |R         |0           |P0D_RB: Diagnostic readback of the P0 SDA buffer                                                |
+|[8]         |R         |0           |P0C_RB: Diagnostic readback of the P0 SCK buffer                                                |
+|[7:6]       |R         |0           |Reserved                                                                                        |
+|[5]         |WE        |-           |EN_WE:                                                                                          |
+|[4]         |RW        |0           |EN: Diagnostic enable, set to one to allow diagnostic control via this register                 |
+|[3]         |WE        |-           |P0FD_WE:                                                                                        |
+|[2]         |RW        |0           |P0FD: Force data to drive to the SDA output buffer when diagnostic enable is set                |
+|[1]         |WE        |-           |P0FC_WE:                                                                                        |
+|[0]         |RW        |0           |P0FC: Force data to drive to the P0  SCK output buffer when diagnostic enable is set            |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  29: SEG_DIAG_RB
+   SegBus Diagnostic
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:21]     |R         |0           |Reserved                                                                                        |
+|[20:5]      |R         |0           |RB_SEG_DATA: Read back SegBus_data[15:0]                                                        |
+|[4:2]       |R         |0           |RB_SEG_EVNT: Read back  SegBus Event[2:0]                                                       |
+|[1]         |R         |0           |RB_SEG_FRM: Read back SegBus Frame                                                              |
+|[0]         |R         |0           |RB_SEG_CLK: Read back SegBus Clk to value                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  30: SEG_DIAG_FRC
+   SegBus Diagnostic Force
+   Force registers only valid if EN asserted in SEG_DIAG_FRC register.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:30]     |R         |0           |Reserved                                                                                        |
+|[29]        |WE        |0           |EN_WE:                                                                                          |
+|[28]        |RW        |0           |EN:  Write this bit to a "1" to enable SegBus Diagnostic mode.                                  |
+|[27:25]     |RW        |0           |Reserved                                                                                        |
+|[24]        |WE        |0           |DATA_WE:                                                                                        |
+|[23:8]      |RW        |0           |DATA: Force SegBus_data[15:0] to value                                                          |
+|[7]         |WE        |0           |EVNT_WE                                                                                         |
+|[6:4]       |RW        |0           |EVNT: Force SegBus Event[2:0] to value                                                          |
+|[3]         |WE        |0           |FRM_WE:                                                                                         |
+|[2]         |RW        |0           |FRM: Force SegBus Frame to value                                                                |
+|[1]         |WE        |0           |CLK_WE:                                                                                         |
+|[0]         |RW        |0           |CLK: Force SegBus Clk to value                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  31: EVNTO_CSR
+   Event Control Status
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:20]     |R         |0           |Reserved                                                                                        |
+|[19]        |WE        |0           |DIAG1_WE:                                                                                       |
+|[18]        |RW        |0           |DIAG1:  If bit(8) is set, this bit defines the state of the event 1 output to the TopHat        |
+|[17]        |WE        |0           |DIAG0_WE:                                                                                       |
+|[16]        |RW        |0           |DIAG0:  If bit(8) is set, this bit defines the state of the event 0 output to the Top Hat       |
+|[15:10]     |          |            |Reserved                                                                                        |
+|[9]         |WE        |0           |DIAG_EN_WE:                                                                                     |
+|[8]         |RW        |0           |DIAG_EN:  When set to "1", the COBT FPGA sends out logic value defined by bits (16) and (18) of |
+|            |          |            |this register and bypasses the events from the back plane.                                      |
+|[7]         |WE        |0           |SEL1_WE:                                                                                        |
+|[6:4]       |RW        |0           |SEL1: Selects 1 of 8 event signals from event 1                                                 |
+|[3]         |WE        |0           |SEL0_WE:                                                                                        |
+|[2:0]       |RW        |0           |SEL0: Selects 1 of 8 event signals from event 0                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  32: EVNTI_CSR
+   Event Control Status
+   Diagnostic loopback of Event[1:0] accomplished with external loopback Fingercard (Connect_Chk_FB_present_n asserted).
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:19]     |R         |0           |Reserved                                                                                        |
+|[18]        |R         |0           |RB1:  diagnostic event 1(B) read back.  Value of EVNTO_CSR bit [18] when EVNTO_CSR bit [8] set  |
+|[17]        |R         |0           |Reserved                                                                                        |
+|[16]        |R         |0           |RB0:  diagnostic event 0(A) read back. Value of EVNTO_CSR bit [16] when EVNTO_CSR bit [8] set   |
+|[15]        |WE        |0           |SEL7_WE:                                                                                        |
+|[14]        |RW        |0           |SEL7: Selects 1 of 2 TopHat event signals to send to BP event[7]                                |
+|[13]        |WE        |0           |SEL6_WE:                                                                                        |
+|[12]        |RW        |0           |SEL6: Selects 1 of 2 TopHat event signals to send to BP event[6]                                |
+|[11]        |WE        |0           |SEL5_WE:                                                                                        |
+|[10]        |RW        |0           |SEL5: Selects 1 of 2 TopHat event signals to send to BP event[5]                                |
+|[9]         |WE        |0           |SEL4_WE:                                                                                        |
+|[8]         |RW        |0           |SEL4: Selects 1 of 2 TopHat event signals to send to BP event[4]                                |
+|[7]         |WE        |0           |SEL3_WE:                                                                                        |
+|[6]         |RW        |0           |SEL3: Selects 1 of 2 TopHat event signals to send to BP event[3]                                |
+|[5]         |WE        |0           |SEL2_WE:                                                                                        |
+|[4]         |RW        |0           |SEL2: Selects 1 of 2 TopHat event signals to send to BP event[2]                                |
+|[3]         |WE        |0           |SEL1_WE:                                                                                        |
+|[2]         |RW        |0           |SEL1: Selects 1 of 2 TopHat event signals to send to BP event[1]                                |
+|[1]         |WE        |0           |SEL0_WE:                                                                                        |
+|[0]         |RW        |0           |SEL0: Selects 1 of 2 Tophat event signals to send to BP event[0]                                |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  33: GPIO_IO_SEL
+   GPIO IO Select
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |WE        |-           |RW_SEL_WE:                                                                                      |
+|[15:0]      |RW        |0           |RW_SEL: Selects whether GPIO is                                                                 |
+|            |          |            |Input                                                                                           |
+|            |          |            |Output                                                                                          |
+|            |          |            |When configured as input, output drives HI-Z. All outputs will have weak pull-ups               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  34: GPIO_WR
+   GPIO IO Select
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |WE        |-           |GPIO_D_WE:  WE is bit-wise OR'd with GPIO_D.                                                    |
+|[15:0]      |RW        |0           |GPIO_D: GPIO Write data (When corresponding bit in GPIO_IO_SEL is configured as output          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  35: GPIO_RD
+   GPIO CSR
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |R         |0           |Reserved                                                                                        |
+|[15:0]      |R         |0           |GPIO_RB: Readback of GPIO                                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  36: JTAG_DIAG_RB
+   JTAG signals from CPIN  to TH are looped back using 974-1391-00 Connect Check Finger card.
+   This register allows readback.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:8]      |R         |0           |Reserved                                                                                        |
+|[7]         |WE        |0           |TRAN_CLR_WE:                                                                                    |
+|[6]         |W         |0           |TRAN_CLR:  Clears transition detect values (TCK_HL/TCK_LH). This bit is self clearing.          |
+|[5]         |R         |0           |TCK_HL:  Detected TCK High to Low transition                                                    |
+|[4]         |R         |0           |TCK_LH : Detected TCK Low to High transistion                                                   |
+|[3]         |R         |0           |RB_TCK : Readback of TCK                                                                        |
+|[2]         |R         |0           |RB_TMS : Readback of TMS                                                                        |
+|[1]         |R         |0           |RB_TDO: Readback of TDO                                                                         |
+|[0]         |R         |0           |RB_TDI: Readback of TDI                                                                         |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  37: CAL_DIAG
+   COBT register to control Cal Bus shunt switches on BowTie pcb.  Switches are active low (i.e. 0 on output closes switch).  Register
+   nomenclature calls for a '0' = OFF,  '1' = ON,  so the register outputs will be inverted going to the pin.
+   There are other relays on the cal bus controlled by the CPI
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:6]      |R         |0           |Reserved                                                                                        |
+|[5]         |WE        |0           |SH_GND_WE:                                                                                      |
+|[4]         |RW        |0           |SH_GND:  Enable Cal Sense HI to Gnd. Output inverted for active low                             |
+|            |          |            |Switch off                                                                                      |
+|            |          |            |Switch on                                                                                       |
+|[3]         |WE        |0           |SH_SL_WE:                                                                                       |
+|[2]         |RW        |0           |SH_SL: Cal Sense HI to Sense Low loopback switch. Output inverted for active low                |
+|            |          |            |Switch off                                                                                      |
+|            |          |            |Switch on                                                                                       |
+|[1]         |WE        |0           |FH_FL_WE:                                                                                       |
+|[0]         |RW        |0           |FH_FL: Cal Force HI to Force Low loopback switch. Output inverted for active low                |
+|            |          |            |Switch off                                                                                      |
+|            |          |            |Switch on                                                                                       |
+
+
+   </BitField>
+   </Register>
+   </Module>
+   </Fpga>
+
+      SPECIFICATIONS
+
+
+   6.
+
+1 Reliability
+
+   Individual pertinent/critical components' reliability
+   Overall reliability (typically a calculated MTBF)
+   ESD tolerance
+
+      MISCELLANEOUS
+
+
+   7.
+
+1 Calibration
+
+   No calibration is required on the COBT instrument.
+
+
+
+   2 Test & Diags
+
+   .
+
+3 EDVT
+
+
+
+   |ITEM     |DESCRIPTION                     |HOW TESTED                    |EXPECTED RESULTS               |COMMENTS                              |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   4 Design Tools
+
+   The COBT FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive 12.10-s003                                  |                    |
+|Timing Analysis                                              |Xilinx ISE 14.7                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 14.7                                              |                    |
+
+
+
+   5 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+      HISTORY
+
+
+   8.
+
+1 Revision History
+
+|DATE          |REV       |WHO               |DESCRIPTION                                                                                                    |
+|9/12/2014     |0.00      |J.Meader          |Intial                                                                                                         |
+|9/19/2014     |0.01      |J.Meader          |Added M/S SegBus, removed CBITS                                                                                |
+|9/22/2014     |0.02      |J.Meader          |Removed Power Ctl, Scope points, Cal Bus, and other comments from review.                                      |
+|1/16/2015     |0.03      |J.Meader          |Added DCV checker support                                                                                      |
+|1/26/2015     |0.04      |J.Meader          |Removed I2C buses; Updated power numbers                                                                       |
+|2/6/2015      |0.4/0.5   |J.Meader          |Updated per review comments                                                                                    |
+|2/10/2015     |0.07      |J.Meader          |Updated pin list to add drive prefix (closer match to schematic)                                               |
+|2/12/2015     |0.08      |J.Meader          |Updated bitcharts per review comments                                                                          |
+|2/18/2015     |0.09      |J.Meader          |Final review comments incorporated                                                                             |
+|2/20/2015     |0.10      |X.Wang            |Corrected miscellaneous typos based on make_defines.py compilation such as register numbers, bit order,        |
+|              |          |                  |register name mismatch etc.                                                                                    |
+|3/26/2015     |0.11      |X. Wang           |Updated register definition of spi_csr, spi_diag_ctl, spi_diag_rb, jtag_diag_rb                                |
+|4/10/2015     |0.12      |X. Wang           |Updated register spi_csr, i2c_csr, seg_diag_frc                                                                |
+|4/16/2015     |0.13      |J.Meader          |Updated power consumption & resource utilization tables                                                        |
+|6/2/2015      |0.14      |R. Poffenberger   |Fixed register description for section 6.2 COBT SegIF Page 0x10 register 13 to indicate pointer was            |
+|              |          |                  |TH_RSRC_MSK_P                                                                                                  |
+|6/16/2015     |0.15      |J.Meader          |Reversed relative position/mapping of SPI_RD & SPI_DMA_RD registers to reflect same ordering as CPIN (not SDU) |
+|              |          |                  |See SPR 158624.                                                                                                |
+|6/29/2015     |0.16      |X. Wang           |Changed I2C signals using internal pullups.                                                                    |
+|8/17/2015     |0.17      |J.Meader          |Added description for CAL_DIAG register.  Outputs are active low, register outputs to be inverted.             |
+|8/25/2015     |0.18      |J.Meader          |Removed "Alternate FPGA" column and added "SKIP" for all entries in Table 11                                   |
+|6/20/2016     |0.19      |J.Meader          |Added m_segbus_en bit in RST register to keep downstream Master segbus disabled after reset. Must be enabled in|
+|              |          |                  |SW.                                                                                                            |
+
+
+2 Decision Journal
+
+
+3 Included History
+
+
+4 Review Notes
+
+
+1 Pre-review comments
+
+
+          From: FW Team Tech Review 1/28/2015
+
+
+          -----------------------------------------------------------------------------------------------------
+
+   1) Remove Events from SegBus to TopHat (only two sideband events each direction)?
+      POR: Leaving encoded Events & Spares going to/from BowTie -> TopHat
+   2) Clock check needs timing frame?
+      POR: Removing frequency checks
+   3) SSTL is unidirectional only! Will not be able to mix inputs and output for loopback connection
+      Open item. Still looking at alternatives.
+   4) What is the PCI BAR memory space for Tailor, i.e. number of resouces?
+      Bill Fritzsche says: 4MB BAR space (512 resources), This space is HW-Strapped on
+      the Tailor board.  SW has no control to over-ride the HW strapping.
+   5) Are we supporting FPGA signal directly to pogo pins?
+      I believe so/
+   6) Reset(s) need more consideration and thought.
+      Updated clock/reset dwg.
+   7) GPIO and I2C support from COBT?
+      POR: Adding I2C Port (CPIN_I2C supports 2... should we go w/ 2?).  Adding 16 GPIO's
+   8) GPIO support in CPIn required for testerbus SPI? Do not believe it exist today.
+      AR for Mike/Ben to agree on solution
+   9) Potential unconnected inputs need valid voltage level pullup and pulldown. S6 only supports pullups internal?
+      S6 has weak PU/PD.  Will document in I/O table.
+
+
+
+          From: Dave Harris 2/3//2015
+
+
+          -----------------------------------------------------------------------------------------------------
+
+  10) Seg Master spares to  tophat?  Are they necesssary?  Are they normally configured?
+      POR: Keeping spares/events to TH. Spares may be tied off.... But must be included in diag mode.
+  11) segbus loopback testing:  how flexible is the design?  It's highly unlikely we'll be able to accommodate precisely that loopback w/o new FB
+      design.
+      Additional discussion needed.
+  12) Is a TopHat present signal required, or is idprom readback sufficient?  What if idprom isn't yet programmed?
+      POR: There will be no TH present signal.
+  13) What is the source of the signal 48V_PS_GOOD?
+      POR: There will be no 48V_PS_Good input to COBT
+  14) CLK100/REF50_CNTCHK: is there any timing associated with EN_CNT signal?  Can we be sure that the terminal count is reached by other than
+      noise?
+      POR: There will be no CLK100/CLK50 count check.
+
+
+
+          From: Ben White  2/4//2015
+
+
+          -----------------------------------------------------------------------------------------------------
+
+  15) Section 3.1 Resets/Clocks:  references (DCV checker spec) where is this spec?
+      This is referencing Tailor & uChip Strip Checker SW Design Spec. I will clarify reference.
+  16) Section 3.1: I think this means that the checker will read the counter(s) 2 or more times, and expect to see the value changing at a
+      certain rate.  Correct?  Or possible compare one counter against the other and calculate a ratio?
+      POR: Frequency checkers to be removed from COBT.
+  17) Section 3.2 SegBus: Is 3 event lines also the number on other instruments?
+      Yes.  We will keep 3 encoded Event lines to/from COBT/TopHat in addition to the 2 Event in/ 2 Event out sideband signals
+  18) Section 3.2 Segbus: I would also like a register bit that can force the loopback mode (for any pin), even if the FB is not present.
+      More discussion needed about this.
+  19) Register 32 Cal bus Checker : Please add a note here:  "the cal bus connect relays / switches are on the Tuxedo card."
+      Will add note that Cal Bus connect FET switches are on BowTie pcb
+  20) Section 7.1: Can the FPGA be dynamically loaded (like XPAT, STGPAT, etc.), or does it load always from EEPROM, like CPIN?
+      Should probably remove this section as FPGA loading is detailed in sec. 5.1.2
+
+
+From Ben Brown 2/5/2015
+
+          -----------------------------------------------------------------------------------------------------
+
+
+  21) IO pins need specific current & slew control documented in Table 8.
+      Will add to FS
+  22) Need setup & hold targets documented, perhaps in Table 8 or in a new table
+      Will add to FS
+  23) Connect check requirements still up in the air.
+
+
+  24) Since 5.2.1 currents are so low, no need to stress on getting a highly accurate estimate.  Perhaps just do a 2X on these numbers
+      Will do.
+  25) Need to specify assumptions on output loading for 5.2.1.  I am guessing that it includes zero DC current, probably no AC current either.
+      If so, we'll need to specify which supply provides these currents
+      Will get input from Mike Davis/Dave Harris
+  26) All signals that come directly from the test head should have light internal pulls. This way, there is no chance of oscillating inputs if
+      the top hat is removed.
+        a. In general, the pull should be to the benign state. True signals should be pulled low, inverted inputs should be pulled high. Of
+           course, there are exceptions.
+        b. The existence and direction of the "pull" should be shown in the IO pin table. (I do concur with specifying the exact IO type in this
+           table. However, please remember that one of the primary customers is the board designer. He should not need to crawl through
+           Xilinx/Altera docs to understand levels, currents, pulls, etc.)
+  27) Based on Figure 3 in the FS doc plus Jeff's early remarks, I understand that the databus will not function without CLK_100. If this is the
+      case, then we can remove the CLK_100 checker circuit. Less is better than more. If you concur, I will update the DCV doc to remove the
+      checker.
+  28) Regarding the specific FPGA selected.
+        a. Table 3 lists the specifics of the part. Is this exact Xilinx part number (package, speed grade, gate count, etc.) used elsewhere in
+           the DiamondX? If so, can you specify?
+        b. Can you add a column that give your estimate of the actual quantity used of user IO, block-ram, flip-flops, LUTs? This does not need
+           to be exact. I would simply like to know how much margin we are starting off with.
+           Done
+
+
+From  Russ Poffenberger  2/5/2015
+
+          -----------------------------------------------------------------------------------------------------
+
+  29) the description for SPI_CSR (register 19) only shows selections for one port, ClipOn supports two in the block diagram
+      You are correct. Good catch..... I will add 2nd set of registers in bitchart.
+
+
+BitChart Review Comments:
+
+From Russ Poffenberger 2/11/2015
+
+  30)  I assume that the bit fields and operation of the standard items such as SPI, I2C, FPGA REV, EVR, LFSR, DIAG, etc are all copied from
+      existing instrument specs, and use the same standard RTL, so detailed review of them is not really necessary?
+      Correct!
+  31) Section 3.4 says the SPI ports are 4-bit SPI, I don't understand what that means, perhaps you mean 4-wire?
+      Yes. I updated to 4-wire for clarity.
+  32) I see another problem, both register 43 and 44 are called SPI_DIAG. These names must be unique, as they resolve to C++ variable names, and
+      will fail to compile (if the antiword process doesn't catch it first). I think this is obsolete since loopback checking is done by looping
+      back SPI P0 to SPI P1.
+      Copy/Paste: I removed 2nd copy.
+  33) On the GPIO, I would like to see a different bit strategy for them. Instead of having a single register for read and write with the
+      readback being the upper 16 bits (which would require shifting after read to map them to the same positions as the write bits), I would
+      like to see the readback be a separate register reading into bits 0-15. I would also like the GPIO write (using the register now shown as
+      GPIO_CSR), have 16 write bits and 16 separate write enables. This allows for more flexible SW control of individual bits without the need
+      for readback of the current value and locigcal operations in order to modify the bits.
+      Done.
+
+
+      From Bill Fritzsche 2/11/2015
+
+  34) Why 2 separate SPI modules.  Why not just use 2 CS and some buffers for the input/output.
+      I agree.
+  35) Are the SPI / I2C modules using the same Firmware engine as used on the CPI??
+      The registers look the same but if the engines are different they could migrate.
+      Yes, same engines.
+
+
+      From Ben White
+
+
+  36) Would like a register bit that can force loopback mode if FB is not present.
+      Diag mode no longer requires CC Loopback present.
+  37) COBTSegIF Page 0x10 - All registers on this page must have SKIP
+      OK.
+  38) SPI_DIAG is duplicated 2x (reg 43 and 44 in the current FS).  GPIO_IO_SEL is register  53, but does not appear in the table.  Russ would
+      prefer two registers:  GPIO_RD and GPIO_WR.  The GPIO_WR should have individual WE bits in the upper 16 bits.  And, do the same thing for
+      GPIO_IO_SEL.
+      Removed duplication; Added separate GPIO RD/WR registers; Added individual WE
+  39) As mentioned elsewhere, there needs to be a diag override bit to force this state without an FB.
+      All diag registers have independent enables; Do not require FB.
+  40) SPI_CSR.SPEED:  Why are these selections not in ascending order
+      Same as SDU.
+  41) SEGBUS_DIAG_CSR: I believe these bitfield descriptions are incorrect.  Aren't they  readback of the values forced from SEGBUS_DIAG_FORCE ?
+      I think it should be available regardless.  It's for diag use only. Also, what does diag mode actually do?? Since the FB is providing the
+      loopback path, what is being done differently in the FPGA?  A description is needed
+      Bitfield descriptions fixed; SegBus_Diag_force does force and no longer require CC Fingerboard to be present; Figure 5 provides a diagram
+      of loopback.  Since SegBus Input/Output drives are SSTL (unidirectional) must loopback SegData_out in order to readback data on SegData_in.
+      The FPGA artificially drives the outputs during Diag mode.
+  42) SEGBUS_DIAG_FORCE: Align the bit fields with the readback register.
+      Done
+  43) EVNTO_CSR: Align the bits with the readback register. Does setting this bit actually trigger the event to COBT?  If so, does the bit
+      automatically reset afterward?  Must bits 10 and 12 be loaded previously, before writing to bit 8?  Or is it really a DC test and not an
+      event?
+      Fixed alignment; It is simply a DC test.
+  44) JTAG_DIAG_RB may need 8 bits:  4 to reflect programmed  value, and 4 to read the loopback pins.  This depends on how the JTAG loopback is
+      actually designed.
+      It is simply a readback of 4 JTAG bits coming from TopHat.
+  45) CAL_DIAG: Please add a note here:  "the cal bus connect relays / switches are on the Tuxedo card."
+      Cal bus connect relays are on Tuxedo (comment added) Shorting relays are on BowTie.
+
+
+BitChart Review  2/17/2015
+  46) Need update pin out to reflect changes with SPI ports and CS
+      2 logical SPI ports will be brought out.  Each logically the same except for CS.  MISO input will be
+      Muxed based on CS.
+  47) Need some kind of LB for JTAG clk
+      JTAG CLK is looped back. Also added transition detection H-L,   L-H capture.
+  48) Fix all reserved bits in bit charts
+      Fixed
+  49) Shirley to review SugBus Mstr register mapping.
+      Done.
+  50) SPI LB should be identical to SDU
+      SDU did not have loopback, it merely read back output value after buffer.  BowTie will not use
+      Buffers  and will loopback per Tailor_Checker_Specification_Document.docx
+  51) Update SPI_DIAG_CTL/RB registers
+      Done
+  52) Fix Cal Diag comments
+  53) Done
+  54) Do we need spare pins to TopHat?
+      We added 16 GPIO's
+  55) Any power sequencing requirements?
+      Xilinx device may be powered in any sequence.  Recommends Vccint-> Vccaux->Vcco.
+
+
+Spec. was approved by reviewers in attendance.
+
+
+
+      10 Review AR's
+
+|Who brought up     |Issue                                                                            |Who needs to take |Disposition                |
+|issue?             |                                                                                 |action            |                           |
+|Ben White          |Validate that CLK_REF_50 is not needed in the Bowtie FPGA  . Not needed          |Mike Amy          |Done                       |
+|Ben White          |Remove the DCV counter on CLK_REF_50 on the DCV doc                              |Ben Brown         |                           |
+|Ben White          |Remove CLK_REF_50 pins & DCV circuitry from the FPGA                             |Jeff Meader       |Done                       |
+|Ben White          |Would like to have a comment that "There are other relays on the cal bus         |Jeff Meader       |Done                       |
+|                   |controlled by the CPI"                                                           |                  |                           |
+|Ben Brown          |Resolve connect check issue-starts with PCB status                               |Ben Brown         |                           |
+|Ben Brown          |Add 16 spares from Bowtie to Top Hat.  Add to block diagram.                     |Ben Brown         |                           |
+|Ben Brown          |Add 16 spares from Bowtie to Top Hat in the FW doc                               |Jeff Meader       |Done                       |
+|Mike Amy           |Add i2C from Bowtie to Top Hat in block diagram & explain this is because of     |Ben Brown         |                           |
+|                   |Board ID 3.3V                                                                    |                  |                           |
+|Mike Amy           |Add I2C from Bowtie to Top Hat in FW doc                                         |Jeff Meader       |Done                       |
+|Mike Amy           |Need to reconcile CPIn doesn't bring any GPIO to external pins; this is req'd on |Mike Amy/Ben Brown|                           |
+|                   |Tuxedo.  Ben/Mike to agree on what to do                                         |                  |                           |
+|Jeff Meader        |Remove SPI2 connection to Bowtie FPGA                                            |Ben Brown         |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+|                   |                                                                                 |                  |                           |
+
+
+
+      APPENDIX
+
+
+   9.
+
+1 Archived items
+
+
+
+
+   2 Embedded VISIO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 12: Embedded Visio doc with all document drawings
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+3 IO Pin Table
+
+
+Add: 1) Current/Slew rate info
+
+                                      This table lists the external interface connections of the COBT FPGA.
+SignalI/OBitsIOSTDPinsFromToDrive
+(mA)Slew
+RateTermDescriptionDestMain Clocks0p25_clk100In_pIN1LVPECL, DIFF_TERM1BPCOBT--100?
+External100 MHz input clock, positive p25_clk100In_nIN1LVPECL, DIFF_TERM1BPCOBT--100?
+External100 MHz input clock, negativeResetc25_lclResetIN1LVCMOS251pcbCOBT--Ext.
+PULocal reset from COBT 
+Segment Bus Slave00s18_SsgClkIn_pIN1DIFF_SSTL18_I1CPInCOBT--100?
+ExternalSegment bus clock input, positives18_SsgClkIn_nIN1DIFF_SSTL18_I1CPInCOBT--100?
+ExternalSegment bus clock input, negatives18_SsgClkOut_pOUT1DIFF_SSTL18_I1COBTCPIn--100?
+ExternalSegment bus clock output, positives18_SsgClkOut_nOUT1DIFF_SSTL18_I1COBTCPIn--100?
+ExternalSegment bus clock output, negatives18_SsgFrmInIN1SSTL18_I1CPInCOBT--Pull Center
+ExternalSegment bus frame inputs18_SsgFrmOutOUT1SSTL18_I1COBTCPIn---Segment bus frame outputs18_SsgDatIn[15:0]IN16SSTL18_I16CPInCOBT--Pull Center
+External Segment bus data inputs18_SsgDatOut[15:0]OUT16SSTL18_I16COBTCPIn---Segment bus data outputs18_SsgEnvtIn[2:0]IN3SSTL18_I3CPInCOBT--Pull Center
+External Segment bus event inputs18_SsgEnvtOut[2:0]OUT3SSTL18_I3COBTCPIn---Segment bus event outputs18_SsgSpare[1:0]IN2SSTL18_I2CPInCOBT---Segment bus spare IOSegment Bus Master00s18_MsgClkIn_pIN1DIFF_SSTL18_I1CPInCOBT--100?
+ExternalSegment bus clock input, positives18_MsgClkIn_nIN1DIFF_SSTL18_I1CPInCOBT--100?
+ExternalSegment bus clock input, negatives18_MsgClkOut_pOUT1DIFF_SSTL18_I1COBTCPIn--100?
+ExternalSegment bus clock output, positives18_MsgClkOut_nOUT1DIFF_SSTL18_I1COBTCPIn--100?
+ExternalSegment bus clock output, negatives18_MsgFrmInIN1SSTL18_I1CPInCOBT--Pull Center
+ExternalSegment bus frame inputs18_MsgFrmOutOUT1SSTL18_I1COBTCPIn---Segment bus frame outputs18_MsgDatIn[15:0]16SSTL18_I16CPInCOBT--Pull Center
+ExternalSegment bus data inputs18_MsgDatOut[15:0]OUT16SSTL18_I16COBTCPIn---Segment bus data outputs18_MsgEnvIn[2:0]3SSTL18_I3CPInCOBT--Pull Center
+ExternalSegment bus event inputs18_MsgEnvtOut[2:0]OUT3SSTL18_I3COBTCPIn---Segment bus event outputs18_MsgSpare[1:0]OUT2SSTL18_I2COBTTH---Segment bus spare IOTopHat Event Lines00thEv_out[1:0]OUT2LVCMOS252COBTTH12Slow-TH event outthEv_in[1:0]IN2LVCMOS252THCOBTPU
+Ext.TH event inTopHat SPI Bus00c25_thSpi0_SckINOUT1LVCMOS251COBTTH12Slow-Port 0 User SPI clockc25_thSpi0_Cs_nINOUT1LVCMOS251COBTTH12Slow-P0 User SPI  chip select, active lowc25_thSpi0_MosiINOUT1LVCMOS251COBTTH12Slow-P0 User SPI  Master Out Slave Inc25_thSpi0_MisoINOUT1LVCMOS251THCOBT--Ext. PUP0 SPI  data Master In Slave Outc25_thSp1_SckINOUT1LVCMOS251COBTTH12Slow-Port 1 User SPI clockc25_thSpi1_Cs_nINOUT1LVCMOS251COBTTH12Slow-P1 User SPI  chip select, active lowc25_thSpi1_MosiINOUT1LVCMOS251COBTTH12Slow-P1 User SPI  Master Out Slave Inc25_thSpi1_MisoINOUT1LVCMOS251THCOBT--Ext. PUP1 SPI  data Master In Slave OutTopHat I2C Bus00c25_thI2C0_SclINOUT1LVCMOS251COBTTH12SlowInt. PUPort 0 User I2C clockc25_thI2C0_SdaINOUT1LVCMOS251COBTTH12SlowInt. PUP0 User I2C dataJTAG Readback00c25_jtag_tdi_rbIN1LVCMOS251THCOBT--Ext. PUReadback of TMSc25_jtag_tdo_rbIN1LVCMOS251THCOBT--Ext PUReadback of TMSc25_jtag_tms_rbIN1LVCMOS251THCOBT--Ext. PUReadback of TMSc25_jtag_tck_rbIN1LVCMOS251THCOBT--Ext. PU Readback of TCKCal Switch0011c25_cal_forceh_forcel_nOUT1LVCMOS251COBTBT12SlowExt. PU
+Open DrainControl of Cal Force High to Force low loopback swithc25_cal_senseh_sensel_nOUT1LVCMOS251COBTBT12SlowExt. PU
+Open DrainControl of Cal Sense High to Sense Low loopback switchc25_cal_guardh_gnd_nOUT1LVCMOS251COBTBT12SlowExt. PU
+Open DrainControl of Cal Guard Hi to GND switchGPIO00c25_gpio[15:0]INOUT16LVCMOS2516COBTTH12SlowExt. PUGeneral Purpose IOTest Ports00c25_tp[11:0]OUT12LVCMOS2512COBTBT12Slow-Test signalsc25_th_cc_fb_present_nIN1LVCMOS251THCOBT--CC Finger board presentPin Count145Of266Table 13 COBT FPGA signal names and IO STDs

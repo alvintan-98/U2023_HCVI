@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="MVD_SAMPLE_INT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      CNV_CTL
+    </page>
+    <address>
+      0x510
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      MVD Convert Strobe interval
+          This register can be written with the number of core clock cycles (100MHz) between each raw ADC sample capture operation.  For example, a VAL setting of 500 means 500 core clock cycles, or a period of 5 usec between conversions
+          The MVD_SAMPLE_INT register is only relevant for minimum step size calculations when operating with DIG_CSR.COUNT != 1, since it will affect the minimum DIG_STEP required.
+          The sample interval should be changed first when moving to a larger number of active channels and the number of active channels should be reduced before setting the sample interval to a smaller value. SW must wait two conversion cycles (flushing writes and then applying delay between changing each of these registers) to allow the new settings to propagate to the ADC and affect read data before enabling MVD capture.
+          The value of the VAL field is determined by MVD_ADC_CSR based on number of enabled inputs:
+          0 Inputs: VAL has a value of 500 (200Ksps), since the ADC requires same value as 8 inputs
+          1 Input: VAL has a value of 125 (800Ksps)
+          2 Inputs: VAL has a value of 182 (~550Ksps)
+          3 Inputs: VAL has a value of 235 (425Ksps)
+          4 Inputs: VAL has a value of 286 (~350Ksps)
+          5 Inputs: VAL has a value of 334 (~300Ksps)
+          6 Inputs: VAL has a value of 400 (250Ksps)
+          7 Inputs: VAL has a value of 445 (~225Ksps)
+          8 Inputs: VAL has a value of 500 (200Ksps)
+          --------------------------------------------------------------------------------
+          NOTE: SOFTWARE MUST WRITE VALID VAL FOR THE CHANNELS ENABLED. USING A VALUE LOWER THAN SUPPORTED BY THE ADC WILL HAVE UNDETERMINED BEHAVIOR.
+    </register_description>
+    <bit_field name="VAL_WE" column="1">
+      <bit_mask>
+        0x00020000
+      </bit_mask>
+      <bitrange>
+        17:17
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for VAL bits.
+      </field_description>
+    </bit_field>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0x0001FFFF
+      </bit_mask>
+      <bitrange>
+        16:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1f4
+      </param>
+      <field_description>
+        Number of core clock cycles to be used as the raw ADC sample interval.  Out of reset, default sample interval is 5 usec.
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,104 @@
+SPR: 134196
+File: /vobs/auto_sqa/LTX_Credence/SyntaxTests/MAX_HPmeter_Tests/modules/HP3458A_gpib.mod
+Change:
+	FROM:
+		function Measure_HP3458A_volts(Num_of_bytes, Num_line_cycles) : double
+		-------------------------------------------------------------------------------------------
+		in word     : Num_of_bytes
+		in integer  : Num_line_cycles
+		local
+		    string[20]: readback = ""         
+		    string[20]: nplc_str  
+		    double:     dresult  = -99.              
+		    float:      fresult  = -99.   
+		    integer     :    i   
+		    boolean     : timeout
+		end_local
+		body
+		-- start_timer
+		-- println(stdout,stop_timer!u=mS)
+		    -- Num_of_bytes is typically 18
+		    nplc_str = sprint (Num_line_cycles)
+		    if len(nplc_str) = 2 then       -- 1-digit
+			nplc_str = sprint ("NPLC ", Num_line_cycles:-1,";")
+		    else_if len(nplc_str) = 3 then  -- 2-digit
+			nplc_str = sprint ("NPLC ", Num_line_cycles:-2,";")
+		    else_if len(nplc_str) = 4 then  -- 3-digit
+			nplc_str = sprint ("NPLC ", Num_line_cycles:-3,";")
+		    end_if
+		     talk    cx to gpib address HP_METER with nplc_str
+		       talk    cx to gpib address HP_METER with sprint ("TRIG SGL;")
+		    talk    cx to gpib address HP_METER with sprint ("TRIG SGL, DCV, AUTO, 0.0001;")
+		
+		     talk    cx to gpib address HP_METER with sprint ("PRESET FAST")
+		     talk    cx to gpib address HP_METER with sprint ("TARM SGL;")  
+		
+		    
+		   
+		    
+		    -- next statement not verified
+		--    talk    cx to gpib address HP_METER with sprint ("FUNC DCV, AUTO, 0.0001;")
+		    
+		--    talk    cx to gpib address HP_METER with sprint ("END ALWAYS;")             
+		--    talk    cx to gpib address HP_METER with sprint ("OFORMAT ASCII;") 
+		--    talk    cx to gpib address HP_METER with sprint ("TRIG SGL;")
+		    -- gpib listen, waits for measurement ready
+		--     wait(20ms)
+		    listen  cx to gpib address HP_METER into readback for Num_of_bytes bytes timeout into timeout
+		 --    listen  cx to gpib address HP_METER into readback for 2 bytes timeout into timeout
+		    sinput (readback, dresult)
+		    return (dresult)
+		end_body
+	
+	TO:
+	
+		function Measure_HP3458A_volts(Num_of_bytes, Num_line_cycles) : double
+		-------------------------------------------------------------------------------------------
+		in word     : Num_of_bytes
+		in integer  : Num_line_cycles
+		local
+		    string[20]: readback = ""         
+		    string[20]: nplc_str  
+		    double:     dresult  = -99.              
+		    float:      fresult  = -99.   
+		    integer     :    i   
+		    boolean     : timeout
+		end_local
+		
+		body
+		
+		-- start_timer
+		-- println(stdout,stop_timer!u=mS)
+		
+		    if true then
+			-- Num_of_bytes is typically 18
+			nplc_str = sprint (Num_line_cycles)
+			if len(nplc_str) = 2 then       -- 1-digit
+			    nplc_str = sprint ("NPLC ", Num_line_cycles:-1,";")
+			else_if len(nplc_str) = 3 then  -- 2-digit
+			    nplc_str = sprint ("NPLC ", Num_line_cycles:-2,";")
+			else_if len(nplc_str) = 4 then  -- 3-digit
+			    nplc_str = sprint ("NPLC ", Num_line_cycles:-3,";")
+			end_if
+		    
+			talk    cx to gpib address HP_METER with nplc_str
+		    
+			-- next statement not verified
+		--        talk    cx to gpib address HP_METER with sprint ("FUNC DCV, 10, 1.0e-6;")
+			talk    cx to gpib address HP_METER with sprint ("FUNC DCV, AUTO, 0.001;")
+		--        talk    cx to gpib address HP_METER with sprint ("FUNC DCV, 5V, 0.1e-6;")
+		    
+			talk    cx to gpib address HP_METER with sprint ("END ALWAYS;")             
+			talk    cx to gpib address HP_METER with sprint ("OFORMAT ASCII;") 
+		    end_if
+		    
+		    talk    cx to gpib address HP_METER with sprint ("TRIG SGL;")
+		    -- gpib listen, waits for measurement ready
+		--     wait(1/60 * Num_line_cycles)
+		--     wait(3Sec)
+		    listen  cx to gpib address HP_METER into readback for Num_of_bytes bytes timeout into timeout
+		    sinput (readback, dresult)
+		    return (dresult)
+		
+		end_body
+	      

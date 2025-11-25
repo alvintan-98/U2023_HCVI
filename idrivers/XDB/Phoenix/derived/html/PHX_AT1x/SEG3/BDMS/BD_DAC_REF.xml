@@ -1,0 +1,102 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BD_DAC_REF">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      BDMS
+    </page>
+    <address>
+      0x308
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DAC force voltage value                                       
+          The contents of this register specify the force voltage update for the DAC device.  This register can be written directly by the CPU, or
+          indirectly by triggering the BD_DAC_REF_PRIME register when the ARM field is set to 0b10.
+          A write to this register will initiate an update of the BDMS force voltage DAC.  The BD_CSR register DBUSY bit is asserted high from when the
+          BD_DAC_REF register is written until the DAC force voltage has been updated and the DAC settling time, specified by the contents of the
+          BD_DAC_STIME register, has elapsed.
+          The value written to the BD_DAC_REF register may or may not be calibrated before transfer to the actual DAC device.  The BD_CSR register
+          DCAL_DIS bit is used to control whether or not calibration is performed. A CPU read of the BD_DAC_REF register will always return the
+          uncalibrated value.  The calibrated value can be accessed using the BD_DAC_COR register.
+          During BDMS Sequencer operation, the BD_DAC_REF register reports the llast voltage level written to the DAC from the sequencer. When the
+          sequencer has completed execution, and no CPU writes of the BD_DAC_REF register have been performed, the BD_DAC_REF register should read-back a
+          value of 0V.
+    </register_description>
+    <bit_field name="VAL_WE" column="4">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="SIGN">
+        -
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Write enable for the VAL field.
+      </field_description>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="VAL" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="SIGN">
+        16
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        16-bit DAC force voltage value in two's complement format.
+            Writing to this register initiates an update of the BDMS DAC
+            force voltage.  The BD_CSR register DBUSY bit is asserted when
+            this register is written and is deasserted low when the DAC force
+            voltage update is complete and the settling time has elapsed.
+            Note that any write to this register when the BDMS Controller is
+            executing a Command Sequence will be ignored.
+            While the SPI transaction with the DAC device is in-progress,
+            back pressure on the segbus interface will stall any attempt to
+            read or write registers on the BDMS page (page3).  When the SPI
+            transaction is complete, any stalled read or write requests will
+            resolve successfully.  This ensures that no attempt to write the
+            DAC will be dropped.
+            In addition to providing CPU direct-access to BDMS force voltage
+            updates, during BDMS sequencer operation, the BD_DAC_REF register
+            reports the last value written to the DAC from the sequencer.
+            The least significant bit of the VAL field represents a magnitude
+            of 3.13mV.  When converting from floating point to two's
+            complement binary, if desire value is positive,a round-half up
+            algorithm should be used. If desired value is negative, a round
+            half down algorithm should be used.
+      </field_description>
+      <param name="LSB">
+        3.13e-3
+      </param>
+    </bit_field>
+  </register>

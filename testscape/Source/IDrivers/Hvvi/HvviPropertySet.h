@@ -1,0 +1,105 @@
+//
+// Copyright (c) 2000 StepTech Inc.
+// All Rights Reserved
+//
+//---------------------------------------------------------------------------
+// VI 16 and OVI board status and calibration information.
+//---------------------------------------------------------------------------
+
+#ifndef HvviPropertySet_h
+#define HvviPropertySet_h
+
+#include "TestHeadBoard.h"
+#include "../CXPropertySet.h"
+#include "HvviBoard.h"
+#include "../GIDrivers.h"
+
+#ifdef __cplusplus // Required for compatibility with Solaris
+
+typedef enum
+{
+    HVVI_OPER_INITIALIZE,
+    HVVI_OPER_ALARMS,     
+    HVVI_OPER_MEASURE,
+    HVVI_OPER_MEASURE_AVERAGE,
+    HVVI_OPER_READ,
+    HVVI_OPER_READ_AVERAGE,
+    HVVI_OPER_PULSE_READY,
+    HVVI_OPER_CREATE_PULSE 
+}   HVVI_OPERATION;
+
+class IDRIVERS_API HvviPropertySet : public CXPropertySet
+{
+public:
+    BOOL    CreateSet           (UINT* slots, UINT* channels, UINT count);
+    BOOL    CreateSet           (const char* pinGroupName);
+    BOOL    CreateSet           (PGID_HANDLE pinGroupId);
+    CXProperty  GetProperty     (const char* property);
+    CXProperty  GetProperty     (UINT index);
+    BOOL    IsProperty          (const char* property);
+    UINT    GetPropertyIndex    (const char* property);
+    const char* GetPropertyName (UINT index);
+    char*   GetEditPointer      (int offset);
+    char*   GetStoredPointer    (int offset);
+    char*   GetHardwarePointer  (UINT channelState, int offset);
+    BOOL    IsHardwarePtrValid  (UINT channelState);
+    char*   GetPhysicalName     (UINT channelIndex, char* text);
+
+    void    EditHardwareState   (void); // Hardware(0) goes into edit
+    void    EditStoredState     (void); // Stored goes into edit
+    void    StoreEditState      (void); // Edit goes into stored
+    void    StoreHardwareState  (void); // Hardware goes into stored
+    void    GotoEditState       (void); // Edit goes onto hardware
+    void    GotoStoredState     (void); // Stored goes into hardware
+    void    TestEditState       (void); // Validates edit state
+
+    int     CreateSpecialText   (char* text, int id);
+    char*   SpecialTextForValue (char* text, int id, int item);
+    int     EvaluateSpecialText (const char* text, int id);
+    STI_UNITS GetUnits          (BOOL display, int id);
+    BOOL    IsValidEditValue    (int id);
+    double  GetFloatRange       (BOOL minimum, int id);
+
+    BOOL    IsOperation         (const char* operation);
+    UINT    GetOperationIndex   (const char* operation);
+    const char* GetOperationName(UINT index);
+    UINT    GetOperationDataSize(UINT index);
+    int     GetOperationSampleCount(UINT index);
+    double  GetOperationSampleRate (UINT index);
+    CX_OPERATION_TYPE GetOperationType(UINT index);
+    BOOL    IsOperationArrayData(UINT index);
+    void    DoOperation         (UINT index,            void* data, int countPerChannel);
+    void    DoOperation         (const char* operation, void* data, int countPerChannel);
+    char*   MakeResultString    (UINT index, char* text, double data, BOOL display = TRUE, BOOL units = FALSE);
+
+    HvviPropertySet ();
+//    HvviPropertySet (const HvviPropertySet&);
+//    HvviPropertySet& operator = (const HvviPropertySet&);
+    ~HvviPropertySet ();
+private:
+    int  ForceRangeList     (char* text);
+    int  ClampRangeList     (char* text);
+    int  MeasureRangeList   (char* text, HVVI_CHANNEL_MODE mode);
+    int  ForceModeList      (char* text);
+    STI_UNITS TranslateDisplayUnits (HVVI_RANGES range);
+    STI_UNITS ForceUnits    (BOOL display);
+    STI_UNITS LastMeasureUnits (BOOL display);
+    STI_UNITS LastVoltageMeasureUnits (BOOL display);
+    STI_UNITS LastCurrentMeasureUnits (BOOL display);
+    BOOL ForceValue         (void);
+    BOOL ClampValue         (void);
+
+    // possible base class stuff
+    void ReleaseStates  (void);
+    CXPropertyInfo* LookupInfo (const char* propertyName);
+
+    HvviChannelState** m_hardwareStates;
+    UINT*           m_slots;
+    UINT*           m_channels;
+    HvviChannelState  m_editState;
+    HvviChannelState  m_storedState;
+};
+
+#endif // __cplusplus
+
+#endif

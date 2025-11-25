@@ -1,0 +1,29 @@
+#include <stddef.h>
+#include <stdint.h>
+#include "GX_DSPCapt.h"
+#include "dev/UTL_ModelSupport.h" // for UTLTestProgSupport
+
+using namespace UTL;
+using namespace GX_DSPCAPT;
+
+////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+// GX_GX_DSPCaptMgr class
+////////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////
+GX_DSPCaptMgr* GX_DSPCaptMgr::getInstance()
+{
+    static std::map<NamespaceId, GX_DSPCaptMgr*>* mInstance = new std::map<NamespaceId, GX_DSPCaptMgr*>;
+    GX_DSPCaptMgr*& instance = (*mInstance)[UTLTestProgSupport::GetActiveNamespaceID()];
+    if (instance == NULL)
+    {
+        instance = new CaptMgr();
+    }
+    return instance;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+GX_DSPCaptMgr::~GX_DSPCaptMgr()
+{
+}

@@ -1,0 +1,3 @@
+
+#define QFVI_MAX_CHANS (4*20*4)
+#define QFVI_CHANS_SLOT 4

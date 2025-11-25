@@ -1,0 +1,848 @@
+//*****************************************************************************
+//            Copyright(C) 2000 StepTech Inc.                                 *
+//            All Rights Reserved                                             *
+//*****************************************************************************
+
+
+
+
+//**************************************************************************
+//
+// PROJECT:     Dynamic Digital Pattern
+// PROGRAM:     
+// FILE:        DsqBrd.h
+//
+// AUTHOR:      
+// DATE:        
+//
+// USAGE:       
+//
+// CONTENTS:
+//            
+//
+// PRECONDITIONS:      
+//
+// POSTCONDITIONS:     
+//
+// PURPOSE:
+//           
+//
+//**************************************************************************
+
+
+#ifndef DPC_BRD_H
+#define DPC_BRD_H
+
+
+#define DSQ_SPAGE_0		0x0
+#define DSQ_SPAGE_1		0x1
+
+// DDP Sequencer
+//  real Seq Card registers: they are accessed directly
+
+// direct access Seq card registers
+
+// group 1: basic boards regs, offsets 0x00 - 0x0F
+
+#define DSQ_OFFSET_SBI_BDID			0x00
+#define DSQ_OFFSET_SBI_PPROM		0x01
+#define DSQ_OFFSET_SBI_IRQ_EN		0x02
+#define DSQ_OFFSET_SBI_IRQ			0x03
+#define DSQ_OFFSET_SBI_CSR			0x08
+
+#define DSQ_OFFSET_SBI_SYN_DIR		0x09
+#define DSQ_OFFSET_SBI_SYN_CTRL		0x0A
+#define DSQ_OFFSET_SBI_SYN_MST_SEL	0x0B
+#define DSQ_OFFSET_SBI_SYN_SLV_SEL	0x0C
+#define DSQ_OFFSET_SBI_SYN_TRG_DET	0x0D
+#define DSQ_OFFSET_SBI_LCR		  	0x0E		// Global Register
+#define DSQ_OFFSET_SBI_WAIT			0x0F
+#define DSQ_OFFSET_SBI_TMU_CTRL		0x10
+
+// Slot 31 registers
+// enable the dsq/dpc slot, and use slot 30 for load broadcast
+#define DDP_OFFSET_SBI_GLEN_LO     	0xA
+#define DDP_OFFSET_SBI_GLEN_HI  	0xB
+
+//for WriteSbaRegister
+#define DDP_GLOB_LOAD_SLOT			30
+#define DDP_GLOB_CTRL_SLOT			31
+
+// Generic memory access registers
+
+#define DSQ_OFFSET_MEM_ADDR_LO		0
+#define DSQ_OFFSET_MEM_ADDR_HI		1
+#define DSQ_OFFSET_MEM_DATA_0		2
+#define DSQ_OFFSET_MEM_DATA_1		3
+#define DSQ_OFFSET_MEM_DATA_2		4
+#define DSQ_OFFSET_MEM_DATA_3		5
+
+
+//0x0040-0x0044: SVM Memory Address Map
+
+#define DSQ_OFFSET_SVM_CR   					0x0040
+#define DSQ_OFFSET_MRAM_DATA_0					0x0041
+#define DSQ_OFFSET_MRAM_DATA_1					0x0042
+#define DSQ_OFFSET_FRAM_DATA_0					0x0043
+#define DSQ_OFFSET_FRAM_DATA_1					0x0044
+
+//0x0080-0x0085: LVM Memory Address Map
+
+#define DSQ_OFFSET_LVM_ADDR_LO					0x0080
+#define DSQ_OFFSET_LVM_ADDR_HI					0x0081
+#define DSQ_OFFSET_LVM_DATA_0					0x0082
+#define DSQ_OFFSET_LVM_DATA_1					0x0083
+#define DSQ_OFFSET_LVM_CONTROL					0x0084
+#define DSQ_OFFSET_LVM_STATUS					0x0085
+
+//0x00C0-0x00CB: History RAM Address Map 
+
+#define DSQ_OFFSET_HRAM_ADDR					0x00C0
+#define DSQ_OFFSET_HRAM_DATA_0					0x00C1
+#define DSQ_OFFSET_HRAM_DATA_1					0x00C2
+#define DSQ_OFFSET_HRAM_DATA_2					0x00C3
+#define DSQ_OFFSET_HRAM_DATA_3					0x00C4
+#define DSQ_OFFSET_HRAM_DATA_4					0x00C5
+#define DSQ_OFFSET_HRAM_DATA_5					0x00C6
+#define DSQ_OFFSET_HRAM_DATA_6					0x00C7
+#define DSQ_OFFSET_HRAM_DATA_7					0x00C8
+#define DSQ_OFFSET_HRAM_TRIG_LO					0x00C9
+#define DSQ_OFFSET_HRAM_TRIG_HI					0x00CA
+#define DSQ_OFFSET_HRAM_COUNTER					0x00CB
+
+
+//0x0100-0x010F: Seq Control
+
+#define DSQ_OFFSET_CONTROL_1        		    0x0100
+#define DSQ_OFFSET_CONTROL_2        		    0x0101
+#define DSQ_OFFSET_STATUS           		    0x0102
+#define DSQ_OFFSET_READ_CODE					0x0103
+#define DSQ_OFFSET_STATE					    0x0104
+#define DSQ_OFFSET_CYCLE_COUNT_LO				0x0105
+#define DSQ_OFFSET_CYCLE_COUNT_HI				0x0106
+#define DSQ_OFFSET_FAIL_COUNT_LO				0x0107
+#define DSQ_OFFSET_FAIL_COUNT_HI				0x0108
+#define DSQ_OFFSET_CUR_ADDR					    0x0109
+#define DSQ_OFFSET_KA_TSET					    0x010A
+#define DSQ_OFFSET_COND						    0x010B
+#define DSQ_OFFSET_DUT_PATTERN		        	0x010C
+#define DSQ_OFFSET_DUT_MASK            			0x010D
+#define DSQ_OFFSET_REVISION            			0x010E
+#define DSQ_OFFSET_JSRI_JMPI_ADDR               0x010F
+
+//0x0110-0x0113: Clock Control
+
+#define DSQ_OFFSET_A0_DIVIDER					0x0110
+#define DSQ_OFFSET_A1_DIVIDER					0x0111
+#define DSQ_OFFSET_C0_DIVIDER					0x0112
+#define DSQ_OFFSET_T0_DIVIDER					0x0113
+
+//0x0120-0x012F: PC STack Address Space
+
+#define DSQ_OFFSET_PC_STACK_DATA_0				0x0120
+#define DSQ_OFFSET_PC_STACK_DATA_1				0x0121
+#define DSQ_OFFSET_PC_STACK_DATA_2				0x0122
+#define DSQ_OFFSET_PC_STACK_DATA_3				0x0123
+#define DSQ_OFFSET_PC_STACK_DATA_4				0x0124
+#define DSQ_OFFSET_PC_STACK_DATA_5				0x0125
+#define DSQ_OFFSET_PC_STACK_DATA_6				0x0126
+#define DSQ_OFFSET_PC_STACK_DATA_7				0x0127
+#define DSQ_OFFSET_PC_STACK_DATA_8				0x0128
+#define DSQ_OFFSET_PC_STACK_DATA_9				0x0129
+#define DSQ_OFFSET_PC_STACK_DATA_10				0x012A
+#define DSQ_OFFSET_PC_STACK_DATA_11				0x012B
+#define DSQ_OFFSET_PC_STACK_DATA_12				0x012C
+#define DSQ_OFFSET_PC_STACK_DATA_13				0x012D
+#define DSQ_OFFSET_PC_STACK_DATA_14				0x012E
+#define DSQ_OFFSET_PC_STACK_DATA_15				0x012F
+
+//0x0130-0x013F: Loop Counter Stack Address Space
+
+#define DSQ_OFFSET_LOOP_COUNTER_0				0x0130
+#define DSQ_OFFSET_LOOP_COUNTER_1				0x0131
+#define DSQ_OFFSET_LOOP_COUNTER_2				0x0132
+#define DSQ_OFFSET_LOOP_COUNTER_3				0x0133
+#define DSQ_OFFSET_LOOP_COUNTER_4				0x0134
+#define DSQ_OFFSET_LOOP_COUNTER_5				0x0135
+#define DSQ_OFFSET_LOOP_COUNTER_6				0x0136
+#define DSQ_OFFSET_LOOP_COUNTER_7				0x0137
+#define DSQ_OFFSET_LOOP_COUNTER_8				0x0138
+#define DSQ_OFFSET_LOOP_COUNTER_9				0x0139
+#define DSQ_OFFSET_LOOP_COUNTER_10				0x013A
+#define DSQ_OFFSET_LOOP_COUNTER_11				0x013B
+#define DSQ_OFFSET_LOOP_COUNTER_12				0x013C
+#define DSQ_OFFSET_LOOP_COUNTER_13				0x013D
+#define DSQ_OFFSET_LOOP_COUNTER_14				0x013E
+#define DSQ_OFFSET_LOOP_COUNTER_15				0x013F
+
+
+//Scan Address Map
+
+#define DSQ_OFFSET_SCAN_ADDR_LO					0x6666
+#define DSQ_OFFSET_SCAN_ADDR_HI					0x6666
+#define DSQ_OFFSET_SCAN_DATA					0x6666
+
+
+
+//0x0180-0x018B: TMU Address Space - GP1 Registers  TBD:
+
+#define DSQ_OFFSET_TMUGP1_REG0					0x180
+#define DSQ_OFFSET_TMUGP1_REG1					0x181
+#define DSQ_OFFSET_TMUGP1_REG2					0x182
+#define DSQ_OFFSET_TMUGP1_REG3					0x183
+#define DSQ_OFFSET_TMUGP1_REG4					0x184
+#define DSQ_OFFSET_TMUGP1_REG5					0x185
+#define DSQ_OFFSET_TMUGP1_REG6					0x186
+#define DSQ_OFFSET_TMUGP1_REG7					0x187
+#define DSQ_OFFSET_TMUGP1_REG8					0x188
+#define DSQ_OFFSET_TMUGP1_REG9					0x189
+#define DSQ_OFFSET_TMUGP1_REG10					0x18A
+#define DSQ_OFFSET_TMUGP1_REG11					0x18B
+
+//0x0190-0x019E: TMU Address Space - FPGA
+
+#define DSQ_OFFSET_TMU_BRD_CNTL					0x0190
+#define DSQ_OFFSET_TMU_FREQ_CNTL				0x0191
+#define DSQ_OFFSET_TMU_FREQ_STAT				0x0192
+#define DSQ_OFFSET_TMU_FREQ_DIV_HI				0x0193
+#define DSQ_OFFSET_TMU_FREQ_DIV_LO				0x0194
+#define DSQ_OFFSET_TMU_CNTL						0x0195
+#define DSQ_OFFSET_TMU_STAT						0x0196
+#define DSQ_OFFSET_TMU_STOP1_RESULT_HI			0x0197
+#define DSQ_OFFSET_TMU_STOP1_RESULT_LO			0x0198
+#define DSQ_OFFSET_TMU_STOP2_RESULT_HI			0x0199
+#define DSQ_OFFSET_TMU_STOP2_RESULT_LO			0x019A
+#define DSQ_OFFSET_TMU_MUX_SELECT				0x019B
+#define DSQ_OFFSET_TMU_HOLD_OFF_CNTL			0x019C
+#define DSQ_OFFSET_TMU_STOP1_HOLD_OFF_TIME_HI	0x019D
+#define DSQ_OFFSET_TMU_STOP1_HOLD_OFF_TIME_LO	0x019E
+
+
+//0x01C0-0x01C6, MCLK Address Space
+
+#define DSQ_OFFSET_MCLOCK_REFDIV				0x01C0
+#define DSQ_OFFSET_MCLOCK_CLKDIV                0x01C1
+#define DSQ_OFFSET_MCLOCK_FILTSEL               0x01C2
+#define DSQ_OFFSET_MCLOCK_STAT	                0x01C3
+#define DSQ_OFFSET_MCLOCK_DDSWR                 0x01C4
+#define DSQ_OFFSET_MCLOCK_DDSUPDT               0x01C5
+#define DSQ_OFFSET_MCLOCK_DDSRST	            0x01C6
+
+//////////////////////////////////////////////////////
+// Reg's names to build register access table
+//////////////////////////////////////////////////////
+
+typedef enum {
+// general direct reg's
+
+	DSQ_SBI_BDID		= DSQ_OFFSET_SBI_BDID,			// 0
+	DSQ_SBI_PPROM		= DSQ_OFFSET_SBI_PPROM,			// 0x0001
+	DSQ_SBI_IRQ_EN		= DSQ_OFFSET_SBI_IRQ_EN,		// 0x0002
+	DSQ_SBI_IRQ			= DSQ_OFFSET_SBI_IRQ,			// 0x0003
+
+	DSQ_SBI_CSR			= DSQ_OFFSET_SBI_CSR,			// Sequencer Board Control Register, Global Slot Enabled & Board Reset, 0x0008
+	DSQ_SBI_SYN_DIR		= DSQ_OFFSET_SBI_SYN_DIR,		// 0x0009
+	DSQ_SBI_SYN_CTRL	= DSQ_OFFSET_SBI_SYN_CTRL,		// 0x000A
+	DSQ_SBI_SYN_MST_SEL	= DSQ_OFFSET_SBI_SYN_MST_SEL,	// 0x000B
+	DSQ_SBI_SYN_SLV_SEL	= DSQ_OFFSET_SBI_SYN_SLV_SEL,	// 0x000C
+	DSQ_SBI_SYN_TRG_DET = DSQ_OFFSET_SBI_SYN_TRG_DET,	// 0x000D
+	DSQ_SBI_LCR			= DSQ_OFFSET_SBI_LCR,			// Load Command Register, 0x000E
+	DSQ_SBI_WAIT		= DSQ_OFFSET_SBI_WAIT,			// Sequencer Wait Count Register, 0x000F
+	DSQ_SBI_TMU_CTRL	= DSQ_OFFSET_SBI_TMU_CTRL,		// 0x0010
+
+// SVM reg's
+    DSQ_SVM_CR			= DSQ_OFFSET_SVM_CR,			// CR Register, at 0x40
+    DSQ_MRAM_DATA_0		= DSQ_OFFSET_MRAM_DATA_0,		// MRAM Data Low Register (Operand)
+    DSQ_MRAM_DATA_1		= DSQ_OFFSET_MRAM_DATA_1,		// MRAM Data High Register (Op-Code)
+    DSQ_FRAM_DATA_0		= DSQ_OFFSET_FRAM_DATA_0,		// FRAM Data Low Register
+    DSQ_FRAM_DATA_1		= DSQ_OFFSET_FRAM_DATA_1,		// FRAM Data High Register
+
+// LVM reg's
+    DSQ_LVM_ADDR_LO		= DSQ_OFFSET_LVM_ADDR_LO,		// 0x0080
+    DSQ_LVM_ADDR_HI		= DSQ_OFFSET_LVM_ADDR_HI,
+    DSQ_LVM_DATA_0		= DSQ_OFFSET_LVM_DATA_0,		// LVM Data Low Register
+    DSQ_LVM_DATA_1		= DSQ_OFFSET_LVM_DATA_1,		// LVM Data High Register, 20
+    DSQ_LVM_CONTROL		= DSQ_OFFSET_LVM_CONTROL,
+    DSQ_LVM_STATUS		= DSQ_OFFSET_LVM_STATUS,
+
+// History RAM Reg's 
+
+    DSQ_HRAM_ADDR		= DSQ_OFFSET_HRAM_ADDR,		// 0x00C0
+    DSQ_HRAM_DATA_0		= DSQ_OFFSET_HRAM_DATA_0,
+    DSQ_HRAM_DATA_1		= DSQ_OFFSET_HRAM_DATA_1,
+    DSQ_HRAM_DATA_2		= DSQ_OFFSET_HRAM_DATA_2,
+    DSQ_HRAM_DATA_3		= DSQ_OFFSET_HRAM_DATA_3,
+    DSQ_HRAM_DATA_4		= DSQ_OFFSET_HRAM_DATA_4,
+    DSQ_HRAM_DATA_5		= DSQ_OFFSET_HRAM_DATA_5,
+    DSQ_HRAM_DATA_6		= DSQ_OFFSET_HRAM_DATA_6,
+    DSQ_HRAM_DATA_7		= DSQ_OFFSET_HRAM_DATA_7,
+    DSQ_HRAM_TRIG_LO	= DSQ_OFFSET_HRAM_TRIG_LO,	// HRAM Trigger Address / Cycle Count Low Register
+    DSQ_HRAM_TRIG_HI	= DSQ_OFFSET_HRAM_TRIG_HI,	// HRAM Trigger Address / Cycle Count High Register
+    DSQ_HRAM_COUNTER	= DSQ_OFFSET_HRAM_COUNTER,	// HRAM Address Counter
+
+// Seq Control Reg's
+
+    DSQ_CONTROL_1		= DSQ_OFFSET_CONTROL_1,		// 0x0100
+    DSQ_CONTROL_2		= DSQ_OFFSET_CONTROL_2,
+    DSQ_STATUS			= DSQ_OFFSET_STATUS,
+    DSQ_READ_CODE		= DSQ_OFFSET_READ_CODE,
+    DSQ_STATE			= DSQ_OFFSET_STATE,
+    DSQ_CYCLE_COUNT_LO	= DSQ_OFFSET_CYCLE_COUNT_LO,
+    DSQ_CYCLE_COUNT_HI	= DSQ_OFFSET_CYCLE_COUNT_HI,
+    DSQ_FAIL_COUNT_LO	= DSQ_OFFSET_FAIL_COUNT_LO,
+    DSQ_FAIL_COUNT_HI	= DSQ_OFFSET_FAIL_COUNT_HI,
+    DSQ_CUR_ADDR		= DSQ_OFFSET_CUR_ADDR,
+    DSQ_KA_TSET			= DSQ_OFFSET_KA_TSET,		// Keep Alive TSET Register
+    DSQ_COND			= DSQ_OFFSET_COND,			// Condition Register
+    DSQ_DUT_PATTERN		= DSQ_OFFSET_DUT_PATTERN,	// Serial DUT Match Pattern Register
+    DSQ_DUT_MASK		= DSQ_OFFSET_DUT_MASK,
+	DSQ_REVISION		= DSQ_OFFSET_REVISION,
+	DSQ_JSRI_JMPI_ADDR	= DSQ_OFFSET_JSRI_JMPI_ADDR, // JSRI / JMPI Indirect Address Register
+
+// Clock Control Reg's
+    DSQ_A0_DIVIDER		= DSQ_OFFSET_A0_DIVIDER,			// A0 Clock Divider Register, 0x0110
+    DSQ_A1_DIVIDER		= DSQ_OFFSET_A1_DIVIDER,			// A1 Clock Divider Register
+    DSQ_C0_DIVIDER		= DSQ_OFFSET_C0_DIVIDER,			// C0 Clock Divider Register Bank
+    DSQ_T0_DIVIDER		= DSQ_OFFSET_T0_DIVIDER,			// T0 Clock Divider Register Bank
+
+// PC STack Reg's
+
+    DSQ_PC_STACK_DATA_0	= DSQ_OFFSET_PC_STACK_DATA_0,	// PC Stack Data Register 1= 0x0120
+    DSQ_PC_STACK_DATA_1	= DSQ_OFFSET_PC_STACK_DATA_1,
+    DSQ_PC_STACK_DATA_2	= DSQ_OFFSET_PC_STACK_DATA_2,
+    DSQ_PC_STACK_DATA_3	= DSQ_OFFSET_PC_STACK_DATA_3,
+    DSQ_PC_STACK_DATA_4	= DSQ_OFFSET_PC_STACK_DATA_4,
+    DSQ_PC_STACK_DATA_5	= DSQ_OFFSET_PC_STACK_DATA_5,
+    DSQ_PC_STACK_DATA_6	= DSQ_OFFSET_PC_STACK_DATA_6,
+    DSQ_PC_STACK_DATA_7	= DSQ_OFFSET_PC_STACK_DATA_7,
+    DSQ_PC_STACK_DATA_8	= DSQ_OFFSET_PC_STACK_DATA_8,
+    DSQ_PC_STACK_DATA_9	= DSQ_OFFSET_PC_STACK_DATA_9,
+    DSQ_PC_STACK_DATA_10= DSQ_OFFSET_PC_STACK_DATA_10,
+    DSQ_PC_STACK_DATA_11= DSQ_OFFSET_PC_STACK_DATA_11,
+    DSQ_PC_STACK_DATA_12= DSQ_OFFSET_PC_STACK_DATA_12,
+    DSQ_PC_STACK_DATA_13= DSQ_OFFSET_PC_STACK_DATA_13,
+    DSQ_PC_STACK_DATA_14= DSQ_OFFSET_PC_STACK_DATA_14,
+    DSQ_PC_STACK_DATA_15= DSQ_OFFSET_PC_STACK_DATA_15,	// PC Stack Data Register 16
+
+// Loop Counter Stack Reg's
+
+    DSQ_LOOP_COUNTER_0	= DSQ_OFFSET_LOOP_COUNTER_0,		// Loop Counter Stack Data Register 1, 0x0130
+    DSQ_LOOP_COUNTER_1	= DSQ_OFFSET_LOOP_COUNTER_1,
+    DSQ_LOOP_COUNTER_2	= DSQ_OFFSET_LOOP_COUNTER_2,
+    DSQ_LOOP_COUNTER_3	= DSQ_OFFSET_LOOP_COUNTER_3,
+    DSQ_LOOP_COUNTER_4	= DSQ_OFFSET_LOOP_COUNTER_4,
+    DSQ_LOOP_COUNTER_5	= DSQ_OFFSET_LOOP_COUNTER_5,
+    DSQ_LOOP_COUNTER_6	= DSQ_OFFSET_LOOP_COUNTER_6,
+    DSQ_LOOP_COUNTER_7	= DSQ_OFFSET_LOOP_COUNTER_7,
+    DSQ_LOOP_COUNTER_8	= DSQ_OFFSET_LOOP_COUNTER_8,
+    DSQ_LOOP_COUNTER_9	= DSQ_OFFSET_LOOP_COUNTER_9,
+    DSQ_LOOP_COUNTER_10	= DSQ_OFFSET_LOOP_COUNTER_10,
+    DSQ_LOOP_COUNTER_11	= DSQ_OFFSET_LOOP_COUNTER_11,
+    DSQ_LOOP_COUNTER_12	= DSQ_OFFSET_LOOP_COUNTER_12,
+    DSQ_LOOP_COUNTER_13	= DSQ_OFFSET_LOOP_COUNTER_13,
+    DSQ_LOOP_COUNTER_14 = DSQ_OFFSET_LOOP_COUNTER_14,
+    DSQ_LOOP_COUNTER_15 = DSQ_OFFSET_LOOP_COUNTER_15,	// Loop Counter Stack Data Register 16
+
+
+	// Global Register
+	// SEQ Address Shadow Register 
+
+// Scan Reg's
+
+    DSQ_SCAN_ADDR_LO	= DSQ_OFFSET_SCAN_ADDR_LO,		// 0x140
+    DSQ_SCAN_ADDR_HI	= DSQ_OFFSET_SCAN_ADDR_HI,
+    DSQ_SCAN_DATA		= DSQ_OFFSET_SCAN_DATA,
+
+// TMU Reg's (page 0)
+
+// write registers
+
+    DSQ_TMUGP1_CNTL_0	= DSQ_OFFSET_TMUGP1_REG0,
+    DSQ_TMUGP1_CNTL_1	= DSQ_OFFSET_TMUGP1_REG1,
+    DSQ_TMUGP1_CNTL_2	= DSQ_OFFSET_TMUGP1_REG2,
+    DSQ_TMUGP1_CNTL_3	= DSQ_OFFSET_TMUGP1_REG3,
+    DSQ_TMUGP1_CNTL_4	= DSQ_OFFSET_TMUGP1_REG4,
+    DSQ_TMUGP1_CNTL_5	= DSQ_OFFSET_TMUGP1_REG5,
+    DSQ_TMUGP1_CNTL_6	= DSQ_OFFSET_TMUGP1_REG6,
+    DSQ_TMUGP1_CNTL_7	= DSQ_OFFSET_TMUGP1_REG7,
+    DSQ_TMUGP1_MULFACT_0 =DSQ_OFFSET_TMUGP1_REG8,
+    DSQ_TMUGP1_MULFACT_1 =DSQ_OFFSET_TMUGP1_REG9,
+    DSQ_TMUGP1_MULFACT_2 =DSQ_OFFSET_TMUGP1_REG10,
+    DSQ_TMUGP1_INIT		= DSQ_OFFSET_TMUGP1_REG11,
+
+// read registers
+
+	DSQ_TMUGP1_RESULT_1 =DSQ_OFFSET_TMUGP1_REG0,
+	DSQ_TMUGP1_RESULT_2 =DSQ_OFFSET_TMUGP1_REG1,
+	DSQ_TMUGP1_RESULT_3 =DSQ_OFFSET_TMUGP1_REG2,
+	DSQ_TMUGP1_RESULT_4 =DSQ_OFFSET_TMUGP1_REG3,
+	DSQ_TMUGP1_RESULT_5 =DSQ_OFFSET_TMUGP1_REG4,
+	DSQ_TMUGP1_RESULT_6 =DSQ_OFFSET_TMUGP1_REG5,
+	DSQ_TMUGP1_RESULT_7 =DSQ_OFFSET_TMUGP1_REG6,
+	DSQ_TMUGP1_RESULT_8 =DSQ_OFFSET_TMUGP1_REG7,
+	DSQ_TMUGP1_STAT_1   =DSQ_OFFSET_TMUGP1_REG8,
+	DSQ_TMUGP1_STAT_2   =DSQ_OFFSET_TMUGP1_REG9,
+	DSQ_TMUGP1_REF_PLL  =DSQ_OFFSET_TMUGP1_REG10,
+
+// TMU FPGA Reg's (pages 1 and 2)
+
+    DSQ_TMU_BRD_CNTL	 = DSQ_OFFSET_TMU_BRD_CNTL,
+	DSQ_TMU_FREQ_CNTL	 = DSQ_OFFSET_TMU_FREQ_CNTL,
+	DSQ_TMU_FREQ_STAT	 = DSQ_OFFSET_TMU_FREQ_STAT,
+	DSQ_TMU_FREQ_DIV_HI	 = DSQ_OFFSET_TMU_FREQ_DIV_HI,
+	DSQ_TMU_FREQ_DIV_LO	 = DSQ_OFFSET_TMU_FREQ_DIV_LO,
+	DSQ_TMU_CNTL		 = DSQ_OFFSET_TMU_CNTL,
+	DSQ_TMU_STAT		 = DSQ_OFFSET_TMU_STAT,
+	DSQ_TMU_STOP1_RESULT_HI = DSQ_OFFSET_TMU_STOP1_RESULT_HI,
+	DSQ_TMU_STOP1_RESULT_LO = DSQ_OFFSET_TMU_STOP1_RESULT_LO,
+	DSQ_TMU_STOP2_RESULT_HI = DSQ_OFFSET_TMU_STOP2_RESULT_HI,
+	DSQ_TMU_STOP2_RESULT_LO = DSQ_OFFSET_TMU_STOP2_RESULT_LO,
+	DSQ_TMU_MUX_SELECT	 = DSQ_OFFSET_TMU_MUX_SELECT,
+	DSQ_TMU_HOLD_OFF_CNTL		   = DSQ_OFFSET_TMU_HOLD_OFF_CNTL,
+	DSQ_TMU_STOP1_HOLD_OFF_TIME_HI = DSQ_OFFSET_TMU_STOP1_HOLD_OFF_TIME_HI,
+	DSQ_TMU_STOP1_HOLD_OFF_TIME_LO = DSQ_OFFSET_TMU_STOP1_HOLD_OFF_TIME_LO,
+
+// MCLK Reg's 
+
+    DSQ_MCLOCK_REFDIV	= DSQ_OFFSET_MCLOCK_REFDIV,		// 0x01C0
+    DSQ_MCLOCK_CLKDIV	= DSQ_OFFSET_MCLOCK_CLKDIV,		// 0x01C1
+    DSQ_MCLOCK_FILTSEL	= DSQ_OFFSET_MCLOCK_FILTSEL,	// 0x01C2
+	DSQ_MCLOCK_STAT		= DSQ_OFFSET_MCLOCK_STAT,		// 0x01C3
+    DSQ_MCLOCK_DDSWR	= DSQ_OFFSET_MCLOCK_DDSWR,		// 0x01C4
+    DSQ_MCLOCK_DDSUPDT  = DSQ_OFFSET_MCLOCK_DDSUPDT,    // 0x01C5
+    DSQ_MCLOCK_DDSRST	= DSQ_OFFSET_MCLOCK_DDSRST,     // 0x01C6
+
+
+	DSQ_NUM_REGS
+
+} DsqReg;
+
+
+///////////////////////////////////////////////////////////////
+// Sequencer Register Description
+///////////////////////////////////////////////////////////////
+
+  
+
+// DSQ_SBI_BDID: Board ID
+
+#define DSQ_REFGWRITE_ZERO				0x0000
+
+// Addr: 0x000, DSQ_BR_ID	Board ID Register
+
+// Addr: 0x001, DSQ_BD_PROM	Board EEPROM Register
+
+// Addr: 0x002, DSQ_BD_IRQ_EN	Board Interrupt Enable Register
+
+#define DSQ_CHA_INT_DISABLE				0x0000
+#define DSQ_CHB_INT_DISABLE				0x0000
+#define DSQ_CHA_INT_ENABLE				0x0002
+#define DSQ_CHB_INT_ENABLE				0x0004
+
+#define DSQ_IRQ_EN_INIT					0x0000
+
+// Addr: 0x003, DSQ_BR_IRQ	Board Interrupt Register
+
+#define DSQ_BD_INT						0x0001
+#define DSQ_BD_CHA_INT					0x0002
+#define DSQ_BD_CHB_INT					0x0004
+
+// Addr: 0x008, DSQ_CONTROL	 DSQ Control Register
+
+#define DSQ_SBI_CSR_SWRST				0x0001
+#define DSQ_SBI_CSR_GSID_ENABLE         0x0002
+#define DSQ_SBI_CSR_DUT_ENABLE			0x0004
+
+// Addr: 0x009, DSQ_SYN_DIR	
+
+#define DSQ_SYNCBUS_LINE1				0x0001
+#define DSQ_SYNCBUS_LINE2				0x0002
+#define DSQ_SYNCBUS_LINE3				0x0004
+#define DSQ_SYNCBUS_LINE4				0x0008
+#define DSQ_SYNCBUS_LINE5				0x0010
+#define DSQ_SYNCBUS_LINE6				0x0020
+#define DSQ_SYNCBUS_LINE7				0x0040
+#define DSQ_SYNCBUS_LINE8				0x0080
+
+#define	DSQ_SYNBUS_DIR_INIT						0
+
+
+// Addr: 0x000A DSQ_SBI_SYN_CTRL	
+
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_1	0x0001
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_2	0x0002
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_3	0x0004
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_4	0x0008
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_5	0x0010
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_6	0x0020
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_7	0x0040
+#define DSQ_SYNCBUS_DRV_ENABLE_LINE_8	0x0080
+
+// Addr: 0x000B DSQ_SBI_SYN_MST_SEL	
+
+#define	DSQ_TRIG_SB_CLK_T0		0x0
+#define DSQ_TRIG_WG_CLK_A0		0x1
+#define DSQ_TRIG_DG_CLK_A1		0x2
+#define DSQ_NO_TRIG_CLK_C0		0x3
+
+// Addr: 0x000C DSQ_SBI_SYN_SLV_SEL	
+
+#define DSQ_SYNCBUS_SLV_DIG_MASK		0x01c0
+#define DSQ_SYNCBUS_SLV_AWG_MASK		0x0038
+#define DSQ_SYNCBUS_SLV_SEQTRIG_MASK	0x0007
+#define DSQ_SYNCBUS_SLV_DIG_SHIFT		6
+#define DSQ_SYNCBUS_SLV_AWG_SHIFT		3
+#define DSQ_SYNCBUS_SLV_SEQTRIG_SHIFT	0
+
+// Addr: 0x000D DSQ_SBI_TMU_CTRL
+
+#define DSQ_TRU_ARM_START_EN			0x0001
+#define DSQ_TMU_CMUX_SEL				0x001e
+#define DSQ_TMU_CMUX_TMU_EN				0x0020
+		
+
+//    DSQ_SBI_LCR
+
+#define DSQ_SBI_CR_SVM_WRITE_ALL            0x0001
+#define DSQ_SBI_CR_SVM_INCR                 0x0002
+#define DSQ_SBI_CR_LVM_WRITE_ALL            0x0004
+#define DSQ_SBI_CR_LVM_INCR                 0x0008
+#define DSQ_SBI_CR_SVM_ACCESS               0x0100
+#define DSQ_SBI_CR_SVM_MODE                 0x0200
+#define DSQ_SBI_CR_LVM_ACCESS               0x0400
+#define DSQ_SBI_CR_LVM_MODE                 0x0800
+
+#define DSQ_SBI_CR_SVM_ACCESS_CPU          DSQ_SBI_CR_SVM_ACCESS  
+#define DSQ_SBI_CR_SVM_ACCESS_SBI          0
+#define DSQ_SBI_CR_SVM_MODE_READ            0
+#define DSQ_SBI_CR_SVM_MODE_WRITE           DSQ_SBI_CR_SVM_MODE
+
+#define DSQ_SBI_CR_LVM_ACCESS_SBI          0
+#define DSQ_SBI_CR_LVM_ACCESS_CPU          DSQ_SBI_CR_LVM_ACCESS  
+#define DSQ_SBI_CR_LVM_MODE_READ            0
+#define DSQ_SBI_CR_LVM_MODE_WRITE           DSQ_SBI_CR_LVM_MODE
+
+// DSQ_SBI_WAIT			
+
+
+// SBI Internal Reg's
+
+// TMU TDC-GP1 Chip
+
+//// write registers
+#define DSQ_TMU_NULL    						0x0000
+//    DSQ_TMUGP1_CNTL_0
+#define DSQ_TMUGP1_EDGE_STA						0x0001
+#define DSQ_TMUGP1_EDGE_STP1					0x0002
+#define DSQ_TMUGP1_EDGE_STP2					0x0004
+#define DSQ_TMUGP1_EN_CAL_AUTO					0x0008
+#define DSQ_TMUGP1_MESSB2						0x0010
+#define DSQ_TMUGP1_MULTIPLICATE					0x0020
+#define DSQ_TMUGP1_CALIBRATE					0x0040
+#define DSQ_TMUGP1_CAL							0x0080
+
+
+//    DSQ_TMUGP1_CNTL_1
+#define DSQ_TMUGP1_ADJ_HIRES_MASK				0x003f
+#define DSQ_TMUGP1_RESO_ADJ						0x0080
+#define DSQ_TMUGP1_HIGH_RES						0x0040
+#define DSQ_TMUGP1_HIGH_RES_5					0x0020
+#define DSQ_TMUGP1_HIGH_RES_4					0x0010
+#define DSQ_TMUGP1_HIGH_RES_3					0x0008
+#define DSQ_TMUGP1_HIGH_RES_2					0x0004
+#define DSQ_TMUGP1_HIGH_RES_1					0x0002
+#define DSQ_TMUGP1_HIGH_RES_0					0x0001
+
+//    DSQ_TMUGP1_CNTL_2
+#define DSQ_TMUGP1_HIT1_IN0						0x0001
+#define DSQ_TMUGP1_HIT1_IN1						0x0002
+#define DSQ_TMUGP1_HIT1_IN2						0x0004
+#define DSQ_TMUGP1_HIT1_IN3						0x0008
+#define DSQ_TMUGP1_HIT2_IN0						0x0010
+#define DSQ_TMUGP1_HIT2_IN1						0x0020
+#define DSQ_TMUGP1_HIT2_IN2						0x0040
+#define DSQ_TMUGP1_HIT2_IN3						0x0080
+//    DSQ_TMUGP1_CNTL_3
+#define DSQ_TMUGP1_FAK_PLL_MASK					0x00ff
+#define DSQ_TMUGP1_MSB_PLL  					0x0080
+//    DSQ_TMUGP1_CNTL_4
+#define DSQ_TMUGP1_SEL_CLK_PLL_MASK				0x0007
+#define DSQ_TMUGP1_SEL_CLK_TDC_2				0x0080
+#define DSQ_TMUGP1_SEL_CLK_TDC_1				0x0040
+#define DSQ_TMUGP1_SEL_CLK_TDC_0				0x0020
+#define DSQ_TMUGP1_NEG_PH_PLL					0x0010
+#define DSQ_TMUGP1_SEL_PAR_PLL					0x0008
+#define DSQ_TMUGP1_SEL_CLK_TDC_MASK				0x00e0
+//    DSQ_TMUGP1_CNTL_5
+#define DSQ_TMUGP1_SEL_CLK_RLC_MASK				0x0007
+#define DSQ_TMUGP1_RLC_NR_2						0x0080
+#define DSQ_TMUGP1_RLC_NR_1						0x0040
+#define DSQ_TMUGP1_RLC_NR_0						0x0020
+#define DSQ_TMUGP1_SINGLE_EN					0x0010
+#define DSQ_TMUGP1_C_SEL						0x0008
+#define DSQ_TMUGP1_RLC_NR_MASK					0x00e0
+//    DSQ_TMUGP1_CNTL_6
+#define DSQ_TMUGP1_SPEED_0						0x0001
+#define DSQ_TMUGP1_SPEED_1						0x0002
+#define DSQ_TMUGP1_USE_TRANS					0x0004
+#define DSQ_TMUGP1_RLC_EN						0x0008
+#define DSQ_TMUGP1_NOISE_EN						0x0010
+#define DSQ_TMUGP1_RETRIG_EN					0x0020
+#define DSQ_TMUGP1_QUEUING						0x0040
+#define DSQ_TMUGP1_INT_SEL						0x0080
+//    DSQ_TMUGP1_CNTL_7
+#define DSQ_TMUGP1_EN_HIT1_MASK					0x0007
+#define DSQ_TMUGP1_EN_HIT1_0					0x0001
+#define DSQ_TMUGP1_EN_HIT1_1					0x0002
+#define DSQ_TMUGP1_EN_HIT1_2					0x0004
+#define DSQ_TMUGP1_EN_HIT2_MASK					0x0038
+#define DSQ_TMUGP1_EN_HIT2_0					0x0008
+#define DSQ_TMUGP1_EN_HIT2_1					0x0010
+#define DSQ_TMUGP1_EN_HIT2_2					0x0020
+#define DSQ_TMUGP1_EN_SUI						0x0040
+#define DSQ_TMUGP1_HALF_RES						0x0080
+//    DSQ_TMUGP1_INIT
+#define DSQ_TMUGP1_INIT_TDC						0x0001
+#define DSQ_TMUGP1_INIT_BIGALU					0x0002
+#define DSQ_TMUGP1_CLK_NOISE					0x0004
+#define DSQ_TMUGP1_POR_MASK						0x00f0
+
+// read registers
+
+//	DSQ_TMUGP1_STAT_1
+#define DSQ_TMUGP1_HIT1_TDC_MASK				0x0007
+#define DSQ_TMUGP1_HIT2_TDC_MASK				0x0038
+#define DSQ_TMUGP1_OFL							0x0040
+#define DSQ_TMUGP1_PLL_LOCK						0x0080
+//	DSQ_TMUGP1_STAT_2
+#define DSQ_TMUGP1_LD_REGS_MASK					0x0007
+#define DSQ_TMUGP1_CALIBRATE_STAT				0x0008
+#define DSQ_TMUGP1_MULTIPLICATE_STAT			0x0010
+#define DSQ_TMUGP1_RLC_END						0x0020
+//	DSQ_TMUGP1_REF_PLL
+
+
+// TMU FPGA Control Registers
+
+//  DSQ_TMU_BRD_CNTL
+#define DSQ_TMU_CPU_STRT						0x0001
+#define DSQ_TMU_ID_SCLK							0x0002
+#define DSQ_TMU_ID_SDATA						0x0004
+#define DSQ_TMU_ID_SW_RST						0x0008
+#define DSQ_TMU_ID_SDATA_RD						0x0020
+#define DSQ_TMU_TDC_SW_RST						0x00A0
+
+//	DSQ_TMU_FREQ_CNTL
+#define DSQ_TMU_FREQ_DIV_MASK					0x0007
+#define DSQ_TMU_FREQ_DIV_1						0x0000
+#define DSQ_TMU_FREQ_DIV_2						0x0001
+#define DSQ_TMU_FREQ_DIV_3						0x0002
+#define DSQ_TMU_FREQ_DIV_4						0x0003
+#define DSQ_TMU_FREQ_DIV_5						0x0004
+#define DSQ_TMU_FREQ_DIV_6						0x0005
+#define DSQ_TMU_FREQ_10MHZ						0x0006
+#define DSQ_TMU_FREQ_CNT_EN						0x0008
+#define DSQ_TMU_FREQ_CNT_DISABLE				0x0000
+#define DSQ_TMU_FREQ_RST_PULSE					0x0010
+
+//	DSQ_TMU_FREQ_STAT
+#define DSQ_TMU_FREQ_STAT_BUSY					0x0001
+
+//	DSQ_TMU_CNTL
+
+#define DSQ_TMU_ENABLE							0x0001
+#define DSQ_TMU_SW_RST							0x0002
+//	DSQ_TMU_STAT
+
+//	DSQ_TMU_MUX_SELECT
+#define DSQ_TMU_DIG_START						0x0000
+#define DSQ_TMU_CPU_START						0x0001
+#define DSQ_TMU_DIG_STOP1						0x0000
+#define DSQ_TMU_FREQ_START						0x0002
+#define DSQ_TMU_DIG_STOP2						0x0000
+#define DSQ_TMU_FREQ_STOP						0x0004
+#define DSQ_TMU_INV_START						0x0008
+#define DSQ_TMU_INV_STOP1						0x0010
+#define DSQ_TMU_INV_STOP2						0x0020
+
+//	DSQ_TMU_HOLD_OFF_CNTL
+#define DSQ_TMU_HOLD_OFF_EN						0x0001
+#define DSQ_TMU_HOLD_OFF_RST					0x0002
+
+
+//    DSQ_PMUCTL
+
+#define DSQ_PMUCTL_PMU_RELAY                     0x0001
+
+// Clock Controls
+
+#define DDP_C0_MAX      65536
+#define DDP_T0_MAX      4096
+#define DDP_A0_MAX      65536
+#define DDP_A1_MAX      65536
+
+#define DDP_C0_DEFAULT	3
+#define DDP_T0_DEFAULT	0
+#define DDP_A0_DEFAULT	3
+#define DDP_A1_DEFAULT	3
+
+// Seq Control Reg's
+
+//    DSQ_CONTROL_1
+
+#define DSQ_CONTROL_1_RUN_MODE                  0x0001
+#define DSQ_CONTROL_1_KA_MODE                   0x0002
+#define DSQ_CONTROL_1_IDLE_MODE                 0x0004
+#define DSQ_CONTROL_1_KA_EN                     0x0008
+#define DSQ_CONTROL_1_BRKEN                     0x0010
+#define DSQ_CONTROL_1_BRKRES                    0x0020
+#define DSQ_CONTROL_1_SINGLESTEP                0x0040
+#define DSQ_CONTROL_1_HRAM_NE	                0x0080
+#define DSQ_CONTROL_1_HRAM_TRIG                 0x0300
+#define DSQ_CONTROL_1_HSTORE                    0x0400
+#define DSQ_CONTROL_1_HSTORE_LAST               DSQ_CONTROL_1_HSTORE
+#define DSQ_CONTROL_1_HDATA                     0x0800
+#define DSQ_CONTROL_1_HTYPE                     0x1000
+#define DSQ_CONTROL_1_A0SYNC                    0x2000
+#define DSQ_CONTROL_1_A1SYNC                    0x4000
+#define DSQ_CONTROL_1_SEQMSTR                   0x8000
+
+// Trigger options:
+
+#define DSQ_CONTROL_1_HRAM_TRIG_MRAM            0x0000
+#define DSQ_CONTROL_1_HRAM_TRIG_LVM             0x0100
+#define DSQ_CONTROL_1_HRAM_TRIG_CYCLE           0x0200
+#define DSQ_CONTROL_1_HRAM_TRIG_DISABLE         0x0300
+
+//    DSQ_CONTROL_2
+
+#define DSQ_CONTROL_2_INDEP                     0x0001
+#define DSQ_CONTROL_2_MS_SELECT                 0x0002
+#define DSQ_CONTROL_2_CPU_SYNC_T0               0x0004
+#define DSQ_CONTROL_2_SEQ_TRIG_EN               0x0008
+#define DSQ_CONTROL_2_KA_FAIL                   0x0010
+#define DSQ_CONTROL_2_HALT_FAIL                 0x0020
+#define DSQ_CONTROL_2_COND_DRIVE                0x0040
+#define DSQ_CONTROL_2_SLAVE_CLK_EN0             0x0080
+#define DSQ_CONTROL_2_FAST_TO_EN                0x0100
+#define DSQ_CONTROL_2_HRAM_CPU_WR               0x0200
+#define DSQ_CONTROL_2_HRAM_CPU_RD               0x0400
+#define DSQ_CONTROL_2_SEQ_BUS_EN                0x0800
+#define DSQ_CONTROL_2_TESTMODE                  0x1000
+#define DSQ_CONTROL_2_FAST_T0                   0x2000
+#define DSQ_CONTROL_2_DELAYED_ACTIVE            0x4000
+#define DSQ_CONTROL_2_SLAVE_CLK_EN1             0x8000
+
+#define DSQ_CONTROL_2_SLAVE_CLK_MASK            0x8080
+#define DSQ_CONTROL_2_SLAVE_CLK_INT	            0x0000
+#define DSQ_CONTROL_2_SLAVE_CLK_EXT	            0x8080
+#define DSQ_CONTROL_2_SLAVE_CLK_SEQ	            0x8000
+#define DSQ_CONTROL_2_SLAVE_CLK_RES	            0x0080
+
+//  Fail options:
+
+#define DSQ_CONTROL_2_FAIL_CONTINUE				0x0000
+#define DSQ_CONTROL_2_FAIL_KA					0x0010
+#define DSQ_CONTROL_2_FAIL_HALT					0x0020
+#define DSQ_CONTROL_2_FAIL_ERROR				0x0030
+
+
+//    DSQ_STATUS
+
+#define DSQ_STATUS_RUN_MODE                     0x0001
+#define DSQ_STATUS_KA_MODE                      0x0002
+#define DSQ_STATUS_IDLE_MODE                    0x0004
+#define DSQ_STATUS_ANYFAIL                      0x0008
+#define DSQ_STATUS_HCNTRO                       0x0010
+#define DSQ_STATUS_BRKDET                       0x0020
+#define DSQ_STATUS_PSPOVF                       0x0040
+#define DSQ_STATUS_PSPUNF                       0x0080
+#define DSQ_STATUS_LSPOVF                       0x0100
+#define DSQ_STATUS_LSPUNF                       0x0200
+#define DSQ_STATUS_PSPNE                        0x0400
+#define DSQ_STATUS_LSPNE                        0x0800
+#define DSQ_STATUS_S1FLAG                       0x1000
+#define DSQ_STATUS_S2FLAG                       0x2000
+#define DSQ_STATUS_C1CNDX                       0x4000
+#define DSQ_STATUS_C2CNDX                       0x8000
+
+// DSQ condition register
+
+#define DSQ_COND_AF                             0x0001
+#define DSQ_COND_C1                             0x0002
+#define DSQ_COND_C2                             0x0004
+#define DSQ_COND_DM                             0x0008
+#define DSQ_COND_DG                             0x0010
+#define DSQ_COND_WG                             0x0020
+#define DSQ_COND_SM                             0x0040
+#define DSQ_COND_PF                             0x0080
+#define DSQ_COND_SDM                            0x0100
+
+// DSQ_LVM_CONTROL register
+
+#define DSQ_LVM_SDRAM_INIT						0x0001
+#define DSQ_LVM_RF_DISABLE						0x0002
+#define DSQ_LVM_CLR_CONFLICT					0x0004
+#define DSQ_LVM_CNTRL_RESET						0x0008
+
+// DSQ_LVM_STATUS register
+
+#define DSQ_LVM_CNTRL_BUSY						0x0001
+#define DSQ_LVM_INIT_CONFLICT					0x0002
+#define DSQ_LVM_RF_CONFLICT						0x0004
+#define DSQ_LVM_WR_CONFLICT						0x0008
+#define DSQ_LVM_RD_CONFLICT						0x0010
+
+
+
+// master clock control
+
+// filter select register
+
+// DSQ_OFFSET_MCLOCK_REFDIV				
+#define DSQ_MCLOCK_FILTSEL_MASK         0x3
+#define DSQ_MCLOCK_FILTSEL_15MHZ        1
+#define DSQ_MCLOCK_FILTSEL_25MHZ        0
+#define DSQ_MCLOCK_FILTSEL_40MHZ        2
+#define DSQ_MCLOCK_FILTSEL_NONE         3
+
+// DSQ_MCLOCK_STAT
+#define DSQ_MCLOCK_PLL_LOCK             0x10
+
+// reference select register ???
+
+#define DSQ_MCLOCK_REFSEL_EXT           0x0
+#define DSQ_MCLOCK_REFSEL_INT           0x1
+
+// frequency ranges
+
+#define DSQ_MCLOCK_FREQ_MIN         ((double)50e6)
+#define DSQ_MCLOCK_FREQ_MAX         ((double)100e6)
+#define DSQ_MCLOCK_FREQ_F1         ((double)77.5e6)
+#define DSQ_MCLOCK_FREQ_F2         ((double)87.5e6)
+// DDS Reset
+
+#define DSQ_MCLOCK_DDS_RESET                0x1
+
+
+
+#define DSQ_MCLOCK_ENABLE_MASK		0x0004
+#define DSQ_MCLOCK_ENABLE			0x0004
+#define DSQ_MCLOCK_DISABLE			0x0000
+
+
+//    DSQ_READ_CODE
+//    DSQ_STATE
+//    DSQ_CYCLE_COUNT_LO
+//    DSQ_CYCLE_COUNT_HI
+//    DSQ_FAIL_COUNT_LO
+//    DSQ_FAIL_COUNT_HI
+//    DSQ_CUR_ADDR
+//    DSQ_KA_TSET
+//    DSQ_COND
+//    DSQ_DUT_PATTERN
+//    DSQ_DUT_MASK
+
+
+#endif //DPC_BRD_H
+

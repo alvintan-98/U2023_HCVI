@@ -1,0 +1,497 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BD_CSR">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      BDMS
+    </page>
+    <address>
+      0x300
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Control and status register                                   
+          The global STATUS register BD_BUSY bit is asserted high when any of the DBUSY, CBUSY, IBUSY or PBUSY bits in the BD_CSR register is asserted
+          high.
+    </register_description>
+    <bit_field name="DBG_ARMED_WHEN_BUSY" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserteed high when an attempt to ARM the BDMS sequencer is made while it is busy.
+            NOT FOR SOFTWARE USE. DEBUG ONLY.
+      </field_description>
+    </bit_field>
+    <bit_field name="DBG_TRIG_NOT_ARMED" column="1">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a CPU trigger (BD_CSR register SWTRIG bit) is received while the
+            BDMS sequencer is unarmed.
+            NOT FOR SOFTWARE USE. DEBUG ONLY.
+      </field_description>
+    </bit_field>
+    <bit_field name="DPOL_START_ERR" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high if the force voltage polarity of the first sequence command does not match
+            the BD_CSR register DPOL polarity prior to sequence execution. This is a sticky bit and must be written
+            with a logic 1 to clear it to 0.
+            Note that if  the force voltage polarity of the first sequence command does not match the BD_CSR register
+            DPOL polarity at the start of sequence execution, sequence execution will continue as normal, even though
+            the DPOL_START_ERR bit is asserted high.
+      </field_description>
+    </bit_field>
+    <bit_field name="ICAL_DIS_WE" column="1">
+      <bit_mask>
+        0x08000000
+      </bit_mask>
+      <bitrange>
+        27:27
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ICAL_DIS bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="ICAL_DIS" column="1">
+      <bit_mask>
+        0x04000000
+      </bit_mask>
+      <bitrange>
+        26:26
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Disable current measurement calibration. When ICAL_DIS is a logic 0, BDMS ADC current samples are
+            calibrated before storing in sequencer current history and sample memory, and the independent current
+            measurement accumulator.  When ICAL_DIS is a logic 1, then no calibration is applied to BDMS ADC current
+            samples and the raw sample data read from the ADC devices is stored.
+            IMPORTANT NOTE: THIS BIT IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.
+      </field_description>
+    </bit_field>
+    <bit_field name="DCAL_DIS_WE" column="1">
+      <bit_mask>
+        0x02000000
+      </bit_mask>
+      <bitrange>
+        25:25
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the DCAL_DIS bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DCAL_DIS" column="1">
+      <bit_mask>
+        0x01000000
+      </bit_mask>
+      <bitrange>
+        24:24
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Disable DAC value calibration. When DCAL_DIS is a logic 0 and value written to the BD_FORCE
+            register will be calibrated before transfer to the actual DAC device. When DCAL_DIS is a logic 1, no
+            calibration is performed and the value written to the actual DAC device is the same as that written to the
+            BD_FORCE register.
+            IMPORTANT NOTE: THIS BIT IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.
+      </field_description>
+    </bit_field>
+    <bit_field name="OVERI" column="1">
+      <bit_mask>
+        0x00800000
+      </bit_mask>
+      <bitrange>
+        23:23
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that one or more DUT pins experienced an over-current condition while executing a Command
+            Sequence.  This bit is a logical OR of all BD_OVERI register OVERI bits and can only be cleared by clearing
+            the OVERI bits in the individual BD_OVERI registers, by setting the ARM bit when the BDMS Controller is
+            idle and the BD_PINS register ENABLE bits are asserted for affected channels.
+      </field_description>
+    </bit_field>
+    <bit_field name="ABORT" column="1">
+      <bit_mask>
+        0x00400000
+      </bit_mask>
+      <bitrange>
+        22:22
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A write to this bit will result in a pulse on the ABORT REQUEST wired-OR bus shared between the
+            four segments on a ChezPin instrument board.  Subsequently, the ABORT REQUEST bus will abort any BDMS
+            command sequence execution that may be in progress on any of the four segments. When a pulse occurs on the
+            ABORT REQUEST bus the command sequence will be put into an idle mode with ARM, IBUSY, and CBUSY all logic 0
+            for all four segments. The state of sample memory, sample accumulator registers, and the sample count
+            register at the instant when the ABORT REQUEST bus pulse occurred will be retained.
+            A write to the BD_CSR register ABORT bit will also stop any single-shot current measurement that may be in
+            progress and clear the IBUSY bit.  The state of the sample accumulator at the instant the ABORT occurred
+            will be retained.
+      </field_description>
+    </bit_field>
+    <bit_field name="RUN_ST" column="1">
+      <bit_mask>
+        0x00180000
+      </bit_mask>
+      <bitrange>
+        20:19
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0x0 : BDMS Controller (if BDMS_MODE==0) or single-shot current measurement function (if
+            BDMS_MODE==1) is idle. 0x1 : BDMS Controller or single-shot current measurement function armed (ARM bit is
+            set).  0x2 : BDMS Controller or single-shot current measurement function running (ARM bit was set and a
+            pulse on the START REQUEST wried-OR bus has occurred). A value of 0x3 is reserved for future use.
+      </field_description>
+    </bit_field>
+    <bit_field name="SWTRIG" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A write to this bit will result in a pulse being issued on the START REQUEST wired-OR bus that is
+            shared between the four segements on a ChezPin instrument board.  A pulse on the START REQUEST bus will
+            initiate a command sequence execution for any of the four segments on which the BDMS is ARM'd.  It will
+            also trigger the BD_DAC_REF_PRIME register transfer to BD_DAC_REF for any of the four segments where the
+            BD_DAC_REF_PRIME register ARM bit is set to a logic 1.
+            For single-shot current measurement execution (BDMS_MODE==1) a write to this bit will initiate the
+            measurement if the BD_CSR register ARM bit is set to a logic 1.
+            A CPU write to the BD_CSR register SWTRIG bit will be ignored if the BDMS Controller is in the process of
+            executing a command sequence, updating the force voltage DAC via BD_DAC_REF_PRIME, or when performing a
+            single-shot current measurement operation.
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM_WE" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ARM field.
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM" column="1">
+      <bit_mask>
+        0x00000600
+      </bit_mask>
+      <bitrange>
+        10:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        00 : ARM is not active for any BDMS operation
+            01 : ARM active for command sequence execution &amp; single-shot measurement
+            10 : ARM active for synchronized BDMS DAC force voltage operations
+            11 : Illegal
+            When Set to 01 :
+            Before the BDMS Controller or single-shot current measurement function will start in response to either a
+            CPU write of the SWTRIG bit or a backplane event issued on any of the four segments on a ChezPin
+            instrument, the ARM field must be set to the value 0b01.  If the BDMS is operating in command sequence
+            execution mode (if BDMS_MODE==0), writing the ARM field with a value of 0b01 will also clear the BD_OVERI,
+            BD_IPEAK, BD_SAMP_CNT, and BD_SAMP_ACC registers, initialize the BD_CMD_CUR_ADR register from the
+            BD_CMD_STADR register, and clear the history and sample memory storage pointers.
+            If the BDMS is operating in single-shot current measurement mode (if BDMS_MODE==1), writing the ARM field
+            with the value 0b01 will also clear the per-pin BD_SAMP_ACC registers for participating pins and clear the
+            BD_SAMP_CNT register.
+            The ARM field is cleared to the value 0b00 when the BD_CSR register ABORT bit is written on any of the four
+            segments on a ChezPin instrument.
+            When Set to 0b10:
+            Before a synchronized update of the BD_DAC_REF registers on all four segments can be performed, the ARM
+            field must be set to a value of 0b10, on all four segments.  Then, a CPU trigger, by writing the SWTRIG
+            bit, or a backplane event on any of the four segments will cause the simultaneous transfer of the
+            BD_DAC_REF_PRIME register on each segment to the BD_DAC_REF register.
+            Note that for both 0b01 and 0b10 ARM settings, the ARM field and SWTRIG bit can be written in the same CPU
+            cycle to ARM and immediately trigger the BDMS operation. For command sequence execution and synchronized
+            BD_DAC_REF register updates, the other three segments should previously have had there BD_CSR register ARM
+            fields set  before issuing the simultaneous ARM set and SWTRIG on the fourth segment.
+            When Attempt to Set to 0b11:
+            This is an illegal setting.  Any attempt to set the ARM field to 0b11 will have no effect and the value of
+            the ARM field will remain at whatever value it was prior to the attempt.
+      </field_description>
+    </bit_field>
+    <bit_field name="DPOL_WE" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="DPOL" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Polarity of the DAC output amplifier range for DACs on segments 1, 2, 3, and 4. This bit can be
+            written directly by the CPU or changed on a command by command basis during BDMS command sequence execution
+            using the command word DPOL bit.
+            If the BD_CSR register DPOL bit is a logic 0, the polarity is positive and the DAC output amplifier will
+            operate in the range 0 to +100V.  If it is a logic 1, then the polarity is negative and the DAC output
+            amplifier will operated in the range 0 to -100V.
+            When the DPOL bit is changed as a result of either a CPU write or command sequence execution, firmware will
+            switch the polarity of the DAC output amplifier power rail, as appropriate.  While the polarity is being
+            switched, the PBUSY bit is asserted logic 1.  PBUSY should be polled to determine when the power rail
+            polarity has changed and settled. The BD_PWR_RAIL_SW_TIME register is used to specify the time it takes for
+            the power supply rail to switch and settle to the new polarity.
+            The DPOL bit is also used by the firmware to determine whether negative or positive cal table values are to
+            be applied in calibration.
+            IMPORTANT NOTE: Although the DPOL bit and associated PBUSY bit exist on all four segments within the Chez
+            Pin instrument, only the Chez FPGA on segment 1 will control the actual amplifier power rails.  Software
+            should only poll the PBUSY bit for the Chez FPGA on segment 1 to determine when power rail switching is
+            complete.
+      </field_description>
+    </bit_field>
+    <bit_field name="BDMS_MODE_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="BDMS_MODE" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        If this bit is set to a logic 1, then the trigger-related bits, ARM, SWTRIG, HWTRIG_EN, HWTRIG
+            and TRIG_ST can be used to initiate an single-shot current measurement operation. If this bit is set to a
+            logic 0, then the trigger-related bits can be used to initiate a breakdown measurement command sequence.
+      </field_description>
+    </bit_field>
+    <bit_field name="SBUSY" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when any of the BDMS pin switches are opened or closed using the SW_DUT_CONNECT (or
+            BD_PINS) register.  Deasserted low when all BDMS pins have been opened or closed following a write to the
+            SW_DUT_CONNECT register and the associated settling time has elapsed.
+      </field_description>
+    </bit_field>
+    <bit_field name="PBUSY" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit is asserted high when the DPOL bit is changed and deasserted low when the power rail switch
+            is complete and settled.  PBUSY is asserted high for an interval equal to the value in the
+            BD_RAIL_PWR_SW_TIME register.
+      </field_description>
+    </bit_field>
+    <bit_field name="CBUSY" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a stepped breakdown measurement process is initiated by setting the BD_CSR
+            register ARM bit.  It remains asserted from when a pulse occurs on the START REQUEST bus shared between the
+            four segments on a ChezPin instrument board through the end of the command execution sequence. Deasserted
+            when the stepped measurement process is complete, all measurement data is available in breakdown
+            measurement memory, BDMS switches have been closed (if opened) and the BDMS DAC has settled to 0V (settling
+            time has elapsed). 0 : No stepped measurement process is in progress 1 : Stepped measurement process is in
+            progress.
+      </field_description>
+    </bit_field>
+    <bit_field name="IBUSY" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when an single-shot current measurement is in progress as a result of writing a 1 to
+            the IMEAS bit. Deasserted when the measurement is complete or a pulse occurs on the ABORT REQUEST bus
+            shared between the four segments on a ChezPin instrument board.  0 : No measurement in progress 1 :
+            Measurement in progress.
+      </field_description>
+    </bit_field>
+    <bit_field name="DBUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the BDMS DAC force voltage is updated by writing to the BD_DAC_REF register or
+            whenthe BD_DAC_PRIME register ARM bit is set to a logic 1. Deasserted when the associated DAC force voltage
+            update is complete and the BD_DACSTIME interval has elapsed, or in the case of the BD_DAC_PRIME register
+            ARM, when the ARM bit is cleared to zero by a CPU write operation. The DBUSY bit is not asserted during
+            breakdown voltage command sequence operations where the BDMS DAC is updated.  0 : No DAC update in
+            progress. 1 : DAC update in progress.
+      </field_description>
+    </bit_field>
+  </register>

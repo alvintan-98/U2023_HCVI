@@ -1,0 +1,74 @@
+Unison:U1.0:S4.1;
+Pattern SecAPat {
+Type Logic;
+
+PinList = "Seg1Pins";
+PinUsage "Seg1Pins" = PD;
+AliasMap OutputMap;
+Default WaveformTable TS01;
+Default Vector *XXXXXXX*; 
+
+
+*XXXXXXX*; 
+*HLLLLLL*;
+*LHLLHLL*;
+*LLHLLHL*;
+*LLLHLLH*; 
+*LHHHHHH*; 
+*HLHHLHH*; <rpt 10>
+*HHLHHLH*; 
+*HHHLHHL*;
+*HHHHHHH*;
+*XXXXXXX*; 
+*HLLLLLL*;
+*LHLLHLL*;
+*LLHLLHL*;
+*LLLHLLH*; 
+*HHHHHHH*; 
+*HHHLHHL*;
+*HHLHHLH*; <rpt 500>
+*HLHHLHH*;
+*LHHHHHH*;
+*XXXXXXX*; 
+*HLLLLLL*;
+*LHLLHLL*;
+*LLHLLHL*; <rpt 300>
+*LLLHLLH*; 
+*LLLLLLL*;  
+*LLLLLLL*;
+*LLLLLLL*;
+*LLLLLLL*;
+*LLLLLLL*;
+*LLLLLLL*; 
+*LLLHLLH*;
+*LLHLLHL*;
+*LHLLHLL*;
+*HLLLLLL*;
+*XXXXXXX*; 
+*HLLLLLL*;
+*LHLLHLL*;
+*LLHLLHL*;
+*LLLHLLH*; 
+*LHHHHHH*; <rpt 100>
+*HLHHLHH*;
+*HHLHHLH*; 
+*HHHLHHL*;
+*HHHHHHH*;
+*XXXXXXX*; 
+*HLLLLLL*;
+*LHLLHLL*;
+*LLHLLHL*;
+*LLLHLLH*; 
+*HHHHHHH*; <rpt 4000>
+*HHHLHHL*;
+*HHLHHLH*;
+*HLHHLHH*;
+*LHHHHHH*;
+*XXXXXXX*; 
+*HLLLLLL*;
+*LHLLHLL*;
+*LLHLLHL*;
+*LLLHLLH*; 
+*LLLLLLL*;  
+
+}

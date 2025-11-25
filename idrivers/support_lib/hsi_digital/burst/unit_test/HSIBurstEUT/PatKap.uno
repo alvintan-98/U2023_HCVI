@@ -1,0 +1,154 @@
+Unison:SyntaxRevision1709.1;
+Pattern PatKap {
+Comment = "";
+Type Kap;
+
+PinList = "AllTXPPins+AllGXPins";
+PinUsage "AllTXPPins" = HSI;
+PinUsage "AllGXPins" = GX;
+
+
+AliasMap LTXC_DigMap;
+DataRatio 4 = "AllTXPPins";
+Default WaveformTable WFTKap;
+Default Vector *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+Comment = "
+                 -------------------------------------
+                 D    D    D    D    D    CCCCCCCCCC
+                 1    2    3    4    5    1122334455
+                 P    P    P    P    P    PNPNPNPNPN
+                 -------------------------------------
+                 <<<<<<<<<<<Input>>>>>>>> <<<Output>>  
+                 -------------------------------------  
+                 X4   X4   X4   X4   X4   X1      
+                 -------------------------------------
+";
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+                *0000 0000 0000 0000 0000 XXXXXXXXXX*;
+}

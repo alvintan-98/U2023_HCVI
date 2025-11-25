@@ -1,0 +1,124 @@
+// History:
+//   Rev.1: Aug 11, 2006: First release
+//   Rev.2: Aug 16, 2006: Remove STILtoXML requirement #1.
+//                        (Needs to generate all SignalGroup)
+//                        New Requirement: Timing L/H/X -> L/H
+//   Rev.3: Aug 22, 2006: Updated to use STILtoXML2 (new script)
+//                        with combined Filter+Conversion;
+//                        Expanded to cover all STIL pattern types.
+//   Rev.4: Aug 23, 2006: Updated per STILtoXML5 (new script)
+//   Rev.5: Aug 30, 2006: Updated per STILtoXML10 (new script)
+//   Rev.6: Aug 31, 2006: Updated per STILtoXML10 (new script)
+//                        Define "period" name convention.
+
+STIL pattern types: ATPG, MBIST (multi-port), JTAG (single port),
+     Scan2Clk (ATPG + multi-port);
+
+Run "STILtoXML"
+
+D:
+cd "D:\Documents\My Documents\Customers\Nvidia\STIL2XML_atpg"
+C:\Perl\bin\perl.exe STILtoXML.pl
+
+--------------------------------------------------------
+
+Input STIL File: *.stil
+
+The Filter Requirement:
+
+A) Ignore comment line before STIL 1.0; statement
+
+B) Ignore content in STIL 1.0 block, if it exists.
+   For example,
+        STIL 1.0 {
+            Design D22;      <<< Ignore this line
+        }                    <<< Ignore this line
+
+C) Ignore Header Block (after STIL 1.0;)
+
+D) Ignore the following 3 blocks:
+   Environment "verilog"
+   Environment "balls"
+   Environment "bumps"
+ 
+E) Ignore the ScanStructure block and UserKeyword.
+   (For ATPG or Scan2Clk STIL)
+
+F) Process the Environment block -
+   1. Ignore NameMpas "93000 Ports:Standard" section.
+   2. Process NameMaps "Sapphire Ports:WFT" section:
+ 
+      Environment "Default" {
+         NameMaps "Sapphire ports:WFT" {
+            WaveformTable {
+               "<pattern block name 1>": "<WaveformTable name 1>",
+                                         "<WaveformTable name 2>",
+                                         "<WaveformTable name 3>",
+                                         "<WaveformTable name 4>";
+               "<pattern block name 2>": "<WaveformTable name 5>";
+               ...
+            }
+         }
+      }
+ 
+      If there are multiple <WaveformTable name> under one port,
+      then these WaveformTable will need to be merged into the same
+      domain. The name of that domain should be named after the
+      associated "<pattern block name>".
+
+      If there is only one <WaveformTable name> under one port,
+      then the corresponding WaveformTable will have its own
+      domain. The name of that domain can use the WaveformTable
+      name.
+
+F.1) Ignore PatternBurst block.
+
+G) Three XML blocks will be generated as default condition (refer to
+   output file section for details).  They are SignalGroups.xml,
+   Equations.xml, and Timing.xml.  XML File's naming convention
+   should be STIL pattern with XML type.
+
+H) SignalGroups.xml: Convert all signal groups from SignalGroups block
+   of STIL to the XML. Remove all double quote around the signal name.
+
+I) Equations.xml: Converrt Spec block from STIL to XML block. The value
+   must with no quotes.
+ 
+J) Timing.xml: Will need to follow STIL's Environment "Default" block to
+   generate multiple domain Timing block. If there is no Environment block
+   with "Sapphire Port:WFT" NameMaps, then the Timing XML should only
+   have single domain, need to merge the multiple WaveformTable to single
+   domain.
+
+   Need generate Period name as <WaveformTable_name>_period
+   Need generate Timing Sequence name as <WaveformTable name>_<WFC>
+
+   Event L/H/X needs to be L/H in XML (do not modify timing sequence name)
+
+
+--------------------------------------------------------
+--------------------------------------------------------
+Output Files:
+
+         Output Files              Condition Control
+   ==========================  ===========================
+Required:
+   <pattern>_SignalGroups.xml  (Optional) default=ON
+   <pattern>_Equations.xml     (Optional) default=ON
+   <pattern>_Timing.xml        (Optional) default=ON
+   <pattern>_Warning.txt       (Optional) default=ON
+Optional (1):
+   <pattern>_NameMaps.xml      (Optional) default=OFF
+   <pattern>_Signals.xml       (Optional) default=OFF
+Optional (2 - debug information):
+   <pattern>_Details.txt       (Optional) default=OFF
+   <pattern>_Report.txt        (Optional) default=OFF
+   <pattern>_Summary.txt       (Optional) default=OFF
+
+
+--------------------------------------------------------
+--------------------------------------------------------
+Others:
+
+1. Copyright of STILtoXML should be "(C) 2006 Credence Systems"
+

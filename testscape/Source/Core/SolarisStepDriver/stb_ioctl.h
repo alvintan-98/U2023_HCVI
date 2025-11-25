@@ -1,0 +1,26 @@
+/*
+ * Copyright 2002 by StepTech, Inc.
+ * All rights reserved.
+ */
+
+
+#ifndef _STB_IOCTL_H
+#define _STB_IOCTL_H
+
+#define IOCTL_STEP_SETUP_CALLBACK   0x821
+#define IOCTL_STEP_READ_PROC_ID     0x822
+#define IOCTL_STEP_READ_SEQ_STATUS  0x823
+#define IOCTL_STEP_READ_TMR_STATUS  0x824
+#define IOCTL_STEP_READ_PIO_STATUS  0x825
+#define IOCTL_STEP_DEBUG_READ_5     0x826
+#define IOCTL_STEP_DEBUG_READ_6     0x827
+#define IOCTL_STEP_DEBUG_READ_7     0x828
+#define IOCTL_STEP_DEBUG_READ_8     0x829
+#define IOCTL_STEP_DEBUG_READ_9     0x82A
+#define IOCTL_STEP_DEBUG_READ_10    0x82B
+#define IOCTL_STEP_DEBUG_WRITE      0x830
+#define IOCTL_STEP_CLEAR_SEQ_STAT   0x831
+#define IOCTL_STEP_CLEAR_TMR_STAT   0x832
+#define IOCTL_STEP_CLEAR_PIO_STAT   0x833
+
+#endif

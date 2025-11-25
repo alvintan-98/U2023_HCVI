@@ -1,0 +1,1389 @@
+<?xml version="1.0"?>
+<TaskDescription>
+	<Group Name="MPT.CHK">
+		<Attribute>Check</Attribute>
+		<ExtName>MPT Checker</ExtName>
+		<Description>MPT Checker Task data</Description>
+		<Parent>Root</Parent>
+		<Order>641</Order>
+
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>mpt_DCV</Value> </Parameter>
+
+		<STDF>MPT_ck</STDF>
+		<HWType>MP1</HWType>
+		<TesterType>PHX</TesterType>
+
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+  	<Task Name="MPT.CHK.LoadDefaultCal">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>LoadDefaultCal</ExtName>
+        	<Description>This task loads default calfactors to hardware</Description>
+		<Parent>MPT.CHK</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_CalfileTask</Value>
+		</Parameter>
+	</Task>
+
+    	<Group Name="MPT.CHK.CommonTests">
+	    	<ExtName>MPT Common Instrument Checker</ExtName>
+	    	<Description>Checker tasks common to all native instruments</Description>
+	    	<Parent>MPT.CHK</Parent>
+	    	<Order>3</Order>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>phx_common</Value>
+		</Parameter>
+	</Group>
+
+	<Task Name="MPT.CHK.CommonTests.Cpi_LoadPort_Test">
+		<Parent>MPT.CHK.CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.CommonTests.MPT_Data_Seq_Mem_Test">
+	    	<ExtName>Data Sequencer Memory Chk</ExtName>
+	    	<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+		<Parent>MPT.CHK.CommonTests</Parent>
+	    	<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>Data_Seq_Mem_Test</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.CommonTests.Dma_Burst_Test">
+	    	<ExtName>DMA Burst Write/Read Chk</ExtName>
+	    	<Description>Test to verify DMA burst write and read</Description>
+	    	<Parent>MPT.CHK.CommonTests</Parent>
+	    	<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>Dma_Burst_Test</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>AddrSeed,Verbose</Value> 
+		</Parameter>
+		<Parameter Name="AddrSeed">
+			<Type>Int</Type>
+			<Value>-1</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Group Name="MPT.CHK.BasicTests">
+		<ExtName>MPT Instrument Checker</ExtName>
+		<Description></Description>
+		<Parent>MPT.CHK</Parent>
+		<Order>4</Order>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>dlogRaw</Value> 
+		</Parameter>
+		<Parameter Name="dlogRaw">
+			<Type>Bool</Type>
+			<Value>FALSE</Value>
+		</Parameter>
+	</Group>
+
+	<Task Name="MPT.CHK.BasicTests.BasicTestStartup">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>Basic Test Startup</ExtName>
+    		<Description>Basic test startup</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_BasicTestStartup</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_ChipId_Test">
+		<ExtName>Board ID Chk</ExtName>
+		<Description>This test checks the rev of 7 PEs, XPAT, MPAT and CPIN</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ChipIdTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_PowerMonitor_Test">
+		<ExtName>Power Monitor Chk</ExtName>
+		<Description>This test reads the different power voltages from the MAX16046, then checks the low and high limits</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>3</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>MPT_PowerMonitorTest</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Limits Name="SEQA_Ch1_P0V9">        <Expect>0.90</Expect> <LowLimit>0.75</LowLimit> <HighLimit>1.05</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch2_P1V5">        <Expect>1.50</Expect> <LowLimit>1.40</LowLimit> <HighLimit>1.65</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch3_P2V5">        <Expect>2.50</Expect> <LowLimit>2.25</LowLimit> <HighLimit>2.75</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch4_PEVDD">       <Expect>1.90</Expect> <LowLimit>1.70</LowLimit> <HighLimit>2.00</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch5_1V1">         <Expect>1.10</Expect> <LowLimit>0.95</LowLimit> <HighLimit>1.20</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch6_N2V5">        <Expect>1.00</Expect> <LowLimit>0.75</LowLimit> <HighLimit>2.00</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch8_P1V0">        <Expect>1.00</Expect> <LowLimit>0.85</LowLimit> <HighLimit>1.15</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch9_P4V5">        <Expect>4.50</Expect> <LowLimit>4.20</LowLimit> <HighLimit>4.75</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch10_P3V3">       <Expect>3.30</Expect> <LowLimit>3.15</LowLimit> <HighLimit>3.45</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch11_P5V">        <Expect>5.00</Expect> <LowLimit>4.75</LowLimit> <HighLimit>5.25</HighLimit> </Limits>
+		<Limits Name="SEQA_Ch12_Seq_B_Pass"> <Expect>2.60</Expect> <LowLimit>1.40</LowLimit> <HighLimit>5.50</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch1_P20VCG">      <Expect>4.83</Expect> <LowLimit>3.50</LowLimit> <HighLimit>5.50</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch2_P1V2GTXCG">   <Expect>1.20</Expect> <LowLimit>1.00</LowLimit> <HighLimit>1.35</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch3_P4V5">        <Expect>4.50</Expect> <LowLimit>3.00</LowLimit> <HighLimit>4.75</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch4_P1V8CG">      <Expect>1.80</Expect> <LowLimit>1.65</LowLimit> <HighLimit>1.95</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch5_P2V3CG">      <Expect>2.30</Expect> <LowLimit>2.10</LowLimit> <HighLimit>2.50</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch6_P3V3CG">      <Expect>3.30</Expect> <LowLimit>3.15</LowLimit> <HighLimit>3.45</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch7_P1V8">        <Expect>1.80</Expect> <LowLimit>1.65</LowLimit> <HighLimit>1.95</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch8_P17V5CG">     <Expect>4.42</Expect> <LowLimit>3.70</LowLimit> <HighLimit>4.90</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch9_P12VCG">      <Expect>2.95</Expect> <LowLimit>2.50</LowLimit> <HighLimit>3.50</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch10_P2V0">       <Expect>2.00</Expect> <LowLimit>1.80</LowLimit> <HighLimit>2.20</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch11_P1V0GTX">    <Expect>1.00</Expect> <LowLimit>0.85</LowLimit> <HighLimit>1.15</HighLimit> </Limits>
+		<Limits Name="SEQB_Ch12_P16VCLMP">   <Expect>3.93</Expect> <LowLimit>3.25</LowLimit> <HighLimit>4.30</HighLimit> </Limits>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_ClockReg_Test">
+		<ExtName>DDS Register Chk</ExtName>
+        	<Description>This test sends instructions to the DDS chip using the register bus and then reads back the instructions from the clock to verify</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>4</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ClockRegTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.RefClock_Test">
+		<ExtName>DDS Frequency Chk</ExtName>
+		<Description>This test checks the clock distribution communication from the ref clock (DDS) to the PLL of the PE and then to the counter on the MPAT</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>5</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_RefClockTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>FreqStart,FreqStop,FreqStep,FreqDebug,Verbose</Value> 
+		</Parameter>
+		<Parameter Name="FreqStart">
+			<Type>Float</Type>
+			<Value>66e+6</Value>
+		</Parameter>
+		<Parameter Name="FreqStop">
+			<Type>Float</Type>
+			<Value>133e+6</Value>
+		</Parameter>
+		<Parameter Name="FreqStep">
+			<Type>Float</Type>
+			<Value>3e+6</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.BusAccess_Test">
+		<ExtName>Bus Access Chk</ExtName>
+		<Description>This test checks the data bus connections by running short version of register test</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>6</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_RegisterTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>FullRegTest, Verbose</Value> 
+		</Parameter>
+		<Parameter Name="FullRegTest">
+			<Type>Bool</Type>
+			<Value>FALSE</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_Trigger_Test">
+		<ExtName>Trigger Lines Chk</ExtName>
+    		<Description>This test checks the 6 trigger lines to make sure MPAT can receive and generate triggers</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>8</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_TriggerTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_Alarm_Test">
+		<ExtName>Alarm Chk</ExtName>
+    		<Description>This test checks the alarm connections between PE and FPGA</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>9</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_AlarmTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_PeIntVoltagesTest">
+		<ExtName>PE Internal Voltages Chk</ExtName>
+		<Description>This test checks the PE internal voltages</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PeIntVoltagesTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TestAllPeVoltages, Verbose</Value> 
+		</Parameter>
+		<Parameter Name="TestAllPeVoltages">
+			<Type>Bool</Type>
+			<Value>FALSE</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_Temperature_Test">
+		<ExtName>Temperature Chk</ExtName>
+    		<Description>This test checks the board temperature and the different components temperatures mounted on the board</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>11</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_TemperatureTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.AuxMemory_Test">
+		<ExtName>MPAT Internal AUX Memory Chk</ExtName>
+		<Description>This test checks the internal auxiliary vector memory of the FPGA. Different patterns are used</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>12</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_AuxMemoryTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>StartAddr,Length,Inc,Verbose</Value> 
+		</Parameter>
+		<Parameter Name="StartAddr">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Length">
+			<Type>Int</Type>
+			<Value>2048</Value>
+		</Parameter>
+		<Parameter Name="Inc">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.IosMemory_Test">
+		<ExtName>MPAT Internal IOS Memory Chk</ExtName>
+		<Description>This test checks the internal IOS map memory of the FPGA. Different patterns are used</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>13</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_IosMemoryTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>StartAddr,Length,Inc,Verbose</Value> 
+		</Parameter>
+		<Parameter Name="StartAddr">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Length">
+			<Type>Int</Type>
+			<Value>512</Value>
+		</Parameter>
+		<Parameter Name="Inc">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_PeToMpatIo_Test">
+		<ExtName>PE To MPAT Interface IO Chk</ExtName>
+    		<Description>This test checks the I/O pins from PEs to MPAT</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>15</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PeToMpatIoTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_PeIoInternalLoopback_Test">
+		<ExtName>PE I/O Internal Loopback Chk</ExtName>
+    		<Description>This test checks the I/O pins between the MPAT and the PEs</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>16</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PeIoIntLoopTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_PeIoDrivToCompLoopback_Test">
+		<ExtName>PE I/O DrivToComp Loopback Chk</ExtName>
+    		<Description>This test checks the I/O pins between the MPAT and the PEs</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>17</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PeIoDrToCpLoopTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_CpldToPe_Test">
+		<ExtName>CPLD To PE Connections Chk</ExtName>
+    		<Description>This test checks the connection between the CPLD and the PE interface</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>18</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_CpldToPeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<!-- Clock connection checker -->
+	<Task Name="MPT.CHK.BasicTests.CLOCK_CONNECTION_CHK">
+		<ExtName>Clock Connection Chk</ExtName>
+		<Description></Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>19</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ClockTest</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_SerdesConnect_Test">
+		<ExtName>Serdes Connections Chk</ExtName>
+    		<Description>This test checks the serdes connections between the MPAT and XPAT</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_SerdesConnectTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_XpatSodimmBist_Test">
+		<ExtName>XPAT Sodimm Bist Chk</ExtName>
+    		<Description>This test checks the XPAT SODIMM is functional and has no failing memory cells</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>21</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_XpatSodimmBistTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MPT_MpatSodimmBist_Test">
+		<ExtName>MPAT Sodimm Bist Chk</ExtName>
+    		<Description>This test checks the MPAT SODIMM is functional and has no failing memory cells</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>22</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_MpatSodimmBistTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.XpatSodimmMemory_Test">
+		<ExtName>XPAT Sodimm Memory Chk</ExtName>
+		<Description>This test checks the XPAT external SODIMM memory. Different patterns are used</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>23</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_XpatMemoryTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>StartAddr,Length,Inc,NumOfPrints,Verbose</Value> 
+		</Parameter>
+		<Parameter Name="StartAddr">
+			<Type>Unsigned</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Length">
+			<Type>Unsigned</Type>
+			<Value>536870911</Value>
+		</Parameter>
+		<Parameter Name="Inc">
+			<Type>Int</Type>
+			<Value>4096</Value>
+		</Parameter>
+		<Parameter Name="NumOfPrints">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.MpatSodimmMemory_Test">
+		<ExtName>MPAT Sodimm Memory Chk</ExtName>
+		<Description>This test checks the MPAT external SODIMM memory. Different patterns are used</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>24</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_MpatMemoryTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>StartAddr,Length,Inc,NumOfPrints,Verbose</Value> 
+		</Parameter>
+		<Parameter Name="StartAddr">
+			<Type>Unsigned</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Length">
+			<Type>Unsigned</Type>
+			<Value>1073741823</Value>
+		</Parameter>
+		<Parameter Name="Inc">
+			<Type>Int</Type>
+			<Value>4096</Value>
+		</Parameter>
+		<Parameter Name="NumOfPrints">
+			<Type>Int</Type>
+			<Value>1</Value>  
+		</Parameter>      
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+	<!--Task Name="MPT.CHK.BasicTests.PeFaultCheck">
+		<ExtName>PE Fault Check 2 Chk</ExtName>
+    		<Description></Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>16</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PeFaultCheck</Value>
+		</Parameter>
+		<Parameter Name="DCV_TASK_DLOG_COMMENT">
+			<Type>String</Type>
+			<Value>Check after Basic Checker tests</Value>
+		</Parameter>
+	</Task-->
+
+	<Group Name="MPT.CHK.DUT_IO">
+		<ExtName>MPT DUT IO Checker</ExtName>
+		<Description></Description>
+		<Parent>MPT.CHK</Parent>
+		<Order>5</Order>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>dlogRaw</Value> 
+		</Parameter>
+		<Parameter Name="dlogRaw">
+			<Type>Bool</Type>
+			<Value>FALSE</Value>
+		</Parameter>
+	</Group>
+
+	<Task Name="MPT.CHK.DUT_IO.DutIo_Test">
+		<ExtName>DUT IO Chk</ExtName>
+			<Description>Check the connectivity from PPMU to DUT for every channel.  Fingerboard LTXC_FB_MP1, PN 974-1545.</Description>
+		<Parent>MPT.CHK.DUT_IO</Parent>
+		<Order>1</Order>
+		<Attribute>Connect_ck</Attribute>
+		<Loadboard>MAINSTREET</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_DutIoTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Limits Name="Shift_HI_Limits"> <Type>Float</Type> <Expect>180e-3</Expect> <LowLimit>20e-3</LowLimit> <HighLimit>350e-3</HighLimit> </Limits>
+		<Limits Name="Shift_LO_Limits"> <Type>Float</Type> <Expect>-180e-3</Expect> <LowLimit>-350e-3</LowLimit> <HighLimit>-20e-3</HighLimit> </Limits>
+	</Task>
+
+	<Task Name="MPT.CHK.BasicTests.BasicTestCleanup">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>Basic Test Cleanup</ExtName>
+    		<Description>Basic test cleanup</Description>
+		<Parent>MPT.CHK.BasicTests</Parent>
+		<Order>88</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_BasicTestCleanup</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value> 
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+	</Task>
+
+ <!-- ADC transfer measurement for checker. The MPT
+ Checker has seven o-board ADCs, one voltage reference 
+ and five current-measure resistors.The ADCs will be tested
+ using THCTL voltage source. The voltage levels are then measured
+ by all seven ADCs on all boards in parallel. 
+ The voltage reference is measured using THCTL.
+ The resistors are measured using FIMV with PPMU.-->
+	<Group Name="MPT.CHK.Adc_Transfer_chk">
+		<ExtName>MPT ADC Transfer Checker</ExtName>
+		<Description>MPT transfer checker</Description>
+		<!--Library>Phoenix_Common_Tests.utso</Library-->
+	  	<Parent>MPT.CHK</Parent>
+		<Order>6</Order>
+	</Group>	
+	<Group Name="MPT.CHK.Adc_Transfer_chk.adcMeas">
+		<ExtName>ADC Measure Checker</ExtName>
+		<Description>ADC Measure Checker Group</Description>
+		<Parent>MPT.CHK.Adc_Transfer_chk</Parent>
+		<Order>1</Order>
+	</Group>	
+	<Task Name="MPT.CHK.Adc_Transfer_chk.adcMeas.rngA">
+		<ExtName>ADC Range A Chk</ExtName>
+		<Description>ADC measurement for checker using THCTL voltage source</Description>
+		<Parent>MPT.CHK.Adc_Transfer_chk.adcMeas</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ChkMeasureADC</Value>
+		</Parameter>
+		<Order>1</Order>
+    		<Limits Name="TightADCLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-300.0e-3</LowLimit>
+      			<HighLimit>300.0e-3</HighLimit>
+    		</Limits>
+    		<Limits Name="WideADCLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-300.0e-3</LowLimit>
+      			<HighLimit>300.0e-3</HighLimit>
+    		</Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode,Adc_high_pt, Adc_low_pt, Adc_num_pts</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>   	
+                </Parameter>
+		<Parameter Name="Adc_high_pt">
+			<Type>Float</Type>
+			<Value>2.75</Value>
+		</Parameter>
+		<Parameter Name="Adc_low_pt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="Adc_num_pts">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+	</Task>
+	<Task Name="MPT.CHK.Adc_Transfer_chk.adcMeas.rngB">
+		<ExtName>ADC Range B Chk</ExtName>
+		<Description>ADC measurement for checker using THCTL voltage source</Description>
+		<Parent>MPT.CHK.Adc_Transfer_chk.adcMeas</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ChkMeasureADC</Value>
+		</Parameter>
+		<Order>2</Order>
+    		<Limits Name="TightADCLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-300.0e-3</LowLimit>
+      			<HighLimit>300.0e-3</HighLimit>
+    		</Limits>
+    		<Limits Name="WideADCLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-300.0e-3</LowLimit>
+      			<HighLimit>300.0e-3</HighLimit>
+    		</Limits>
+	   	<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode,Adc_high_pt, Adc_low_pt, Adc_num_pts</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>   	
+                </Parameter>
+		<Parameter Name="Adc_high_pt">
+			<Type>Float</Type>
+			<Value>0.5</Value>
+		</Parameter>
+		<Parameter Name="Adc_low_pt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="Adc_num_pts">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+	</Task>
+	<Task Name="MPT.CHK.Adc_Transfer_chk.MPT_Adc_Vref2_chk">
+		<ExtName>Vref2 Chk</ExtName>
+		<Description>Voltage reference measured using THCTL</Description>
+		<Parent>MPT.CHK.Adc_Transfer_chk</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ChkMeasureVref2</Value>
+		</Parameter>
+		<Order>2</Order>
+	</Task>
+	<Task Name="MPT.CHK.Adc_Transfer_chk.MPT_Adc_Resistor_chk">
+		<ExtName>Resistor Chk</ExtName>
+		<Description>on-board resistors are measured using FIMV with PPMUr</Description>
+		<Parent>MPT.CHK.Adc_Transfer_chk</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ChkMeasureResistor</Value>
+		</Parameter>
+                <Limits Name="ResistorSpecPercent">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-50.0</LowLimit>
+                        <HighLimit>50.0</HighLimit>
+                </Limits>
+		<Order>3</Order>
+	</Task>
+
+	<Group Name="MPT.CHK.PPMU">
+		<ExtName>MPT PPMU Checker</ExtName>
+		<Description>MPT PPMU Checker Task</Description>
+		<Parent>MPT.CHK</Parent>
+		<Order>7</Order>
+	</Group>
+
+	<Task Name="MPT.CHK.PPMU.FV">
+		<ExtName>PPMU Voltage Force Chk</ExtName>
+		<Description>MPT PPMU Voltage Force Checker.</Description>
+		<Parent>MPT.CHK.PPMU</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuVoltageForce</Value>
+		</Parameter>
+                <Limits Name="FV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-600.0e-3</LowLimit>
+                        <HighLimit>600.0e-3</HighLimit>
+                </Limits>
+	        <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FV_high_pt, FV_low_pt, FV_num_pts</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>   	
+                </Parameter>
+		<Parameter Name="FV_high_pt">
+			<Type>Float</Type>
+			<Value>2.75</Value>
+		</Parameter>
+		<Parameter Name="FV_low_pt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="FV_num_pts">
+			<Type>Int</Type>
+			<Value>3</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="MPT.CHK.PPMU.MV">
+		<ExtName>PPMU Voltage Measure Chk</ExtName>
+		<Description>MPT PPMU Voltage Measure Checker.</Description>
+		<Parent>MPT.CHK.PPMU</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuVoltageMeasure</Value>
+		</Parameter>
+                <Limits Name="MV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-600.0e-3</LowLimit>
+                        <HighLimit>600.0e-3</HighLimit>
+                </Limits>
+	        <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MV_high_pt, MV_low_pt, MV_num_pts</Value>
+		</Parameter>
+		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="MV_high_pt">
+			<Type>Float</Type>
+			<Value>2.75</Value>
+		</Parameter>
+		<Parameter Name="MV_low_pt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="MV_num_pts">
+			<Type>Int</Type>
+			<Value>3</Value>
+		</Parameter>
+	</Task>	
+	<Group Name="MPT.CHK.PPMU.FIMI">
+		<ExtName>PPMU Current Force Measure Checker</ExtName>
+		<Description>MPT PPMU Current Force/Measure Checker Task</Description>
+		<Parent>MPT.CHK.PPMU</Parent>
+		<Order>3</Order>
+	</Group>
+        <Task Name="MPT.CHK.PPMU.FIMI.RNG_A">
+		<ExtName>PPMU Current Force Measure Range A Chk</ExtName>
+		<Description>MPT PPMU Current Force/Measure Range A Checker.</Description>
+		<Parent>MPT.CHK.PPMU.FIMI</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuCurrentForceMeasure</Value>
+		</Parameter>
+                <Limits Name="FIMI_Percent">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-25.0</LowLimit>
+                        <HighLimit>25.0</HighLimit>
+                </Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FIMI_high_pt, FIMI_low_pt, FIMI_num_pts</Value>
+		</Parameter>
+           	<Parameter Name="FIMI_high_pt">
+			<Type>Float</Type>
+			<Value>24.0e-3</Value>
+		</Parameter>
+		<Parameter Name="FIMI_low_pt">
+			<Type>Float</Type>
+			<Value>-24.0e-3</Value>
+		</Parameter>
+		<Parameter Name="FIMI_num_pts">
+			<Type>Int</Type>
+			<Value>3</Value>
+		</Parameter>
+	</Task>
+        <Task Name="MPT.CHK.PPMU.FIMI.RNG_B">
+		<ExtName>PPMU Current Force Measure Range B Chk</ExtName>
+		<Description>MPT PPMU Current Force/Measure Range B Checker.</Description>
+		<Parent>MPT.CHK.PPMU.FIMI</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuCurrentForceMeasure</Value>
+		</Parameter>
+                <Limits Name="FIMI_Percent">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-25.0</LowLimit>
+                        <HighLimit>25.0</HighLimit>
+                </Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FIMI_high_pt, FIMI_low_pt, FIMI_num_pts</Value>
+		</Parameter>
+           	<Parameter Name="FIMI_high_pt">
+			<Type>Float</Type>
+			<Value>2.4e-3</Value>
+		</Parameter>
+		<Parameter Name="FIMI_low_pt">
+			<Type>Float</Type>
+			<Value>-2.4e-3</Value>
+		</Parameter>
+		<Parameter Name="FIMI_num_pts">
+			<Type>Int</Type>
+			<Value>3</Value>
+		</Parameter>
+	</Task>
+	<Task Name="MPT.CHK.PPMU.VC">
+		<ExtName>PPMU Voltage Clamp Chk</ExtName>
+        	<Description></Description>
+		<Parent>MPT.CHK.PPMU</Parent>
+		<Order>4</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuVoltageClamp</Value>
+		</Parameter>
+                <Limits Name="CV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-600.0e-3</LowLimit>
+                        <HighLimit>600.0e-3</HighLimit>
+                </Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, VClampRgnUppr_highPt, VClampRgnUppr_lowPt, VClamp_numPts</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="VClampRgnUppr_highPt">
+			<Type>Float</Type>
+			<Value>2.75</Value>
+		</Parameter>
+		<Parameter Name="VClampRgnUppr_lowPt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="VClamp_numPts">
+			<Type>Int</Type>
+			<Value>3</Value>
+		</Parameter>
+	</Task>
+	<Group Name="MPT.CHK.PPMU.ICLAMP">
+		<ExtName>PPMU Current Clamp Checker</ExtName>
+		<Description>MPT PPMU Current Clamp Checker</Description>
+		<Parent>MPT.CHK.PPMU</Parent>
+		<Order>5</Order>
+	</Group>
+	<Task Name="MPT.CHK.PPMU.ICLAMP.RNG_A">
+		<ExtName>PPMU Current Clamp Range A Chk</ExtName>
+        	<Description>MPT PPMU Current Clamp Range A Checker Task</Description>
+		<Parent>MPT.CHK.PPMU.ICLAMP</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuCurrentClamp</Value>
+		</Parameter>
+                <Limits Name="CI_Percent">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-50.0</LowLimit>
+                        <HighLimit>50.0</HighLimit>
+                </Limits>	
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, Ich_high_pt, Ich_low_pt, Ich_num_pts, Icl_high_pt, Icl_low_pt, Icl_num_pts</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Ich_high_pt">
+			<Type>Float</Type>
+			<Value>44.0e-3</Value>
+		</Parameter>
+		<Parameter Name="Ich_low_pt">
+			<Type>Float</Type>
+			<Value>44.0e-3</Value>
+		</Parameter>
+		<Parameter Name="Ich_num_pts">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="Icl_high_pt">
+			<Type>Float</Type>
+			<Value>-44.0e-3</Value>
+		</Parameter>
+		<Parameter Name="Icl_low_pt">
+			<Type>Float</Type>
+			<Value>-44.0e-3</Value>
+		</Parameter>
+		<Parameter Name="Icl_num_pts">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+	</Task>
+	<Task Name="MPT.CHK.PPMU.ICLAMP.RNG_B">
+		<ExtName>PPMU Current Clamp Range B Chk</ExtName>
+        	<Description>MPT PPMU Current Clamp Range B Checker Task</Description>
+		<Parent>MPT.CHK.PPMU.ICLAMP</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_PpmuCurrentClamp</Value>
+		</Parameter>
+                <Limits Name="CI_Percent">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-50.0</LowLimit>
+                        <HighLimit>50.0</HighLimit>
+                </Limits>	
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, Ich_high_pt, Ich_low_pt, Ich_num_pts, Icl_high_pt, Icl_low_pt, Icl_num_pts</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="Ich_high_pt">
+			<Type>Float</Type>
+			<Value>4.4e-3</Value>
+		</Parameter>
+		<Parameter Name="Ich_low_pt">
+			<Type>Float</Type>
+			<Value>4.4e-3</Value>
+		</Parameter>
+		<Parameter Name="Ich_num_pts">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="Icl_high_pt">
+			<Type>Float</Type>
+			<Value>-4.4e-3</Value>
+		</Parameter>
+		<Parameter Name="Icl_low_pt">
+			<Type>Float</Type>
+			<Value>-4.4e-3</Value>
+		</Parameter>
+		<Parameter Name="Icl_num_pts">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+	</Task>
+
+	<Group Name="MPT.CHK.LevelsTests">
+		<ExtName>MPT Levels Checker</ExtName>
+		<Description>Checker tasks for measurement of MPT Levels</Description>
+	  	<Parent>MPT.CHK</Parent>
+		<STDF>MPT_ck</STDF>  <!-- The name of your STDF file -->
+		<HWType>MP1</HWType>
+		<Loadboard>Removed</Loadboard>
+		<Order>10</Order>
+	</Group>	
+	<Task Name="MPT.CHK.LevelsTests.MPT_ViH_chk">
+		<ExtName>DVH Level Chk</ExtName>
+		<Description>DVH measurement checker task</Description>
+		<Parent>MPT.CHK.LevelsTests</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_LevelsVIHChk</Value>
+		</Parameter>
+		<Limits Name="TightVIHLimit">
+     			<Type>Float</Type>
+     			<Expect>0.0</Expect>
+     			<LowLimit>-500.0e-3</LowLimit>
+     			<HighLimit>500.0e-3</HighLimit>
+    		</Limits>
+    		<Limits Name="WideVIHLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-500.0e-3</LowLimit>
+      			<HighLimit>500.0e-3</HighLimit>
+    		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>VIH_high_pt,VIH_Low_pt,VIH_num_pts,Tight_range_Lo,
+			Tight_range_Hi</Value> 
+		</Parameter>
+		<Parameter Name="VIH_high_pt">
+			<Type>Float</Type>
+			<Value>3.00</Value>
+		</Parameter>
+		<Parameter Name="VIH_Low_pt">
+			<Type>Float</Type>
+			<Value>-0.3</Value>
+		</Parameter>
+		<Parameter Name="VIH_num_pts">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+			<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Order>2</Order>
+	</Task>
+	<Task Name="MPT.CHK.LevelsTests.MPT_ViL_chk">
+		<ExtName>DVL Level Chk</ExtName>
+		<Description>DVL measurement checker task</Description>
+		<Parent>MPT.CHK.LevelsTests</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_LevelsVILChk</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>VIL</Value> 
+		</Parameter>
+		<Parameter Name="VIL">
+			<Type>Float</Type>
+			<Value>1e-03</Value>
+		</Parameter>
+		<Limits Name="TightVILLimit">
+     			<Type>Float</Type>
+     			<Expect>0.0</Expect>
+     			<LowLimit>-500.0e-3</LowLimit>
+     			<HighLimit>500.0e-3</HighLimit>
+    		</Limits>
+    		<Limits Name="WideVILLimit">
+     			<Type>Float</Type>
+     			<Expect>0.0</Expect>
+     			<LowLimit>-500.0e-3</LowLimit>
+     			<HighLimit>500.0e-3</HighLimit>
+    		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>VIL_high_pt,VIL_Low_pt,VIL_num_pts,Tight_range_Lo,
+			Tight_range_Hi</Value> 
+		</Parameter>
+		<Parameter Name="VIL_high_pt">
+			<Type>Float</Type>
+			<Value>3.00</Value>
+		</Parameter>
+		<Parameter Name="VIL_Low_pt">
+			<Type>Float</Type>
+			<Value>-0.3</Value>
+		</Parameter>
+		<Parameter Name="VIL_num_pts">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+			<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Order>3</Order>
+	</Task>
+	<Task Name="MPT.CHK.LevelsTests.MPT_VTT_chk">
+		<ExtName>VTT Level Chk</ExtName>
+		<Description>VTT measurement checker task</Description>
+		<Parent>MPT.CHK.LevelsTests</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_LevelsVTTChk</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>VTT</Value> 
+		</Parameter>
+		<Parameter Name="VTT">
+			<Type>Float</Type>
+			<Value>1e-03</Value>
+		</Parameter>
+		<Limits Name="TightVTTLimit">
+     			<Type>Float</Type>
+     			<Expect>0.0</Expect>
+     			<LowLimit>-500.0e-3</LowLimit>
+     			<HighLimit>500.0e-3</HighLimit>
+    		</Limits>
+    		<Limits Name="WideVTTLimit">
+    			<Type>Float</Type>
+     			<Expect>0.0</Expect>
+     			<LowLimit>-500.0e-3</LowLimit>
+     			<HighLimit>500.0e-3</HighLimit>
+    		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>VTT_high_pt,VTT_Low_pt,VTT_num_pts,Tight_range_Lo,
+			Tight_range_Hi</Value> 
+		</Parameter>
+		<Parameter Name="VTT_high_pt">
+			<Type>Float</Type>
+			<Value>3.00</Value>
+		</Parameter>
+		<Parameter Name="VTT_Low_pt">
+			<Type>Float</Type>
+			<Value>-0.3</Value>
+		</Parameter>
+		<Parameter Name="VTT_num_pts">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+			<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Order>4</Order>
+	</Task>
+	<Task Name="MPT.CHK.LevelsTests.MPT_TCAL_Chk">
+		<ExtName>TCAL Level Chk</ExtName>
+		<Description>TCAL Level measurement checker task</Description>
+		<Parent>MPT.CHK.LevelsTests</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_LevelsANINChk</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TCAL</Value> 
+		</Parameter>
+		<Parameter Name="TCAL">
+			<Type>Float</Type>
+			<Value>1e-03</Value>
+		</Parameter>
+		<Limits Name="TightTCALLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-500.0e-3</LowLimit>
+      			<HighLimit>500.0e-3</HighLimit>
+     		</Limits>
+     		<Limits Name="WideTCALLimit">
+       			<Type>Float</Type>
+       			<Expect>0.0</Expect>
+       			<LowLimit>-500.0e-3</LowLimit>
+       			<HighLimit>500.0e-3</HighLimit>
+      		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TCAL_high_pt,TCAL_Low_pt,TCAL_num_pts,Tight_range_Lo,
+			Tight_range_Hi</Value> 
+		</Parameter>
+		<Parameter Name="TCAL_high_pt">
+			<Type>Float</Type>
+			<Value>3.3</Value>
+		</Parameter>
+		<Parameter Name="TCAL_Low_pt">
+			<Type>Float</Type>
+			<Value>0.9</Value>
+		</Parameter>
+		<Parameter Name="TCAL_num_pts">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+			<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Order>5</Order>
+	</Task>
+	<Task Name="MPT.CHK.LevelsTests.MPT_CV_Chk">
+		<ExtName>Comparator Level Chk</ExtName>
+		<Description>Comparator checker task</Description>
+		<Parent>MPT.CHK.LevelsTests</Parent>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>MPT_ComparatorChk</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>CV</Value> 
+		</Parameter>
+		<Parameter Name="CV">
+			<Type>Float</Type>
+			<Value>1e-03</Value>
+		</Parameter>
+		<Limits Name="TightCompLLimit">
+      			<Type>Float</Type>
+      			<Expect>0.0</Expect>
+      			<LowLimit>-500.0e-3</LowLimit>
+      			<HighLimit>500.0e-3</HighLimit>
+     		</Limits>
+     		<Limits Name="WideCompLimit">
+       			<Type>Float</Type>
+       			<Expect>0.0</Expect>
+       			<LowLimit>-500.0e-3</LowLimit>
+       			<HighLimit>500.0e-3</HighLimit>
+      		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Comp_high_pt,Comp_Low_pt,Comp_num_pts,Tight_range_Lo,Tight_range_Hi,DebugSearchEnable,DebugSearchOptions</Value> 
+		</Parameter>
+		<Parameter Name="Comp_high_pt">
+			<Type>Float</Type>
+			<Value>3.3</Value>
+		</Parameter>
+		<Parameter Name="Comp_Low_pt">
+			<Type>Float</Type>
+			<Value>0.9</Value>
+		</Parameter>
+		<Parameter Name="Comp_num_pts">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Lo">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="Tight_range_Hi">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="DebugSearchEnable">  <Type>Bool</Type>  <Value>FALSE</Value> </Parameter>
+		<Parameter Name="DebugSearchOptions"> <Type>Int</Type>   <Value>23</Value>    </Parameter>
+		<Order>6</Order>
+	</Task>
+</TaskDescription>

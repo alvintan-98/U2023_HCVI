@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+HEX = 'hex'
+DEC = 'dec'
+SCI = 'sci'
+VOLT = 'voltage'
+GENERAL = 'general'
+DEFAULT = 'default'
+V = 'V'
+X = 'x'
+COLUMNS = 'columns'
+CSV = '.csv'
+AWAV = 'awav'

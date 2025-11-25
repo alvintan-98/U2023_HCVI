@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="TD_DAC_REF">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      TRANS
+    </page>
+    <address>
+      0x408
+    </address>
+    <resource_mask>
+      0-15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Per-pin transient DAC ref voltage                                     
+          This is a resource-based, per-pin register.  The contents of this register specify the force voltage update for the comparator DAC device for
+          the associated pin.  Writing to this register initiates programming of the associated transient detect DAC.  The TD_CSR register DBUSY bit is
+          asserted high from when this register is written until the DAC force voltage has been updated and the DAC settling time, specified by the
+          contents of the DT_DAC_STIME register, has elapsed.  No calibration correction is applied to the contents of this register before transferring
+          to the actual DAC device.
+          The VAL field supports voltages in the range -100V to +100V.
+    </register_description>
+    <bit_field name="VAL" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="SIGN">
+        16
+      </param>
+      <param name="MODE">
+        2s-comp
+      </param>
+      <field_description>
+        16-bit DAC force voltage value. A write to this
+            register will initiate programming of the associated
+            transient DAC.  The TD_CSR register DBUSY bit is asserted
+            from when this register is written and deasserted when the
+            settling time for the DAC has elapsed.
+            Note that writing this register initiates a SPI
+            transaction with the DAC device.  While the SPI
+            transaction is in progress, back pressure on the segbus
+            interface will stall any read or write accesses to
+            registers on the Transient Detect page until the SPI
+            transaction is complete.  Any stalled read or write
+            accesses will complete successful following the SPI
+            transaction. Note that if a multi-resource write of all 16
+            TD_DAC_REF registers is performed this will result in 16
+            sequential SPI transactions meaning the segbus interface
+            will block for approximately 32 usec.
+            IMPORTANT NOTE: The Linear Technology LTC2668 DAC device
+            has a straight binary DAC code format.  The 2s complement
+            number written to this register is translated to straight
+            binary by inverting the MSB before transferring the code
+            to the DAC device.
+      </field_description>
+      <param name="LSB">
+        3.2136e-3
+      </param>
+    </bit_field>
+  </register>

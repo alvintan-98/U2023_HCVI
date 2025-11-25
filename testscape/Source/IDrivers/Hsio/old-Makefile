@@ -1,0 +1,59 @@
+include ../../../Makefile.opt
+
+LIBDIR=../Library
+
+INCDIRS=\
+	-I.. \
+	-I../Inventory \
+	-I../../Core/StepDll \
+	-I../../Core/SolarisPort \
+	-I../../Core/StiUtil \
+	-I../../Core/MathLib \
+	-I../../Envision/Include \
+	-I../../../../src/include \
+	-I../../../../ltx_mtp \
+	-I../../../../build/include \
+	-I../../../../lc-comp/core/testerbus \
+
+#CPPFLAGS+= -Wno-error -DENVISION -DPHASE_EXEC_TOOLS -DPHASE_TM=1 -DLINUX_TARGET -DLINUX -Di686 -DFX1 -DDNT -DVX6 -DVX6_TEMPNT -DTC
+
+
+
+CSRC= 			 	\
+	Hsio.cpp			\
+	HsioBoard.cpp 
+
+
+TARGET = $(LIBDIR)/libhsio$(POST).a\
+
+
+### Test Stuff
+
+all:	$(TARGET)
+
+clean:	
+	rm -f $(CSRC:%.cpp=%.o)
+	rm -f $(TARGET)
+
+veryclean:	clean
+	rm -f $(TARGET)
+
+depend:	
+	makedepend -- ${CFLAGS} -- ${CSRC}
+
+$(TARGET):	$(CSRC:%.cpp=%.o)
+	ar cru $@ $(CSRC:%.cpp=%.o)
+	ranlib $@
+
+#%.o: %.cpp
+#	$(CC_CMD) $(CC_OPTS) -o $@ $<
+
+install:
+#   copy any xml files that exist to the gdt target.
+	@$(MKDIRHIER) $(LTX_DIR)/../common/gdt_support
+#	@$(MKDIRHIER) $(LTX_DIR)/customer
+	@$(LNR)  ../common/gdt_support $(LTX_DIR)/customer/gdt_support
+	@for fle in *.xml ; do $(INSTALL) $(LTX_DIR)/customer/gdt_support $$fle ; done
+
+# DO NOT DELETE
+

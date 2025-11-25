@@ -1,0 +1,480 @@
+// *************************************************************************************
+//  Module      : Method_Common.h
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2007-2010.  All rights reserved.
+// *************************************************************************************
+
+/** @defgroup MethodCommonEntry Method Common Entry Points
+@{
+@ingroup Methods 
+Many of the test methods supplied in Unison perform a common set of
+functionality in the ParamCheck() and Execute() entry points.*/
+
+    /** @defgroup MethodCommonEntryInit Method Initialize Entry Point
+    @ingroup MethodCommonEntry
+    @par Initialize Entry Point
+
+    Except for the GenericTest methods, the 
+    Initialize entry point is not used in Unison-supplied methods.
+
+        */
+//        BoolM            Initialize();
+
+    /** @defgroup MethodCommonEntryExecute Method Execute Entry Point
+    @ingroup MethodCommonEntry
+        @par Execute Entry Point
+
+        The Execute entry point is the routine which is run for every
+        device.
+        
+        @par Result Returned
+
+        All of the Unison-supplied methods return a Result to the Test
+        Tool block Result cell for the block from which they are called.
+        
+        @par Execution Sequence
+        
+        The methods execute the set-up levels object, if supplied,
+        then the @ref MethodCallAfterSetup "CallAfterSetup" FunctionCall, if supplied. There is a
+        breakpoint named AfterSetup in every method which can be
+        stopped at to check the setup conditions.
+        
+        For those methods that support it, if a @ref MethodPresetPatterns "PresetPatterns" has
+        been supplied, the pattern is executed. If @ref MethodPresetPinsHigh "PresetPinsHigh" has
+        been supplied, those pins are set high. If @ref MethodPresetPinsLow "PresetPinsLow" has
+        been supplied, those pins are set low. There is a breakpoint
+        named AfterPreset which can be stopped at to check the device
+        conditions.
+
+        Then the method executes its primary task. There is a
+        breakpoint named AfterTest in every method which can be
+        stopped at to check the test conditions after the test.
+        
+        For those methods that support characterization, if      
+        @ref MethodCharacterizationEnable "CharacterizationEnable" is TRUE, the characterization operation
+        is performed through the execution of the
+        @ref MethodCharacterizationObject "CharacterizationObject" Margin object. The resultant value is
+        reported to the user through the characterization data output
+        stream.
+
+        After the test, the optional @ref MethodCallAtEnd "CallAtEnd" FunctionCall is
+        executed, if supplied.
+        
+        @par Per- Site Loop
+        
+        The method execution always starts a per-site loop. If the
+        @ref MethodExecuteSitesSerially "ExecuteSitesSerially" parameter is false, execution within the
+        loop is performed for all sites, not just one. At the end of
+        the loop first pass, the code breaks from the loop if the
+        @ref MethodExecuteSitesSerially "ExecuteSitesSerially" parameter is false. If the
+        @ref MethodExecuteSitesSerially "ExecuteSitesSerially" parameter is true, the sites are activated 
+        and tested one-by-one as one would expect. In this case, the
+        AfterTest breakpoint can be stopped at for each site.
+        
+        @par FunctionCall Results
+
+        If any FunctionCall objects used for @ref MethodCallAfterSetup "CallAfterSetup" or
+        @ref MethodCallAtEnd "CallAtEnd" return a TMResultM or EnumM<#TM_RESULT>, results from
+        those routines will be included in the overall result from the
+        test (see CoreFamily::AccumulateResults()).
+
+        */
+//        TM_RETURN        Execute();
+    /** @defgroup MethodCommonEntryParamCheck Method ParamCheck Entry Point
+    @ingroup MethodCommonEntry
+        @par ParamCheck Entry Point
+
+        The ParamCheck entry point is used to check that all
+        required values have been supplied by the user, checks that
+        required relationships between values (for example, two
+        variables may need to be using the same units), and passes the
+        arguments to the drivers to perform driver error checking.
+
+        */
+//        BoolM            ParamCheck();
+        
+    /** @defgroup MethodCommonEntryCallback Method Callback
+    @ingroup MethodCommonEntry
+        The Callback routine is executed during search or characterizations
+        using the method. The Callback includes access to the method setup,
+        and executes the method functionality with the method context.
+        */
+//        static TMResultM Callback();
+    /** @} */
+    
+//     protected:
+        // locally defined parameter variables
+/** @defgroup MethodCommonArgs Method Common Parameters
+@{
+@ingroup Methods 
+Many of the test methods supplied in Unison use a common set of parameter arguments.*/
+        /** @defgroup MethodTestPins TestPins
+        @ingroup MethodCommonArgs
+        A required pin expression that contains the list of pins to be tested in this block.
+        The pins must all be of the same PinType #PINTYPE_TYPE.
+        */
+//        PinML                            TestPins;
+        /** @defgroup MethodLevelsSetup LevelsSetup
+        @ingroup MethodCommonArgs
+        Optional Levels object to be executed before performing the test.
+        If ExecuteSitesSerially is enabled, the Levels object will be executed 
+        for each site prior to the test.
+        */
+//        Levels                           LevelsSetup;
+        /** @defgroup MethodLocalTestSetup LocalTestSetup
+        @ingroup MethodCommonArgs
+        Boolean expression that allows a local test setup definition
+        if set to TRUE. If a local test setup is defined, any test setup previously 
+        defined in a Levels object DCTest column is ignored. The default value for 
+        this parameter is FALSE.        
+        */
+//        BoolS                            LocalTestSetup;
+        /** @defgroup MethodTestLimitSource TestLimitSource
+        @ingroup MethodCommonArgs
+        TestLimitSource - This enumerated type defines the test setup and limits 
+        used. If @ref LTXC::CoreFamily::USE_LOCAL_LIMITS "USE_LOCAL_LIMITS" is selected, the locally-defined test setup and limits 
+        are used.  If @ref LTXC::CoreFamily::USE_LIMIT_STRUCT "USE_LIMIT_STRUCT" is selected, the limits are defined in the 
+        selected limit structure. The default value for this parameter is @ref LTXC::CoreFamily::USE_LOCAL_LIMITS "USE_LOCAL_LIMITS".
+        */
+//        EnumS<*_LIMITS_TYPE_ENUM>        TestLimitSource;
+        /** @defgroup MethodLowLimit LowLimit
+        @ingroup MethodCommonArgs
+        LowLimit - An optional floating point expression that specifies the low limit if using 
+        locally defined test limits.     
+        */
+        /** @defgroup MethodLimitStructure LimitStructure
+        The LimitStructure is used for datalogging the results
+        of executing the test, if the TestLimitSource is 
+        @ref LTXC::CoreFamily::USE_LIMIT_STRUCT "USE_LIMIT_STRUCT".
+        @copydetails LimitStructAPIs */
+//        FloatM                           LowLimit;
+        /** @defgroup MethodHighLimit HighLimit
+        @ingroup MethodCommonArgs
+        HighLimit - An optional floating point expression that specifies the high limit if using 
+        locally defined test limits.
+        */
+//        FloatM                           HighLimit;
+        /** @defgroup MethodCallAfterSetup CallAfterSetup
+        @ingroup MethodCommonArgs
+        Optional FunctionCall object executed after Levels and other setups are performed, but before any device preset conditions.
+        This routine will be executed after execution of the optional LevelsObject, but prior to performing any preset activities or 
+        performing the test.
+        
+        If the CallAfterSetup routine has a return type of TMResultM or EnumM<#TM_RESULT>, 
+        its return value will be included in the block test result
+         (see CoreFamily::AccumulateResults()).
+        
+        If the block test return type is other than TMResultM or EnumM<#TM_RESULT>, 
+        it will be ignored.
+        
+        If ExecuteSitesSerially is enabled, the FunctionCall will be executed 
+        for each site prior to the test.
+        */
+//        FunctionCall                     CallAfterSetup;
+        /**@defgroup MethodPresetLimitSource PresetLimitSource
+        @ingroup MethodCommonArgs
+        PresetLimitSource - This enumerated type defines the test setup and limits
+        used. If @ref LTXC::CoreFamily::USE_LOCAL_LIMITS "USE_LOCAL_LIMITS" is selected, the test setup and limits are
+        defined locally. If @ref LTXC::CoreFamily::USE_LIMIT_STRUCT "USE_LIMIT_STRUCT" is selected, the limits are defined in the 
+        selected limit structure. The default value for this parameter is @ref LTXC::CoreFamily::USE_LOCAL_LIMITS "USE_LOCAL_LIMITS".
+        */
+//        EnumS<LIMITS_TYPE_ENUM>   PresetLimitSource;
+        /** @defgroup MethodPresetTestPins PresetTestPins
+        @ingroup MethodCommonArgs
+        PresetTestPins - A pin expression that contains the list of pins 
+        to be tested during preset pattern execution.
+        This parameter is required if PresetPatterns is specified.
+        Pins must all be of PinType #PINTYPE_DIGITAL_PIN.        
+        */
+        /** @defgroup MethodPresetLimitStructure PresetLimitStructure
+        The PresetLimitStructure is used for datalogging the results
+        of executing the PresetPatterns, if the PresetLimitSource is 
+        @ref LTXC::CoreFamily::USE_LIMIT_STRUCT "USE_LIMIT_STRUCT".
+        @copydetails LimitStructAPIs */
+//        PinML                            PresetTestPins;
+        /** @defgroup MethodPresetPatterns PresetPatterns
+        @ingroup MethodCommonArgs
+        PresetPatterns - String expression specifying the Test Pattern or PatternBurst to
+        be executed during device preset or during synchronous testing. The Pattern or
+        PatternBurst must exist in the PatternSetup or PatternSequence object specified
+        in a the TestGroup object Entry Objects fields.
+        */
+//        StringS                          PresetPatterns;
+        /** @defgroup MethodOverridePatternFails OverridePatternFails
+        @ingroup MethodCommonArgs
+        OverridePatternFails - Boolean expression that causes the pattern to be executed
+        ignoring failures if set to TRUE. The default value for this parameter is FALSE.
+        */
+//        BoolS                            OverridePatternFails;
+        /** @defgroup MethodPresetExpectedResult PresetExpectedResult
+        @ingroup MethodCommonArgs
+        PresetExpectedResult - #EXPECTED_RESULT expression that defines the expected result for
+        the Preset Pattern execution.  Allows the user to run a pattern that is expected to
+        fail and still get a #TM_PASS datalog.  If this parameter is set to #ER_FAIL and
+        the pattern passes then the result of the test would be #TM_FAIL.  The default value
+        for this parameter is #ER_PASS.
+        */
+//        ExpectedResultS                  PresetExpectedResult;
+        /** @defgroup MethodPresetPinsHigh PresetPinsHigh
+        @ingroup MethodCommonArgs     
+        PresetPinsHigh - An optional list of pins to force high during
+        device preset. This preset occurs after preset pattern
+        execution and PresetPinsHigh. Pins must all be of PinType
+        #PINTYPE_DIGITAL_PIN. It is up to the method user set the drive
+        mode to #DIGITAL_DRV_MODE_PATTERN and to connect the pins. The
+        method uses
+        @ref UTL_DIGITAL::SetDriveState() "DIGITAL.SetDriveState(PresetPinsHigh, DIGITAL_DRV_STATE_HIGH)"
+        to set the driver state.
+        
+        */
+//        PinML                            PresetPinsHigh;
+        /** @defgroup MethodPresetPinsLow PresetPinsLow
+        @ingroup MethodCommonArgs
+        PresetPinsLow - An optional list of pins to force low during
+        device preset. This preset occurs after preset pattern
+        execution and PresetPinsHigh. Pins must all be of PinType
+        #PINTYPE_DIGITAL_PIN. It is up to the method user set the
+        drive mode to #DIGITAL_DRV_MODE_PATTERN and to connect the
+        pins. The method uses
+        @ref UTL_DIGITAL::SetDriveState() "DIGITAL.SetDriveState(PresetPinsLow, DIGITAL_DRV_STATE_LOW)"
+        to set the driver state.
+        */
+//        PinML                            PresetPinsLow;
+        /** @defgroup MethodCallAfterPreset CallAfterPreset
+        @ingroup MethodCommonArgs
+        Optional FunctionCall object executed after any device preset 
+        conditions are applied, but before the test is performed.
+        */
+//        FunctionCall                     CallAfterPreset;
+        /** @defgroup MethodMeasurementDelay MeasurementDelay
+        @ingroup MethodCommonArgs
+        MeasurementDelay - An optional floating point expression of type seconds that 
+        specifies the user delay forced after completion of the test setup, but before
+        the measurement is performed. If omitted, the minimum instrument delay will be
+        asserted.
+        */
+//        FloatS                           MeasurementDelay;
+        /** @defgroup MethodMethodOfTest MethodOfTest
+        @ingroup MethodCommonArgs
+        MethodOfTest - #MEASURE_METHOD expression selects test sequencing methodology.<br>
+        Available methods are:
+        
+        @starttable
+          @startrow
+             @header{ Value }
+             @header{ Method }
+          @endrow
+          @startrow
+             @cell{ #MEASURE_PARALLEL }
+             @cell{ Performs tests in parallel if supported by the instrument }
+          @endrow
+          @startrow
+             @cell{ #MEASURE_SERIAL }
+             @cell{ Performs tests serially }
+          @endrow
+        @endtable
+        The default value for this parameter is #MEASURE_PARALLEL.
+        */
+//        EnumS<MEASURE_METHOD>            MethodOfTest;
+        /** @defgroup MethodCallAtEnd CallAtEnd
+        @ingroup MethodCommonArgs
+        Optional FunctionCall object executed after the test is executed, before the block exits.
+
+        An optional FunctionCall object allowing execution of any 
+        valid Unison function. This routine will be executed after completion of 
+        the test execution and datalog activities.
+        
+        If the CallAtEnd routine has a return type of TMResultM or EnumM<#TM_RESULT>, 
+        its return value will be included in the block test result
+         (see CoreFamily::AccumulateResults()).
+        
+        If the block test return type is other than TMResultM or EnumM<#TM_RESULT>,
+        it will be ignored.
+        
+        If ExecuteSitesSerially is enabled, the FunctionCall will be executed 
+        for each site after completion of the test.
+        */
+//        FunctionCall                     CallAtEnd;
+        /** @defgroup MethodShowAdditionalArgs ShowAdditionalArgs
+        @ingroup MethodCommonArgs
+        Boolean expression that enables display of additional
+        arguments if set to TRUE. The default value for this parameter is FALSE.
+        */
+//        BoolS                            ShowAdditionalArgs;
+        /** @defgroup MethodShowPresetArgs ShowPresetArgs
+        @ingroup MethodCommonArgs
+        Boolean expression that enables the display of all the preset
+        arguments if set to TRUE. The default value for this parameter is FALSE.
+        */
+//        BoolS                            ShowAdditionalArgs;
+        /** @defgroup MethodMeasurementAverages MeasurementAverages
+        @ingroup MethodCommonArgs
+        MeasurementAverages - An optional unsigned expression that specifies the number
+        of samples to average to calculate the measurement. If omitted, the default of
+        5 samples will be asserted.
+        */
+//        UnsignedS                        MeasurementAverages;
+        /** @defgroup MethodPresetPatternMinorID PresetPatternMinorID
+        @ingroup MethodCommonArgs
+        PresetPatternMinorID - integer expression added to the TestGroup object major ID to calculate the
+        datalog test ID during preset pattern execution. The value specified has additional 
+        functionality as shown in the following table:
+        @starttable
+          @startrow
+             @header{ MinorID }
+             @header{ Effect }
+          @endrow
+          @startrow
+             @cell{ 0 (zero) }
+             @cell{ Minor ID is incremented by one from last datalogged minor ID. }
+          @endrow
+          @startrow
+             @cell{ (empty) }
+             @cell{ Minor ID is set to 12000 plus the block number. }
+          @endrow
+          @startrow
+             @cell{ integer }
+             @cell{ Integer value is used as the minor ID for all pins datalogged. }
+          @endrow
+          @startrow
+             @cell{ BitComplement(integer) }
+             @cell{ For MinorID values less than zero\, the one's complemented (all bits inverted) 
+                value is used as the starting minor ID\, with each pin datalogged 
+                minor ID incremented by one from the previous pin. In the TestTool argument cell\,
+                for example\, you can use the expression "BitComplement(MyMinorID)" to set these to start at the 
+                desired MyMinorID value. }
+          @endrow
+        @endtable
+        */
+//        IntS                             PresetPatternMinorID;
+        /** @defgroup MethodPresetDatalogText PresetDatalogText
+        @ingroup MethodCommonArgs
+        PresetDatalogText - Optional string that is passed into the Comment parameter of
+        DLOG.Value() or DLOG.Functional() as appropriate.  The default value for this parameter 
+        is empty, which results in UTL_VOID being passed to the datalogging functions.  The 
+        datalogger will then use it's default comment text as described in the documentation for 
+        the relevant functions.
+        */
+//        StringS                          PresetDatalogText;
+        /** @defgroup MethodPresetFailBin PresetFailBin
+        @ingroup MethodCommonArgs
+        PresetFailBin - Optional Bin object that is passed into the FailBin parameter of 
+        DLOG.Value() or DLOG.Functional() as appropriate.  The default value for this parameter
+        is empty, which results in UTL_VOID being passed to the datalogging functions.
+        */
+//        Bin                              PresetFailBin;
+        /** @defgroup MethodDisablePatternDatalog DisablePatternDatalog
+        @ingroup MethodCommonArgs
+        DisablePatternDatalog - Boolean expression that suppresses datalog generation
+        if set to TRUE. The default value for this parameter is FALSE.
+        */
+//        BoolS                            DisablePatternDatalog;
+        /** @defgroup MethodMinorID MinorID
+        @ingroup MethodCommonArgs
+        MinorID - integer expression added to the TestGroup object major ID to calculate the 
+        datalog test ID. The value specified has additional functionality as shown 
+        in the following table:
+        
+        @starttable
+          @startrow
+             @header{ MinorID }
+             @header{ Effect }
+          @endrow
+          @startrow
+             @cell{ 0 (zero) }
+             @cell{ Minor ID is incremented by one from last datalogged minor ID. }
+          @endrow
+          @startrow
+             @cell{ (empty) }
+             @cell{ Minor ID is set to 10000 plus the block number. }
+          @endrow
+          @startrow
+             @cell{ integer }
+             @cell{ Integer value is used as the minor ID for all pins datalogged. }
+          @endrow
+          @startrow
+             @cell{ BitComplement(integer) }
+             @cell{ For MinorID values less than zero\, the one's complemented (all bits inverted) 
+                value is used as the starting minor ID\, with each pin datalogged 
+                minor ID incremented by one from the previous pin. In the TestTool argument cell\,
+                for example\, you can use the expression "BitComplement(MyMinorID)" to set these to start at the 
+                desired MyMinorID value. }
+          @endrow
+        @endtable
+
+        */
+//        IntS                             MinorID;
+        /** @defgroup MethodDatalogText DatalogText
+        @ingroup MethodCommonArgs
+        DatalogText - Optional string that is passed into the Comment parameter of DLOG.Value() 
+        or DLOG.Functional() as appropriate.  The default value for this parameter is empty, 
+        which results in UTL_VOID being passed to the datalogging functions.  The datalogger 
+        will then use it's default comment text as described in the documentation for the relevant 
+        functions.
+        */
+//        StringS                          DatalogText;
+        /** @defgroup MethodFailBin FailBin
+        @ingroup MethodCommonArgs
+        FailBin - Optional Bin object that is passed into the FailBin parameter of DLOG.Value() 
+        or DLOG.Functional() as appropriate.  The default value for this parameter is empty, 
+        which results in UTL_VOID being passed to the datalogging functions.
+        */
+        Bin                              FailBin;
+        /** @defgroup MethodDisableDatalog DisableDatalog
+        @ingroup MethodCommonArgs
+        DisableDatalog - Boolean expression that suppresses datalog generation
+        if set to TRUE. The default value for this parameter is FALSE.
+        */
+//        BoolS                            DisableDatalog;
+        /** @defgroup MethodSimulatedTestResult SimulatedTestResult
+        @ingroup MethodCommonArgs
+        Test result expression returned by the block in
+        simulation mode. The default value for this parameter is TM_PASS.
+        In simulation, this result becomes the block result for the method,
+        overriding other determinations of pass or fail.  Each method provides
+        a mechanism to override this behavior and use other simulated
+        measurement results instead of this value.  On actual tester hardware 
+        SimulatedTestResult has no affect at all on the method block 
+        result.
+        */
+//        TMResultM                        SimulatedTestResult;
+        /** @defgroup MethodExecuteSitesSerially ExecuteSitesSerially
+        @ingroup MethodCommonArgs
+        Boolean expression that causes the test to execute the 
+        sites individually in a serial site loop if set to TRUE. The default value
+        for this parameter is FALSE.
+        */
+//        BoolS                            ExecuteSitesSerially;
+        /** @defgroup MethodEnablePerPinMeasurements EnablePerPinMeasurements
+        @ingroup MethodCommonArgs
+        EnablePerPinMeasurements - Boolean expression that controls collection of additional
+        measurement details if set to TRUE. The default value for this parameter is FALSE.
+        */
+//        BoolS                            EnablePerPinMeasurements;
+        /** @defgroup MethodPerPinMeasurements PerPinMeasurements
+        @ingroup MethodCommonArgs
+        PerPinMeasurements - Output multisite floating point array containing
+        per pin measurement values.
+        */
+//        FloatM1D                         PerPinMeasurements;
+        /** @defgroup MethodSimulatedPerPinMeasurements SimulatedPerPinMeasurements
+        @ingroup MethodCommonArgs
+        SimulatedPerPinMeasurements - Multisite floating point array of values
+        to be returned in PerPinMeasurements when in simulation mode.
+        */
+//        FloatM1D                         SimulatedPerPinMeasurements;
+        /** @defgroup MethodCharacterizationEnable CharacterizationEnable
+        @ingroup MethodCommonArgs
+        CharacterizationEnable - Boolean expression that enables execution of the
+        optional CharacterizationObject when set to TRUE. The default value for
+        this parameter is FALSE.
+        */
+//        BoolS                            CharacterizationEnable;
+        /** @defgroup MethodCharacterizationObject CharacterizationObject
+        @ingroup MethodCommonArgs
+        CharacterizationObject - Optional Margin object executed when CharacterizationEnable
+        is set to TRUE.
+        */
+//        Margin                           CharacterizationObject;
+   /** @} */

@@ -1,0 +1,1334 @@
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureVertical
+ *  Purpose:  This function configures the most common attributes of 
+ *            the oscilloscope vertical subsystem.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureVertical (ViSession vi, 
+                                              ViConstString channel, 
+                                              ViReal64 range, 
+                                              ViReal64 offset, 
+                                              ViInt32 coupling, 
+                                              ViReal64 probeAttenuation, 
+                                              ViBoolean enabled)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION, 
+                                           0, probeAttenuation), 
+                                           6, "Probe Attenuation");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                           0, range), 3, "Range");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET, 
+                                           0, offset), 4, "Offset");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channel, 
+                                          @REPLACE[MacroPrefix]_ATTR_VERTICAL_COUPLING, 
+                                          0, coupling), 5, "Coupling");
+    viCheckParm( Ivi_SetAttributeViBoolean (vi, channel, 
+                                            @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED, 
+                                            0, enabled), 7, "Enabled");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureChanCharacteristics
+ *  Purpose:  This function configures the less common attributes of 
+ *            the oscilloscope vertical subsystem.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureChanCharacteristics (ViSession vi,
+                                                         ViConstString channel,
+                                                         ViReal64 inputImpedance,
+                                                         ViReal64 bandwidth)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_INPUT_IMPEDANCE, 
+                                           0, inputImpedance), 
+                                           3, "Input Impedance");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_BANDWIDTH, 
+                                           0, bandwidth), 
+                                           4, "Bandwidth");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_AutoProbeSenseValue
+ *  Purpose:  This function returns the actual probe attenuation when you
+ *            configure the oscilloscope to sense the probe attenuation.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_AutoProbeSenseValue (ViSession vi,
+                                                ViConstString channel,
+                                                ViReal64 *autoProbeSenseValue)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (autoProbeSenseValue == VI_NULL)
+        {
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 3,
+                     "Null address for Auto Probe Sense Value");
+        }
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel, 
+                                        @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE, 
+                                        0, autoProbeSenseValue));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureHorizontal
+ *  Purpose:  This function configures the most common attributes of
+ *            the oscilloscope horizontal subsystem.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureHorizontal (ViSession vi, 
+                                                ViReal64 timePerRecord, 
+                                                ViInt32 minNumPts, 
+                                                ViReal64 refPosition)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD, 
+                                           0, timePerRecord), 
+                                           2, "Time Per Record");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS, 
+                                          0, minNumPts), 
+                                          3, "Minimum Record Length");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_REF_POSITION, 
+                                           0, refPosition), 
+                                           4, "Trigger Position");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ActualRecordLength
+ *  Purpose:  This function returns the actual waveform record length the 
+ *            oscilloscope acquires.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ActualRecordLength (ViSession vi,
+                                               ViInt32 *actualRecordLength)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (actualRecordLength == VI_NULL)
+        {
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 2,
+                     "Null address for Actual Record Length");
+        }
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH,
+                                       0, actualRecordLength));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureTriggerSource
+ *  Purpose:  This function configures the common triggering attributes such
+ *            as trigger source, trigger type, trigger delay and holdoff.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureTriggerSource (ViSession vi, 
+                                                    ViConstString triggerSource, 
+                                                    ViInt32 triggerType, 
+                                                    ViReal64 triggerDelay, 
+                                                    ViReal64 holdoff)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViString (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE, 
+                                           0, triggerSource), 2, "Trigger Source");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_TYPE, 
+                                          0, triggerType), 3, "Trigger Type");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY_TIME, 
+                                           0, triggerDelay), 4, "Trigger Delay");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_HOLDOFF, 
+                                           0, holdoff), 5, "Trigger Holdoff");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureEdgeTrigger
+ *  Purpose:  This function configures the edge triggering attributes.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureEdgeTrigger (ViSession vi, 
+                                                  ViReal64 level, 
+                                                  ViInt32 triggerCoupling, 
+                                                  ViInt32 slope)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, 
+                                           0, level), 2, "Trigger Level");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUPLING, 
+                                          0, triggerCoupling), 
+                                          3, "Trigger Coupling");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE, 
+                                          0, slope), 4, "Trigger Slope");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureTVTrigger
+ *  Purpose:  This function configures the scope for TV triggering.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureTVTrigger (ViSession vi, 
+                                               ViInt32 TVSignalType, 
+                                               ViInt32 TVField, 
+                                               ViInt32 TVLine, 
+                                               ViInt32 TVPolarity)
+
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_SIGNAL_TYPE, 
+                                          0, TVSignalType), 
+                                          2, "TV Signal Type");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_FIELD, 
+                                          0, TVField), 
+                                          3, "TV Trigger Field");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_LINE, 
+                                          0, TVLine), 
+                                          4, "TV Trigger Line");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_POLARITY, 
+                                          0, TVPolarity), 
+                                          5, "TV Trigger Polarity");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureRuntTrigger
+ *  Purpose:  This function configures the scope for runt triggering.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureRuntTrigger (ViSession vi, 
+                                                 ViReal64 runtLowThreshold, 
+                                                 ViReal64 runtHighThreshold, 
+                                                 ViInt32 runtPolarity)
+
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_RUNT_LOW_THRESHOLD, 
+                                           0, runtLowThreshold), 
+                                           2, "Runt Low Threshold");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_RUNT_HIGH_THRESHOLD, 
+                                           0, runtHighThreshold), 
+                                           3, "Runt High Threshold");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_RUNT_POLARITY, 
+                                          0, runtPolarity), 
+                                          4, "Runt Trigger Polarity");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureGlitchTrigger
+ *  Purpose:  This function configures the scope for glitch triggering.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureGlitchTrigger (ViSession vi, 
+                                                   ViReal64 level, 
+                                                   ViReal64 glitchWidth, 
+                                                   ViInt32 glitchPolarity)
+
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, 
+                                           0, level), 
+                                           2, "Trigger Level");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_GLITCH_WIDTH, 
+                                           0, glitchWidth), 
+                                           3, "Glitch Width");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_GLITCH_POLARITY, 
+                                          0, glitchPolarity), 
+                                          4, "Glitch Trigger Polarity");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureWidthTrigger
+ *  Purpose:  This function configures the scope for width triggering.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureWidthTrigger (ViSession vi, 
+                                                  ViReal64 level, 
+                                                  ViReal64 widthLowThreshold, 
+                                                  ViReal64 widthHighThreshold, 
+                                                  ViInt32 widthPolarity, 
+                                                  ViInt32 widthCondition)
+
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, 
+                                           0, level), 
+                                           2, "Trigger Level");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_WIDTH_LOW_THRESHOLD, 
+                                           0, widthLowThreshold), 
+                                           3, "Width Low Threshold");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_WIDTH_HIGH_THRESHOLD, 
+                                           0, widthHighThreshold), 
+                                           4, "Width High Threshold");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_WIDTH_POLARITY, 
+                                          0, widthPolarity), 
+                                          5, "Width Trigger Polarity");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_WIDTH_CONDITION, 
+                                          0, widthCondition), 
+                                          6, "Width Trigger Condition");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureAcquisition
+ *  Purpose:  This function sets the waveform acquisition type.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureAcquisition (ViSession vi,
+                                                  ViInt32 acquisitionType)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE, 
+                                          0, acquisitionType), 2, 
+                                          "Acquisition Type");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureNumAverages
+ *  Purpose:  This function sets the number of averages for the averaging
+ *            acquisition type.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureNumAverages (ViSession vi,
+                                                  ViInt32 numberOfAverages)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_NUM_AVERAGES, 
+                                          0, numberOfAverages), 2, 
+                                          "Number Of Averages");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureNumEnvelopes
+ *  Purpose:  This function sets the number of envelopes for the envelope
+ *            acquisition type.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureNumEnvelopes (ViSession vi,
+                                                   ViInt32 numberOfEnvelopes)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_NUM_ENVELOPES, 
+                                          0, numberOfEnvelopes), 2, 
+                                          "Number Of Envelopes");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureInterpolation
+ *  Purpose:  This function sets the interpolation method for calculating
+ *            missing points in the waveform record.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureInterpolation (ViSession vi,
+                                                    ViInt32 interpolation)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_INTERPOLATION, 
+                                          0, interpolation), 2, 
+                                          "Interpolation");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SampleMode
+ *  Purpose:  This function returns the sample mode the oscilloscope uses for
+ *            the acquisition.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_SampleMode (ViSession vi, ViInt32 *sampleMode)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (sampleMode == VI_NULL)
+        {
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 2,
+                     "Null address for Sample Mode");
+        }
+   checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_SAMPLE_MODE, 
+                                      0, sampleMode));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureRefLevels
+ *  Purpose:  This function configures the reference levels for
+ *            waveform measurements.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureRefLevels (ViSession vi,
+                                                ViReal64 low, 
+                                                ViReal64 mid, 
+                                                ViReal64 high)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_MEAS_LOW_REF, 
+                                           0, low), 2, "Low");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_MEAS_MID_REF, 
+                                           0, mid), 3, "Mid");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_MEAS_HIGH_REF, 
+                                           0, high), 4, "High");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_AutoSetup                                     
+ *  Purpose:  This function performs an autosetup on the instrument.        
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_AutoSetup (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE: ==============================================================*
+        Do actual instrument I/O only if not simulating.  Example:            
+
+        viCheckErr( viPrintf (io, "<auto setup cmd>;"));                                
+
+        If you access the instrument via Set and Get Attribute in this        
+        function, delete this "if" block.                              
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( Ivi_InvalidateAllAttributes (vi));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ReadWaveform
+ *  Purpose:  This function initiates a new waveform acquisition and
+ *            returns a waveform from a specific channel.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ReadWaveform (ViSession vi, 
+                                         ViConstString channel, 
+                                         ViInt32 waveformSize, 
+                                         ViInt32 maxTime, 
+                                         ViReal64 waveform[], 
+                                         ViInt32 *actualPoints, 
+                                         ViReal64 *initialX, 
+                                         ViReal64 *xIncrement)
+{
+    ViBoolean   channelEnabled;
+    ViInt32     acquisitionType;
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /* Parameter Checking */
+    /* Note: Not checking the following parameters: channel, waveformSize, maxTime */
+
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel, 
+                                         @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED, 
+                                         0, &channelEnabled));
+    if (!channelEnabled)
+        viCheckErrElab (@REPLACE[MacroPrefix]_ERROR_CHANNEL_NOT_ENABLED, 
+                        "Cannot read waveform from disabled channel.");
+
+    /*=CHANGE: ==============================================================*
+        If your instrument driver does not support the 
+        @REPLACE[MacroPrefix]_ACQUISITION_TYPE extended attribute, delete the 
+        following lines of code that check its current setting. 
+        If the driver does support the attribute, change the code below only if
+        the driver does not support the @REPLACE[MacroPrefix]_VAL_PEAK_DETECT or
+        @REPLACE[MacroPrefix]_VAL_ENVELOPE values.
+     *============================================================END=CHANGE=*/
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE, 
+                                       0, &acquisitionType));
+
+    if (acquisitionType == @REPLACE[MacroPrefix]_VAL_PEAK_DETECT || 
+        acquisitionType == @REPLACE[MacroPrefix]_VAL_ENVELOPE)
+        {
+        viCheckErrElab (IVI_ERROR_INVALID_CONFIGURATION, 
+                        "Use ReadMinMaxWaveform for acquisition types "
+                        "Peak Detect or Envelope.");
+        }
+        
+    if (waveform == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Waveform");
+    if (actualPoints == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 6, "Null address for Actual Points");
+    if (initialX == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 7, "Null address for Initial X");
+    if (xIncrement == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 8, "Null address for X Increment");
+
+
+    /* Read Waveform */
+    checkErr( @REPLACE[Prefix]_InitiateAcquisition (vi)); 
+    checkErr( @REPLACE[Prefix]_WaitForOPC (vi, maxTime)); 
+    checkErr( @REPLACE[Prefix]_FetchWaveform (vi, channel, waveformSize, waveform, 
+                                      actualPoints, initialX, xIncrement));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ReadMinMaxWaveform                            
+ *  Purpose:  This function initiates new waveform acquisition and           
+ *            returns min and max waveforms from a specific channel.         
+ *            Call this function only when @REPLACE[MacroPrefix]_ATTR_ACQUISTION_TYPE       
+ *            is @REPLACE[MacroPrefix]_VAL_PEAK_DETECT or @REPLACE[MacroPrefix]_VAL_ENVELOPE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ReadMinMaxWaveform (ViSession vi, 
+                                               ViConstString channel, 
+                                               ViInt32 waveformSize, 
+                                               ViInt32 maxTime, 
+                                               ViReal64 minWaveform[], 
+                                               ViReal64 maxWaveform[], 
+                                               ViInt32 *actualPoints, 
+                                               ViReal64 *initialX, 
+                                               ViReal64 *xIncrement)
+{
+    ViBoolean   channelEnabled;
+    ViInt32     acquisitionType;
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /* Parameter Checking */
+    /* Note: Not checking the following parameters: channel, waveformSize, maxTime */
+
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel, @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED, 
+                                         0, &channelEnabled));
+    if (!channelEnabled)
+        viCheckErrElab (@REPLACE[MacroPrefix]_ERROR_CHANNEL_NOT_ENABLED, 
+                        "Cannot read waveform from disabled channel.");
+
+    /*=CHANGE: ==============================================================*
+        If either of the values (@REPLACE[MacroPrefix]_VAL_PEAK_DETECT or     
+        @REPLACE[MacroPrefix]_VAL_ENVELOPE) are not supported, change     
+        the code below.                                                   
+     *============================================================END=CHANGE=*/
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE, 
+                                       0, &acquisitionType));
+
+    if (acquisitionType != @REPLACE[MacroPrefix]_VAL_PEAK_DETECT && 
+        acquisitionType != @REPLACE[MacroPrefix]_VAL_ENVELOPE)
+        {
+        viCheckErrElab(IVI_ERROR_INVALID_CONFIGURATION, 
+                        "Use Read/FetchMinMaxWaveform only for acquisition types "
+                        "Peak Detect or Envelope.");
+        }
+
+    if (minWaveform == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for minWaveform");
+            
+    if (maxWaveform == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 6, "Null address for maxWaveform");
+
+    if (actualPoints == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 7, "Null address for Actual Points");
+
+    if (initialX == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 8, "Null address for Initial X");
+        
+    if (xIncrement == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 9, "Null address for X Increment");
+
+    /* Read Min and Max Waveforms */
+    checkErr( @REPLACE[Prefix]_InitiateAcquisition (vi));
+    
+    checkErr( @REPLACE[Prefix]_WaitForOPC (vi, maxTime));
+    
+    checkErr( @REPLACE[Prefix]_FetchMinMaxWaveform (vi, channel, waveformSize, minWaveform, 
+                                            maxWaveform, actualPoints, initialX, xIncrement));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ReadWaveformMeasurement                       
+ *  Purpose:  This function initiates a new waveform acquisition and         
+ *            returns a specified waveform measurement from a specific       
+ *            channel.                                                       
+ *****************************************************************************/
+static IviRangeTableEntry measFuncTableEntries[] =       
+    { /* Discrete Value,                   Not Used, Not Used,   CmdStr CmdValue*/
+        {@REPLACE[MacroPrefix]_VAL_RISE_TIME,               0,        0,      "RISE",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_FALL_TIME,               0,        0,      "FALL",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_FREQUENCY,               0,        0,      "FREQ",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_PERIOD,                  0,        0,      "PER",      0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_RMS,             0,        0,      "VRMS",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_PEAK_TO_PEAK,    0,        0,      "VPP",      0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_MAX,             0,        0,      "VMAX",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_MIN,             0,        0,      "VMIN",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_HIGH,            0,        0,      "VTOP",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_LOW,             0,        0,      "VBAS",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_AVERAGE,         0,        0,      "VAV",      0}, 
+        {@REPLACE[MacroPrefix]_VAL_WIDTH_NEG,               0,        0,      "WNEG",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_WIDTH_POS,               0,        0,      "WPOS",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_DUTY_CYCLE_NEG,          0,        0,      "DTYN",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_DUTY_CYCLE_POS,          0,        0,      "DTYP",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_AMPLITUDE,               0,        0,      "VAMP",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_CYCLE_RMS,       0,        0,      "CRMS",     0}, 
+        {@REPLACE[MacroPrefix]_VAL_VOLTAGE_CYCLE_AVERAGE,   0,        0,      "CAV",      0}, 
+        {IVI_RANGE_TABLE_LAST_ENTRY}  /* end of table */
+    };   
+static IviRangeTable measFuncTable =       
+    {
+        IVI_VAL_DISCRETE, VI_FALSE, VI_FALSE, VI_NULL, measFuncTableEntries
+    };
+
+ViStatus _VI_FUNC @REPLACE[Prefix]_ReadWaveformMeasurement (ViSession vi, 
+                                                    ViConstString channel, 
+                                                    ViInt32 measFunction, 
+                                                    ViInt32 maxTime, 
+                                                    ViReal64 *measurement)
+{
+    ViBoolean   channelEnabled;
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /* Parameter Checking */
+    /* Note: Not checking the following parameters: channel, maxTime */
+
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel, @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED, 
+                                         0, &channelEnabled));
+    if (!channelEnabled)
+        viCheckErrElab (@REPLACE[MacroPrefix]_ERROR_CHANNEL_NOT_ENABLED, 
+                        "Cannot read waveform from disabled channel.");
+
+    viCheckParm( Ivi_GetViInt32EntryFromValue (measFunction, &measFuncTable, VI_NULL, VI_NULL, 
+                                                VI_NULL, VI_NULL, VI_NULL, VI_NULL), 
+                                                3, "Measurement Function");
+    if (measurement == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Measurement");
+    
+    /* Read Waveform Measurement */
+    checkErr( @REPLACE[Prefix]_InitiateAcquisition (vi));
+    
+    checkErr( @REPLACE[Prefix]_WaitForOPC (vi, maxTime));
+    
+    checkErr( @REPLACE[Prefix]_FetchWaveformMeasurement (vi, channel, measFunction, 
+                                                 measurement));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_InitiateAcquisition
+ *  Purpose:  This function initiates waveform acquisition.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_InitiateAcquisition (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     recordLen, minNumPts;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /*
+           If the minimum number of points is greater than the 
+           record length, then another attribute must have changed the
+           record length of the oscilloscope and invalidated the 
+           @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH attribute.
+        */
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH, 
+                                       0, &recordLen));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS, 
+                                       0, &minNumPts));
+    if (minNumPts > recordLen)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION, 
+                        "Current record length is less than the minimum number of points.");
+
+    if (!Ivi_Simulating (vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi); /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+                                                   
+    /*=CHANGE: ==============================================================*
+        See NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS for 
+        an explanation of the relation between the record length and the
+        minimum number of points.
+        
+        Do actual instrument I/O only if not simulating.  Example:
+
+        viCheckErr( viBufWrite (io, ":DIG;", 5, VI_NULL));
+     *============================================================END=CHANGE=*/
+        }
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SendSWTrigger
+ *  Purpose:  This function sends a software command to trigger the instrument.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SendSWTrigger (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE: ==============================================================*
+        Do actual instrument I/O only if not simulating.  Example:
+
+        viCheckErr( viBufWrite (io, "*TRG;", 5, VI_NULL));
+
+        If you access the instrument via Set and Get Attribute in this
+        function, delete this "if" block.
+     *============================================================END=CHANGE=*/
+        }
+
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_AcquisitionStatus
+ *  Purpose:  This function determines if an acquisition is in
+ *            progress or has completed. If it cannot determine the acquisition
+ *            status, it returns @REPLACE[MacroPrefix]_VAL_ACQ_STATUS_UNKNOWN.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_AcquisitionStatus (ViSession vi, 
+                                              ViInt32 *statusRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     status = @REPLACE[MacroPrefix]_VAL_ACQ_STATUS_UNKNOWN;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (statusRef == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 2, "Null address for Status");
+     
+
+    /*=CHANGE: ==============================================================*
+        If your instrument does not support queries while acquiring data
+        (in other words, if sending a query to the instrument can cause it to 
+        fail in any way), delete the following example code from the driver. 
+        This function initializes status to the @REPLACE[MacroPrefix]_VAL_ACQ_STATUS_UNKNOWN 
+        value, and the function returns this value in the statusRef output 
+        parameter.
+        
+        Otherwise, modify the example code to query the acquisition status 
+        for your instrument.
+        
+    if (!Ivi_Simulating (vi))                // call only when locked 
+        {
+        ViSession   io = Ivi_IOSession (vi); // call only when locked 
+        ViInt32     pct = 0;
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        // Do actual instrument I/O only if not simulating.  Example:            
+
+        viCheckErr( viPrintf (io, ":ACQ:STAT?"));
+        viCheckErr( viScanf (io, "%d", &pct));
+        if (pct<100)
+            status = @REPLACE[MacroPrefix]_VAL_ACQ_IN_PROGRESS;
+        else
+            status = @REPLACE[MacroPrefix]_VAL_ACQ_COMPLETE;
+        }
+    else if (Ivi_UseSpecificSimulation (vi)) // call only when locked
+        {
+        status = @REPLACE[MacroPrefix]_VAL_ACQ_COMPLETE;
+        }
+     *============================================================END=CHANGE=*/
+
+Error:
+    *statusRef = status;
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_FetchWaveform
+ *  Purpose:  This function fetches a waveform from a specified
+ *            channel from a previously initiated acquisition.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_FetchWaveform (ViSession vi, 
+                                          ViConstString channel, 
+                                          ViInt32 waveformSize, 
+                                          ViReal64 waveform[], 
+                                          ViInt32 *actualPoints, 
+                                          ViReal64 *initialX, 
+                                          ViReal64 *xIncrement)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViInt32         acquisitionType;
+    ViConstString   channelName;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Parameter Checking */
+    /* Note: Not checking the waveformSize parameter */
+
+    viCheckParm( Ivi_CoerceChannelName (vi, channel, &channelName), 2, "Channel");
+    
+    if (waveform == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Waveform");
+            
+    if (actualPoints == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Actual Points");
+            
+    if (initialX == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 6, "Null address for Initial X");
+
+    if (xIncrement == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 7, "Null address for X Increment");
+
+    /*=CHANGE: ==============================================================*
+        If your instrument driver does not support the 
+        @REPLACE[MacroPrefix]_ACQUISITION_TYPE extended attribute, delete the 
+        following lines of code that check its current setting. 
+        If the driver does support the attribute, change the code below only if
+        the driver does not support the @REPLACE[MacroPrefix]_VAL_PEAK_DETECT or
+        @REPLACE[MacroPrefix]_VAL_ENVELOPE values.
+     *============================================================END=CHANGE=*/
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE, 
+                                       0, &acquisitionType));
+
+    if (acquisitionType == @REPLACE[MacroPrefix]_VAL_PEAK_DETECT || 
+        acquisitionType == @REPLACE[MacroPrefix]_VAL_ENVELOPE)
+        {
+        viCheckErrElab (IVI_ERROR_INVALID_CONFIGURATION, 
+                        "Use FetchMinMaxWaveform for acquisition types "
+                        "Peak Detect or Envelope.");
+        }
+    
+    /* Fetch Waveform */
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call only when locked */
+        ViChar      rdBuf[5000];
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE: ==============================================================*
+        Do actual instrument I/O only if not simulating.  Example:
+        
+        viCheckErr( viPrintf (io, ":WAV %s:DATA?", channelName));
+        viCheckErr( viRead (io, rdBuf, 5000, VI_NULL));
+
+        Change the number of elements in the rdBuf array as appropriate for your
+        instrument's maximum record size.
+        Convert the rdBuf raw data here to a double precision floating point
+        numbers and store the data in the waveform array.
+        Read the waveform preamble from the instrument to get the initial X 
+        and X increment values.
+        If the oscilloscope did not resolve all points in the waveform record,
+        replace such points with the IVI_VAL_NAN value.  The function should 
+        return the @REPLACE[MacroPrefix]__WARN_INVALID_WFM_ELEMENT
+        warning in this case.
+     *============================================================END=CHANGE=*/
+        }
+    else if (Ivi_UseSpecificSimulation (vi)) /* call only when locked */
+        {
+        ViInt32     x;
+        ViReal64    yRange;
+        ViInt32     triggerSlope, coup;
+        ViReal64    k, level, theta;
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS, 
+                                           0, actualPoints));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channel, 
+                                            @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                            0, &yRange)); 
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE, 
+                                           0, &triggerSlope));
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUPLING, 
+                                           0, &coup));
+        checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, 
+                                            @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, 
+                                            0, &level));
+        checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, 
+                                            @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD, 
+                                            0, xIncrement));
+        theta = asin (2*level/yRange);
+        if (triggerSlope == @REPLACE[MacroPrefix]_VAL_POSITIVE)
+            k = 1.0;
+        else 
+            k = -1.0;
+        
+        *initialX = 0.0;
+        if( *actualPoints>waveformSize ) 
+            *actualPoints = waveformSize;  /* Checking number of points to write */
+        for (x = 0; x < *actualPoints; x++)
+            waveform[x] = 0.5 * k * yRange * sin (*xIncrement * x + k * theta) + 
+                            (!(x%20)) * (16384 - rand())/150000.0;
+        }
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+    /*  Extended capabilities functions */
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_FetchMinMaxWaveform                           
+ *  Purpose:  This function fetches a min and max waveform from a waveform 
+ *            acquisition that the user or driver previously initiated on a 
+ *            specific channel.                     
+ *            Call this function only when @REPLACE[MacroPrefix]_ATTR_ACQUISTION_TYPE
+ *            is @REPLACE[MacroPrefix]_VAL_PEAK_DETECT or @REPLACE[MacroPrefix]_VAL_ENVELOPE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_FetchMinMaxWaveform (ViSession vi, 
+                                                ViConstString channel, 
+                                                ViInt32 waveformSize, 
+                                                ViReal64 minWaveform[], 
+                                                ViReal64 maxWaveform[], 
+                                                ViInt32 *actualPoints, 
+                                                ViReal64 *initialX, 
+                                                ViReal64 *xIncrement)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViInt32         acquisitionType;
+    ViConstString   channelName;
+
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Parameter Checking */
+    /* Note: Not checking the waveformSize parameter */
+
+    viCheckParm( Ivi_CoerceChannelName (vi, channel, &channelName), 2, "Channel");
+    
+    if (minWaveform == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for minWaveform");
+            
+    if (maxWaveform == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for maxWaveform");
+
+    if (actualPoints == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 6, "Null address for Actual Points");
+
+    if (initialX == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 7, "Null address for Initial X");
+        
+    if (xIncrement == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 8, "Null address for X Increment");
+
+    /*=CHANGE: ==============================================================*
+        If either of the values (@REPLACE[MacroPrefix]_VAL_PEAK_DETECT or     
+        @REPLACE[MacroPrefix]_VAL_ENVELOPE) are not supported, change     
+        the code below.                                                   
+     *============================================================END=CHANGE=*/
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE, 
+                                       0, &acquisitionType));
+
+    if (acquisitionType != @REPLACE[MacroPrefix]_VAL_PEAK_DETECT && 
+        acquisitionType != @REPLACE[MacroPrefix]_VAL_ENVELOPE)
+        {
+        viCheckErrElab(IVI_ERROR_INVALID_CONFIGURATION, 
+                        "Use Read/FetchMinMaxWaveform only for acquisition types "
+                        "Peak Detect or Envelope.");
+        }
+
+    /* Fetch Min and Max Waveforms */
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call only when locked */
+        ViChar      rdBuf[5000];
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE: ==============================================================*
+        Do actual instrument I/O only if not simulating.  Example:            
+
+        viCheckErr( viPrintf (io, ":WAV %s:DATA?", channelName));
+        viCheckErr( viRead (io, rdBuf, 5000, VI_NULL));
+
+        Change the number of elements in the rdBuf array as appropriate for your
+        instrument's maximum record size.
+        Convert the rdBuf raw data here to a double precision floating point
+        numbers and store the data in the minWaveform and maxWaveform arrays.
+        Read the waveform preamble from the instrument to get the initial X 
+        and X increment values.
+        If the oscilloscope did not resolve all points in the waveform record,
+        replace such points with the IVI_VAL_NAN value.  The function should 
+        return the @REPLACE[MacroPrefix]__WARN_INVALID_WFM_ELEMENT
+        warning in this case.
+     *============================================================END=CHANGE=*/
+        }
+    else if (Ivi_UseSpecificSimulation (vi)) /* call only when locked */
+        {
+        ViInt32     x;
+        ViReal64    yRange, k, theta, level;
+        ViInt32     triggerSlope;
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS, 
+                                           0, actualPoints));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channel, @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                            0, &yRange)); 
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE, 
+                                           0, &triggerSlope));
+        checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, 
+                                            0, &level));
+        checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD, 
+                                            0, xIncrement));
+        theta = asin (2*level/yRange);
+        if (triggerSlope == @REPLACE[MacroPrefix]_VAL_POSITIVE)
+            k = 1.0;
+        else 
+            k = -1.0;
+
+        *initialX = 0.0;
+        *actualPoints /= 4;
+        if( *actualPoints>waveformSize ) 
+            *actualPoints = waveformSize;  /* Checking number of points to write */
+        *xIncrement *= 4;
+        for (x = 0; x < *actualPoints; x++) 
+            {
+            /* add glitch to the every 20th element in the waveform array */
+            maxWaveform[x] = k * yRange * .49 * sin (*xIncrement * x + k * theta)
+                            + (!(x%20)) * rand()/150000.0;
+            minWaveform[x] = k * yRange * .51 * sin (*xIncrement * x + k * theta)
+                            - (!(x%20)) * rand()/160000.0;
+            }
+        }
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_FetchWaveformMeasurement                      
+ *  Purpose:  This function fetches a specified waveform measurement         
+ *            from a specific channel from a previously initiated            
+ *            waveform acquisition.                                          
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_FetchWaveformMeasurement (ViSession vi, 
+                                                     ViConstString channel, 
+                                                     ViInt32 measFunction, 
+                                                     ViReal64 *measurement)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViConstString    channelName;
+    ViString    cmd;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Parameter Checking */
+    viCheckParm( Ivi_CoerceChannelName (vi, channel, &channelName), 2, "Channel");
+    
+    viCheckParm( Ivi_GetViInt32EntryFromValue (measFunction, &measFuncTable, 
+                                               VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL, &cmd, VI_NULL), 
+                                               3, "Measurement Function");
+    
+    if (measurement == VI_NULL)
+            viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Measurement");
+    
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE: ==============================================================*
+        Do actual instrument I/O only if not simulating.  Example:
+        
+        viCheckErr( viPrintf (io, ":MEAS:%s? %s", cmd, channelName));
+        viCheckErr( viScanf (io, "%le", measurement));
+
+        When the instrument cannot perform a required measurement, it usually
+        returns some bogus value or otherwise indicates that it is not capable
+        of performing the requested measurement operation.  This function must 
+        return the @REPLACE[MacroPrefix]_ERROR_UNABLE_TO_PERFORM_MEASUREMENT error in such
+        cases.
+     *============================================================END=CHANGE=*/
+        }
+    else if (Ivi_UseSpecificSimulation (vi)) /* call only when locked */
+        {
+        ViReal64    range;
+        checkErr( Ivi_GetAttributeViReal64 (vi, channel, 
+                                            @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                            0, &range));
+        switch (measFunction) 
+            {
+            case @REPLACE[MacroPrefix]_VAL_RISE_TIME:
+            case @REPLACE[MacroPrefix]_VAL_FALL_TIME:
+                *measurement = 2e-6;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_FREQUENCY:
+                *measurement = rand ()/10.0 + 10000.0;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_PERIOD:
+                *measurement = 1.0/(rand ()/10.0 + 10000.0);
+                break;
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_RMS:
+                *measurement = range * .3535;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_PEAK_TO_PEAK:
+                *measurement = range;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_MAX:
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_HIGH:
+                *measurement = (1 - rand ()/120000.0) * range/2;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_LOW:
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_MIN:
+                *measurement = (rand ()/120000.0 - 1) * range/2;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_AVERAGE:
+                *measurement = 0;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_WIDTH_NEG:
+            case @REPLACE[MacroPrefix]_VAL_WIDTH_POS:
+                *measurement = 1e-4 * rand () / 30000.0;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_DUTY_CYCLE_NEG:
+                *measurement = 30.0;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_DUTY_CYCLE_POS:
+                *measurement = 70.0;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_CYCLE_RMS:
+            case @REPLACE[MacroPrefix]_VAL_VOLTAGE_CYCLE_AVERAGE:
+                *measurement = range * 0.353;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_AMPLITUDE:
+                *measurement = range * .49;
+                break;
+            }
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_Abort
+ *  Purpose:  This function aborts a previously initiated acquisition.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Abort (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE: ==============================================================*
+        Do actual instrument I/O only if not simulating.  Example:
+
+        viCheckErr( viWrite (io, ":STOP;", 6, VI_NULL));
+
+     *============================================================END=CHANGE=*/
+        }
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsInvalidWfmElement
+ *  Purpose:  This function takes one of the Waveform Array's element value
+ *            that you obtain from the ReadWaveform or FetchWaveform function
+ *            and determines if the value is a valid measurement value or a
+ *            value indicating that the oscilloscope could not sample a
+ *            voltage.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_IsInvalidWfmElement (ViSession vi, ViReal64 elementValue, 
+                                    ViBoolean *isInvalid)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     type;
+    
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+    
+    if (isInvalid == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 3, "Null address for Is Invalid.");
+
+    viCheckErr( Ivi_GetViReal64Type (elementValue, &type));
+    
+    if (type == IVI_VAL_TYPE_NAN)
+        *isInvalid = VI_TRUE;
+    else
+        *isInvalid = VI_FALSE;
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}

@@ -1,0 +1,77 @@
+Mitch:
+-----
+
+52.		Wf Meas -> INL/DNL ramp creates a debug assertion to pop up due to a DSP bug where the inlRamp function doesn’t call rpt_err to set an error and we get a null pointer.Wit version Alpha 7.0 I get these errors in the transcript pane:DNL Minimum Error = -2.69787847513119584E17DNL Maximum Error = 2.69787847513119584E17INL Minimum Error = 0.0INL Maximum Error = 0.0ERROR:  "Error: 166" in command: INL/DNL (Ramp)	
+
+63.		I am getting  same kind of error for three different cases: ‘wc_norm’, ‘wc_bi_clip’, and ‘wc_abs’. The error description is given below. “FATAL error in the native method. Leaving arrays locked in Native method return at com.credence.dsp.Waveform.norm/biClip/abs.”The error seems to show up on my command line prompt and not in the debugger as the debugger just crashes giving me little clue.This issue seems to be related to the JNI layer return call. After discussion with Mitch, seemed like a JNI return problem.	Surendra	AWT version 5.0	08/10/01	Mitch	Open	
+
+93.		Wf Math->Rectang does not work.  Do this:  Create two default sine waves.  Do a Wf Math Polar Splice.  Do a Wf Math->Rectang.  Get the error:  ERROR:  "Error: 135" in command: Polar to CrectThis should work, at least according to the old AWT.	Rod	8.0	8/15/01	Mitch	Open	
+
+101.		Pulse Settling time does not work.  Create a default sine wave, go to Pulse->Settling Time, use defaults and hit OK.  Get this error in transcript pane:  ERROR:  "Error: 360" in command: Pulse Settling Time.Jeff C. has traced this into the DSP library.  	Jeff C.	Alpha 10.0	8/17/01	Mitch	Open	
+
+102.		Wf Math->Average does not produce the correct results.  Do the average on a default sine wave using 2 as the number of averages.  The result is not the same as with the old tool.	Rod	Alpha 10.0	8/17/01	Mitch	Open	
+
+103.		INL/DNL (Sine) does not work.  Get this error.  ERROR:  "Error: 166" in command: INL/DNL (Sine)Create a default sine wave.  Do an INL/DNL (Sine).  We get the above error and nothing happens.	Rod	Alpha 10.0	8/17/01	Mitch	Open	
+
+
+Jesse:
+-----
+44.		Wf Trans -> FFT does not work.  With default sine wave do the FFT.  It clears the patch, seems to peg the cpu and the mouse flickers.	
+
+Duplicate of 44:  58.		Fft function pegs cpu with default sineMake a sinewave, do fft.(Keith thinks this is a Java bug…possibly a problem with the PrintWriter class)	Keith	This is a duplicate of bug 44.  Keep it open since it has valuable information.
+
+57.		Many functions return valid waveforms, but the scaling is such that they are cut off on the top and bottom.Create a sine, do wf arith -> reverse, do wf trans-> fft, do wf trans->ifftLook in the lower window, now it’s not even getting redrawn…
+
+104.		Moving cursor with track cursor does not move the cursorbox of the primary cursor until mouse released.  It should move while dragging.  Also, moving past end of waveform should snap the track cursor back as far as the primary cursor gets snapped back.  Instead, track cursor moves as far as it can as long as it is within the waveform, while the primary cursor snaps back.	Jeffl	Alpha 10.0	8/17/01	Jesse	Open	
+
+
+Jeff L.
+------
+59.		The filter -> cmessage, psophometric, and brickwall do not look like the old tool	Keith		
+
+84.		Pulse Parallel to Serial and Serial to Parallel do not work.  Gives this error:  ERROR:  "Invalid argument" in command: Pulse Serial to Parallel [and vice versa]	
+
+86.		Wf->Modulate with default parameters gives incorrect output (none) and an error message in the transcript pane.  Create two default sine waves.  Go to Wf->Modulate and accept the default parameters.  This error shows up in the transcript pane:Interpolator error in modulator, i 100, absoluteTime 1.0000000000000001E-7Note: This happens with both phase and frequency modulation types.	
+
+
+		
+
+
+Jeff C.
+------
+97.		Any commands that take a first and a second value (either by typing in the sample value or by selecting two cursors) need to check to be sure that the first value is less than the second after they are returned from the adjacent form. If this is not the case, the values need to be swapped before being processed further within the command’s execute() method. The model is the SegmentCommand (correctly handling this case). The following commands apply:MinMaxSegmentCommandPulseAllCommandPulseAmplitudeCommandPulseRisingEdgeCommandPulseFallingEdgeCommandPulseWidthCommandPulseOvershootCommandPulseSettlingTimeCommand 	Jeff C.	Alpha 9.0	8/16/01	Jeff C.	Open	
+
+100.		Sine Curve Fit is a bit off.  Create a default sine wave.  Perform a Wf Meas->SineCurveFit.  The value for Offset does not match that of the old tool and Number of Cycles is not reported.  It should be.	Rod	Alpha 10.0	8/17/01	Jeff C.	Open	
+
+
+
+
+MUST BE DONE but can go with Beta:
+------------------------------------
+12.		It would be nice…if, when opening a file type (say, .awg) we remembered the file type last opened.  If one is opening many .awg files they have to select file type each time they open a new file. This is low priority. 	Rod	Alpha 1	8/6/01	Jesse	Open	
+
+20.		Generic X Scale/Y Scale bug.  When I do many operations (like the two above) in Wc Arith, Wc Math and other calculator functions, the X Scale and/or Y Scale does not match that of the old tool.  If I adjust them to match the old tool the operations generally work correctly.  This bug is a placeholder for all those.  As I find the offender operations I will note them here:a.	Wf Arith->All functionsb.	Wf Math->All functionsc. Jesse	
+
+36.		X and Y Scale Zoom Up and Zoom Down buttons don’t zoom in 1, 2, 5 increments.  The old tool zooms in 1, 2, 5, increments but AWT 2.0 zooms by 1 always.  To be consistent we should zoom like the old tool. 	Rod	Alpha 3	8/8/01	Jesse	Open	
+
+45.		Errors being written into the transcript pane are not descriptive like old tool.  For example, create a triangle wave (default).  Do a Wf Trans->IFFT the error in AWT 2.0 is:  "Error: 166" in command: Inverse Fast Fourier.  In the old tool it is much more descriptive: Waveform Type must be CRECT for IFFT.	Rod	Alpha 3 – afternoon	8/8/01	Jeff L.	Open	
+	
+
+70.		Enhancement:  Points mode changes.  When in Points mode, the UI should display interval related stuff according to the Points mode interval, rather than the actual waveform interval.  The Points Mode interval can be accessed from IWaveformView::getDisplayInterval().  Many dialogs that allow you to select 2 cursors or enter 2 values assume that you are entering an interval value based on the actual interval, not the points mode interval (the Segment dialog, Measure > Min/Max*, and Pulse* dialogs).  These dialogs should assume a Points mode interval.  Since the commands that invoke these dialogs assume the waveform’s interval, the Selection returned by the dialog should be in reference to the waveform’s interval.	
+
+73.		Rounded off values and labels need to be provided throughout.  There are many locations in output where we do not label the results and it is a huge decimal number.  For example.  Create a sine wave.  Do a pulse amplitude between two cursors.  Se the range to 10.0 m.  Click ok.  The pulse low and pulse high values should be rounded off like in the old tool and their values should be labeled.    For example, Pulse High Value = 1.00 V	
+
+96.		Can’t display messages for warnings that are returned from the DSP utility library.Bug 79 reports, in addition to the real problem, that the old AWT displayed warning messages in the situation indicated in the bug report. The new AWT can’t display the same messages, because there doesn’t seem to be a way to display messages for errors that are obtained from Dsp.getLastError(). There’s a resource bundle file, res.properties, that contains messages for some of the errors that can come back from the DSP library, but they aren’t read in anywhere that I can find. The mechanism to read them in and make them available to a client needs to be implemented.	Mitch	Alpha 9.0	8/16/01	Jeff L.	Open
+
+
+Fixed
+-----
+
+11.		Large .awg files take a very long time to read in pegging the CPU usage at 100% for several seconds.  Once it is read in the repaint takes a very long time and CPU pegs at 100% again.Rod has a sample .awg file that will show the problem.	
+
+56.		The MoveCursorCommand needs to save information about the cursor’s track cursor.Create 2 cursors, set one as a track cursor forthe other, drag the one (and the other tracks), and then undo it.  The trackcursor doesn't get moved back.	Jesse	Alpha 5	8/10/01	Jeff L.	Open	
+
+92.		The following commands are incorrectly using the displayable component[0] rather than the currently selected displayable component:PulseSerialToParallelCommandFindLevelCommandMeanStdDevCommandMedianCommandModulateCommandthey are getting the component by calling waveform.getComponent ( 0 );each needs instead to:- get IStackDisplay on its constructor- call stackDisplay.getWaveformView for the waveform in question- call view.getSelectedDisplayableComponentIndex to get the componentindex- call waveform.getComponent with that index	
+
+
+	

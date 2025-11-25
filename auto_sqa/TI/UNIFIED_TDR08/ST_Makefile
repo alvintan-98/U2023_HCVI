@@ -1,0 +1,122 @@
+#if defined(PHASE_EXEC_TOOLS) 
+TASKDIR = test_programs/customer/verification/UNIFIED_TDR08/CUSTOM
+
+COPY_DIR = test_programs/customer/verification/UNIFIED_TDR08/
+
+CFLAGS = -g
+LOCAL_CFLAGS =
+
+#if defined(WORKSHOP_6)
+OTHER_CFLAGS = -features=no%conststrings -library=rwtools7,iostream
+#else
+OTHER_CFLAGS =
+#endif
+
+
+CUSTOMPROGRAM_DIR = $(dt)/../verify/digital/TI/UNIFIED_TDR08/CUSTOM
+
+OTHER_SOURCES = \
+	PlotPost.cxx \
+	PlotPost.hxx \
+	PlotPost.mid \
+	PlotPost.tmk \
+	PlotPost2.cxx \
+	PlotPost2.hxx \
+	PlotPost2.mid \
+	PlotPost2.tmk \
+	PlotPost3.cxx \
+	PlotPost3.hxx \
+	PlotPost3.mid \
+	PlotPost3.tmk \
+	TIHyperShmootalog.cxx \
+	TIHyperShmootalog.hxx \
+	TIHyperShmootalog.mid \
+	TIHyperShmootalog.tmk
+
+
+
+CUSTOM_INSTALL_ACTION = custom_install
+
+TMK_FILES = \
+	PlotPost.tmk \
+	PlotPost2.tmk \
+	PlotPost3.tmk \
+	TIHyperShmootalog.tmk
+
+EVSO_FILES = $(TMK_FILES:.tmk=.evso)
+EVSO_DONE_FILES = $(EVSO_FILES:.evso=.done.$(TESTER))
+
+CUSTOM_ACTION = $(EVSO_DONE_FILES)
+
+.SUFFIXES	: .tmk .evso .done.$(TESTER)
+
+.tmk.done.$(TESTER):
+	$(CUSTOMER_DIR)/bin/MethodCompiler -t $(TESTER) -f $(@:.done.$(TESTER)=.tmk)
+	if test -f $(TESTER)/$(@:.done.$(TESTER)=.evso) ; then touch $(@:.evso=.done.$(TESTER)); fi
+
+custom_install: $(EVSO_DONE_FILES)
+	-mkdir -p                            $(CUSTOMPROGRAM_DIR)
+	-chmod 0755                          $(CUSTOMPROGRAM_DIR)
+	ev_copy -r -f -p $(TESTER)           $(CUSTOMPROGRAM_DIR)
+	ev_copy -f -p $(OTHER_SOURCES)    $(CUSTOMPROGRAM_DIR)
+	if test ! -f $(CUSTOMPROGRAM_DIR)/ExprEnums.0 ; then ev_copy -f -p ExprEnums.0 $(CUSTOMPROGRAM_DIR); fi
+#endif
+
+#if defined(PHASE_APPLICATIONS)
+
+TASKDIR = test_programs/customer/verification/UNIFIED_TDR08/
+
+CUSTOMPROGRAM_DIR = $(dt)/../verify/digital/TI/UNIFIED_TDR08
+
+test_dir = /opt/ltx/verify_files/digital/TI/UNIFIED_TDR08
+
+EVO_FILES_TO_COPY = \
+	PLOTPOST.evo \
+	PLOTPOST2.evo \
+	MTO_INFO.evo \
+	board_stuff.evo \
+	char_debug.evo \
+	cheap_cheapshot_common.evo \
+	cheap_patmap.evo \
+	cheapshot_patmap.evo \
+	common_setup.evo \
+	flow_bins.evo \
+	generic_tests.evo \
+	microflows.evo \
+	new_onload.evo \
+	new_onloadconti.evo \
+	pattern_stuff.evo \
+	shmoota_cpm.evo \
+	specs_levels.evo \
+	waveforms.evo \
+	wirediag_overlay.evo \
+	cadence.tp \
+	p_check.tp \
+	power_check.tp \
+	hold_cadence.tp
+
+CUSTOM_INSTALL_ACTION =  COPYVEC COPY_EVO 
+
+COPYVEC: 
+	-mkdir -p                            $(CUSTOMPROGRAM_DIR)
+	-chmod 0755                          $(CUSTOMPROGRAM_DIR)
+	ev_copy  -f -p   /vobs/auto_sqa/TI/UNIFIED_TDR08/TDR08.eva                       $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/\CH_MTO_EVOS ;  ln -s  $(test_dir)/\CH_MTO_EVOS     $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/\local ;  ln -s  $(test_dir)/\local  		 $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/\DNT ;  ln -s  $(test_dir)/\DNT  		         $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/\VX500; ln -s  $(test_dir)/\VX500  	         $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/\VX4;   ln -s  $(test_dir)/\VX4                     $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/CH_EPF; ln -s  $(test_dir)/CH_EPF                   $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/TESTER_SPECIFIC; ln -s  $(test_dir)/TESTER_SPECIFIC $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/CH_EVOS; ln -s  $(test_dir)/CH_EVOS	         $(CUSTOMPROGRAM_DIR)
+	\rm -rf $(CUSTOMPROGRAM_DIR)/EVOS;   ln -s  $(test_dir)/EVOS		         $(CUSTOMPROGRAM_DIR)
+
+COPY_EVO: 
+	(/bin/sh -c  "for file in $(EVO_FILES_TO_COPY) ; do \rm -rf $(CUSTOMPROGRAM_DIR)/\$$file; ev_copy -f -p /vobs/auto_sqa/TI/UNIFIED_TDR08/\$$file     $(CUSTOMPROGRAM_DIR)/\$$file ; done")
+
+
+
+
+
+#endif
+

@@ -1,0 +1,87 @@
+#!/usr/bin/python3
+import os, sys
+sys.path.append(os.getenv("LATEST_BUILD")+"/python")
+sys.path.append(os.getenv("LATEST_BUILD")+"/../inhouse/python/PHX")
+from PHX_MP1 import *
+
+slot = 13
+capt = 10
+
+usage = """ClearMptCaptMem:
+
+Optional Parameters:
+    -slot=n   : Slot to clear, default = 13
+    -capt=n   : Number of capture records to clear, default = 10
+
+"""
+
+#--------------------------------------------------------------------------------------
+
+# ---------------------------------------------
+# Parse command line arguments
+# ---------------------------------------------
+def processMyArgs():
+    global slot
+    global capt
+    err = 0
+    argc = 0
+    for arg in sys.argv:
+        argc = argc + 1
+        if (argc <= 1):
+            continue
+        asplit = arg.split("=")
+        cmd = asplit[0].lower()
+        if (len(asplit) != 2): err = 1
+        elif (cmd == "-slot"): slot = int(asplit[1])
+        elif (cmd == "-capt"): capt = int(asplit[1])
+        elif (cmd == "-caphost"): pass # CAP picks this up.
+        elif (cmd == "-capport"): pass # CAP picks this up.
+        else: err = 1
+
+    return err != 0
+
+#--------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------
+
+################################################
+# MAIN:
+
+#*****Process input arg before importing long setup items, such as runtime.
+if (processMyArgs()): # help information
+    print(usage)
+    sys.exit()
+
+import time
+import InstrGeneric
+from InstrGeneric import TesterBus
+simMode = TesterBus.isSimMode()
+
+rsrc  = TesterBus.Resource("Slot"+str(slot))
+instr = rsrc.getInstrument()
+## print "======================================================="
+## print instr.display()
+## print "  RegBus's=",instr.listRegisterBuss()
+## print
+
+reg = TesterBus.Register()
+reg.setRegisterBus(instr.getRegisterBus("Seg1"))
+
+# ---------------------------------------------
+# Clear Capture Records
+# ---------------------------------------------
+
+print("Clear Fail Capture Records (numRecords = %d)" % capt)
+reg.write(SEG1.PAT.CLC_CSR, SEG1.PAT.CLC_CSR_CLC_RST)	# reset the CLC engine
+reg.write(SEG1.PAT.CLC_PTR, 0)    # set fail start address to zero
+for record in range(capt) :
+    for i in range(20) :
+        reg.write(SEG1.PAT.CLC_DAT_1, 0)
+reg.write(SEG1.PAT.CLC_CSR, SEG1.PAT.CSC_CSR_FLUSH_NOW)	# flush buffer to SODIMM
+
+print("Clear Data Capture Records (numRecords = %d)" % capt)
+reg.write(SEG1.PAT.CLC_CSR, SEG1.PAT.CLC_CSR_CLC_RST)	# reset the CLC engine
+reg.write(SEG1.PAT.CLC_PTR, 0 | SEG1.PAT.CLC_PTR_DATA_MD)
+for record in range(capt) :
+    for i in range(20) :
+        reg.write(SEG1.PAT.CLC_DAT_1, 0)
+reg.write(SEG1.PAT.CLC_CSR, SEG1.PAT.CSC_CSR_FLUSH_NOW)	# flush buffer to SODIMM

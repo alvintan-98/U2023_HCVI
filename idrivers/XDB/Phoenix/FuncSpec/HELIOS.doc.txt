@@ -1,0 +1,1248 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|HELIOS FPGA                                                                                                                                          |
+|Functional Specification                                                                                                                             |
+|xxx-xxxx-00 Rev.0.7                                                                                                                                  |
+|                                                                                                                                                     |
+|Revised: 9-Oct-2018 15:26                                                                                                                            |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1.    INTRODUCTION     4
+      1.1   Main Features    4
+      1.2   Overview   4
+2.    REFERENCE  6
+      2.1   Terminology      6
+      2.2   Reference Documents    6
+3.    DESIGN DETAIL    8
+      3.1   Reset and Clocks 8
+      3.2   SegBus Slave Interface 9
+      3.3   Register Module  10
+      3.4   PTI Interface with SV3D     10
+      3.5   GPIO Interface with SV3D    10
+      3.6   Event and Trigger      10
+      3.7   Test and Debug   10
+4.    DEVICE DETAILS   12
+      4.1   Initialization   12
+           4.1.1 Helios FPGA Initialization process     12
+           4.1.2 Helios FPGA loading    12
+      4.2   Device specifics 12
+           4.2.1 Preliminary DC Specification      12
+5.    REGISTER MAP     13
+      5.1   Segment Interface Registers 13
+      5.2   Global Control and Status Registers    16
+      5.3   Module Control and Status Registers    17
+      5.4   LBUS Internal Logic Analyzer Registers 21
+6.    MISCELLANEOUS    25
+      6.1   Calibration      25
+      6.2   Test & Diags     25
+      6.3   EDVT  25
+      6.4   Design Tools     25
+7.    HISTORY    26
+      7.1   Revision History 26
+      7.2   Review Notes     26
+8.    APPENDIX   27
+      8.1   Embedded VISIO drawings     27
+      8.2   IO Pin Table     27
+
+
+
+
+
+
+                                                                 Table of Figures
+
+Figure 1: HELIOS1X instrument system-level block diagram 5
+Figure 2: Helios FPGA Top Level Block Diagram      8
+Figure 3: Helios FPGA SegBus Connections to CPIN   9
+Figure 4: Typical PTI Transfer Waveform 10
+Figure 5: Event and Trigger  11
+Figure 6: Embedded Visio doc with all document drawings  27
+
+
+
+                                                                 Table of Tables
+
+Table 1: Terminology   6
+Table 2: Reference Documents 7
+Table 3: XC6SLX25-2FGG484 Resources/Est. Usage     12
+Table 4: DC Voltage/Current requirement 12
+Table 5: Page Assignments    13
+Table 6: Helios Page0 Fixed Control Registers      13
+Table 7: Helios Global Control and Status Registers      16
+Table 7: Helios Module Control and Status Registers      17
+Table 9: LBUS Internal Logic Analyzer Registers    21
+Table 10: Helios FPGA signal names and IO    28
+
+
+
+
+    INTRODUCTION
+
+   This document provides the functionality specification for the Helios FPGA on the Diamondx-based instrument, officially named as HELIOS1X. The
+   HELIOS1X instrument is intended for High Density SerDes testing. It supports a total of 32 TX and RX channels.
+
+
+
+   1 Main Features
+
+   The main features of the Helios FPGA are as follows:
+
+
+ . A 50MHz SegBus Slave interface from CPIN
+ . PTI Interface with Introspect SV3D transceiver module
+ . 8 GPIOs/Flags interface with Introspect SV3D transceiver module
+    . SPI selection bits to select between one of the two SPI_CS from CPIN SPI controller
+    . 2 Events Out and 2 Events Select to Introspect SV3D transceiver module
+    . Spare GPIO ports
+
+2 Overview
+
+   A diagram showing the high-level organization of the HELIOS1X instrument is given in Figure 1.  Helios FPGA is designed for the Diamondx
+   platform.  It utilizes a CPIn FPGA on the Tuxedo board for the backplane interface. It communicates with a 32 lane SerDes Transceiver module,
+   more specifically, Introspect SV3D for the DUT interface.
+    [pic]
+
+                                             Figure 1: HELIOS1X instrument system-level block diagram
+
+
+    REFERENCE
+
+
+   1.
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document.
+
+|TERM                           |DEFINITION                                                                                                           |
+|DCM                            |A Xilinx Digital Clock Manager, similar to a PLL                                                                     |
+|CPI                            |Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for|
+|                               |the instrument over the PCI express interface                                                                        |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments                                                      |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 or 4 wire component interconnect                                              |
+|BP                             |Backplane                                                                                                            |
+|HS                             |Helios FPGA                                                                                                          |
+|SV                             |Introspect SV3D transceiver module                                                                                   |
+|PTI                            |Parallel Transfer Interface                                                                                          |
+
+
+                                                               Table 1: Terminology
+
+
+
+2 Reference Documents
+
+The following documents or files are pertinent to this Specification.
+
+
+
+|DESCRIPTION                                        |DOCUMENT                           |Location/URL etc.                                                   |
+|Phoenix FPGA loading definition.doc                |PHX_Databus_FPGA_Loaing.doc        |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                   |                                   |/Technical_Spec__Documents_-_Approved/                              |
+|Phoenix native instrument CPI FPGA                 |Phx_CPIn_FPGA.doc                  |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                   |                                   |FPGA/CPIn/                                                          |
+|IS CPIn segment                                    |Phx_IS_CPIn_segment.doc            |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                   |                                   |FPGA/CPIn/                                                          |
+|CPIn Segbus slave interface IS                     |IS_CPIn_segbus_slave_interface     |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                   |                                   |FPGA/CPIn/IS_CPIn_segbus_interface.doc                              |
+|Segbus Interface User Specification                |User_spec_segbus_interface.doc     |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                   |                                   |FPGA/CPIn/User_Spec_segbus_interface.doc                            |
+|CPIn Event Control                                 |IS_CPIn_Event_Control              |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                   |                                   |FPGA/CPIn/IS_CPIn_event_ctl.doc                                     |
+|CPIN Serial Interfaces IS                          |IS_CPIn_Serial_I/F                 |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                   |                                   |FPGA/CPIn/Phx_IS_CPIn_inpkt_proc.doc                                |
+|LBUS ILA Implementation Spec                       |IS_LBUS_Internal_Logic_Analyzer    |http://wiki.credence.com/wiki/index.php/Image:Xcr_ilbus_ila_IS_rev1p|
+|                                                   |                                   |5.doc                                                               |
+|Introspect SV3D datasheet                          |Helios_SERDES_module_SV3D_specifica|http://pdeng.ltx.com/projects/helios/3_design/Helios_SERDES_module_S|
+|                                                   |tion.pdf                           |V3D_specification.pdf                                               |
+
+
+                                                           Table 2: Reference Documents
+
+
+    DESIGN DETAIL
+
+Figure 2 shows a block diagram of the Helios FPGA that shows the high-level design hierarchy. The Helios FPGA will ignore resources and respond
+to any transaction that decode to a valid address. The Helios FPGA's main job is to communicate with the Introspect SV3D transceiver module.
+
+The following sections will describe each block in Figure 2 with more detail.
+
+
+                                                                      [pic]
+
+                                                  Figure 2: Helios FPGA Top Level Block Diagram
+
+
+
+   2.
+
+1 Reset and Clocks
+
+   The power-on reset is provided by the CPIN device. This will be resynchronized to the different clock domains in the FPGA that use it and will
+   reset all logic inside the FPGA.
+
+
+   A 100MHz clock input to the FPGA is used to generate all remaining core clocks as follows:
+
+    . A 50MHz clock for use as a general core logic clock
+    . A 50MHz clock for use by the segbus slave interface
+    . A 90-degree phase shifted 50MHz clock for use by the segbus Interface.
+
+
+2 SegBus Slave Interface
+
+   This Segbus interface runs at a Segbus speed of 50MHz and is used as the communication path from the host CPU through the CPIN to the Hedgehog
+   FPGA as illustrated in Figure 3.
+
+
+                                                                      [pic]
+                                                 Figure 3: Helios FPGA SegBus Connections to CPIN
+
+
+
+   The interface consists of the following input nets:
+ . s18_bp2hs_sgDatIn (16 bits) : Input DDR Data bus
+ . s18_bp2hs_sgFrmIn : Input DDR Frame bit
+ . s18_bp2hs_sgEvntIn (3 bits) : Input Event bit
+ . s18_bp2hs_sgClkIn _p/n : Input Differential Source Synchronous Clock
+ . s18_bp2hs_sgSpare (2 bits) : Spare bits
+
+   The interface consists of the following output nets:
+ . s18_hs2bp_sgDatOut (16 bits) : Output DDR Data bus
+ . s18_hs2bp_sgFrmOut : Output DDR Frame bit
+ . s18_hs2bp_sgEvntOut (3 bits) : Output Event bit
+ . s18_hs2bp_sgClkOut_p/n : Output Differential Source Synchronous Clock
+
+   The CPIn Interface will convert the SegBus into a local/internal-only parallel bus.  This interface is a shared interface used by multiple
+   designs.  The re-use module specification can be found at "CPIn Segbus slave interface IS" hown in Table 2.
+
+
+   The conversion between the Segbus and the internal local bus should be done in a manner to allow different clock domains on either side.  The
+   reasons for allowing a separate clock domain by utilizing clock crossing FIFOs or similar is to allow for the segbus speed to be changed for
+   board timing considerations while not affecting internal logic.
+
+
+   The Segbus clock is taken from the SegBus itself.  The local bus clock is derived from the PLL of the FPGA based off of the fixed 100MHz input
+   clock.  To keep command completion latency requirements consistent, the speed of the internal clock domain should be the same speed or faster
+   than the fastest Segbus clock domain.
+
+3 Register Module
+
+   The registers block maps registers in the FPGA onto the 50MHz local bus connected to the Segbus slave block. This module contains most of the
+   registers in the register map. Any clock crossing requirements must be met downstream.
+
+
+
+   4 PTI Interface with SV3D
+
+   The SV3D includes a low-speed, 32 bit parallel transfer interface (PTI). This is used for transferring data between SV3D and external device.
+   The 32-bit PTI_DATA is only valid when the PTI_RDEMPTY output pin is low and the the rising edge of PTI_CLK input (clock signal provided by
+   the external device). The intended rate of data transfers is 12.5 MHz. Figure 4 shows a typical PTI transfer waveform. PTI_CLK can start
+   toggling anytime after PTI_RDEMPTY goes low. PTI_DA transitions on falling edge of PTI_CLK and must be samples on the rising edge of PTI_CLK.
+
+
+
+
+   [pic]
+
+
+
+                                                     Figure 4: Typical PTI Transfer Waveform
+
+
+
+
+   5 GPIO Interface with SV3D
+
+   The Helios FPGA will provide 8-bit GPIO/flags to interface with Introspect SV3D module. The GPIO Interface logic is same as the GPIO from the
+   common CPIn. The GPIO register definition below is also identical to CPIN GPIO register.
+
+
+
+   6 Event and Trigger
+
+   The Helios FPGA will provide 2 simple Events Out. These events are 30ns pulse. Each event is the logical OR of the CPU (or SW) trigger and
+   segbus event (or HW trigger). Selection of the Event Out is done with the TRIG_CSR register. In addition to the 2 events out, Helios FPGA also
+   provides 2 event selection bits. The selection bits are inputs to two 2-1 mux on the board respectively and are used to select between the
+   events from the FPGA and the events from DUT. Figure 5 provides a diagram of the Event and trigger.
+
+
+                                                                      [pic]
+
+                                                           Figure 5: Event and Trigger
+
+
+
+
+7 Test and Debug
+
+
+
+      The FPGA can be debugged using:
+    . 12 output test points
+    . the segbus ILA (internal logic analyzer) module
+
+
+      Test point 1 will be a "heartbeat" LED (usually green) that blinks when the device is programmed and running with a clock.  A second LED
+      can be used for debug.
+
+
+      The segbus ILA is a proprietary tool that allows internal FPGA logic states to be read back through the segbus.
+
+
+    DEVICE DETAILS
+
+
+   3.
+
+1 Initialization
+
+
+1 Helios FPGA Initialization process
+
+      Initialization is defined as a multi step flow.
+   1. PCI configuration in CPIn, by Bios system level setup
+   2. FPGA code loaded by the SW via the CPIn.
+   3. FPGA self-initialization, built into FPGA logic.
+   4. Instrument configuration, by Unison Instrument driver SW.
+
+
+      As shown the FPGA is responsible for step 3 in the process. The system level initialization process picks up the Instrument level
+      configuration.
+
+2 Helios FPGA loading
+
+      The Helios FPGA loading is done via JTAG by the CPIn during the SW bring up sequence. The external JTAG header can also be used with the
+      FPGA vendor supplied tools.
+
+
+      Upon the proper loading from the CPIn, the FPGA starts its internal initialization process.
+
+
+
+      2 Device specifics
+
+      A single Xilinx Spartan6 LX device, specifically, the XC6SLX25-2FGG484 is the target device for the Helios FPGA. This is a preferred part,
+      as it has been used on other Diamondx instruments.
+
+
+      |Max                   |XC6SLX25                   |Est. Usage              |
+|Total Pins            |484                        |-                       |
+|User IO               |266                        |213                     |
+|Block-Ram (18 Kbits)  |52                         |14                      |
+|Flip-Flops            |30,064                     |2883                    |
+|LUT                   |15,032                     |2367                    |
+|Size                  |23x23 mm                   |23x23 mm                |
+
+
+                                                  Table 3: XC6SLX25-2FGG484 Resources/Est. Usage
+
+
+1 Preliminary DC Specification
+
+|Supply         |Voltage (V)                              |Est Current (mA)                     |Maximum Current (A)                  |
+|Vccint         |1.2V                                     |262                                  |                                     |
+|Vcco           |2.5V for non segbus bank                 |79                                   |                                     |
+|Vcco           |1.8V for segbus bank                     |61                                   |                                     |
+|Vccaux         |2.5V                                     |46                                   |                                     |
+
+
+                                                     Table 4: DC Voltage/Current requirement
+
+
+    REGISTER MAP
+
+   The Helios FPGA is connected to Segment1 of CPIn space. Page 0 of this space contains registers are standard registers from the segbus slave
+   module that are common among all slave devices. See the Phoenix CPIn FS for register definitions of the following registers:
+
+                                                            Table 5: Page Assignments
+
+|Page Number              |Description                                                                                                           |
+|Addr bits[12:8]          |                                                                                                                      |
+|0x0                      |Segment IF Pg0 Registers                                                                                              |
+|0x1                      |Global Control and Status Registers                                                                                   |
+|0x2                      |Module Control and Status Registers                                                                                   |
+|0x1F                     |LBUS_ILA Registers                                                                                                    |
+
+
+   4.
+
+1 Segment Interface Registers
+
+    <Fpga name=HELIOS>
+    <Module name=CPI_SegIF_Pg0, prefix=rev0, kind=generic>
+
+                                                  Table 6: Helios Page0 Fixed Control Registers
+
+|Address       |Name                      |Function                                             |Do Not Test         |Alt FPGA Name             |
+|0x00E0        |EVRGEN                    |Remote Event Generator                               |SKIP                |CPIN                      |
+|0x00E4        |EVRDBG                    |Remote Event Debug                                   |SKIP                |CPIN                      |
+|0x00E8        |SBUS_LFSR                 |Remote LFSR Debug Register                           |SKIP                |CPIN                      |
+|0x00EC        |SBUS_LFSRU                |Remote LFSR Upper Debug Register                     |SKIP                |CPIN                      |
+|0x00F0        |RSRC_MSK                  |Resource Mask hydrant                                |SKIP                |CPIN                      |
+|0x00F4        |RSRC_MSK_P                |Resource Mask Hydrant pointer                        |SKIP                |CPIN                      |
+|0x00F8        |FPGA_DIAG                 |FieldNames: B0, B1, B2, B3                           |SKIP                |CPIN                      |
+|0x00FC        |FPGA_REV                  |FPGA Revision                                        |SKIP                |CPIN                      |
+
+
+   <Register size=32>
+
+1: EVRGEN
+   Writing to this register will send an event out of the instrument to the CPIn.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:25]     |R         |            |Reserved                                                                                        |
+|[24]        |W         |            |FLDBG:  fail path debug, generate a single cycle fail                                           |
+|[23]        |WE        |0           |DONE_WE:                                                                                        |
+|[22]        |R         |            |Reserved                                                                                        |
+|[21:20]     |RW        |0           |DONE: generate a DONE event to the event switch with this field as the selection to the EVDSQO  |
+|[19:17]     |R         |            |Reserved                                                                                        |
+|[16]        |WE        |0           |EV_WE: write enable for LEV and EV, bits[15:0]                                                  |
+|[15:8]      |RW        |0           |LEV :                                                                                           |
+|            |          |            |1: event signal is a static level, note that events are high true and or'ed across segments in  |
+|            |          |            |the same CPIn device.                                                                           |
+|            |          |            |0: pulse, for one cycle of the transport clock (nominally 30ns)                                 |
+|[7:0]       |RW        |0           |EV:  for each bit N in the field 0-7                                                            |
+|            |          |            |1: generates an event to the event switch on segment user event line [N]. This segment event is |
+|            |          |            |mapped to slot link event number by EVMAPO                                                      |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+2: EVRDBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads 1 until event (1 ) is detected.             |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the 6 ddr data bits to CPIn                                               |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[22]        |R         |            |Reserved                                                                                        |
+|[21:20]     |R         |0           |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |R         |0           |OPC: read back of the last Opcode event received from the CPIn, fast rate only                  |
+|[15:8]      |R         |0           |OPR: read back of the last Opcode event operand received from the CPIn, fast rate only          |
+|[7:0]       |R         |0           |EV:  read back of the user events received from CPIn                                            |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+3: SBUS_LFSR
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(32) + 2**(22) + 2**(2)|
+|            |          |            |+ 2**(1) + 1. Bit 0 is the LSB. : Reading this register causes it to advance to the next number |
+|            |          |            |in the sequence. Writing to this register updates the SEED and generates an error if the write  |
+|            |          |            |value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error bit.  |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+4: SBUS_LFSRU
+   This address decodes to SBUS_LFSR register to allow for the possibility of a 64-bit split transaction.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: see SBUS_LFSR for definition                                                              |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+5: RSRC_MSK
+   <Memory depth=8, pointer=RSRC_MSK_P, field=ADR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 32 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations where N=(MAXR>>5)+1                                                                   |
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:22]     |R         |0           |Reserved                                                                                        |
+|[21]        |W         |-           |SBUS_LFSR_SPD_WE: write enable for bits[20:19]                                                  |
+|[20:19]     |RW        |0           |SBUS_LFSR_SPD: 0= full speed, 1= half speed, 2= speed/4,  3= speed/8.                           |
+|[18]        |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[17:8]      |R         |0           |MAXR : Max Resource Number set by slave segbus port                                             |
+|[7]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[6]         |WE        |0           |ADR_WE:                                                                                         |
+|[5:0]       |RW        |0           |ADR: Pointer to next 32bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+7: FPGA_DIAG
+   This register is used purely for diagnostic reasons.  It can be used to establish that the instrument FPGA has been configured, is running and
+   can communicate on the segbus.  As a diagnostic tool, the lower nibble increments by one on reads.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |RW        |0           |B3: data                                                                                        |
+|[23:16]     |RW        |0           |B2: data                                                                                        |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+8: FPGA_REV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |-           |Reserved                                                                                        |
+|[23:16]     |R         |-           |MAJOR: Major version number                                                                     |
+|[15:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+
+
+   </Module>
+
+
+
+   2 Global Control and Status Registers
+
+  <Module name=GLOBAL, prefix=rev0, kind=generic>
+
+
+
+                                               Table 7: Helios Global Control and Status Registers
+
+|Address       |Name                       |Function                                           |Do Not Test        |Alt FPGA Name            |
+|0x100         |STATUS                     |Global status register                             |                   |                         |
+|0x104         |PLL_STAT                   |PLL status register                                |                   |                         |
+
+
+   <Register size=32>
+
+9: STATUS
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:13]     |R         |0           |Reserved                                                                                        |
+|[12]        |R         |0           |TRIG_ERR_2: This is a mirror of TRIG_ERR_2 of TRIG_CSR register                                 |
+|[11]        |R         |0           |TRIG_ERR_1: This is a mirror of TRIG_ERR_1 of TRIG_CSR register                                 |
+|[10]        |R         |0           |TRIG_CSR_ARM_2: This is a mirror of the TRIG_CSR register ARM_2 bit.                            |
+|[9]         |R         |0           |TRIG_CSR_ARM_1: This is a mirror of the TRIG_CSR register ARM_1 bit.                            |
+|[8]         |R         |0           |SV_CSR_OF: This is a mirror of the SV3D_CSR register OF bit.                                    |
+|[7:3]       |R         |0           |Reserved                                                                                        |
+|[2]         |R         |0           |SV_CSR_SV_BSY: This is a mirror of the SV3D_CSR register SV_BSY bit                             |
+|[1]         |R         |1           |SV_CSR_DB_RDYB: This is a mirror of the SV3D_CSR register DB_RDYB bit.                          |
+|[0]         |R         |1           |SV_CSR_DB_RDYA: This is a mirror of the SV3D_CSR register DB_RDYA bit.                          |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+10: PLL_STAT
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:2]      |R         |0           |Reserved                                                                                        |
+|[1]         |RC        |0           |PLL_CLK100_ERR: 100MHz FPGA input clock PLL lock error. 0: PLL Locks. 1: PLL has lost lock.  It |
+|            |          |            |is a sticky bit whenever PLL has lost lock.  Can be cleared by software via writing 1 to this   |
+|            |          |            |bit.                                                                                            |
+|[0]         |R         |0           |PLL_CLK100_LOCK: 100MHz FPGA input clock PLL lock status; 1 indicates lock and 0 indicates not  |
+|            |          |            |lock. This is the real time lock status bit                                                     |
+
+
+   </BitField>
+   </Register>
+
+
+   </Module>
+
+
+
+   3 Module Control and Status Registers
+
+   These are the registers unique to the Helios:
+   <Module name=MODULE, prefix=rev0, kind=generic>
+
+                                               Table 7: Helios Module Control and Status Registers
+
+|Address            |Name                         |Function                                              |Do Not Test     |Alt FPGA Name        |
+|0x200              |SV_CSR                       |Control/Status of Introspect SV3D                     |Skip            |                     |
+|0x204              |GPIO                         |General Purpose IOs                                   |Skip            |CPIN                 |
+|0x208              |SV_DAT                       |SV3D data read hydrant                                |Skip            |                     |
+|0x20C              |SV_DAT_P                     |SV3D data read hydrant pointer                        |Skip            |                     |
+|0x210              |SV_PTI_P                     |SV3D data write pointer                               |Skip            |                     |
+|0x214              |SV_PTI_CNT                   |Counter for data captured from SV3D                   |Skip            |                     |
+|0x218              |TRIG_CSR                     |Trigger Control                                       |Skip            |                     |
+|0x21C              |TRIG_DLY_1                   |Trigger Delay for trigger 1                           |                |                     |
+|0x220              |TRIG_DLY_2                   |Trigger Delay for trigger 2                           |                |                     |
+
+
+   <Register size=32>
+
+11: SV_CSR
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |W         |0           |RST: Writing a '1' to this bit generates a reset pulse to SV3D module. This is a self-clearing  |
+|            |          |            |bit.                                                                                            |
+|[10]        |RC        |0           |OF: After more than 4K data are received from SV3D module and written to internal memory, this  |
+|            |          |            |overflow flag will assert. This bit is cleared by writing '1' to it.                            |
+|[9]         |WE        |            |SPI_SEL_WE:                                                                                     |
+|[8]         |RW        |0           |SPI_SEL: Select between one of the two SPI_CS from CPIN SPI controller; 0: SPI_CS0; 1: SPI_CS1  |
+|[7:3]       |R         |0           |Reserved                                                                                        |
+|[2]         |R         |0           |SV_BSY: Indicates that the SV3D module is busy. This bit is mirrored in the STATUS register     |
+|[1]         |R         |1           |DB_RDYB: Indicates that the SV3D databus is ready. (Busy when 0) This bit is mirrored in the    |
+|            |          |            |STATUS register.                                                                                |
+|[0]         |R         |1           |DB_RDYA: Indicates that the SV3D databus is ready. (Busy when 0) This bit is mirrored in the    |
+|            |          |            |STATUS register.                                                                                |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+12: GPIO
+   General Purpose IO register that not all CPIs have connected to actual IOs.  IO can be configured as an input or an output.  Voltage levels
+   may be different on different CPI devices and is not programmable.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |            |GPIO8_RDAT: See Description for GPIO1_RDAT                                                      |
+|[30]        |WE        |            |GPIO8_WE: Write Enable for bits [29:28]                                                         |
+|[29]        |RW        |0           |GPIO8_RX: See Description for GPIO1_RX                                                          |
+|[28]        |RW        |0           |GPIO8_WDAT: See Description for GPIO1_WDAT                                                      |
+|[27]        |R         |            |GPIO7_RDAT: See Description for GPIO1_RDAT                                                      |
+|[26]        |WE        |            |GPIO7_WE: Write Enable for bits [25:24]                                                         |
+|[25]        |RW        |0           |GPIO7_RX: See Description for GPIO1_RX                                                          |
+|[24]        |RW        |0           |GPIO7_WDAT: See Description for GPIO1_WDAT                                                      |
+|[23]        |R         |            |GPIO6_RDAT: See Description for GPIO1_RDAT                                                      |
+|[22]        |WE        |            |GPIO6_WE: Write Enable for bits [21:20]                                                         |
+|[21]        |RW        |0           |GPIO6_RX: See Description for GPIO1_RX                                                          |
+|[20]        |RW        |0           |GPIO6_WDAT: See Description for GPIO1_WDAT                                                      |
+|[19]        |R         |            |GPIO5_RDAT: See Description for GPIO1_RDAT                                                      |
+|[18]        |WE        |            |GPIO5_WE: Write Enable for bits [17:16]                                                         |
+|[17]        |RW        |0           |GPIO5_RX: See Description for GPIO1_RX                                                          |
+|[16]        |RW        |0           |GPIO5_WDAT: See Description for GPIO1_WDAT                                                      |
+|[15]        |R         |            |GPIO4_RDAT: See Description for GPIO1_RDAT                                                      |
+|[14]        |WE        |            |GPIO4_WE: Write Enable for bits [13:12]                                                         |
+|[13]        |RW        |0           |GPIO4_RX: See Description for GPIO1_RX                                                          |
+|[12]        |RW        |0           |GPIO4_WDAT: See Description for GPIO1_WDAT                                                      |
+|[11]        |R         |            |GPIO3_RDAT: See Description for GPIO1_RDAT                                                      |
+|[10]        |WE        |            |GPIO3_WE: Write Enable for bits [9:8]                                                           |
+|[9]         |RW        |0           |GPIO3_RX: See Description for GPIO1_RX                                                          |
+|[8]         |RW        |0           |GPIO3_WDAT: See Description for GPIO1_WDAT                                                      |
+|[7]         |R         |            |GPIO2_RDAT: See Description for GPIO1_RDAT                                                      |
+|[6]         |WE        |            |GPIO2_WE: Write Enable for bits [5:4]                                                           |
+|[5]         |RW        |0           |GPIO2_RX: See Description for GPIO1_RX                                                          |
+|[4]         |RW        |0           |GPIO2_WDAT: See Description for GPIO1_WDAT                                                      |
+|[3]         |R         |            |GPIO1_RDAT: Read Data for GPIO1                                                                 |
+|[2]         |WE        |            |GPIO1_WE: Write Enable for bits [1:0]                                                           |
+|[1]         |RW        |0           |GPIO1_RX: 0-Receive Mode, 1-Transmit Mode                                                       |
+|            |          |            |If GPIO not available, RW reg may not function.                                                 |
+|[0]         |RW        |0           |GPIO1_WDAT: Write Data.                                                                         |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+13: SV_DAT
+
+
+   This is the data hydrant for host reading data from internal memory that stores data from SV3D module.
+
+
+   <Memory depth=4096, pointer=SV_DAT_P, field=PTR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: 32-bit data from Introspect SV3D. The register can be write by the host for diagnostic     |
+|            |          |            |purpose only.                                                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+14: SV_DAT_P
+
+
+   SV_DAT_P is the read pointer for the SV_DAT hydrant. It will auto increment by one on read or write (only for diagnostic purpose) of SV_DAT
+   from the host.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:13]     |R         |0           |Reserved                                                                                        |
+|[12]        |WE        |            |PTR_WE:                                                                                         |
+|[11:0]      |RW        |0           |PTR: Indicated data read from internal memory by host.                                          |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+15: SV_PTI_P
+
+
+   SV_DAT_P is the write pointer to the internal memory that stores data from SV3D module. It will auto increment by one on write to the FPGA
+   internal memory. SW can write zero to clear it.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:13]     |R         |0           |Reserved                                                                                        |
+|[12]        |WE        |            |PTR_WE:                                                                                         |
+|[11:0]      |RW        |0           |PTR: Write pointer position to internal memory. The max value is 4095. After the write pointer  |
+|            |          |            |reaches its max value, if more data are received from SV3D module, this write pointer will wrap |
+|            |          |            |around and new data will overwrite previous data in the internal FPGA memory. Meanwhile, the    |
+|            |          |            |overflow flag in SV_CSR register will assert.                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+16: SV_PTI_CNT
+
+
+   This register is the counter that indicates how many data captured from SV3D module. SW can write zero to clear it.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |R         |0           |Reserved                                                                                        |
+|[15]        |WE        |            |EN_WE:                                                                                          |
+|[14]        |RW        |0           |EN: Enable the counter                                                                          |
+|[13]        |WE        |            |VAL_WE:                                                                                         |
+|[12:0]      |RW        |0           |VAL: Indicated how many data captured from SV3D module. The max value is 4096. If more than 4K  |
+|            |          |            |data is captured, the VAL field remains at its max value 4K and the overflow flag in SV_CSR     |
+|            |          |            |register will assert.                                                                           |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+17: TRIG_CSR
+
+
+   Event and trigger control
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:26]     |R         |0           |Reserved                                                                                        |
+|[25]        |R         |0           |EV_RB_2: Event/trigger 2 read back                                                              |
+|[24]        |R         |0           |EV_RB_1: Event/trigger 1 read back                                                              |
+|[23]        |RC        |0           |TRIG_ERR_2: This bit is set when a trigger is received before processing of the previous trigger|
+|            |          |            |is complete for trigger/event 2. In these cases, the trigger is ignored, and this bit is set to |
+|            |          |            |'1'. Sticky bit can be cleared by writing a '1' to it.                                          |
+|[22]        |RC        |0           |TRIG_ERR_1: This bit is set when a trigger is received before processing of the previous trigger|
+|            |          |            |is complete for trigger/event 1. In these cases, the trigger is ignored, and this bit is set to |
+|            |          |            |'1'. Sticky bit can be cleared by writing a '1' to it.                                          |
+|[21]        |WE        |            |HWTRIG_EN_2_WE:                                                                                 |
+|[20]        |RW        |0           |HWTRIG_EN_2: When this bit is set to '1', it enables the HW trigger (backplane segbus event) for|
+|            |          |            |event out 2                                                                                     |
+|[19]        |WE        |            |HWTRIG_EN_1_WE:                                                                                 |
+|[18]        |RW        |0           |HWTRIG_EN_1: When this bit is set to '1', it enables the HW trigger (backplane segbus event) for|
+|            |          |            |event out 1                                                                                     |
+|[17]        |W         |0           |SW_TRIG_2: Software trigger for event/trigger2. This is a self-clearing bit. Logically OR'd with|
+|            |          |            |incoming segbus event (hardware) trigger.                                                       |
+|[16]        |W         |0           |SW_TRIG_1: Software trigger for event/trigger1. This is a self-clearing bit. Logically OR'd with|
+|            |          |            |incoming segbus event (hardware) trigger.                                                       |
+|[15]        |WE        |            |ARM_2_WE:                                                                                       |
+|[14]        |RW        |0           |ARM_2: Arm for event/trigger 2. See description for ARM_1.                                      |
+|[13]        |WE        |            |ARM_1_WE:                                                                                       |
+|[12]        |RW        |0           |ARM_1: Arm for event/trigger 1. Written by software to '1' to indicate the FPGA should start    |
+|            |          |            |monitoring for incoming event. It is cleared when a trigger is received. This bit can be written|
+|            |          |            |at the same time as other register bits in this register, and they will be applied prior to     |
+|            |          |            |enabling arm. This bit is mirrored in the STATUS register.                                      |
+|[11]        |WE        |0           |TRIG_SEL_2_WE:                                                                                  |
+|[10]        |RW        |0           |TRIG_SEL_2: Selects trigger 2 to SV3D between FPGA event out 2 and DUT event out 2; 0: FPGA     |
+|            |          |            |event, 1: DUT event                                                                             |
+|[9]         |WE        |0           |TRIG_SEL_1_WE:                                                                                  |
+|[8]         |RW        |0           |TRIG_SEL_1: Selects trigger 1 to SV3D between FPGA event out 1 and DUT event out 1; 0: FPGA     |
+|            |          |            |event, 1: DUT event                                                                             |
+|[7]         |WE        |0           |EV_SEL_2_WE:                                                                                    |
+|[6:4]       |RW        |0           |EV_SEL_2: Selects 1 of 8 event signals for FPGA event out 2                                     |
+|[3]         |WE        |0           |EV_SEL_1_WE:                                                                                    |
+|[2:0]       |RW        |0           |EV_SEL_1: Selects 1 of 8 event signals for FPGA event out 1                                     |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+18: TRIG_DLY_1
+
+
+   Trigger delay for event/trigger 1.
+
+   Note that there is a restriction that the interval between triggers will never be less that the trigger delay setting, i.e., a trigger will
+   never arrive while a previous trigger delay is still in-progress. Otherwise, the trigger will be ignored and the TRIG_ERR bit will be assert
+   in TRIG_CSR register to indicate error condition
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |R         |0           |Reserved                                                                                        |
+|[15]        |WE        |            |DVAL_1_WE:                                                                                      |
+|[14:0]      |RW        |0           |DVAL_1: Number of core clock cycles to be inserted between a event being received and the       |
+|            |          |            |trigger/event going out for event out 1. Range from 0ns (DVAL_1 0x0) to 655340ns (DVAL_1 0x7fff)|
+|            |          |            |in step size 20ns.                                                                              |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+19: TRIG_DLY_2
+
+
+   Trigger delay for event/trigger 2.
+
+   Note that there is a restriction that the interval between triggers will never be less that the trigger delay setting, i.e., a trigger will
+   never arrive while a previous trigger delay is still in-progress. Otherwise, the trigger will be ignored and the TRIG_ERR bit will be assert
+   in TRIG_CSR register to indicate error condition
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |R         |0           |Reserved                                                                                        |
+|[15]        |WE        |            |DVAL_2_WE:                                                                                      |
+|[14:0]      |RW        |0           |DVAL_2: Number of core clock cycles to be inserted between a event being received and the       |
+|            |          |            |trigger/event going out for event out 2. Range from 0ns (DVAL_2 0x0) to 655340ns (DVAL_2 0x7fff)|
+|            |          |            |in step size 20ns.                                                                              |
+
+
+   </BitField>
+   </Register>
+
+
+   </Module>
+
+
+
+   4 LBUS Internal Logic Analyzer Registers
+
+
+
+  <Module name=LBILA, prefix=rev0, kind=generic>
+
+
+  The LBILA module is a proprietary debug tool for monitoring internal FPGA nodes through the segbus.  There is no software support required for
+  these registers.
+
+
+  The default location of the ILA registers is page 31, the top page of the function space.
+
+
+
+                                                 Table 9: LBUS Internal Logic Analyzer Registers
+
+|Address       |Name                   |Function                                              |Do Not Test         |Alt FPGA Name             |
+|0x1F00        |ILA_CSR                |ILA Control and Status                                |Skip                |                          |
+|0x1F04        |ILA_DAT_P              |ILA Capture ram Pointer                               |Skip                |                          |
+|0x1F08        |ILA_DAT                |ILA Capture ram data                                  |Skip                |                          |
+|0x1F0C        |ILA_TRG_LOC            |ILA Trigger Location                                  |Skip                |                          |
+|0x1F10        |ILA_TRG_VAL            |ILA Trigger data Value                                |Skip                |                          |
+|0x1F14        |ILA_TRG_MSK            |ILA Trigger data Mask                                 |Skip                |                          |
+|0x1F18        |ILA_TRG_HO             |ILA Trigger Hold Off                                  |Skip                |                          |
+
+
+
+
+   <Register size=32>
+
+20: ILA_CSR
+   Control and status register.
+
+
+   Setting ARM clears the TRGD bit and the DONE bit.  The MATCHNUM field in the ILA_TRG_HO register is also cleared.
+
+
+   The TRGD bit is set when the first trigger match (see the ILA_TRG_VAL register) is detected while the ARM bit is set.  When the first trigger
+   match is detected, the ARM bit is cleared.
+
+
+   The DONE bit is set when the capture is complete.  This corresponds to the number of trigger matches, as defined in the ILA_TRG_HO register,
+   are detected, and the number of data capture operations defined in the ILA_CSR register LEN field is complete.
+
+
+   Once set, the TRGD bit and the DONE bit will remain set until the ARM bit is set by the CPU.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |DRST: Debug Reset, generates a reset pulse on the th capture clock for use by debug logic in the|
+|            |          |            |fpga that is external to the  ILA                                                               |
+|[30:29]     |R         |0           |Reserved                                                                                        |
+|[28:24]     |R         |            |MXB: max number of available BLOCKs of data, as implemented                                     |
+|            |          |            |0: 32 bit wide capture ram                                                                      |
+|            |          |            |1: 64 bit wide capture ram                                                                      |
+|            |          |            |15: 1024 wide bit capture                                                                       |
+|[23:20]     |R         |            |MXP: max depth of available ram, pointer wrap value, as implemented                             |
+|            |          |            |0: 511                                                                                          |
+|            |          |            |1: 1023                                                                                         |
+|            |          |            |15: 8191                                                                                        |
+|[19:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |WE        |0           |LEN_WE:                                                                                         |
+|[16:4]      |RW        |0           |LEN: length of capture post trigger                                                             |
+|[3]         |R         |0           |DONE: Indicates that a capture is complete and capture data can be read by the CPU.  This bit is|
+|            |          |            |cleared when the ARM bit is set by the CPU.                                                     |
+|[2]         |R         |0           |TRGD: trigger occurred, clears arm, cleared by write ARM.  Note that TRGD being set indicates   |
+|            |          |            |that the first match has occurred.  Actual capture of trace data will not begin until the number|
+|            |          |            |of matches specified in ILA_TRG_HO is satisfied.                                                |
+|[1]         |WE        |0           |ARM_WE:                                                                                         |
+|[0]         |RW        |0           |ARM: begin capture, wait for trigger condition                                                  |
+|            |          |            |Write to 0 to stop capture immediately regardless to trigger                                    |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+21: ILA_DAT_P
+   Pointer for the Capture Ram. The depth of the memory is determined by rtl parameters CAPWIDTH and CAPDEPTH which are read back as MXB and MXP
+   in this register.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:20]     |R         |0           |Reserved                                                                                        |
+|[19]        |WE        |            |BLOCK_WE:                                                                                       |
+|[18:14]     |RW        |0           |BLOCK: select a 32 bit block of the capture word width to access                                |
+|[13]        |WE        |            |PTR_WE:                                                                                         |
+|[12:0]      |RW        |0           |PTR: Pointer to the capture ram for reading contents                                            |
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+22: ILA_DAT
+   This register is the access point for read the capture data. The data is read back in 32 bit words of the select block of memory.
+   <Memory depth=64, pointer=ILA_DAT_P, field=PTR />
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: Vector Load data                                                                           |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+
+
+23: ILA_TRG_LOC
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:13]     |R         |0           |Reserved                                                                                        |
+|[12:0]      |R         |0           |ADR: capture memory address containing the trigger                                              |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+24: ILA_TRG_VAL
+   The trigger occurs when this data matches the write data to the capture ram, after the mask is applied.
+     <Memory depth=32, pointer=ILA_DAT_P, field=BLOCK />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Expected capture data value for trigger                                                    |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+25: ILA_TRG_MSK
+   <Memory depth=32, pointer=ILA_DAT_P, field=BLOCK />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Enable capture bit to participate in trigger.                                              |
+|            |          |            |[0] = 0 disable bit 0                                                                           |
+|            |          |            |[0] = 1 enable bit 0                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+26: ILA_TRG_HO
+   Trigger Hold Off value, DAT, is the number of cycles matching required to generate the trigger to stop capture.  This register also records
+   the number of trigger matches, MATCHNUM, detected since the module was ARM'd.  MATCHNUM is cleared when the module is ARM'd.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |RW        |0           |MATCHNUM: Number of matches since last ARM.  Cleared on ARM.                                    |
+|[15:0]      |RW        |0           |DAT: Enable capture bit to participate in trigger.                                              |
+|            |          |            |0: Trigger on first match                                                                       |
+|            |          |            |1: Trigger on second match                                                                      |
+|            |          |            |Etc.                                                                                            |
+
+
+   </BitField>
+   </Register>
+
+
+   </Module>
+   </Fpga>
+
+    MISCELLANEOUS
+
+
+   5.
+
+1 Calibration
+
+
+2 Test & Diags
+
+
+3 EDVT
+
+   Basic or advanced Engineering Design Verification Test task list, plan, or reference to separate document.
+
+
+   |ITEM     |DESCRIPTION                     |HOW TESTED                    |EXPECTED RESULTS               |COMMENTS                              |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   4 Design Tools
+
+
+
+   The Helios FPGA was created using the following design tools.
+
+
+   |DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive 15.1                                        |                    |
+|Timing Analysis                                              |Xilinx ISE 14.7                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 14.7                                              |                    |
+
+
+
+
+
+    HISTORY
+
+
+   6.
+
+1 Revision History
+
+|DATE          |REV       |WHO               |DESCRIPTION                                                                                                    |
+|2/21/2017     |0.1       |X. Wang           |Initial Revision                                                                                               |
+|3/3/2017      |0.2       |X. Wang           |Updated register SV_DAT_CNT, TRIG_CSR, TRIG_DLY_1/2; added event read back for 1&2                             |
+|3/20/2017     |0.3       |X. Wang           |Updated SV3D PTI interface;                                                                                    |
+|              |          |                  |Added SV_PTI_P register;                                                                                       |
+|              |          |                  |Renamed SV_DAT_CNT register to SV_PTI_CNT                                                                      |
+|              |          |                  |Updated SV_CSR register with overflow and underflow flags                                                      |
+|              |          |                  |Updated STATUS register ARM bits from ARM_1/ARM_0 to ARM_2/ARM_1 to match TRIG_CSR register as well as         |
+|              |          |                  |overflow/underflow flag.                                                                                       |
+|3/27/2017     |0.3       |X. Wang           |Removed underflow flag (this version still showed up as 0.3                                                    |
+|5/10/17       |0.4       |M. Amy            |Added SV3D BusyB to status registers. This change requires FW version 1.1.3 or newer as bits in registers      |
+|              |          |                  |changed position.                                                                                              |
+|5/15/17       |0.5       |M. Amy            |Changed BUSYA/B to DB_RDYA/B. This change requires FW version 1.1.4 or newer as bits in registers changed      |
+|              |          |                  |position and name.                                                                                             |
+|3/8/2018      |0.6       |X. Wang           |Added reset to SV3D, controlled by SV_CSR register.                                                            |
+|10/9/2018     |0.7       |T. Alton          |Marked  SV_DAT*  SV_PTI_* registers SKIP and corrected WE in R/W column for SPR173787                          |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+|              |          |                  |                                                                                                               |
+
+
+2 Review Notes
+
+
+    APPENDIX
+
+
+   7.
+
+1 Embedded VISIO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 6: Embedded Visio doc with all document drawings
+
+
+
+2 IO Pin Table
+
+
+
+                                     This table lists the external interface connections of the HELIOS FPGA.
+|Signal                               |I/O       |IOSTD               |From        |To         |Description                                           |
+|p25_bp2hs_clk100_p                   |IN        |LVPECL, DIFF_TERM   |BP          |HELIOS     |100 MHz input clock, positive                         |
+|p25_bp2hs_clk100_n                   |IN        |LVPECL, DIFF_TERM   |BP          |HELIOS     |100 MHz input clock, negative                         |
+|Reset                                |          |                    |            |           |                                                      |
+|c25_bp2hs_lclReset                   |IN        |LVCMOS25            |CPIn        |HELIOS     |Local reset from HELIOS                               |
+|                                     |          |                    |            |           |                                                      |
+|Segment Bus Slave                    |          |                    |            |           |                                                      |
+|s18_bp2hs_sgClkIn_p                  |IN        |DIFF_SSTL18_I       |CPIn        |HELIOS     |Segment bus clock input, positive                     |
+|s18_bp2hs_sgClkIn_n                  |IN        |DIFF_SSTL18_I       |CPIn        |HELIOS     |Segment bus clock input, negative                     |
+|s18_hs2bp_sgClkOut_p                 |OUT       |DIFF_SSTL18_I       |HELIOS      |CPIn       |Segment bus clock output, positive                    |
+|s18_hs2bp_sgClkOut_n                 |OUT       |DIFF_SSTL18_I       |HELIOS      |CPIn       |Segment bus clock output, negative                    |
+|s18_bp2hs_sgFrmIn                    |IN        |SSTL18_I            |CPIn        |HELIOS     |Segment bus frame input                               |
+|s18_hs2bp_sgFrmOut                   |OUT       |SSTL18_I            |HELIOS      |CPIn       |Segment bus frame output                              |
+|s18_bp2hs_sgDatIn[15:0]              |IN        |SSTL18_I            |CPIn        |HELIOS     |Segment bus data input                                |
+|s18_hs2bp_sgDatOut[15:0]             |OUT       |SSTL18_I            |HELIOS      |CPIn       |Segment bus data output                               |
+|s18_bp2hs_sgEnvtIn[2:0]              |IN        |SSTL18_I            |CPIn        |HELIOS     |Segment bus event input                               |
+|s18_hs2bp_sgEnvtOut[2:0]             |OUT       |SSTL18_I            |HELIOS      |CPIn       |Segment bus event output                              |
+|s18_bp2hs_sgSpare[1:0]               |IN        |SSTL18_I            |CPIn        |HELIOS     |Segment bus spare IO                                  |
+|                                     |          |                    |            |           |                                                      |
+|Interface for SV3D                   |          |                    |            |           |                                                      |
+|c25_sv2hs_pti_data[31:0]             |IN        |LVCMOS25            |SV3D        |HELIOS     |32 bit dataport from 3V3D                             |
+|c25_sv2hs_pti_clk                    |OUT       |LVCMOS25            |HELIOS      |SV3D       |Clock from SV3D                                       |
+|c25_sv2hs_pti_rdempty                |IN        |LVCMOS25            |SV3D        |HELIOS     |rdempty status                                        |
+|c25_sv2hs_pattern_busy               |IN        |LVCMOS25            |SV3D        |HELIOS     |Pattern busy                                          |
+|c25_hs_sv_rst                        |OUT       |LVCMOS25            |HELIOS      |SV3D       |                                                      |
+|c25_hs_sv_pti_reserved[2:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Reserved                                              |
+|                                     |          |                    |            |           |                                                      |
+|Bidirectional GPIO/flag for SV3D     |          |                    |            |           |                                                      |
+|c25_hs_sv_flag_gpio[7:0]             |INOUT     |LVCMOS25            |HELIOS      |SV3D       |General Purpose IO                                    |
+|                                     |          |                    |            |           |                                                      |
+|Spare signals for SV3D               |          |                    |            |           |                                                      |
+|c25_hs_sv_gpio_4_4_3[1:0]            |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_4_13_11[2:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_4_21_18[3:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_3[23:0]               |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_2_2_0[2:0]            |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_2_23_5[18:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_1_23_6[17:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_0_5_2[3:0]            |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_0_13_8[5:0]           |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_gpio_0_23_18[5:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_extra_io_11_7[5:0]         |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|c25_hs_sv_extra_io_5_0[5:0]          |INOUT     |LVCMOS25            |HELIOS      |SV3D       |Spare                                                 |
+|                                     |          |                    |            |           |                                                      |
+|SPI Selection                        |          |                    |            |           |                                                      |
+|c25_hs2sv_spi_sel                    |OUT       |LVCMOS25            |HELIOS      |SV3D       |SPI CS selection                                      |
+|c25_hs2sv_spi_sel_n                  |OUT       |LVCMOS25            |HELIOS      |SV3D       |SPI CS selection negate                               |
+|                                     |          |                    |            |           |                                                      |
+|Event Lines                          |          |                    |            |           |                                                      |
+|c25_hs2sv_ev_out[2:1]                |OUT       |LVCMOS25            |HELIOS      |SV3D       |Event out                                             |
+|c25_hs2sv_ev_sel[2:1]                |OUT       |LVCMOS25            |HELIOS      |SV3D       |Event select                                          |
+|c25_sv2hs_ev_rb[2:1]                 |IN        |LVCMOS25            |SV3D        |HELIOS     |Event read Back                                       |
+|c25_hs2bp_tp[11:0]                   |OUT       |LVCMOS25            |HELIOS      |BP         |Test points                                           |
+Table 10: Helios FPGA signal names and IO
+-----------------------
+CPIN
+
+FPGA
+
+Helios
+
+FPGA
+
+s18_bp2hs_sgDatIn[15:0]
+
+s18_bp2hs_sgFrmIn
+
+s18_hs2bp_sgDatOut[15:0]
+
+s18_hs2bp_sgFrmOut
+
+s18_hs2bp_sgClkOut_p/n
+
+s18_bp2hs_sgEvntIn[2:0]
+
+s18_hs2bp_sgEvntOut[2:0]
+
+s18_bp2hs_sgSpare[1:0]
+
+s18_bp2hs_sgClkIn_p/n

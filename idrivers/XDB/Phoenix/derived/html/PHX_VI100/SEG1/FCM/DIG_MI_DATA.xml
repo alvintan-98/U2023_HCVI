@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DIG_MI_DATA">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x240
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Digitized current data, calibrated &amp; accumulated
+          Per resource register for measured current after calibration and accumulation.
+          The contents of this register is not affected by ganging. Regardless of whether the channel is unganged, a gang master or gang slave, the DATA field will contain just the accumulated, calibrated readings for this channel. Since measure current is twos complement and not inverted, output values for positive saturation (OVF) is 0x7FFF and negative saturation (UNF) is 0x7FFF8000. Before cal, if a measured value is at the max/min values, OVF_UNF is set, regardless of what the final corrected value will be. Max ref input value (indicating ADC saturation) MI=0x7FFF and min ref input value (indicating ADC saturation) MI=0x7FFF8000. Post calibration OVF_UNF is only set when the value exceeds these max/min after calibration has been applied.
+          OVF_UNF is set whenever an MI capture value has saturated (a range error). This can be because the ADC value was the maximum or minimum value from the ADC (e.g. MI returning 0x7FFF). Only samples that are processed by the capture engine while DIG_CSR.ARM is active will cause OVF_UNF to get set. This reflects all samples processed, including those that are not captured to memory. For example, if averaging is off and DIG_STEP.DLY=450, then 9 MI will be dropped and one will be saved to memory, but all 10 will be evaluated for the setting of OVF_UNF.
+    </register_description>
+    <bit_field name="OVF_UNF" column="4">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Value(s) saturated negative or positive before (even if cal_bypass=1) or during 3rd order cal when DIG_CSR.EN is active. This is also reset to 0 when CLR_SAMPLE_CNT is written.
+            Control bits - 0
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="DATA" column="4">
+      <bit_mask>
+        0x7FFFFFFF
+      </bit_mask>
+      <bitrange>
+        30:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Accumulated, post-calibration (if FCM_CSR.CAL_BYPASS=0) value.
+      </field_description>
+      <param name="RANGE">
+        M500NA
+            M5UA
+            M50UA
+            M500UA
+            M5MA
+            M50MA
+            M500MA
+      </param>
+      <param name="LSB">
+        19.26233209e-12
+            192.623263726e-12
+            1.92622692e-9
+            19.26169703e-9
+            192.55977619e-9
+            1.91989698e-6
+            19.45495605e-6
+      </param>
+    </bit_field>
+  </register>

@@ -1,0 +1,559 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+	<Group Name="PRISM_CAL">
+		<Attribute>Calibration</Attribute>
+		<ExtName>PRISM Calibration</ExtName>
+		<Description>PRISM Calibration Tasks</Description>
+		<Parent>Root</Parent>
+		<Order>892</Order>
+		<Class>StandardDiagTask</Class>
+		<Library>libsystem.so</Library>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>prism_DCV</Value>
+		</Parameter>
+		<Parameter Name="CalInterval">
+			<Type>Int</Type>
+			<Value>4320</Value>
+		</Parameter>
+		<STDF>prism_cal</STDF>
+		<HWType>AWGPRISM</HWType>
+		<HWType>DIGPRISM</HWType>
+		<TesterType>PHX</TesterType>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+	<!-- Load calfile before running cal, so STDF data from looping cal are
+	     consistent. -->
+	<Task Name="PRISM_CAL_LoadCal">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>Load Calfile</ExtName>
+        	<Description>This task loads calfactors to software structures</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_LoadCal</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="PRISM_CAL_DIG_DC_Cal_diff">
+		<ExtName>Digitizer ADC Diff Cal</ExtName>
+		<Description>Use THCTL Vforce to calibrate the Digitizer DC gain and
+		offset.  The cal bus swap relays (controlled by GPIO register on CPIq)
+		are used when necessary to force a voltage at the DIG negative input.
+		All channels are calibrated in parallel when using HiZ termination.
+		ADC Diff Cal is the same algorithm (and same source code) as ADC SE Cal,
+		but diff cal runs before the VCM cal.
+		</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_DigitizerCal</Value>
+		</Parameter>
+		<!-- Vrange is multiplied by 10 in the Limit name, to avoid rounding
+		error.  The limits themselves are original scaling.  -->
+		<Limits Name="dig_cal_diff_vrngmV_2000_HiZ_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_HiZ_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_HiZ_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_2000_LoZ_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_LoZ_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_LoZ_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_2000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_2000_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_LoZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_diff_vrngmV_2000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_LoZ_Vthc_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_2000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_LoZ_Vthc_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_2000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_LoZ_Vdig_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_2000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_1000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_vrngmV_200_LoZ_Vdig_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_diff_offsetRTO_vrngmV_2000_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTO_vrngmV_1000_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTO_vrngmV_200_HiZ">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTI_vrngmV_2000_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTI_vrngmV_1000_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTI_vrngmV_200_HiZ">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.120</LowLimit> <HighLimit> 0.120</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_gain_vrngmV_2000_HiZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_gain_vrngmV_1000_HiZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_gain_vrngmV_200_HiZ">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTO_vrngmV_2000_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTO_vrngmV_1000_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTO_vrngmV_200_LoZ">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTI_vrngmV_2000_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTI_vrngmV_1000_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_offsetRTI_vrngmV_200_LoZ">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.120</LowLimit> <HighLimit> 0.120</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_gain_vrngmV_2000_LoZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_gain_vrngmV_1000_LoZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_gain_vrngmV_200_LoZ">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_diff_Rs_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_Rs_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_Rs_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_Rs_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_Rs_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_diff_Rs_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+
+		<Limits Name="thc_path_resistance">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit>-5.0</LowLimit> <HighLimit> 5.0</HighLimit> </Limits>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose,nSamples,sampleRate,forceCalSave,calLoZ,enable0p2V,kelvinOnPrism,enableLogRs</Value>
+		</Parameter>
+		<Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+		<Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+		<Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+		<Parameter Name="forceCalSave"> <Type>Bool</Type>   <Value>false</Value> </Parameter>
+		<Parameter Name="calLoZ">       <Type>Bool</Type>   <Value>true</Value> </Parameter>
+		<Parameter Name="enable0p2V">   <Type>Bool</Type>   <Value>true</Value> </Parameter>
+		<Parameter Name="kelvinOnPrism">  <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="enableLogRs">    <Type>Bool</Type> <Value>false</Value> </Parameter>
+
+		<!-- Task Parameters, not editable by the user.  Valid values
+		     are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+		<Parameter Name="enableDiffCal">    <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="enableSEPlusCal">  <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="enableSEMinusCal"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+	</Task>
+
+	<Task Name="PRISM_CAL_DIG_VCM_Cal">
+		<ExtName>Digitizer VCM Cal</ExtName>
+		<Description>Use a fixed THCTL Vforce on the DIG SE+ (or SE-) input
+		to obtain DIG measurements at multiple VCM levels.  Gain and offset are
+		calculated from these measurements. 
+		All channels are tested in parallel for HiZ termination.
+		DIG DC Cal is a pre-requisite.
+		</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_DigVcmCal</Value>
+		</Parameter>
+		<!-- Vrange is multiplied by 10 in the Limit name, to avoid rounding
+		error.  The limits themselves are original scaling.  -->
+		<Limits Name="dig_vcm_cal_SE+_vrngmV_2000_HiZ_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_vrngmV_1000_HiZ_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_vrngmV_200_HiZ_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_vrngmV_2000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_vrngmV_1000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_vrngmV_200_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_vrngmV_2000_HiZ_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_vrngmV_1000_HiZ_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_vrngmV_200_HiZ_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_vrngmV_2000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_vrngmV_1000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_vrngmV_200_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+
+		<Limits Name="dig_vcm_cal_SE+_offsetRTO_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTO_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTO_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTO_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTO_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTO_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTO_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTO_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTO_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTO_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTO_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTO_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTI_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTI_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTI_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTI_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTI_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_offsetRTI_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTI_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTI_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTI_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTI_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTI_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.025</LowLimit> <HighLimit> 0.025</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_offsetRTI_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+
+		<Limits Name="dig_vcm_cal_SE+_gain_vrngmV_2000_LoZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_gain_vrngmV_1000_LoZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_gain_vrngmV_200_LoZ">       <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_gain_vrngmV_2000_HiZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_gain_vrngmV_1000_HiZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE+_gain_vrngmV_200_HiZ">       <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_gain_vrngmV_2000_HiZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_gain_vrngmV_1000_HiZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_gain_vrngmV_200_HiZ">       <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_gain_vrngmV_2000_LoZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_gain_vrngmV_1000_LoZ">      <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+		<Limits Name="dig_vcm_cal_SE-_gain_vrngmV_200_LoZ">       <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.980</LowLimit> <HighLimit> 1.020</HighLimit> </Limits>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose,nSamples,sampleRate,forceCalSave,calLoZ,enable0p2V</Value>
+		</Parameter>
+		<Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+		<Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+		<Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+		<Parameter Name="forceCalSave"> <Type>Bool</Type>   <Value>false</Value> </Parameter>
+		<Parameter Name="calLoZ">       <Type>Bool</Type>   <Value>false</Value> </Parameter> 
+		<Parameter Name="enable0p2V">   <Type>Bool</Type>   <Value>true</Value> </Parameter> 
+		<!-- Task Parameters, not editable by the user.  Valid values
+		     are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+	</Task>
+
+	<Task Name="PRISM_CAL_DIG_DC_Cal_SE">
+		<ExtName>Digitizer ADC SE Cal</ExtName>
+		<Description>Use THCTL Vforce to calibrate the Digitizer DC gain and
+		offset.  The cal bus swap relays (controlled by GPIO register on CPIq)
+		are used when necessary to force a voltage at the DIG negative input.
+		All channels are calibrated in parallel when using HiZ termination.
+		Single-ended + and - configurations must be calibrated after the DIG
+		VCM DAC has been calibrated.
+		</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_DigitizerCal</Value>
+		</Parameter>
+		<!-- Vrange is multiplied by 10 in the Limit name, to avoid rounding
+		error.  The limits themselves are original scaling.  -->
+
+		<Limits Name="dig_cal_SE+_vrngmV_2000_HiZ_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_HiZ_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_HiZ_pct">              <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_2000_LoZ_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_LoZ_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_LoZ_pct">              <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_2000_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_HiZ_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_2000_LoZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_LoZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_LoZ_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_SE+_vrngmV_2000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_LoZ_Vthc_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_2000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_LoZ_Vthc_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_2000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_LoZ_Vdig_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_2000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_1000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_vrngmV_200_LoZ_Vdig_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_SE-_vrngmV_2000_HiZ_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_HiZ_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_HiZ_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_2000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_SE-_vrngmV_2000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_LoZ_Vthc_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_2000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_LoZ_Vthc_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_2000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_LoZ_Vdig_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_2000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_1000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_vrngmV_200_LoZ_Vdig_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_SE+_offsetRTO_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTO_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTO_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTI_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTI_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTI_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.120</LowLimit> <HighLimit> 0.120</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_gain_vrngmV_2000_HiZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_gain_vrngmV_1000_HiZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_gain_vrngmV_200_HiZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTO_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTO_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTO_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTI_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTI_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_offsetRTI_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.120</LowLimit> <HighLimit> 0.120</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_gain_vrngmV_2000_LoZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_gain_vrngmV_1000_LoZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_gain_vrngmV_200_LoZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTO_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTO_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTO_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTI_vrngmV_2000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTI_vrngmV_1000_HiZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTI_vrngmV_200_HiZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.120</LowLimit> <HighLimit> 0.120</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_gain_vrngmV_2000_HiZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_gain_vrngmV_1000_HiZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_gain_vrngmV_200_HiZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTO_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTO_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTO_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTI_vrngmV_2000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTI_vrngmV_1000_LoZ">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_offsetRTI_vrngmV_200_LoZ">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.120</LowLimit> <HighLimit> 0.120</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_gain_vrngmV_2000_LoZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_gain_vrngmV_1000_LoZ">         <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_gain_vrngmV_200_LoZ">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_SE+_Rs_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_Rs_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_Rs_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_Rs_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_Rs_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE+_Rs_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+
+		<Limits Name="dig_cal_SE-_Rs_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_Rs_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_Rs_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit> 1.000</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_Rs_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_Rs_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+		<Limits Name="dig_cal_SE-_Rs_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 5.000</Expect> <LowLimit>10.000</LowLimit> <HighLimit>10.000</HighLimit> </Limits>
+
+		<Limits Name="thc_path_resistance">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit>-5.0</LowLimit> <HighLimit> 5.0</HighLimit> </Limits>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose,nSamples,sampleRate,forceCalSave,calLoZ,enable0p2V,kelvinOnPrism,enableLogRs</Value>
+		</Parameter>
+		<Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+		<Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+		<Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+		<Parameter Name="forceCalSave"> <Type>Bool</Type>   <Value>false</Value> </Parameter>
+		<Parameter Name="calLoZ">       <Type>Bool</Type>   <Value>true</Value> </Parameter>
+		<Parameter Name="enable0p2V">   <Type>Bool</Type>   <Value>true</Value> </Parameter>
+		<Parameter Name="kelvinOnPrism">  <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="enableLogRs">    <Type>Bool</Type> <Value>false</Value> </Parameter>
+
+		<!-- Task Parameters, not editable by the user.  Valid values
+		     are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+		<Parameter Name="enableDiffCal">    <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="enableSEPlusCal">  <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="enableSEMinusCal"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+	</Task>
+
+	<Task Name="PRISM_CAL_AWG_OFFSET_Cal">
+		<ExtName>SRC Offset DAC Cal</ExtName>
+		<Description>Uses the calibrated digitizer to measure while varying the 
+		AWG offset DAC.  Calculates offset and gain from these measurements.
+		All channels are tested in parallel.
+		DIG DC Cal is a pre-requisite.
+		</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>40</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_AwgOffsetCal</Value>
+		</Parameter>
+		<Limits Name="awg_offset_cal_diff_bypass_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_-6dB_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_-20dB_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_bypass_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>  0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_-6dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>  0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_-20dB_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>  0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_bypass_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_-6dB_pct">              <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_-20dB_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_bypass_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>  0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_-6dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>  0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_-20dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>  0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_offsetRTO_bypass">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_offsetRTO_-6dB">       <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_offsetRTO_-20dB">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_offsetRTO_bypass">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_offsetRTO_-6dB">        <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_offsetRTO_-20dB">       <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_offsetRTI_bypass">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_offsetRTI_-6dB">       <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_offsetRTI_-20dB">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_offsetRTI_bypass">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_offsetRTI_-6dB">        <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_offsetRTI_-20dB">       <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> -0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_gain_bypass">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_gain_-6dB">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_diff_gain_-20dB">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_gain_bypass">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_gain_-6dB">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+		<Limits Name="awg_offset_cal_SE-_gain_-20dB">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit>  0.850</LowLimit> <HighLimit> 1.150</HighLimit> </Limits>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose,nSamples,sampleRate,forceCalSave,enablen20dB</Value>
+		</Parameter>
+		<Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+		<Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+		<Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+		<Parameter Name="forceCalSave"> <Type>Bool</Type>   <Value>false</Value> </Parameter>
+		<Parameter Name="enablen20dB">  <Type>Bool</Type>   <Value>true</Value> </Parameter> 
+		<!-- Task Parameters, not editable by the user.  Valid values
+		     are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+	</Task>
+
+	<Task Name="PRISM_CAL_AWG_VCM_Cal">
+		<ExtName>SRC VCM DAC Cal</ExtName>
+		<Description>Uses the calibrated digitizer to measure while varying the 
+		AWG Common Mode DAC.  Calculates offset and gain from these measurements.
+		All channels are tested in parallel.
+		DIG DC Cal is a pre-requisite.
+		</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>50</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_AwgVcmCal</Value>
+		</Parameter>
+		<Limits Name="awg_vcm_cal_SE+_bypass_pct">            <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE+_-6dB_pct">              <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE+_-20dB_pct">             <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE+_bypass_abs_of_range">   <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.200 </LowLimit> <HighLimit> 0.200 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE+_-6dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.175 </LowLimit> <HighLimit> 0.175 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE+_-20dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE-_bypass_pct">            <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE-_-6dB_pct">              <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE-_-20dB_pct">             <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE-_bypass_abs_of_range">   <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.200 </LowLimit> <HighLimit> 0.200 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE-_-6dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.175 </LowLimit> <HighLimit> 0.175 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_SE-_-20dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_diff_bypass_pct">           <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_diff_-6dB_pct">             <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_diff_-20dB_pct">            <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_diff_bypass_abs_of_range">  <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.250 </LowLimit> <HighLimit> 0.250 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_diff_-6dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.225 </LowLimit> <HighLimit> 0.225 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_diff_-20dB_abs_of_range">   <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit> 0.200 </LowLimit> <HighLimit> 0.200 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_offset_bypass">             <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit>-0.200 </LowLimit> <HighLimit> 0.200 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_offset_-6dB">               <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit>-0.175 </LowLimit> <HighLimit> 0.175 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_offset_-20dB">              <Type>Float</Type> <Expect> 0.000 </Expect> <LowLimit>-0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_gain_bypass">               <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_gain_-6dB">                 <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+		<Limits Name="awg_vcm_cal_gain_-20dB">                <Type>Float</Type> <Expect> 1.000 </Expect> <LowLimit> 0.900 </LowLimit> <HighLimit> 1.100 </HighLimit> </Limits>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose,nSamples,sampleRate,forceCalSave,enablen20dB</Value>
+		</Parameter>
+		<Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+		<Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+		<Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+		<Parameter Name="forceCalSave"> <Type>Bool</Type>   <Value>false</Value> </Parameter>
+		<Parameter Name="enablen20dB">  <Type>Bool</Type>   <Value>true</Value> </Parameter> 
+		<!-- Task Parameters, not editable by the user.  Valid values
+		     are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+	</Task>
+
+	<Task Name="PRISM_CAL_AWG_ASF_Cal">
+		<ExtName>DDS SRC ASF Cal</ExtName>
+		<Description>Uses the calibrated digitizer to measure while varying the 
+		amplitude and phase of the DDS (at freq = 0 Hz).
+		Calculates offset and gain from these measurements.
+		All channels are tested in parallel.
+		DIG DC Cal and AWG Ofs/VCM cals are a pre-requisite.
+		</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>60</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_AwgCal</Value>
+		</Parameter>
+		<Limits Name="awg_dc_cal_diff_HiZ_bypass_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_-6dB_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_-20dB_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_bypass_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_-6dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_-20dB_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.100</LowLimit> <HighLimit> 0.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_bypass_pct">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_-6dB_pct">             <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_-20dB_pct">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_bypass_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_-6dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_-20dB_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.100</LowLimit> <HighLimit> 0.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_offset_bypass">        <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_offset_-6dB">          <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_offset_-20dB">         <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.100</LowLimit> <HighLimit> 0.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_gain_bypass">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_gain_-6dB">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_HiZ_gain_-20dB">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_offset_bypass">        <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_offset_-6dB">          <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_offset_-20dB">         <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit>-0.100</LowLimit> <HighLimit> 0.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_gain_bypass">          <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_gain_-6dB">            <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+		<Limits Name="awg_dc_cal_diff_LoZ_gain_-20dB">           <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose,nSamples,sampleRate,forceCalSave,asf1,asf2,pow1,pow2,enablen20dB</Value>
+		</Parameter>
+		<Parameter Name="Verbose">      <Type>Int</Type>     <Value>0</Value> </Parameter>
+		<Parameter Name="nSamples">     <Type>Int</Type>     <Value>4096</Value> </Parameter>
+		<Parameter Name="sampleRate">   <Type>Float</Type>   <Value>400e+6</Value> </Parameter>
+		<Parameter Name="forceCalSave"> <Type>Bool</Type>    <Value>false</Value> </Parameter>
+		<Parameter Name="asf1">         <Type>Float</Type>   <Value> 0.80</Value> </Parameter>
+		<Parameter Name="asf2">         <Type>Float</Type>   <Value> 0.80</Value> </Parameter>
+		<Parameter Name="pow1">         <Type>Float</Type>   <Value>1.5707963</Value> </Parameter>
+		<Parameter Name="pow2">         <Type>Float</Type>   <Value>4.7123889</Value> </Parameter>
+		<Parameter Name="enablen20dB">  <Type>Bool</Type>    <Value>true</Value> </Parameter> 
+		<!-- Task Parameters, not editable by the user.  Valid values
+		     are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+	</Task>
+
+	<Task Name="PRISM_CAL_SaveCalfile">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>Save Calfile</ExtName>
+		<Description>This task saves cal values to file and hardware</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>900</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>PRISM_SaveCal</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="PRISM_CAL_Cleanup_Cal">
+		<Attribute>Mandatory</Attribute>
+		<ExtName>Cleanup</ExtName>
+		<Description>Calibration Cleanup</Description>
+		<Parent>PRISM_CAL</Parent>
+		<Order>900000</Order>
+		<HWType>AWGPRISM, DIGPRISM</HWType>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>  <!-- Calibrate --> 
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value>
+		</Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<!-- Same cleanup task for Checker and Cal -->
+			<Value>ChkCleanup</Value>
+		</Parameter>
+	</Task>
+
+</TaskDescription>
+

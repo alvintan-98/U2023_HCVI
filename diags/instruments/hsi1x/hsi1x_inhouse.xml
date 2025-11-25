@@ -1,0 +1,213 @@
+<?xl version="1.0"?>
+<TaskDescription>
+
+	<Group Name="HSI_Tools">
+		<ExtName>HSI Calibration Tools</ExtName>
+		<Description>Task data for HSI Tools</Description>
+		<Parent>Root</Parent>
+		<Order>776</Order>
+		<Attribute>Tool</Attribute>
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_LIB">
+		   <Type>String</Type>
+		   <Value>hsi1x_DCV</Value>
+		</Parameter>
+		<STDF>hsi1x_cal</STDF>
+		<TesterType>PHX</TesterType>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+	</Group>
+
+	<Task Name="HSI_CHK_CommonTests_Dma_Burst_Test">
+		<Parent>HSI_CHK_CommonTests</Parent>
+		<Order>40</Order>
+		<ExtName>DMA Burst Write/Read Chk</ExtName>
+		<Description>Test to verify DMA burst write and read</Description>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>Dma_Burst_Test</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>AddrSeed,Verbose</Value> </Parameter>
+		<Parameter Name="AddrSeed"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Attribute>Engineering</Attribute>
+	</Task>
+
+	<Task Name="HSI_CHK_RegisterTest">
+		<Attribute>Check</Attribute>
+		<ExtName>Register Chk</ExtName>
+		<Description>This test uses the pre-generated register list from the XDB to test all testable registers</Description>
+		<Parent>HSI_CHK</Parent>
+		<Order>100</Order>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_RegisterTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TestCrossTalkMethod,Verbose</Value> </Parameter>
+		<!-- TestCrossTalkMethod = 0   : No cross talk test
+		                         = 1   : Use DMA on other pins
+					 = 2   : Use single read per resource
+		-->
+		<Parameter Name="TestCrossTalkMethod"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Attribute>Engineering</Attribute>
+	</Task>
+
+	<Task Name="HSI_CAL_DefaultCalInMbdEeprom">
+		<!--TOOLS-->
+		<ExtName>Default Cal in MBD EEPROM</ExtName> 
+		<Description>Default cal data in the MBD EEPROM</Description>
+		<Parent>HSI_CAL_DATA_TOOLS</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_DefaultCalInEeprom</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Enable</Value> </Parameter>
+		<Parameter Name="Enable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Attribute>Check,Tool,Engineering</Attribute>
+	</Task>
+
+	<Task Name="HSI_CAL_LoadCalFromFileToEeprom">
+		<!--TOOLS-->
+		<ExtName>Load Cal from File to MBD EEPROM</ExtName> 
+		<Description>Load cal data from file to the Main Board EEPROM</Description>
+		<Parent>HSI_CAL_DATA_TOOLS</Parent>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_LoadCalFromFileToEeprom</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Enable, LoadFromFileName</Value> </Parameter>
+		<Parameter Name="Enable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="LoadFromFileName"> <Type>String</Type> <Value></Value> </Parameter>
+		<Attribute>Check,Tool,Engineering</Attribute>
+	</Task>
+
+	<Task Name="HSI_CAL_SaveCalFromEepromToFile">
+		<!--TOOLS-->
+		<ExtName>Save Cal from MBD EEPROM to File</ExtName> 
+		<Description>Save cal data from the Main Board EEPROM to file</Description>
+		<Parent>HSI_CAL_DATA_TOOLS</Parent>
+		<Order>40</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SaveCalFromEepromToFile</Value>
+		</Parameter>
+		<Attribute>Check,Tool,Engineering</Attribute>
+	</Task>
+
+	<Task Name="HSI_Tools_RestoreCal">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<Attribute>Check,Engineering</Attribute>
+		<ExtName>Restore Cal from Calfile</ExtName> 
+		<Description>Restore cal values from calfile to the EEPROM</Description>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_TxSkewTest</Value>
+		</Parameter>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+		<Parent>HSI_Tools</Parent>
+		<Order>10</Order>
+		<Loadboard>Optional</Loadboard>
+		<Parameter Name="Calibration"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CalInit,CalRestore</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInit"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalRestore"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI2X_VRF_EyeCharacterize">
+		<ExtName>HSI2x Eye Opening Characterize</ExtName>
+		<Description>Tool to characterize serdes eye. Used to obtain the emphasis and equalization for optimal eye opening</Description>
+		<Parent>HSI_VRF</Parent>
+		<Order>400</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+		<Attribute>Verify,Factory,Tool</Attribute>
+		<Loadboard>Optional</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_EyeCharacterize</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,BreakBeforeMeas,DispModTemp,DispEyeHeight,PrbsEnable,UsingCDR,VSwing,XmlFile,DisplayEye,FreqSel,Checker,InternalFbrd,FingerType,
+		FreqStart,FreqEnd,RxCharEnable,RxMode,RxDisplayLogs,RxDcGainStart,RxDcGainEnd,RxEqualizStart,RxEqualizEnd,
+		TxCharEnable,TxMode,TxPreEmphStart,TxPreEmphEnd,TxPost1EmphStart,TxPost1EmphEnd,TxPost2EmphStart,TxPost2EmphEnd,TxEyeDatalogEnable,TxRunAllChanAtOnce,
+		VodSyncEnable,VodSyncSearchStart,VodSyncSearchEnd,VodSyncDebug,OverrideLBCheck,DisplaySetting</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="BreakBeforeMeas"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="DispModTemp"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="DispEyeHeight"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="PrbsEnable"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="UsingCDR"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="VSwing"> <Type>Float</Type> <Value>400.0</Value> </Parameter>
+		<Parameter Name="XmlFile"> <Type>String</Type> <Value></Value></Parameter>
+		<Parameter Name="DisplayEye"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+
+
+		<Parameter Name="FreqStart"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="FreqEnd"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="RxCharEnable"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="RxMode"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="RxDisplayLogs"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="RxDcGainStart"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="RxDcGainEnd"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="RxEqualizStart"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="RxEqualizEnd"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxCharEnable"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="TxMode"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxPreEmphStart"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxPreEmphEnd"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxPost1EmphStart"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxPost1EmphEnd"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxPost2EmphStart"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxPost2EmphEnd"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="TxEyeDatalogEnable"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="TxRunAllChanAtOnce"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="VodSyncEnable"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="VodSyncDebug"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="VodSyncSearchStart"> <Type>Float</Type> <Value>-0.100</Value> </Parameter>
+		<Parameter Name="VodSyncSearchEnd"> <Type>Float</Type> <Value>0.100</Value> </Parameter>
+		<Parameter Name="OverrideLBCheck"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="DisplaySetting"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+
+		<!-- FreqSel = -1    : Run all frequencies
+		             =  0    : Run 400MHz
+		             =  1    : Run 4GHz
+		             =  2    : Run 8GHz
+		             =  3    : Run 12.8GHz
+	   	     Checker =  0    : Eye open verify
+		             =  1    : Eye opne checker
+		             =  2    : DUT I/O
+		-->
+		<Parameter Name="FreqSel"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+		<Parameter Name="Checker"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="InternalFbrd"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<!-- FingerType = 0 : Finger board with switch (Customer use)
+		                = 1 : Type A finger in H/W connection (Internal use)
+		                = 2 : Type B finger in H/W connection (Internal use)
+		-->
+		<Parameter Name="FingerType"> <Type>Int</Type> <Value>0</Value> </Parameter>
+
+		<Limits Name="400MPHLIMITS">  <Type>Float</Type> <Expect>2.25e-9</Expect>  <LowLimit>1.25e-9</LowLimit> <HighLimit>2.50e-9</HighLimit> </Limits>
+		<Limits Name="4GPHLIMITS">    <Type>Float</Type> <Expect>0.2e-9</Expect>   <LowLimit>0.100e-9</LowLimit> <HighLimit>0.25e-9</HighLimit> </Limits>
+		<Limits Name="8GPHLIMITS">    <Type>Float</Type> <Expect>0.055e-9</Expect> <LowLimit>0.030e-9</LowLimit> <HighLimit>0.125e-9</HighLimit> </Limits>
+		<Limits Name="12P8GPHLIMITS"> <Type>Float</Type> <Expect>0.025e-9</Expect> <LowLimit>0.010e-9</LowLimit> <HighLimit>0.08e-9</HighLimit> </Limits>
+		<Limits Name="400MLVLIMITS">  <Type>Float</Type> <Expect>0.36</Expect> <LowLimit>0.200</LowLimit> <HighLimit>0.60</HighLimit> </Limits>
+		<Limits Name="4GLVLIMITS">    <Type>Float</Type> <Expect>0.30</Expect> <LowLimit>0.120</LowLimit> <HighLimit>0.50</HighLimit> </Limits>
+		<Limits Name="8GLVLIMITS">  <Type>Float</Type> <Expect>0.25</Expect> <LowLimit>0.100</LowLimit> <HighLimit>0.45</HighLimit> </Limits>
+		<Limits Name="12P8GLVLIMITS"> <Type>Float</Type> <Expect>0.24</Expect> <LowLimit>0.144</LowLimit> <HighLimit>0.4</HighLimit> </Limits>
+
+	</Task>
+
+</TaskDescription>

@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="CM_DAC_REF">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      DAC
+    </page>
+    <address>
+      0x504
+    </address>
+    <resource_mask>
+      0-31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      DAC ref voltage
+          This is a resource-based, per-pin register.  The contents of this register specify the common mode voltage update for the DAC device for the associated P/N pin pair.  Writing to this register initiates programming of the associated CM DAC.  The CM_DAC_CSR register DBUSY bit is asserted high from when this register is written until the CM DAC voltage has been updated and the DAC settling time, specified by the contents of the CM_DAC_STIME register, has elapsed, although that settle time will not hold the CM_DAC page busy.  Calibration correction is applied to the contents of this register before transferring to the actual DAC device and the CM_DAC_COR register if CM_DAC_INH is 0.
+          The VAL field supports voltages in the range -1.25V to +1.25V.
+          When in common mode, calibration takes into account the effect the lane driver offset (around 700mv) and the approximate 2x multiple needed to compensate for the voltage divider. See CM_DAC_COR register for the corrected value the hardware uses to get the value specified here.
+          Note that although the resources and N_RSRC attributes of the register suggest that only the tx_p resources can control the DAC_REF, the tx_n resource maps to the same register as the tx_p in the same TX lane.
+    </register_description>
+    <bit_field name="VAL" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="SIGN">
+        16
+      </param>
+      <param name="MODE">
+        2s-comp
+      </param>
+      <field_description>
+        16-bit DAC common mode voltage value. A write to this register will initiate programming of the associated CM DAC.  The CM_DAC_CSR register DBUSY bit is asserted from when this register is written and deasserted when the settling time for the DAC has elapsed.
+            Note that writing this register initiates a SPI transaction with the DAC device.  While the SPI transaction is in progress, back pressure on the segbus interface will stall any read or write accesses to registers on the CM DAC page until the SPI transaction is complete.  Any stalled read or write accesses will complete successfully following the SPI transaction. Note that if a multi-resource write of all 32 CM_DAC_REF registers is performed, this will result in 16 sequential SPI transactions - meaning the segbus interface will block for approximately 32 usec.
+            IMPORTANT NOTE: The Linear Technology LTC2668 DAC device has a straight binary DAC code format.  The 2s complement number written to this register is translated to straight binary by inverting the MSB before transferring the code to the DAC device.
+      </field_description>
+      <param name="LSB">
+        38.1475e-6
+      </param>
+    </bit_field>
+  </register>

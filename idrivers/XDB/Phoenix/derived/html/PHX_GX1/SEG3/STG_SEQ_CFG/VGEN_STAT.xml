@@ -1,0 +1,200 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VGEN_STAT">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      STG_SEQ_CFG
+    </page>
+    <address>
+      0x43C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Vector Sequencer Status                          
+          This register contains the state of the flags used by the sequencer. They can be set or cleared under pattern opcode control.
+          IFAIL inhibits fails being sent to the event switch and the history ram.
+          MATCH overrides IFAIL to allow fails to be sent to the event switch for match loops across instruments.
+          The IFAIL and MatchActive flags interact to ignore fails, and inhibit fails to the backplane.
+          If Match : fails sent out
+          Else if IFAIl : fails not sent out
+          Else: fails sent out
+          It is expected that both IFAIL and MatchActive are set true before a match loop
+          The SetFlag and ClrFlag opcodes have special functions with respect to MatchActive:
+          SetFlag IFAIL Match =&gt; IFAIL = 1, MatchActive = 1
+          SetFlag IFAIL            =&gt; IFAIL = 1, MatchActive = 0
+          ClrFlag IFAIL             =&gt; IFAIL = 0, MatchActive = 0
+    </register_description>
+    <bit_field name="TRUE_FAIL" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Latch to indicate synchronous fail occurred outside match loop.
+      </field_description>
+    </bit_field>
+    <bit_field name="LP_TO" column="1">
+      <bit_mask>
+        0x3FC00000
+      </bit_mask>
+      <bitrange>
+        29:22
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        LoopN Timeout
+      </field_description>
+    </bit_field>
+    <bit_field name="RPT_TO" column="1">
+      <bit_mask>
+        0x00200000
+      </bit_mask>
+      <bitrange>
+        21:21
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Repeat Timeout
+      </field_description>
+    </bit_field>
+    <bit_field name="MTCH_TO" column="1">
+      <bit_mask>
+        0x00100000
+      </bit_mask>
+      <bitrange>
+        20:20
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Match Timeout
+      </field_description>
+    </bit_field>
+    <bit_field name="DDUT" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Dead DUT flag, used by the opcode SetFlag to record the state of the SEQF flag into the
+            PFC_DEAD_DUT register
+      </field_description>
+    </bit_field>
+    <bit_field name="MBSY" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        MSPG Busy flag set by JSRM and cleared in the MSPG executing RET.
+      </field_description>
+    </bit_field>
+    <bit_field name="FRM" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Frame Flag, indicating the vector sequencer is within a User Frame loop, set by opcode
+            clear by Resume. Can be manipulated by opcode.
+      </field_description>
+    </bit_field>
+    <bit_field name="SEQF" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Sequencer Fail flag utilized in match mode.and selected by conditional opcode. Can be
+            manipulated by opcode.
+      </field_description>
+    </bit_field>
+    <bit_field name="VGEN_SEQ_FLG" column="1">
+      <bit_mask>
+        0x000000FF
+      </bit_mask>
+      <bitrange>
+        7:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        vgen_seq flags, controlled by vector opcodes.
+            The flags in bits [7:4] can also be controlled by the CPU. The values in bits 7:4 are mapped
+            into register SEQ_STAT_FLG when the bit is changed in this register, by opcode.
+            To change the state of a flag in this register from the CPU, write to SEQ_STAT_FLG_SET or
+            SEQ_STAT_FLG_CLR, then generate a resume trigger. The resume will transfer the values of
+            SEQ_STAT_FLG bits 7:4 into VGEN_STAT for use in conditional commands.
+            0000_0001 : MatchActive
+            0000_0010 : Reserved
+            0000_0100 : Test Count Inhibit(TCI) flag
+            0000_1000 : IFAIL
+            0001_0000 : CPU flag
+            0010_0000 : General purpose flag F1
+            0100_0000 : General purpose flag F2
+            1000_0000 : General purpose flag F3
+      </field_description>
+    </bit_field>
+  </register>

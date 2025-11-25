@@ -1,0 +1,237 @@
+ *=======================================================================*
+                                                                             
+    This driver has functions and attributes that are common to most
+    power supplies.  The functions and attributes have example code with
+    instructions on how you can modify the code for your specific power
+    supply.  This section provides additional modification instructions
+    regarding special cases you must address.  The instructions in the
+    example code sections refer to these comments when applicable.
+
+    - DEFINITION OF A VOLTAGE SOURCE:
+      This driver defines a voltage source as an instrument that can
+      supply a constant voltage and has distinct settings for the output
+      voltage and voltage limit.
+      
+    - DEFINITION OF A CURRENT SOURCE:
+      This driver defines a current source as an instrument that can
+      supply a constant current and has distinct settings for the output
+      current and current limit.
+
+    - NOTE REGARDING CURRENT SOURCES:
+      Instruments that do not fit the above DEFINITION OF A CURRENT SOURCE
+      must not implement the AC or DC current source groups.  Many voltage
+      sources can generate constant current but do not fit the 
+      DEFINITION OF A CURRENT SOURCE because they do not have distinct
+      settings for current and current limit.  These instruments must not
+      implement the current source groups because configuring them to
+      generate constant current requires that the driver set attributes to
+      values that the user does not specify explicitly.  If your power supply
+      does not meet the requirements of the DEFINITION OF A CURRENT SOURCE,
+      remove the following attributes and functions:
+      
+        Attributes:  @REPLACE[MacroPrefix]_ATTR_DC_CURRENT
+                     @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE      
+                     @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET      
+                   
+        Functions:   @REPLACE[Prefix]_GenerateDCC
+                     @REPLACE[Prefix]_GenerateACC
+                     @REPLACE[Prefix]_ConfigureDCC
+                     @REPLACE[Prefix]_ConfigureACC
+
+    - NOTE REGARDING VOLTAGE SOURCES:
+      Instruments that do not fit the above DEFINITION OF A VOLTAGE SOURCE
+      must not implement the AC or DC voltage source groups.  Many current
+      sources can generate constant voltage, but do not fit the 
+      DEFINITION OF A VOLTAGE SOURCE because they do not have distinct
+      settings for voltage and voltage limit.  These instruments must not
+      implement the voltage source groups because configuring them to
+      generate constant voltage requires that the driver set attributes to
+      values the user does not specify explicitly.  If your power supply
+      does not meet the requirements of the DEFINITION OF A VOLTAGE SOURCE,
+      remove the following attributes and functions:
+      
+        Attributes:  @REPLACE[MacroPrefix]_ATTR_DC_VOLTAGE
+                     @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE      
+                     @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET      
+                   
+        Functions:   @REPLACE[Prefix]_GenerateDCV
+                     @REPLACE[Prefix]_GenerateACV
+                     @REPLACE[Prefix]_ConfigureDCV
+                     @REPLACE[Prefix]_ConfigureACV
+
+    - NOTE REGARDING MULTIPLE-RANGE POWER SUPPLIES
+      Multiple-range power supplies have different output voltage and
+      current capabilities depending on the range the end-user configures.
+      You configure the range either explicitly by command or automatically
+      by configuring the power supply to generate a voltage or current that
+      causes the power supply to change its range.  This changing of ranges
+      might cause the power supply to restrict the voltage or current to a
+      value supported by the new range.  For example, assume your power
+      supply is autoranging and has two ranges,
+      range 1: 0-50 volts/0-2 amperes and range 2: 0-100 volts/0-1 ampere.
+      If the end-user configures the power supply to generate 25 volts
+      and 1.5 amperes, it is in range 1.  If the end-user then configures
+      the power supply to generate 75 volts, it changes to range 2.  The
+      power supply can no longer generate 1.5 amperes and reduces the
+      output current to 1.0 ampere.
+
+      If, in order to generate the voltage that the end-user specifies,
+      the power supply must change to a range where the previous current
+      setting is no longer valid, the following voltage source functions
+      must return the warning @REPLACE[MacroPrefix]_WARN_CURRENT_DECREASED:
+      
+                     @REPLACE[Prefix]_GenerateDCV
+                     @REPLACE[Prefix]_GenerateACV
+                     @REPLACE[Prefix]_ConfigureDCV
+                     @REPLACE[Prefix]_ConfigureACV
+
+      If, in order to generate the current that the end-user specifies,
+      the power supply must change to a range where the previous voltage
+      setting is no longer valid, the following current source functions
+      must return the warning @REPLACE[MacroPrefix]_WARN_VOLTAGE_DECREASED:
+      
+                     @REPLACE[Prefix]_GenerateDCC
+                     @REPLACE[Prefix]_GenerateACC
+                     @REPLACE[Prefix]_ConfigureDCC
+                     @REPLACE[Prefix]_ConfigureACC
+
+ *=======================================================================*
+    
+    The following sections list groups of attributes and functions that are 
+    optional.  This driver has these functions and attributes, but you do not 
+    have to implement them in the driver for your specific instrument.
+    If you choose to implement one of the attributes or functions listed below, 
+    you must implement all of the attributes and functions that belong to 
+    the same group, unless otherwise noted.
+
+    - DC Voltage Group:  This group controls power supplies capable of 
+      generating DC voltages.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_DC_VOLTAGE
+                   
+      Functions:   @REPLACE[Prefix]_GenerateDCV
+                   @REPLACE[Prefix]_ConfigureDCV
+
+    - DC Current Group:  This group controls power supplies capable of 
+      generating DC currents.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_DC_CURRENT
+                   
+      Functions:   @REPLACE[Prefix]_GenerateDCC
+                   @REPLACE[Prefix]_ConfigureDCC
+
+    - AC Fundamental Group:  This group controls power supplies capable of 
+      generating AC.  Implement the @REPLACE[MacroPrefix]_ATTR_DUTY_CYCLE_HIGH
+      attribute only if your power supply supports square waves.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_FREQUENCY      
+                   @REPLACE[MacroPrefix]_ATTR_START_PHASE    
+                   @REPLACE[MacroPrefix]_ATTR_DUTY_CYCLE_HIGH
+ 
+    - AC Voltage Group:  This group controls power supplies capable of 
+      generating AC voltages.  If you implement this group, you must also
+      implement the AC Fundamental Group.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE      
+                   @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET      
+                   
+      Functions:   @REPLACE[Prefix]_GenerateACV
+                   @REPLACE[Prefix]_ConfigureACV
+                   
+    - AC Current Group:  This group controls power supplies capable of 
+      generating AC currents.  If you implement this group, you must also
+      implement the AC Fundamental Group.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE      
+                   @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET      
+                   
+      Functions:   @REPLACE[Prefix]_GenerateACC
+                   @REPLACE[Prefix]_ConfigureACC
+                   
+    - User Waveform Group:  This group controls power supplies capable of 
+      generating user-defined waveforms.  You define a waveform by specifying
+      normalized voltages for a single waveform cycle.  If you implement this
+      group, you must also implement either the AC Voltage Group or the
+      AC Current Group, or both.
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_WAVEFORM_MIN_SAMPLES    
+                   @REPLACE[MacroPrefix]_ATTR_WAVEFORM_MAX_SAMPLES    
+      
+      Functions:   @REPLACE[Prefix]_CreateWaveform
+                   @REPLACE[Prefix]_ClearWaveform
+                   @REPLACE[Prefix]_ClearAllWaveforms
+                   @REPLACE[Prefix]_GetWaveformNameFromHandle
+                   @REPLACE[Prefix]_GetWaveformHandleFromName
+                   @REPLACE[Prefix]_GetWaveformNames
+      
+    - Transient Group:  This group controls power supplies capable of 
+      generating transients.  A transient is a deviation in the power supply's
+      output from a steady state.  The steady state can be any power supply
+      configuration in the absence of a transient.
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_TRANSIENT                
+                   @REPLACE[MacroPrefix]_ATTR_TRANSIENT_COUNT          
+                   @REPLACE[MacroPrefix]_ATTR_TRANSIENT_REPEAT_DELAY   
+                   @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MIN_WAVEFORMS 
+                   @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MAX_WAVEFORMS 
+                   @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MIN_DWELL_TIME 
+                   @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MAX_DWELL_TIME 
+      
+      Functions:   @REPLACE[Prefix]_CreateTransient
+                   @REPLACE[Prefix]_ClearTransient
+                   @REPLACE[Prefix]_ClearAllTransients
+                   @REPLACE[Prefix]_GenerateTransient
+                   @REPLACE[Prefix]_ConfigureTransient
+                   @REPLACE[Prefix]_GetTransientNameFromHandle
+                   @REPLACE[Prefix]_GetTransientHandleFromName
+                   @REPLACE[Prefix]_GetTransientNames
+      
+    - Trigger Group:  This group controls power supplies capable of 
+      changing their output when they receive a trigger.  You do not need
+      to implement the @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE attribute.
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE
+                   @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY 
+                   @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE 
+      
+      Functions:   @REPLACE[Prefix]_ConfigureTrigger
+                   @REPLACE[Prefix]_SendSWTrigger
+    
+    - Single-Point Measurement Group:  This group controls power supplies
+      capable of taking single output measurements.
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION       
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureMeasurement
+                   @REPLACE[Prefix]_InitiateMeasurement
+                   @REPLACE[Prefix]_FetchMeasurement
+                   @REPLACE[Prefix]_ReadMeasurement
+                   @REPLACE[Prefix]_MeasureOutput
+    
+    - Multi-Point Measurement Group:  This group controls power supplies
+      capable of taking multiple output measurements.
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_COUNT    
+                   @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_OFFSET  
+                   @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_INTERVAL
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureMultiPointMeasurement
+                   @REPLACE[Prefix]_FetchMultiPointMeasurement
+                   @REPLACE[Prefix]_ReadMultiPointMeasurement
+                   @REPLACE[Prefix]_MeasureOutputMultiPoint
+    
+    - Triggered Measurement Group:  This group controls power supplies
+      capable of synchronizing output measurements.
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_MEASURE_TRIGGER_SOURCE
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureMeasurementTrigger
+
+    - Miscellaneous Attributes:  These are additional attributes that you 
+      can implement for your power supply.  You can implement any one of
+      these attributes without having to implement the others.
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_RESISTIVE_IMPEDANCE 
+                   @REPLACE[MacroPrefix]_ATTR_INDUCTIVE_IMPEDANCE 
+                   @REPLACE[MacroPrefix]_ATTR_CAPACITIVE_IMPEDANCE
+

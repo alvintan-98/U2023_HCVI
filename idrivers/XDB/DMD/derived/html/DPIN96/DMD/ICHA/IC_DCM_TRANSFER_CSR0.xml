@@ -1,0 +1,119 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_DCM_TRANSFER_CSR0">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICHA
+    </page>
+    <address>
+      0x2001A0
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DCM Transfer 0                           
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          [R/W]  1098 7654 3210 9876 5432 1098 7654 3210
+          -----  ---------------------------------------   -------------------
+          R/W   .... .... .... .... .... .... .... ..mm   dcm_mode [2]
+          R     .... .... .... .... .... .... .... rr..   reserved for dcm_mode expansion
+          R/W   .... .... .... .... .... .... ...b ....   bypass scramble 0 [3]
+          R/W   .... .... .... .... .... .... ..b. ....   bypass scramble 1 [4]
+          R     .... .... .... ssss .... .... .... ....   dcm_out state machine [5]
+          0000 0000 0000 .... 0000 0000 00.. 00..
+          Notes:
+          1.      This register is used to control how the DCM data is processed.
+          2.      dcm_mode[1:0] contains the transfer mode.  Legal values are:
+          0 = Data Scramble Mode (original mode)
+          Map any 48 data bits per DCM vector onto 1 32-bit word using "scramble0 engine"
+          1 = 96-bit Raw Mode
+          Transfers 3 32-bit words per DCM vector
+          2 = Bitmap Mode
+          Transfer 2 32-bit words per DCM vector
+          First word is same as mode 0 above
+          Second word is a 48-to-32 mapping of the upper 48 bits using "scramble1_engine"
+          3.      If set to "1" causes a 1-to-1 mapping for "scramble0 engine"
+          (data_out[31:0] = data_in[31:0] -- where data_out is 32b and data_in is 96b )
+          If set to "0", the PSBs for this block must be programmed (see IC_DCM_SCRAM_REMAP_VALUE )
+          4.      If set to "1" causes a 1-to-1 mapping for "scramble1 engine"
+          (data_out[31:0] = data_in[79:48] -- where data_out is 32b and data_in is 96b )
+          If set to "0", the PSBs for this block must be programmed (see IC_DCM_SCRAM_REMAP_VALUE2 )
+          5.      The "dcm_out state machine" readback is for debug use only.
+          When no transfer is active, these bits should read zero.
+          6.      All unused bits read back as zero
+          DCM Data is 96-bits per vector ([95:0]).
+          The lower 48 bits ([47:0]) is either Fail or Data (depending on capture mode) 1b/channel
+          The upper 48 bits ([95:48]) is context information for the Fail or Data
+          There are two "scramble" engines and one "passthru" engine
+          - Scramble0 Engine operates on data_in[47:0]  (acutally uses [63:0])
+          - Scramble1 Engine operates on data_in[95:48]
+          - Passthru  Engine operates on data_in[95:0]
+          The various engines will automatically be enabled/disabled depending on the mode chosen.
+          Recommended settings for various modes is as follows:
+          - Data Mode:    0x0
+          - Passthru:     0x1
+          - Bitmap:       0x22
+    </register_description>
+    <bit_field name="IC_DCM_TRANSFER_CSR0" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            [R/W]  1098 7654 3210 9876 5432 1098 7654 3210
+            -----  ---------------------------------------   -------------------
+            R/W   .... .... .... .... .... .... .... ..mm   dcm_mode [2]
+            R     .... .... .... .... .... .... .... rr..   reserved for dcm_mode expansion
+            R/W   .... .... .... .... .... .... ...b ....   bypass scramble 0 [3]
+            R/W   .... .... .... .... .... .... ..b. ....   bypass scramble 1 [4]
+            R     .... .... .... ssss .... .... .... ....   dcm_out state machine [5]
+            0000 0000 0000 .... 0000 0000 00.. 00..
+            Notes:
+            1.      This register is used to control how the DCM data is processed.
+            2.      dcm_mode[1:0] contains the transfer mode.  Legal values are:
+            0 = Data Scramble Mode (original mode)
+            Map any 48 data bits per DCM vector onto 1 32-bit word using "scramble0 engine"
+            1 = 96-bit Raw Mode
+            Transfers 3 32-bit words per DCM vector
+            2 = Bitmap Mode
+            Transfer 2 32-bit words per DCM vector
+            First word is same as mode 0 above
+            Second word is a 48-to-32 mapping of the upper 48 bits using "scramble1_engine"
+            3.      If set to "1" causes a 1-to-1 mapping for "scramble0 engine"
+            (data_out[31:0] = data_in[31:0] -- where data_out is 32b and data_in is 96b )
+            If set to "0", the PSBs for this block must be programmed (see IC_DCM_SCRAM_REMAP_VALUE )
+            4.      If set to "1" causes a 1-to-1 mapping for "scramble1 engine"
+            (data_out[31:0] = data_in[79:48] -- where data_out is 32b and data_in is 96b )
+            If set to "0", the PSBs for this block must be programmed (see IC_DCM_SCRAM_REMAP_VALUE2 )
+            5.      The "dcm_out state machine" readback is for debug use only.
+            When no transfer is active, these bits should read zero.
+            6.      All unused bits read back as zero
+            DCM Data is 96-bits per vector ([95:0]).
+            The lower 48 bits ([47:0]) is either Fail or Data (depending on capture mode) 1b/channel
+            The upper 48 bits ([95:48]) is context information for the Fail or Data
+            There are two "scramble" engines and one "passthru" engine
+            - Scramble0 Engine operates on data_in[47:0]  (acutally uses [63:0])
+            - Scramble1 Engine operates on data_in[95:48]
+            - Passthru  Engine operates on data_in[95:0]
+            The various engines will automatically be enabled/disabled depending on the mode chosen.
+            Recommended settings for various modes is as follows:
+            - Data Mode:    0x0
+            - Passthru:     0x1
+            - Bitmap:       0x22
+      </field_description>
+    </bit_field>
+  </register>

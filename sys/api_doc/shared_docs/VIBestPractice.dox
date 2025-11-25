@@ -1,0 +1,135 @@
+/** @defgroup VI_BestPractices Recommended VI Programming Practices
+@ingroup VIAPIs
+
+        
+When programming any DC source, among the goals are:
+- Minimize transients
+- Ramp the supply to minimize overshoot as needed
+- Minimize damage to instrument output relays
+
+Minimizing these perturbations and following the correct sequences
+reduces the chance of damaging the device under test or the test
+equipment.
+
+Below are the recommended syntax steps to optimize DC source output
+behavior. These steps are suggested for all VI sources.
+
+@par Power Up and Power Down
+@par - Voltage Source
+	When powering up a voltage source, gate off the instrument, connect it, 
+    set the force values, then gate it on.@newline
+    Suggested voltage source power up syntax sequence:
+    @code
+VI.Gate(myVIpins, VI_GATE_OFF_LOZ);
+VI.Connect(myVIpins, VI_TO_DUT, VI_MODE_REMOTE);
+VI.ForceV(myVIpins, ForceVal);
+VI.Gate(myVIpins, VI_GATE_ON);
+VI.MeasureIAverage(myVIpins, Result, SimValue);
+    @endcode
+	When powering down a voltage source, gate it 
+    off, then disconnect.@newline
+    Suggested voltage source power down syntax sequence:
+    @code
+VI.Gate(myVIpins, VI_GATE_OFF_LOZ);
+VI.Disconnect(myVIpins);
+    @endcode
+    @newline    
+    For the instruments that do not support VI.Gate(), it's recommended
+    that the users force the output to 0V prior to VI.Connect or 
+    VI.Disconnect calls. For power up:
+    @code
+VI.ForceV(myVIpins, 0.0mV, ForceVal); // 0V on eventual range
+VI.Connect(myVIpins, VI_TO_DUT, VI_MODE_REMOTE);
+VI.ForceV(myVIpins, ForceVal);
+VI.MeasureIAverage(myVIpins, Result, SimValue);
+    @endcode
+    For power down,
+    @code
+VI.ForceV(myVIpins, 0.0mV, ForceVal); // 0V, same range
+VI.Disconnect(myVIpins);
+    @endcode    
+    This technique can be used in conjunction with or instead of the
+    VI.Gate statement for instruments that support it.
+
+@par - Current Source
+	When powering up a current source, gate off the instrument, connect it, 
+    set the force values, then gate it on.@newline
+	Suggested current source power up syntax sequence:
+    @code
+VI.Gate(myVIpins, VI_GATE_OFF_LOZ);
+VI.Connect(myVIpins, VI_TO_DUT, VI_MODE_REMOTE);
+VI.SetClampsV(myVIpins, VMax, 0V);
+VI.ForceI(myVIpins, ForceVal);
+VI.Gate(myVIpins, VI_GATE_ON);
+VI.MeasureVAverage(myVIpins, Result, 3V);
+    @endcode
+    When powering down a current source, gate it off, 
+    then disconnect.@newline
+    Suggested current source power down syntax sequence:
+    @code
+VI.Gate(myVIpins, VI_GATE_OFF_LOZ);
+VI.Disconnect(myVIpins);
+    @endcode
+    @newline    
+    For the instruments that do not support VI.Gate(), it's recommended
+    that the users force the output to 0A prior to VI.Connect or 
+    VI.Disconnect calls. For power up:
+    @code
+VI.ForceI(myVIpins, 0.0mA, ForceVal); // 0A on eventual range
+VI.SetClampsV(myVIpins, VMax, 0V);
+VI.Connect(myVIpins, VI_TO_DUT, VI_MODE_REMOTE);
+VI.ForceI(myVIpins, ForceVal);
+VI.MeasureVAverage(myVIpins, Result, 3V);
+    @endcode
+    For powerdown,
+    @code
+VI.ForceI(myVIpins, 0.0mA, ForceVal); // 0A on same range
+VI.Disconnect(myVIpins);
+    @endcode
+	@note
+	Forcing current into a high impedance could subject the DUT to excessively 
+    high voltages. The programmer should always set the instrument clamps to 
+    less than the Absolute Maximum Rating of the device.@newline
+
+@par Current Range Changes
+When changing current ranges, gate off, change the range, then gate on 
+again.@newline
+Suggested current range change syntax sequence:
+@code
+VI.Gate(myVIpins, VI_GATE_OFF_LOZ);
+VI.ForceI(myVIpins, ForceVal, NewIRange);
+VI.Gate(myVIpins, VI_GATE_ON);
+@endcode
+
+@par Voltage or Current Ramp
+When sourcing a voltage or current ramp, instrument auto-ranging can cause 
+discontinuities in the ramp when the voltage or current range changes. The 
+auto-ranging is disabled if a max operator is supplied. Use the max 
+operator so the whole ramp is sourced using one force voltage or current range.@newline
+Suggested voltage source ramp up syntax sequence:
+@code
+for (FloatS Vramp = VStart; Vramp < VStop; Vramp += 0.2V) {
+    VI.ForceV(myVIpins, Vramp, VMax);
+    TIME.Wait(DUTSettle);
+}
+@endcode
+
+@par Use Minimal Settings
+The VI syntax is evaluated for changes in parameters so that values that 
+are unchanged from call to call are not rewritten to the instrument. 
+However, it is suggested that syntax content be minimized when writing 
+the application.@newline
+For example,
+@code
+VI.Force(myVIpins, VI_FORCE_V, 2V, VMax, IClampMax, IClampMin);
+VI.Force(myVIpins, VI_FORCE_V, 3V, VMax, IClampMax, IClampMin);
+@endcode
+is equivalent to
+@code
+VI.Force(myVIpins, VI_FORCE_V, 2V, VMax, IClampMax, IClampMin);
+VI.ForceV(myVIpins, 3V, VMax);
+@endcode
+that is, only the force voltage value is changed. Not reiterating the 
+settings that are the same can save execution time.
+
+*/

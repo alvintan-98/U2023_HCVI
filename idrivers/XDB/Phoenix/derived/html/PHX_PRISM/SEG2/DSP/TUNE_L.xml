@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="TUNE_L">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      DSP
+    </page>
+    <address>
+      0x520
+    </address>
+    <resource_mask>
+      8,12..15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Tuning Word Low Word                         
+          Resource selects CH
+          The actual converter clock (125 to 250Msps) is the clock frequency used to calculate the tuning word which creates the digital local oscillator
+          (LO) used in the DDC section of the DSP fabric.
+          F_LO  = the desired digital local oscillator frequency
+          AccumulatorSize = 2^48
+          ClockRate = actual adc sample clock (125 to 250Msps)
+          TuningWord = 48bit integer that sets the increment the phase accumulator will add to itself at the ClockRate
+          To calculate the required tuning word, the driver must do the following math using long doubles or long longs to make sure there is no loss in
+          precision during intermediate math operations.
+          TuningWord = floor( F_LO * AccumulatorSize / ClockRate + 0.5) % AccumulatorSize -- The modulus operator allows F_LO to be greater than half the
+          ClockRate and the accumulator will wrap around at each clock cycle as needed.
+    </register_description>
+    <bit_field name="DATL" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Lower 32-bits of the 48-bit DDC Tuning word to be used on the Sine/Cosine Generator.  A
+            write to this register will pulse a reset to this CH DDC and if SLV is on, both DDCs
+            simultaneously.
+      </field_description>
+    </bit_field>
+  </register>

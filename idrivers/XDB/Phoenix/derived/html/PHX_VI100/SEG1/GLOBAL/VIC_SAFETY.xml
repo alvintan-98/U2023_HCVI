@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VIC_SAFETY">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      GLOBAL
+    </page>
+    <address>
+      0x12C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Channel level errors for LB_PRESENT
+          This register provides global summary of channel safety errors related to LB_PRESENT.
+          If LB_PRESENT not active and no error has been set (all channels are gate Off LoZ): FW will set the error bit as specified when an attempt is made to gate a channel On or Off HiZ (including when in VM, which requires Off HiZ operation). There will be no changes to the connection state of any channel.
+          If LB_PRESENT transitions to 0 (off) while any channels are gated On or Off HiZ, all channels will be gated off LoZ and disconnected.
+          In either case, after LB_PRESENT_ERR is indicated, DUT_CONNECT may be read to see the current connected state of all channels. For example, if the instrument was connected on some channels but all channels remain Off LoZ at the time of the error, the con_h/con_l state will still indicate non-zero values for channels that are connected.
+    </register_description>
+    <bit_field name="LB_PRESENT_ERR" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Channel 16 (bit 15) to 0 (bit 0) errors indicating that channel was ganged or gated on when LB_PRESENT turned off or SW attempted to gang or gate on a channel on while LB_PRESENT was off. Once this sticky bit is set, the channel will stay gated off LoZ unganged, even if LB_PRESENT becomes true again, until cleared. Writes to FCM_CSR, FV_REF, FI_REF, ICL_REF, VCL_REF, DUT_CONNECT, and AWG_CSR registers will be ignored/dropped until all these error bits are cleared.
+            Write 1 to clear any channel with corresponding bit asserted (behaves like 16 RC fields where only bits with 1 are cleared. Not like legacy RC field clearing where `1' written to field LSB clears all and all non-LSB have no effect)
+      </field_description>
+    </bit_field>
+  </register>

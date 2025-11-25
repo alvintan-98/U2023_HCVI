@@ -1,0 +1,65 @@
+Unison:U0.2:S4.3;
+
+Pattern XS_Pattern1 {
+Type Logic;
+
+PinList = "PG_ALL";
+PinUsage  "PG_ALL" = FX;
+
+AliasMap LTXC_SplitCells;
+Default WaveformTable WFT0;
+Default Vector  *0000XXXX 1111XXXX 0000XXXX 1111XXXX*;
+
+Comment = "
+                   FX1      FX2      FXHV     FXHS
+                 -------- -------- -------- -------- 
+                 PPPPPPPP PPPPPPPP PPPPPPPP PPPPPPPP 
+                 00000000 00111111 11112222 22222233
+                 01234567 89012345 67890123 45678901
+                 -------- -------- -------- -------- 
+                   
+";				                     
+				                     
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *1111HHHH 1111HHHH 1111HHHH 1111HHHH *; <FAIL_SEQF, TC_OFF>
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *; <CLOOPA 1000>
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *; <RESETFLAG (SEQF)>
+                *1111HHHH 1111HHHH 1111HHHH 1111HHHH *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *; <SetFlag (F1)>
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0101LHLH 0101LHLH 0101LHLH 0101LHLH *; <CLOOPB 500>
+                *1010HLHL 1010HLHL 1010HLHL 1010HLHL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *1010HLHL 1010HLHL 1010HLHL 1010HLHL *; <CENDLOOPB F1>
+                *0101LHLH 0101LHLH 0101LHLH 0101LHLH *; <RPT MatchPipeline>
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *1000HLLL 0000LLLL 1000HLLL 0000LLLL *; <CENDLOOPA SEQF>
+                *0100LHLL 0000LLLL 0100LHLL 0000LLLL *; <FAIL_ON, TC_ON>
+                *0010LLHL 0000LLLL 0010LLHL 0000LLLL *;
+                *0001LLLH 0000LLLL 0001LLLH 0000LLLL *; <FAIL_SEQF, TC_OFF>
+   $MatchLabel  *0000LLLL 1000HLLL 0000LLLL 1000HLLL *;
+                *0000LLLL 0100LHLL 0000LLLL 0100LHLL *; <RESETFLAG (SEQF)>
+                *0000LLLL 0010LLHL 0000LLLL 0010LLHL *;
+                *0000LLLL 0001LLLH 0000LLLL 0001LLLH *;
+                *0000LLLL 0010LLHL 0000LLLL 0010LLHL *;
+                *0000LLLL 0100LHLL 0000LLLL 0100LHLL *;
+                *0000LLLL 1000HLLL 0000LLLL 1000HLLL *; <RPT MatchPipeline >
+                *0001LLLH 0000LLLL 0001LLLH 0000LLLL *;
+                *0010LLHL 0000LLLL 0010LLHL 0000LLLL *; <COND SEQF>
+                *0100LHLL 0000LLLL 0100LHLL 0000LLLL *; <CJMP MatchLabel>
+                *1000HLLL 0000LLLL 1000HLLL 0000LLLL *; <FAIL_ON, TC_ON>
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+                *0000LLLL 0000LLLL 0000LLLL 0000LLLL *;
+}
+
+
+
+
+
+
+

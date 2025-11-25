@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_ADC_PMU_VFORCE">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      Pmu
+    </page>
+    <address>
+      0x110
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Pmu Force voltage on Acp                        
+          This register forces the pmu voltage located on the Acps (resource 1, 3, 5, 7).
+          Write to this register to program the force value of the PMU.
+          The working range of this register is -5V to 15V.
+          Value outside of this range should not be programmed.
+          refer to AD5545.
+          This is a 16-bit straight binary DAC value format.
+          Range [-5V, +15V[, lsb = 305uV
+          The register data is calculated from the following equation:
+          digital_code = INT((Voltage + 5V) / 20V * 65536)
+          = INT((Voltage + 5V) / 10V * 32768)
+          = INT((Voltage + 5V) /  5V * 16384)
+          = INT((Voltage / 5V + 1) * 16384)
+          However software should only attempt to use from -4V to +14V.
+          Conversion Table
+          Voltage   !  Digital code
+          ------------+--------------
+          -5V       !   0x0000
+          0V       !   0x4000
+          +15V - LSB !   0xFFFF
+          At power up, default value is 0x4000 -&amp;gt; 0 V
+          DLAM INFO
+          current formula is SW is
+          digital_code = INT((Voltage + 5V) / 10V * 32767)
+          whenever new formula is to be used, need to recalibrate, thus apply new formula only when release is changed
+          as of today, current calibration values are correcting the error in the formula.
+          HW REG_ENA -&amp;gt; 13 15
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_ADC_PMU_VFORCE" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This register forces the pmu voltage located on the Acps (resource 1, 3, 5, 7).
+            Write to this register to program the force value of the PMU.
+            The working range of this register is -5V to 15V.
+            Value outside of this range should not be programmed.
+            refer to AD5545.
+            This is a 16-bit straight binary DAC value format.
+            Range [-5V, +15V[, lsb = 305uV
+            The register data is calculated from the following equation:
+            digital_code = INT((Voltage + 5V) / 20V * 65536)
+            = INT((Voltage + 5V) / 10V * 32768)
+            = INT((Voltage + 5V) /  5V * 16384)
+            = INT((Voltage / 5V + 1) * 16384)
+            However software should only attempt to use from -4V to +14V.
+            Conversion Table
+            Voltage   !  Digital code
+            ------------+--------------
+            -5V       !   0x0000
+            0V       !   0x4000
+            +15V - LSB !   0xFFFF
+            At power up, default value is 0x4000 -&amp;gt; 0 V
+            DLAM INFO
+            current formula is SW is
+            digital_code = INT((Voltage + 5V) / 10V * 32767)
+            whenever new formula is to be used, need to recalibrate, thus apply new formula only when release is changed
+            as of today, current calibration values are correcting the error in the formula.
+            HW REG_ENA -&amp;gt; 13 15
+            There is one register per channel. There are 4 channels per instrument.
+            Each channel contains two resources.
+            In order to access the register of a channel,
+            the channel offset must be applied to the address.
+            physical address = address + channel_offset
+            where channel_offset is
+            channel_offset ! channel ! resources ! access
+            ---------------+---------+-----------+-------
+            0x40000    !    0    !   0, 1    ! RW
+            0x48000    !    1    !   2, 3    ! RW
+            0x50000    !    2    !   4, 5    ! RW
+            0x58000    !    3    !   6, 7    ! RW
+            0x60000    ! "unit0" !   0-7     !  W
+            "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+      </field_description>
+    </bit_field>
+  </register>

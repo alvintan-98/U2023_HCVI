@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="EVLOG">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      EVSW_Page1
+    </page>
+    <address>
+      0x12C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Event Log master fifo data hydrant                             
+          This hydrant register is used as a FIFO buffer to record events that the CPU requires for test flow control. The fifo is written to when the
+          input data Event Changed and Cpuopcode fields are non-zero after application of the filter EVLOG_FLTR. Note when the fifo is read when empty
+          data 0 will be returned. If the fifo is read using a block read then all data in the block should be checked as 0 data may be followed by no-
+          zero data due to writes occurring during the block read. The fifo is 2048 event words deep, accessible as 16384 x 32bit words.
+          Also note that only event based opcodes with values 1-10 are recorded, unless enabled by EVLOG_CSR_OPC field.
+    </register_description>
+    <memory depth="8" pointer="EVLOG_CSR" field="ADR" >
+    </memory>
+    <bit_field name="DAT" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        The data value is dependent on the PTR
+            Control bits - 1:0
+            PTR=0
+            [31:0]   Master Event [31:0] Changed
+            PTR=1
+            [31:0]   Master Event [63:32] Changed
+            PTR=2
+            [31:0]   Master Event [31:0] State
+            PTR=3
+            [31:0]   Master Event [63:32] State
+            PTR=4,5
+            [31:0] not used, read 0
+            PTR=6
+            [11:0]   CPU opcode
+            PTR=7:
+            [31]  DataValid, 1 indicates valid data read from fifo. 0 indicates fifo empty
+            [25:0]   RTC
+      </field_description>
+    </bit_field>
+  </register>

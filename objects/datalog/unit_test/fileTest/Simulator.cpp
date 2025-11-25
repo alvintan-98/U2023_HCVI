@@ -1,0 +1,267 @@
+#include "Simulator.h"
+#include "cosmlib/file/FileUtil.h"
+#include "cosmlib/process/ProcessInfo.h"
+#include <boost/filesystem.hpp>
+#include <boost/algorithm/string/replace.hpp>
+#include <sys/utsname.h>
+#include <boost/test/unit_test.hpp>
+#include <bits/stdc++.h> 
+#include <fstream>
+
+using namespace LTXC;
+
+namespace bfs = boost::filesystem;
+
+const std::string archName = getenv("ARCH_NAME")?:"";
+
+std::string exec(const std::string cmd)
+{
+    std::array<char, 128> buffer;
+    std::string result;
+    std::shared_ptr<FILE> pipe(popen(cmd.c_str(), "r"), pclose);
+    if (!pipe) throw std::runtime_error("popen() failed!");
+    while (!feof(pipe.get())) {
+        if (fgets(buffer.data(), 128, pipe.get()) != NULL)
+            result += buffer.data();
+    }
+    return result;
+}
+
+static std::string getArchName()
+{
+    std::string archName;
+    utsname buf;
+
+    BOOST_REQUIRE(uname(&buf) != -1);
+
+    for (char *ptr = buf.sysname; *ptr; ++ptr)
+        *ptr = (char)tolower(*ptr);
+
+    for (char *ptr = buf.release; *ptr; ++ptr)
+    {
+        if (*ptr == '-')
+        {
+            *ptr = 0;
+            break;
+        }
+    }
+    archName = buf.machine;
+    archName += "_";
+    archName += buf.sysname;
+    archName += "_";
+    archName += buf.release;
+
+    return archName;
+}
+
+static std::string getReleasePath(const std::string &releaseName)
+{
+  return std::string("/opt/ltx/releases/") + releaseName;
+}
+
+static std::string getArchPath(const std::string &releaseName)
+{
+  return getReleasePath(releaseName) + "/" + getArchName();
+}
+
+std::string CopySimulator(const std::string &ReleaseName,
+                   const std::string &SourceSim,
+                   const std::string &DestSim)
+{
+    std::string username = Cosmos::ProcessInfo::getUserName();
+    std::string homedir  = getenv("HOME")?:"";
+
+    std::string sourceDir = getArchPath(ReleaseName) + "/default_sims/" + SourceSim;
+
+
+    std::string destDir = homedir + "/synchro_sim/" + DestSim;
+    BOOST_REQUIRE(!bfs::exists(destDir));
+
+    BOOST_REQUIRE(bfs::create_directory(destDir));
+
+    bfs::recursive_directory_iterator endItr;
+    for (bfs::recursive_directory_iterator itr(sourceDir); itr != endItr; ++itr)
+    {
+        std::string relative = itr->path().string();
+        boost::replace_first(relative, sourceDir, "");
+        std::string destFile = destDir + relative;
+
+        bfs::copy(itr->path(), destFile);
+    }
+
+    std::vector<std::string> dirs = {destDir + "/pwrup", destDir + "/unison_pwrup"};
+
+    for (int i = 0; i < dirs.size(); ++ i)
+    {
+        if (bfs::exists(dirs[i]))
+        {
+            for (bfs::recursive_directory_iterator itr(dirs[i]); itr != endItr; ++itr)
+                bfs::permissions(itr->path(), bfs::add_perms|bfs::owner_write);
+        }
+    }
+   return destDir;
+}
+
+
+Simulator::Simulator(const std::string &releaseName, const std::string simType): releaseName(releaseName)
+{
+    customerDir = getenv("CUSTOMER_DIR")?:"";
+    setenv("LTXHOME", customerDir.c_str() ,1);
+    std::stringstream strm;
+    strm << Cosmos::ProcessInfo::getHostName() << "_ascii_waferid_ut_" << getpid() << "_" << simType;
+    simName = strm.str();
+    simDir = CopySimulator(releaseName, simType, simName);
+    std::cout << "./unison_config ," + simDir+"/pwrup/unison_config";
+    bfs::copy_file("./unison_config", simDir+"/pwrup/unison_config", bfs::copy_option::overwrite_if_exists);
+}
+
+bool Simulator::start(bool launcher)
+{
+    setenv("TESTER","FX1",1);
+    if(launcher)
+        exec("/opt/ltx/bin/launcher");
+    else 
+    {
+        exec(customerDir + "/customer/com/restart_tester " + simName + " -nfaproc 2> /dev/null");
+    }
+    do
+    {
+        sleep(5);
+        std::cout << "Waiting for tester to be ready" << std::endl;
+    }
+    while(exec(customerDir + "/com/cex -t " + simName + " -c status 2> /dev/null").find("Tester Idle") == std::string::npos);
+    return true;
+}
+
+bool Simulator::load(std::string unaFile)
+{
+    system(std::string(customerDir + "/bin/MethodCompiler -f " + unaFile).c_str());
+    std::cout << "Loading program " << customerDir << "/com/cex -t " << simName << " -c load " << unaFile << " -display " << std::endl;
+    system(std::string(customerDir + "/com/cex -t " + simName + " -c load " + unaFile + " -display").c_str());
+    sleep(3);
+    std::cout << exec( customerDir + "/com/cex -t " + simName + " -c program_loaded" ) << std::endl;
+
+    pid = exec("/bin/ps ax | /bin/grep utlrt | /bin/grep " + simName +" | /bin/grep -v grep | /bin/awk -F ' ' '{print $1}'");
+    std::replace( pid.begin(), pid.end(), '\n', ' ');
+    sleep(3);
+    return CheckError();
+}
+
+void Simulator::cexCmd(std::string cmd)
+{
+    std::stringstream ss(exec(customerDir + "/com/cex -t " + simName + " -c " + cmd));
+}
+
+std::set<std::string> Simulator::getTpraList()
+{
+    std::set<std::string> rval;
+    std::stringstream ss(exec(customerDir + "/com/cex -t " + simName + " -c plugin_list"));
+    std::string line;
+    while(std::getline(ss,line,'\n'))
+    {
+        if(line.find(" ") == std::string::npos)
+            rval.insert(line);
+    }
+    return rval;
+}
+
+bool Simulator::CheckError()
+{
+    if(!bfs::exists(simDir+"/log/errlog.txt"))
+    {
+        std::cerr << "Missing: " << simDir << "/log/errlog.txt" << std::endl;
+        return false;
+    }
+
+    std::ifstream infile { simDir+"/log/errlog.txt" };
+    std::string file_contents((std::istreambuf_iterator<char>(infile)), std::istreambuf_iterator<char>());
+    if(!file_contents.empty())
+    {
+        std::cerr << file_contents << std::endl;
+        return false;
+    }
+    return true;
+}
+
+void Simulator::Stop()
+{
+    std::cout << customerDir + "/com/cex -t " + simName + " -c unload" << std::endl;
+    sleep(3);
+    std::cout << exec( customerDir + "/com/cex -t " + simName + " -c unload") << std::endl;
+    sleep(3);
+    std::cout << exec( customerDir + "/com/cex -t " + simName + " -c program_load_done" ) << std::endl;
+    
+    if(!customerDir.empty())
+    {   
+        std::cout << customerDir << "/customer/com/restart_tester -k " << simName;
+        std::cout << exec(customerDir + "/customer/com/restart_tester -k " + simName +  + " 2>&1") << std::endl;
+    }
+    sleep(3);
+}
+
+void Simulator::KillTesterManually()
+{
+    exec(std::string("/bin/ps ux | /bin/grep " + simName + "| /bin/awk '{ print $2}' | /bin/xargs /bin/kill -9"));
+}
+
+
+void WaitForFile(std::string file)
+{
+    int maxCheck = 256;
+    while(!bfs::exists(file) && maxCheck > 0) 
+    { 
+        --maxCheck; 
+        sleep(1);
+    }
+}
+
+bool Simulator::logCheck(std::string waferId, std::string type, bool open)
+{
+    std::string file =  "/opt/ltx/testers/" + simName + "/dlog/Demo_MyLotId_MySublotId_" + waferId + "_." + type + (open?"_open":"");
+    WaitForFile(file);   
+    return bfs::exists(file);
+}
+
+bool Simulator::logClear(std::string waferId, std::string type, bool open)
+{
+    std::string file =  "/opt/ltx/testers/" + simName + "/dlog/Demo_MyLotId_MySublotId_" + waferId + "_." + type + (open?"_open":"");
+    WaitForFile(file);
+    if(bfs::exists(file))
+    {
+        bfs::remove(file);
+        return true;
+    }
+    return false;
+}
+
+std::set<std::string> Simulator::getLoadedPlugins()
+{
+    std::set<std::string> rval;
+    std::stringstream ss(exec("/usr/sbin/lsof -p "+pid+" 2> /dev/null | /bin/grep \"/plugins/\" | /bin/awk -F '"+archName+"' '{print $2}' | /bin/awk -F ' ' '{print $1}'"));
+    std::string line;
+    while(std::getline(ss,line,'\n'))
+    {
+        if(line.find(" ") == std::string::npos)
+            rval.insert(bfs::path(line).parent_path().string());
+    }
+    return rval;
+}
+
+Simulator::~Simulator()
+{
+    std::cout << "Unloading program and cleaning tester." << std::endl;
+    Stop();
+    std::string dir = std::string(getenv("HOME")) + "/synchro_sim/" + simName;
+    std::cout << "Removing: " << dir << std::endl;
+    boost::filesystem::remove_all(dir);
+
+    dir = "/opt/ltx/testers/" + simName;
+    std::cout << "Removing: " << dir << std::endl;
+    boost::filesystem::remove_all(dir);
+}
+
+std::string Simulator::getName()
+{
+    return simName;
+}
+

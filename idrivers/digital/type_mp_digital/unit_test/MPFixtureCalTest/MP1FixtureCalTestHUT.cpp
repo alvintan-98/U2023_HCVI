@@ -1,0 +1,19 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// Copyright (C) LTX-Credence Corporation  2013
+//               ALL RIGHTS RESERVED
+//
+////////////////////////////////////////////////////////////////////////////////
+//
+// Author:      Adel Sawaya
+// Module:      MP1FixtureCalTestHUT.cpp
+//
+// Description:
+//      Hardware unit test for testing Fixture Cal for the MP1 instruments.
+//
+////////////////////////////////////////////////////////////////////////////////
+
+#include <unit_test/LtxHutMacros.h>
+
+
+LOAD_RUN_APPLICATION_WITH_UTSO( "MP1FixtureCalTestHUT.una", "MP1FixtureCalTestLIB.utso");

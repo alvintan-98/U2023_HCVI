@@ -1,0 +1,451 @@
+/*!
+\addtogroup curiEquip
+\par Equipment Modules
+
+The CURI equipment modules are driver libraries targeted for
+controlling specific hardware robots. The equipment modules are
+independent of the \ref curiProtocols, except of course, the
+hardware may only support one form of communications.
+*/
+/*!
+\addtogroup curiEquip
+\par Note for unison users
+
+For unison software the robot should be started after 
+the External Interface has been selected and before pressing 
+"Start Prober/handler" on optool or "Start" on oicu.
+*/
+/*!
+ \addtogroup curiAllEquipSettings Settings Available to All Equipment
+
+ All configuration settings below can be set through the stringSetting token/value system,
+ some have direct/boolean keywords for readability. These settings are all valid for 
+ all equipment. The default values of all of the settings apply to all equipment
+ unless explicitly set to a different value.
+ 
+ Many if these settings are established during InitEquipment() but note that some
+ are set after InitEquipment(), see 
+ \ref curiEquipSettingsSetAfterInit "Variables Set After Initialization".
+
+ All of the current settings for all defined equipment can be found by running
+ the \ref test_curiProgram with <tt>-noTestLoop -showCuriSettings</tt>, see
+ \ref test_curiSwitches.
+ 
+ The settings are programmed in multiple ways:
+ - Direct Settings - The Direct Settings are named Settings element containers, programmed
+ in the \ref curi_conf.xml file directly, for example: <br>
+ <tt>&lt;ErrorHardBin&gt; 7&lt;/ErrorHardBin&gt;</tt>
+ - token/value pairs - a string token attribute is paired with a string or boolean value attribute
+ in a stringSetting or boolSetting element, for example: <br>
+ <tt>&lt;stringSetting token="Max Hard Bin" value="8"/&gt;<br>
+ &lt;boolSetting token="AutoStart" value="TRUE"/&gt;</tt>
+ - Group Settings - A Settings Group attribute is set, and the Settings element
+ contains other elements which are grouped, for example:
+ \code
+ <Settings Group="Equipment Site Translation">
+     <generic from="0" to="3" />
+     <generic from="1" to="0" />
+     <generic from="2" to="1" />
+     <generic from="3" to="2" />
+ </Settings>
+ \endcode
+ 
+ \note Some equipment drivers may set different defaults to these settings.
+
+ <TABLE border="1" frame="box" rules="all">
+ <TR><TH colspan="3">Common Equipment Settings
+ <TR><TH>Setting Token<TH>Default Value<TH>Description
+ <TR><TH colspan="100%">Direct Settings (these are element names)
+ <TR><TD>ErrorHardBin<TD>7<TD>Hard Bin to send on system/bad bin error
+ <TR><TD>ErrorSoftBin<TD>9999<TD>Soft Bin to send on system/bad bin error
+
+ <TR><TH colspan="100%">String Settings (token/value pairs)
+ <TR><TD>Communications Interface<TD><TD>Set by CURI to the Access Name, see \ref curiConfigDefaultCommAccess
+ <TR><TD>Hard Bin Modifier<TD>0<TD>Add (subtract negative values) from bin before sending to equipment
+ <TR><TD>Soft Bin Modifier<TD>0<TD>Add (subtract negative values) from bin before sending to equipment
+ <TR><TD>Min Hard Bin<TD>0<TD>Hard Bin must be above this value, else use ErrorHardBin
+ <TR><TD>Max Hard Bin<TD>-1<TD>Hard Bin must be below this value, else use ErrorHardBin, -1 disables.
+ <TR><TD>Min Soft Bin<TD>0<TD>Soft Bin must be above this value, else use ErrorSoftBin
+ <TR><TD>Max Soft Bin<TD>-1<TD>Soft Bin must be below this value, else use ErrorSoftBin, -1 disables.
+ <TR><TD>SkipHardBin<TD>11<TD>Hard Skip Bin to send on equipment that use skip binning
+ <TR><TD>SkipSoftBin<TD>111<TD>Soft Hard Skip Bin to send on equipment that use skip binning
+ <TR><TD>Hard Bin Mode<TD>Hex<TD>Parallel (category line), HEX, BCD, Binary (1/0)
+ - Parallel is binning with each site having a set of dedicated category lines, 8 lines allows 8 bins. 
+ - BCD and HEX use a port per site and use all eight lines to create the bin number in the corresponding format.
+    For BCD, 8 lines means 2 characters for bins 0-99. For HEX, 8 lines means
+    bins 0-255.
+ - Binary: 1 or 0 (Pass or Fail) Binning data. </td></TR>
+ <TR><TD>Binning Mode<TD>Hex<TD>Old name for Hard Bin Mode</td></TR>
+ <TR><TD>Soft Bin Mode<TD>Hex<TD>Parallel, HEX, BCD, Binary (1/0)
+ <TR><TD>noTest Hard Bin<TD> SkipHardBin<TD>Hard Bin to send when no bin is sent from tester. Defaults to SkipHardBin if not set.
+ <TR><TD>noTest Soft Bin<TD> SkipSoftBin<TD>Soft Bin to send when no bin is sent from tester. Defaults to SkipSoftBin if not set.
+ <TR><TD>Sites Supported<TD> <TD>aliased to "Current Equipment:Sites Supported", the number of sites supported on the equipment.
+ <TR><TD>Lot ID<TD><TD>Lot ID
+ <TR><TD>xCenter<TD><TD>aliased to "Current Equipment:xCenter", the X coordinate for the center die on mapping equipment.
+ <TR><TD>yCenter<TD><TD>aliased to "Current Equipment:yCenter", the Y coordinate for the center die on mapping equipment.
+ <TR><TD>BIN_TYPE<TD>Hard<TD>Binning to use, Hard/Category or Soft
+ <TR><TD>AutoUnloadMap<TD>true<TD>Used by Custom UI applications
+ <TR><TD>AutoEndLot<TD>true<TD>Used by Custom UI applications
+ <TR><TD>AutoIndexDUT<TD>true<TD>Used by Custom UI applications
+ <TR><TD>RobotIDCommand<TD> <TD>The command to query the robot for it's ID. The response will go into the "RobotID" token. In unison the response from this command will be used for the HAND_ID datalog field.
+
+ <TR><TH colspan="100%">Boolean Settings (token/bool value pairs)
+ <TR><TD>Equipment Sets Lot ID<TD>FALSE<TD>If true, the equipment will set the Lot ID, otherwise the tester sets it.
+ <TR><TD>Equipment Sets Map ID<TD>FALSE<TD>If true, the equipment will set the Map ID, otherwise the tester sets it.
+ <TR><TD>Equipment Sets SubLot ID<TD>FALSE<TD>If true, the equipment will set the SubLot ID, otherwise the tester sets it.
+ <TR><TD>Use Map ID as Lot ID<TD>FALSE<TD>If true, and Equipment Sets Lot ID is true, the equipment will set the Lot ID to match the Map ID, otherwise the tester sets it.
+ <TR><TD>Alpha Numeric Map ID<TD>FALSE<TD>Used in the case of lot-per-wafer. If "Equipment Sets Map ID" is true, the equipment may use a number for the map ID. If "Alpha Numeric Map ID" is true, the full scribe string is used as the map ID, not just the number. Also see curi::plugins::equipment::onMapStart().
+ <TR><TD>AutoStart<TD>true<TD>Send start signal to equipment, otherwise wait for SOT from equipment on first DUT.
+ <TR><TD>MappingEquipment<TD>false<TD>Set true if equipment produces site coordinates.
+ <TR><TD>Stop On End Lot<TD>TRUE<TD>Normally, test starts stop when reaching end-of-lot. Set false to generate a new start when reaching end-of-lot.
+ <TR><TD>Equipment Sets PHID<TD>TRUE<TD>The Equipment sets the Prober/Handler ID, Unison only.
+ <TR><TD>Equipment Sets HandlerType<TD>TRUE<TD>The Equipment sets the Prober/Handler Type to the Equipment Name, Unison only.
+ <TR><TD>Equipment Sets CableType<TD>TRUE<TD>The Equipment sets the CableType to the Communication Interface, Unison only.
+ <TR><TD>Equipment Sets Wafer Info<TD>FALSE<TD>Prober sets Wafer Descriptor information, Unison only.
+ <TR><TD>Equipment Sets Center Die<TD>FALSE<TD>Prober sets Wafer Descriptor information, unison only.
+ <TR><TD>Equipment Sets Reference Die<TD>FALSE<TD>Prober sets Wafer Descriptor information, Unison only.
+ <TR><TD>Equipment Sets First Die<TD>FALSE<TD>Prober sets Wafer Descriptor information, Unison only.
+ <TR><TD>Equipment Clears Lot ID<TD>FALSE<TD>In unison if true and "Equipment Sets Lot ID" is true the Lot ID will be cleared during lotEnd and mapEnd.
+ <TR><TD>Equipment Clears Map ID<TD>FALSE<TD>In unison if true and "Equipment Sets Map ID" is true the Map ID will be cleared during lotEnd and mapEnd.
+
+ <TR><TH colspan="100%">Group Settings
+ <TR><TD>Equipment Site Translation<TD><TD>Re-maps equipment sites to equipment sites, for example:<br>
+ \code
+ <Settings Group="Equipment Site Translation">
+     <generic from="0" to="3" />
+     <generic from="1" to="0" />
+     <generic from="2" to="1" />
+     <generic from="3" to="2" />
+ </Settings>
+ \endcode
+ The robot sites are the "from", the CURI Equipment sites are the "to". In
+ this example, robot site 0 is seen as site 3 in the CURI Equipment.
+ </td></TR>
+ <TR><TD>Tester Site Translation<TD><TD>Re-maps from tester sites to CURI equipment sites, for example:<br>
+ \code
+ <Settings Group="Tester Site Translation">
+     <generic from="4" to="1" />
+     <generic from="1" to="2" />
+     <generic from="2" to="3" />
+     <generic from="3" to="4" />
+ </Settings>
+ \endcode
+ The tester sites are the "from", the CURI Equipment sites are the "to". In
+ this example, tester site 4 is seen as site 1 in the CURI Equipment.
+ </td></TR> 
+ </TABLE>
+ 
+ \anchor curiEquipSettingsSetAfterInit
+ \par Variables Set After Initialization
+
+SoftErrorBin (default 999) and HardErrorBin (default 7)
+are set when the equipment is initialized.
+After the equipment is initialized, then the ErrorBins are updated to what was in the curi_conf.xml file for the selected equipment.
+If ErrorHardBin or ErrorSoftBin are not declared in the curi_conf.xml file for the selected equipment then Default xml values are used.
+The default xml values values are (as in the table above):<br>
+"ErrorHardBin" = "7";<br>
+"ErrorSoftBin" = "9999";<br>
+
+The error bin values are set after the equipment InitEquipment() function.
+ 
+Other Equipment values that are set after InitEquipment are:
+ <TABLE border="1" frame="box" rules="all">
+ <TR><TH>Token <TH>Default Value
+ <TR><TD>"Soft Bin Modifier" <TD>"0"
+ <TR><TD>"Min Soft Bin" <TD>"0"
+ <TR><TD>"Max Soft Bin" <TD>"-1"
+ <TR><TD>"SkipSoftBin" <TD>"111"
+ <TR><TD>"Soft Bin Mode" <TD>"HEX"
+ <TR><TD>"noTest Soft Bin" <TD>"111" (set to SkipSoftBin value).
+ <TR><TD>"Hard Bin Modifier" <TD>"0"
+ <TR><TD>"Min Hard Bin" <TD>"0"
+ <TR><TD>"Max Hard Bin" <TD>"-1"
+ <TR><TD>"SkipHardBin" <TD>"11"
+ <TR><TD>"Hard Bin Mode" <TD>"HEX"
+ <TR><TD>"noTest Hard Bin" <TD>"11" (set to SkipHardBin value).  
+ </TABLE>
+*/
+/*!
+\addtogroup curiChooseEquip
+
+When selecting a CURI equipment library for use with your prober or handler
+you will have to have access to the user manuals for the equipment. The
+manuals are needed to tell you the command set required to operate the
+equipment.
+
+If the equipment supports a standardized command set, such as 
+ - \ref fullsitesDriver (also known as Advantest or Epson mode)
+ - \ref p849Driver (also known as RDP)
+ - \ref sqb_protocolDriver
+ - \ref srq_bSORTDriver
+
+then it is best to use the associated equipment library. Otherwise,
+you can consult the equipment user manual for the commands for getting sites and 
+binning out, to see if there is a match to an existing library. 
+
+\note Older libraries which implement a Fullsites protocol are not listed
+here, and it is suggested they not be used. Use the \ref fullsitesDriver library instead.
+
+For the binning commands shown in the table below, the example used is 
+the first site gets hard bin 3 (and where applicable, soft bin 6), the 
+second site gets hard bin 4 (soft bin 8).
+<TABLE>
+ <tr><th>Equipment Names</th><th>Library</th><th>Get Test Sites Command</th><th>Bin Command</th></tr>
+ <tr><td>Aetrium TR Series, AETRIUM TR1400T GPIB, AETRIUM TR5800 GPIB</td><td>\ref aetriumDriver</td><td>"CE"</td><td>"BA1,0,3 ;2,0,4"</td></tr>
+ <tr><td>Aetrium 55v8, Aetrium 55v8 GPIB</td><td>\ref aetrium_55v8Driver</td><td>P&lt;port&gt;, R0X</td><td>P&lt;port&gt;, D&lt;data&gt;ZX</td></tr>
+ <tr><td>Aetrium 55Vx MEMS MS, Aetrium 55Vx MEMS SP</td><td>\ref aetrium_55VxMemsDriver</td><td>"SITES?"</td><td>"BN 34XXXXXX"</td></tr>
+ <tr><td>Aseco, ASECO S200 GPIB</td><td>\ref asecoDriver</td><td>"SITES$ACTIVE"</td><td>"CATEGORY 1:3"<br>"CATEGORY 2:4"</td></tr>
+ <tr><td>Summit 12K</td><td>\ref cascade_summitDriver</td><td>":mov:sep? 2", ":mov:prob:abs:die? 2"</td><td>":prob:mark:xyd:val x1 y1 3 6"<br>":prob:mark:xyd:val x2 y2 4 8"</td></tr>
+ <tr><td>Delta 1688</td><td>\ref delta_1688Driver</td><td>"CE"</td><td>"BA1,1,3;2,2,4"</td></tr>
+ <tr><td>Delta Castle</td><td>\ref delta_castleDriver</td><td>"sqb?"</td><td>"trs 3,4"</td></tr>
+ <tr><td>Electroglas Series, EG40xx Serial, EG20xx GPIB, EG20xx Serial, SE Probe, SE Serial, EG2001 GPIB, EG4080 GPIB, EG4080 GPIB OCR, EG4080 GPIB OCR WAFERID, EG4080 SSP GPIB</td><td>\ref EG_40xxDriver</td><td>"TS", "TF", "TA", or "TR"</td><td>"ET3,4"</td></tr>
+ <tr><td>Electroglas EG4090</td><td>\ref eg4090Driver</td><td>"TS", "TF", "TA", or "TR"</td><td>"ET3,4"</td></tr>
+ <tr><td>EH3300</td><td>\ref eh3300Driver</td><td>"O"</td><td>"CCD"</td></tr>
+ <tr><td>Delta Flex, DeltaEdge GPIB</td><td>\ref flexDriver</td><td>"tpr?"</td><td>"a bin 3 b bin 4"</td></tr>
+ <tr><td>Epson Series, Epson NS Series, EXATRON GPIB, HT8080, Ismeca NX32, MCT, Mirae 5500, NorthWave, Seiko, SRM206, Symtek, Synax, TechWing, SEIKO EPSON GPIB, SEIKO EPSON GPIB RETEST, SEIKO EPSON GPIB SP, Synax 1701 GPIB</td><td>\ref fullsitesDriver</td><td>"FULLSITES?"</td><td>"BINON3,4;"</td></tr>
+ <tr><td>Geringer Master, Geringer, Geringer Direct</td><td>\ref geringerDriver</td><td>"ST|<info characters>"</td><td>"ET|3|4"</td></tr>
+ <tr><td>GPIB-4863</td><td>\ref gpib4863Driver</td><td>"STAT:QUES:EVENT?"</td><td>"SOURCE:DATA:PORT4 2"</td></tr>
+ <tr><td>Ismeca GPIB, Ismeca Serial, Simeca</td><td>\ref ismecaDriver</td><td>TS,1,2</td><td>"EC,3,4"</td></tr>
+ <tr><td>MCT Tapestry FT, MCT Tapestry QA, MCT Tapestry FT and QA, MCT IP Tapestry, MCTTapestry GPIB</td><td>\ref mct_tapestryDriver</td><td>"SERIAL_POLL"</td><td>"Set Bin "panelID" 1,3,2,4"</td></tr>
+ <tr><td>Multitest InStrip GPIB, MT InStrip 3672 216, MT InStrip 3468 204</td><td>\ref MT_InStripDriver</td><td>"CS?" or "CS1?"</td><td>"BINX 3,4"</td></tr>
+ <tr><td>Deprecated, use \ref sqb_protocolDriver instead</td><td>\ref mt9510Driver</td><td>"SITES?"</td><td>"A BIN 3 B BIN 4"</td></tr>
+ <tr><td>Deprecated, use \ref p849Driver instead</td><td>\ref mt9510serialDriver</td><td>"CE"</td><td>"BA1,0,3"<br>"BA2,1,4"</td></tr>
+ <tr><td>P849 Protocol</td><td>\ref p849Driver</td><td>"CE"</td><td>"BA 1,0,03;2,0,04"</td></tr>
+ <tr><td>Pentamaster PM 3050 GPIB, PM3050 2</td><td>\ref PM30xxDriver</td><td>--SOT/Sites=1,2/Heads=11,15 (sent by handler)</td><td>--:EOT/Bins=3,4</td></tr>
+ <tr><td>Rasco Steady State 1, Rasco Steady State 2</td><td>\ref rasco_steady_stateDriver</td><td>"SERIAL_POLL"</td><td>"Set Bin "panelID" 1,3,2,4"</td></tr>
+ <tr><td>sh3000 direct</td><td>\ref sh3000Driver</td><td>"QUERY"</td><td>"RESULT 3,4"</td></tr>
+ <tr><td>Aetrium 55V16, MultiTest 9510, MT93XX, Rasco Series, Rasco SO3000, Tritas, DeltaFlex GPIB, MCE NHZ2655 GPIB, MCE NHZ2855 GPIB, MULTITEST 9308 GPIB, MULTITEST 9928 GPIB, RASCO SO1000 GPIB, SYNAX1201 GPIB</td><td>\ref sqb_protocolDriver</td><td>"SERIAL_POLL" or "SQB?"</td><td>"A BIN 3 B BIN 4"</td></tr>
+ <tr><td>SRM, SRM S248 GPIB</td><td>\ref srmDriver</td><td>"SERIAL_POLL"</td><td>"bSORTA3"<br>"bSORTB4"</td></tr>
+ <tr><td>SRM XHD 328</td><td>\ref srm_xhd326Driver</td><td>"TESTSITES?"</td><td>"BIN:A1,3,0;A2,4,0;"</td></tr>
+ <tr><td>Aetrium V6, Aetrium 5050 QTS</td><td>\ref srq_bSORTDriver</td><td>"SERIAL_POLL"</td><td>"bSORTA3"<br>"bSORTB4" </td></tr>
+ <tr><td>Swift</td><td>\ref swiftDriver</td><td>"TS", "TF", "TA", or "TR"</td><td>"ET3,4"</td></tr>
+ <tr><td>TEL Series, Semics Opus 3</td><td>\ref tel_P8Driver</td><td>"T"</td><td>"c34"</td></tr>
+ <tr><td>Tesec, TESEC 3270IH GPIB, TESEC 3270IH GPIB 9, TESEC 3270IH GPIB 9 SMH</td><td>\ref tesecDriver</td><td>"SERIAL_POLL"<br>"D"</td><td>"F<32 chars, bin per site>[,<32 chars, bin per site>][<repeat per 32 block>]Q"</td></tr>
+ <tr><td>testedge direct</td><td>\ref testedgeDriver</td><td>"START_TEST"</td><td>"1 3 SoftBinName" (one site only)</td></tr>
+ <tr><td>TSK UF Series, UF 2000 exQ, KLA Integrator, TSK UF200 GPIB, TSKAPM90A GPIB </td><td>\ref uf200Driver</td><td>"SERIAL_POLL"</td><td>"MP" (depends on bin category settings)</td></tr>
+ <tr><td>uf_tel direct</td><td>\ref uf_telDriver</td><td>"O"</td><td>"C"</td></tr>
+</TABLE>
+*/
+
+/*!
+\addtogroup curiAddNewEquip
+
+ Most users will not need to create a new equipment driver, unless there
+ are company specific requirements that cannot be met using a \ref CURIUserModule.
+ New modules for probers are seldom needed; new handlers requiring new drivers 
+ do occur from time to time. 
+ 
+ The best way to create a new equipment module is to find one similar
+ to what is required, copy and modify it. Source code for many of the
+ CURI modules is now delivered as part of the CURI package.
+
+ Required items
+    -# Basic file structure (e.g., myEquipment project)
+    -# &lt;myDir&gt;/myEquipment/myEquipment.cpp - see \ref myEquipment_cpp
+    -# &lt;myDir&gt;/myEquipment/project.makefile - see \ref curiBuild
+    -# &lt;myDir&gt;/myEquipment/makefile symbolic link to /opt/ateTools/curi/[CURI|unison]/dev/makeTemplates/makefile.curi
+    -# Update the CURI configuration file, see \ref editCURIConfig
+
+ On Windows, there are extra files required for building in Visual Studio.
+
+ Reference \ref curiMigrate64 for additional information on devloping equipment modules for 64Bit curi versions.
+
+ \section myEquipment_cpp myEquipment.cpp
+    - Derived class of curi::plugins::equipment
+    - Must include these member functions:
+    \code
+    bool GetSitesReady(i2iMap &activeDuts, InterfaceControlEvent & evt);
+    bool BinOut(const binInfoArray& binMap);
+    \endcode
+    - Must include these plug-in Register Functions
+    \code
+    CMOS_CURI_REGISTER_EQUIPMENT curi_register_equipment(curi::plugins::equipment_controller& cCtrl);
+    CMOS_CURI_CLEAR_EQUIPMENT curi_clear_equipment(curi::plugins::equipment* thisRobot);
+    \endcode
+
+    \par Required Include Files
+    \code
+    #include <cmos_curi_platform.h>
+    #include <cmos_curi_types.h>
+    #include <cmos_curi_equipment.h>
+    \endcode
+    \par Basic Derived Class
+    \code
+    class theHandler : public curi::plugins::equipment {
+    public:
+        theHandler(curi::plugins::equipment_controller& cCtrl,
+                   const std::string& name,
+                   const std::string& rev);
+
+        bool GetSitesReady(i2iMap &activeDuts, InterfaceControlEvent & evt);
+        bool BinOut(const binInfoArray& binMap);
+    \endcode
+    \par Standard Plugin Functions
+    \code
+    CMOS_CURI_REGISTER_EQUIPMENT curi_register_equipment(curi::plugins::equipment_controller& cCtrl)
+    {
+        theHandler *handler = new theHandler(cCtrl, "myEquipment", "1.0");
+        return handler;
+    }
+
+    CMOS_CURI_CLEAR_EQUIPMENT curi_clear_equipment(curi::plugins::equipment* thisRobot)
+    {
+        if (NULL == thisRobot) return false;
+        delete (theHandler *) thisRobot;
+        return true;
+    }
+    \endcode
+
+    \par Simple Class Implementation
+    \code
+    theHandler::theHandler(curi::plugins::equipment_controller& cCtrl,
+                           const std::string& name,
+                           const std::string& rev) : equipment(cCtrl)
+    {
+        driverID(name);
+        driverRevision(rev);
+    }
+
+    bool theHandler::GetSitesReady(i2iMap &activeDuts, InterfaceControlEvent & evt)
+    {
+        i2iMap::iterator dutIter;
+
+        for (dutIter = activeDuts.begin(); dutIter != activeDuts.end(); dutIter++) dutIter->second = 1;
+        evt = START_DEVICE;
+        return true;
+    }
+
+    bool theHandler::BinOut(const binInfoArray& binMap)
+    {
+       return true;
+    }
+    \endcode
+    \par Init & START
+    
+    During initialization, called once: perform any extra configurations
+    \code
+    // Simple InitEquipment for MT hander
+
+    Bool theHandler::InitEquipment(void)
+    {
+    // Override curi configuration settings, not needed
+      ctrl().sitesSupported(4);
+
+      return true;
+    }
+    \endcode
+    
+    When the START button is pressed, send the STA! Command to the handler.
+    \code
+    // Simple StartAutoTest for MT hander
+
+    kph_return theHandler::StartAutoTest (void)
+    {
+
+      return ctrl().curiWrite("STA!");
+
+    }
+    \endcode
+    \par Binning
+
+    \code
+    // Simple BinOut() for MT hander
+
+    bool theHandler::BinOut(const binInfoArray& binMap)
+    {
+    char binBuffer[256];
+        std::string binOut("");
+        char l_spacer[2];
+        memset(l_spacer, 0, sizeof(l_spacer));
+
+        binInfoArray::const_iterator binIter;
+        char siteChar[32];
+
+        for (binIter = binMap.begin(); binIter != binMap.end(); binIter++) {
+	    sprintf(binBuffer, "%s%s BIN %ld", l_spacer, toBinSite(siteChar, binIter->second.siteNumber), binIter->second.hardBin);
+            binOut += binBuffer;
+            l_spacer[0] = ' ';
+        }
+
+        return ctrl().curiWrite(binOut);
+    }
+    \endcode
+
+\section curiBuild Build the New Library
+    Create the project file (file name project.makefile):
+    \code
+    TARGET_MINOR_VERSION = 1
+
+    SO_TARGET = myExample.so
+
+
+    # -- Start of project files --
+    PROJECT_SOURCES =       myExample.cpp
+
+
+    PROJECT_DIST_HDRS =
+
+    PROJECT_HEADERS   =     $(PROJECT_DIST_HDRS)
+
+    # This should only include extra paths, not the project path
+    PROJECT_INCLUDE_PATHS =
+
+    PROJECT_LIBRARIES=
+
+    CFLAGS:=
+    LDFLAGS:=
+	\endcode
+
+    Link to the master makefile
+    \code
+    ln -s /opt/ateTools/curi/unison/dev/makeTemplates/makefile.curi makefile
+	\endcode
+    
+    Build the debug or release (optimized) version
+    \code
+    gmake CFG=Debug
+    gmake CFG=Release
+	\endcode
+    
+\section editCURIConfig Tell CURI About the New Equipment Module
+ 
+CURI needs to know where and how to load the new equipment. You set this by modifying the 
+CURI Configuration file:
+ - /opt/ateTools/curi/unison/curi_conf.xml
+ - c:\\opt\\ateTools\\curi\\CURI_&lt;release&gt;\\config\\curi_conf.xml
+ - File pointed to by environment variable CURI_CONFIGURATION_FILE,
+   typically used only during debug sessions.
+
+	\code
+  <Config Configuration_ID="DefaultConfiguration">
+    <ConfigEnv 
+         Equipment_Path="/opt/ateTools/curi/unison/lib"
+         Communications_Path="/opt/ateTools/curi/unison/lib"
+    />
+  </Config>
+
+  <Equipment 
+      EquipmentName="My New CURI Equipment"  
+      Library="myEquipment">
+  </Equipment>
+
+  <Equipment 
+      EquipmentName="My New CURI Equipment 2"  
+      Library="/u/agilliga/srcs/myEquipment/Debug/myEquipment.so">
+  </Equipment>
+	\endcode
+    
+For the "My New CURI Equipment" example, the library file myEquipment.so would need 
+to be installed in the Equipment_Path directory, /opt/ateTools/curi/unison/lib.
+For the "My New CURI Equipment 2" example, the library file pathname is supplied
+in the Equipment Library attribute, so the file can be anywhere convenient.
+
+To verify that the equipment is recognized by CURI use the \ref test_curiProgram
+<tt>test_curi -noTestLoop</tt> and verify that the equipment shows up in the list recognized by CURI.<br>
+To see the equipment running:
+	\code
+ test_curi -showSiteInfo -equip "My New CURI Equipment"
+	\endcode
+*/
+
+

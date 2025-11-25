@@ -1,0 +1,139 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="ADC_CAL">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      XPAT_ADC_PgA
+    </page>
+    <address>
+      0xA08
+    </address>
+    <resource_mask>
+      0-83
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PMU ADC Calibration co-efficient Ram
+          This register contains the 16-bit coefficients for linearizing the ADC Voltage/Current Measurements. Each level has 4 coefficients which are
+          applied c0 +c1*Ref + c2*REF^2 + c3*REF^3. For the Common mode cal only 1 coefficient(c1) is provided for common mode correction.
+          It is used to guarantee the encoding of PMU_ADC MEASURED when measuring a voltage or when measuring a current without regard to errors
+          introduced by the common mode performance of the PMU.
+          If ADC_CAL_INH=1 in ADC_CAL_MODE register, the polynomial correction to the measured value will be bypassed.
+          PMU_ADC_CAL_CM register is used for setting common mode correction when measuring current.
+          If ADC_CAL_CM_INH = 0 in ADC_CAL_MODE register, the Common Mode corrections are applied to the   PMU_ADC_MEASURED value.
+          V_C0 : LSB is 6V/65535 = 91.55413uV.
+          0x7FFF: 3.0V - LSB
+          0x4000: 0V
+          0xffff: -3.0V
+          IR0_C0: LSB is 150pA
+          0x7FFF: 4.9152uA - LSB
+          0x8000: 0A
+          0xffff: -4.9152uA
+          IR1_C0: LSB is 1.5nA
+          IR2_C0: LSB is 15nA
+          IR3_C0: LSB is 150nA
+          IR4_C0: LSB is 1.5uA
+          C1 : LSB is 1/ 2^(15)
+          0x0000 = gain 0
+          0x4000 = gain 0.5
+          0x8000 = gain 1.0
+          0xFFFF = gain 2.0 - LSB
+          C2 : LSB is 1 / 2^(32)
+          0x7FFF = gain is +32767*(1/2^30)
+          0x0000 = gain is 0
+          0x8000 = gain is -32768*(1/2^30)
+          C3 : LSB is 1 / 2^(48)
+          0x7FFF = gain is +32767*(1/2^45)
+          0x0000 = gain is 0
+          0x8000 = gain is -32768*(1/2^45)
+          The calibration formula is as follows
+          x1 = reference
+          Vcal= c0 + ((c1*x1)&gt;&gt;15)  +  ((c2*x1*X1)&gt;&gt;30) + ((c3*x1*x1*x1)&gt;&gt;45) + ((FV_REF*CMC)&gt;&gt;15)
+          The CMC resolution is as follows,
+          Range 0 :  Current Meas range +/- 4.9152uA ==&gt; LSB = 150pA
+          FV LSB = 183uV
+          150pA =183uV * 32768 * CMC_LSB
+          CMC_LSB = 0.025e-9 A/V
+          Range 1 :  Current Meas range +/- 49.152uA ==&gt; LSB = 1.5nA
+          FV LSB = 183uV
+          1.5nA =183uV * 32768 * CMC_LSB
+          CMC_LSB = 0.250e-9 A/V
+          Range 2 :  Current Meas range +/- 491.52uA ==&gt; LSB = 15nA
+          FV LSB = 183uV
+          15nA =183uV * 32768 * CMC_LSB
+          CMC_LSB = 2.5e-9 A/V
+          Range 3 :  Current Meas range +/- 4.9152mA ==&gt; LSB = 150nA
+          FV LSB = 183uV
+          150nA =183uV * 32768 * CMC_LSB
+          CMC_LSB = 0.025e-6 A/V
+          Range 4 :  Current Meas range +/- 49.152mA ==&gt; LSB = 1.5uA
+          FV LSB = 183uV
+          1.5uA =183uV * 32768 * CMC_LSB
+          CMC_LSB = 0.250e-6 A/V
+    </register_description>
+    <memory depth="29" pointer="ADC_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="CALDAT" column="5">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <param name="VMIN">
+        -3V
+      </param>
+      <field_description>
+        Calibration Coefficient
+            0-3: apply to MV (c0,c1,c2,c3)
+            4-7: apply to MI IR0  (c0,c1,c2,c3)
+            8-11: apply to MI IR1 (c0,c1,c2,c3)
+            12-15: apply to MI IR2 (c0,c1,c2,c3)
+            16-19: apply to MI IR3 (c0,c1,c2,c3)
+            20:23: apply to MI IR4 (c0,c1,c2,c3)
+            24: apply to Common mode correction MI IR0 (c1)
+            25: apply to Common mode correction MI IR1 (c1)
+            26: apply to Common mode correction MI IR2 (c1)
+            27: apply to Common mode correction MI IR3 (c1)
+            28: apply to Common mode correction MI IR4 (c1)
+            The MODE, RANGE, LSB and VMIN columns list the values for
+            V_C0, IR0_C0, IR1_C0, IR2_C0, IR3_C0, IR4_C0, C1, C2 and
+            C3.
+      </field_description>
+      <param name="RANGE">
+        MV_C0_6V
+            IR0_C0_4.9152uA
+            IR1_C0_49.152uA
+            IR2_C0_491.52uA
+            IR3_C0_4.9152mA
+            IR4_C0_49.152mA
+            C1_2.0
+            C2_30.5166u
+            C3_931.294p
+      </param>
+      <param name="LSB">
+        91.55413e-6
+            150e-12
+            1.5e-9
+            15e-9
+            150e-9
+            1.5e-6
+            30.517578e-6
+            2.3283064e-10
+            3.5527136e-15
+      </param>
+    </bit_field>
+  </register>

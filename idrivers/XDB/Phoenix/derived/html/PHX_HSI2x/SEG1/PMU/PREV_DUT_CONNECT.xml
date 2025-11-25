@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PREV_DUT_CONNECT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      PMU
+    </page>
+    <address>
+      0x30C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Hydrant for reading previous SPI bitstream sent to SE and DUT Connect Switches
+          ONLY used for HW checks. Not for SW use.  Reads back 0 if selected resource is not valid PMU resource
+          This provides the values in SPI chain from previous state of switches.
+    </register_description>
+    <memory depth="36" pointer="PREV_DUT_CONNECT_P" field="ADR" >
+    </memory>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        SPI bitstream values returned from last SPI update of SE or DUT Safe switch as hydrant interface. Each SE has 16 sets of 12 bits to control P/N pairs for each channel (first set is TX0):
+            [11:0] = {Spare DRV N, Spare DR P, CM DRV N, CM DRV P, CM DUT N, CM DUT P, AC N, AC P, DC N, DC P, PMU DUT N, PMU DUT P}
+            For address 0, the switch bits are as defined above, with the RX bits shifted by 16:
+            Bits        Definition
+            [31:28]  0
+            [27:16]  RX 1_P/0_N bits as defined above
+            [15:12]  0
+            [11:0]    TX 1_P/0_N bits as defined above
+            Address mapping:
+            0-15: SE FPGA 3 RX Relay Control (as [11+16:16]), SE FPGA 1 TX (as [11:0])
+            16-31: SE FPGA 4 RX Relay Control (as [11+16:16]), SE FPGA 2 TX (as [11:0])
+            32: DUT Safe TX: [TX_16_N, TX16_P, ..., TX2_P, TX1_N, TX1_P]
+            (Addr 33, bit 31 is TX31 N, Addr 32, bit0 is TX0 P)
+            33: DUT Safe TX: [TX_32_N, TX32_P, ..., TX18_P, TX17_N, TX17_P]
+            34: DUT Safe RX: [RX15_N, ..., RX5_P, RX3_N, RX3_P, RX2_N, RX2_P, RX1_N, RX1_P]    (skip pins 4,5,13,16)
+            35: DUT Safe RX: [RX30_N, ..., RX20_P, RX18_N, RX18_P, RX17_N, RX17_P]
+            (skip pins 19,22,30,32)
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,2582 @@
+
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|SDU FPGA                                                                                                                                             |
+|Functional Specification                                                                                                                             |
+|xxx-xxxx-00 Rev.1.25                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 1-Sep-2023 14:27                                                                                                                            |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+
+
+1     INTRODUCTION     4
+      1.1   Main Features    4
+      1.2   Overview   4
+2     REFERENCE  6
+      2.1   Terminology      6
+      2.2   Reference Documents    6
+3     DESIGN DETAIL    7
+      3.1   Reset and Clocks 8
+           3.1.1 CLK_DCSYNC Output      9
+      3.2   SegBus IF  9
+      3.3   DC Calibration and Analog Bus     9
+      3.4   Loadboard Power Supplies and Monitor   10
+      3.5   CBITs 13
+      3.6   I2C Interfaces   15
+      3.7   User SPI   16
+      3.8   Scope Test Points      16
+      3.9   Loadboard Register Bus 17
+      3.10  Event Bus  19
+      3.11  TMU Control      20
+           3.11.1      Attenuator Networks   20
+           3.11.2      TMU Levels, Muxes, and CAL  21
+4     DEBUG AND ANALYSIS     22
+      4.1   FPGA debug 22
+      4.2   Loadboard Buffer Diagnostics      22
+5     DEVICE DETAILS   23
+      5.1   Device Initialization  23
+           5.1.1 SDU FPGA Initialization process   23
+           5.1.2 SDU FPGA loading 23
+      5.2   Device specifics 23
+           5.2.1 Preliminary  DC Specification     23
+           5.2.2 IO Pin Table     24
+6     REGISTER INTERFACE     25
+      6.1   SDU Management Registers    25
+           6.1.1 Segment Remote (Page31)     28
+           6.1.2 SDU Registers    29
+7     SPECIFICATIONS   51
+      7.1   Detail of spec conditions   51
+      7.2   Reliability      51
+8     MISCELLANEOUS    52
+      8.1   Calibration      52
+      8.2   Test & Diags     52
+      8.3   EDVT  52
+      8.4   Design Tools     52
+      8.5   Component Issues 52
+9     HISTORY    53
+      9.1   Revision History 53
+      9.2   Decision Journal 53
+      9.3   Included History 53
+      9.4   Review Notes     53
+10    APPENDIX   60
+      10.1  Archived items   60
+      10.2  Embedded VISIO drawings     60
+      10.3  IO Pin Table     60
+
+   INTRODUCTION
+
+   This document describes the functionality of the System DUT Utility FPGA, hereafter referred to as the SDU FPGA.
+
+1 Main Features
+
+   The SDU FPGA resides on the SDU instrument board and provides the main utility interface with the loadboard.
+
+
+    . System clock basic verification
+    . Loadboard DC calibration and analog bus relay connections control
+    . Loadboard power supply control and monitoring
+    . Loadboard CBITs (Control Bits), to provide 128 IO that are capable of relay control
+    . Loadboard identification PROM I2C interface and present status
+    . Loadboard general purpose user I2C interface
+    . Loadboard general purpose user SPI interface
+    . Loadboard register bus for communication to custom devices
+    . Loadboard event propagation
+    . Loadboard scope test points
+    . Facilitate some backplane/system diagnostic checks
+
+
+
+   2 Overview
+
+   The SDU FPGA resides on the SDU instrument which provides generic, central-resource types of utility functions for the System and the DUT
+   interfaces.  A top-level block diagram of the SDU instrument is shown below:
+                                                                      [pic]
+
+                                                      Figure 1: SDU High-Level Block Diagram
+
+
+   The SDU instrument supports the needs of the loadboard - from power supplies to communication protocols like I2C and SPI.  The SDU FPGA is the
+   hub where status is collected and communication is distributed from the CPU.
+
+
+
+
+
+   REFERENCE
+
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document. Also see next section on Document Conventions.
+
+
+                                                               Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|LB                             |Loadboard                                                                                                            |
+|SDU                            |System DUT Utility                                                                                                   |
+|DCM                            |A Xilinx Digital Clock Manager, similar to a PLL                                                                     |
+|BP                             |Backplane - the board this instrument connects to                                                                    |
+|CPI                            |Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for|
+|                               |the instrument over the PCI express interface                                                                        |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments                                                      |
+|SDU                            |System DUT Utility                                                                                                   |
+|DUT                            |Device Under Test                                                                                                    |
+|EEPROM                         |Electrically Erasable Programmable Read Only Memory                                                                  |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|Hydrant                        |Register access interface to a memory composed of a Data / Address register pair.                                    |
+|I2C                            |A 2 wire serial bus protocol                                                                                         |
+|Null register                  |Non-existent register, where written data is ignored and reads back as all 0's                                       |
+|PIO                            |Programmed read/write access to hardware capabilities on an individual register basis.                               |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 or 4 wire component interconnect                                              |
+
+
+
+
+
+   2 Reference Documents
+
+   The following documents or files are pertinent to this Specification.
+
+                                                           Table 2: Reference Documents
+
+|DESCRIPTION                                         |DOCUMENT                          |Location/URL etc.                                                   |
+|Phoenix FPGA loading definition.doc                 |                                  |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                    |                                  |/Technical_Spec__Documents_-_Approved/                              |
+|Phx_CPIn_FPGA.doc                                   |                                  |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                    |                                  |FPGA/CPIn/                                                          |
+|PPS for SDU.doc                                     |                                  |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                    |                                  |/Technical_Spec__Documents_-_Approved/                              |
+
+
+
+
+
+   DESIGN DETAIL
+
+   The figure below shows the top level block diagram of the SDU fpga showing the design hierarchy.
+
+
+                                                                      [pic]
+
+                                                 Figure 2: SDU Instrument Top Level Block Diagram
+
+
+
+   The SDU instrument will ignore resources and respond to any transactions that decodes to a valid address. The SDU's main job is to support the
+   needs of the loadboard - from enabling power supplies, providing CPU access to interfaces such as I2C, SPI, loadboard register bus, and CBITs,
+   controlling relays, to monitoring the presence of the load board. An additional function is to provide system-test support, such as a crude
+   measurement of instrument clocks for diagnostics.
+
+
+   The sections that follow describe each interface in more detail.
+
+1 Reset and Clocks
+
+   The diagram below shows the reset and clock connections for the SDU FPGA, with the external connections shown with square yellow symbols.
+   Software has the ability to issue a global reset to the device, resetting everything in the device except the DCMs and any internal memories.
+   This reset is synchronized to the main clock domain; however most of the receivers of this reset will use asynchronous connections to minimize
+   the foot print of the logic and issues with synthesis. Any logic that starts up immediately after reset will be required to use synchronous
+   resets to guarantee timing so that the logic starts correctly.
+
+
+                                                                      [pic]
+
+                                                             Figure 3: Reset and PLL
+
+
+   There is also dedicated circuitry to measure the coarse frequency of several external instrument clocks. The is accomplished by measuring the
+   number of counts of each clock within a window controlled by the clk10 counter.  A "start_meas" signal from the host opens the window and the
+   counters for each clock start counting.  When the TC (defined by a register) is reached, the window is closed.  Software may then read back
+   the count and compare it to what is expected.  This method provides a coarse measurement of the frequency for diagnostics.
+
+1 CLK_DCSYNC Output
+
+   The SDU DPGA will generate a 312.5KHz clock output ClkDcSync based off of the 100MHz input clock.  DCMs are not used, but rather standard flip-
+   flops internal to the FPGA are to be used, thus no phase relationships will be guaranteed.  The output will be a 312.5KHz free-running clock
+   which will not be reset.  312.5KHz will be the default frequency.  Registers are available to change from the default frequency after software
+   initialization.  This clock is used by the THC PCB to synchronize all the main DC/DC converters to the same frequency.
+
+
+
+
+2 SegBus IF
+
+   The SegBus interface is the host interface for the SDU FPGA.  The SDU FPGA receives all communication from the CPIn FPGA.  The CPIn and the
+   SDU communicate over a 16-bit DDR resource/function/data bus with a 1-bit frame bit and clock source.  This bus has independent input and
+   output buses.  A block diagram of the IO is shown in the following figure.
+
+
+                                                                      [pic]
+
+                                                               Figure 4: SegBus I/O
+
+
+
+   The interface has 16 data, 1 frame, and 1 DDR clock per direction.  All I/O are SSTL 1.8V, except the clocks which are differential SSTL 1.8V.
+    This interface also has 3 event triggers (which could include fail information only at the full rate clkref_100, which is not used) going to
+   and from each FPGA. There will also be a reference input pin per bank, bringing the total I/O for this interface is 48 pins.  The segBus rate
+   and ref pins for this bus are tied low at the CPIn to use 50MHz fixed frequency clock for the interface.
+
+
+   The protocol is described in detail in another document, Phx_IS_CPIn_segment.doc located in the list of CPIn implementation specifications on
+   the Phoenix webpage.
+
+3 DC Calibration and Analog Bus
+
+   The SDU FPGA controls relays for DC Calibration and Analog Bus circuitry.  The strategy for this interface is much simpler than that of the
+   Test Head Control Instrument.  There is no sequencing or special dependencies needed in changing the state of the relays for this interface,
+   other than what software may control.  Each relay is controlled individually by a single output from the FPGA rather than using a SPI
+   interface.  This results in higher pin count but reduced complexity.
+
+
+                                                                      [pic]
+
+                                                  Figure 5: DC Cal and Analog Bus Relay Control
+
+
+
+   The first group represents relay control for DC Cal signals from the backplane: high force, low force, high sense, low sense, and guard.  The
+   second group represents relay control for the same DC Cal signals to the load board.  The third group provides a way to create a loop back of
+   some of the connections on the load board side of the instrument: high to low force, high to low sense, and high force to guard. Last but not
+   least, the fourth group controls the connections on the analog bus with the checker path providing the loop back capability for this bus.
+
+
+   Whenever any of the cal or analog bus relays bits are written or a CalBusRst occurs, if the resulting relay values are different than
+   currently latched, a settling timer counter starts counting down from selectable count value. This provides a mechanism to account for the
+   settling time of the relays in hardware. Any time this counter is not zero, the busy bit will be active. This delay has a default setting of
+   5ms that can be changed by software from 1µs to 1s.  Software may continue to update any of the other relay bits in any sequence; however,
+   whenever a new relay bit is written with a new value, the timer is reset to the full count down value. This is done even if it hasn't reached
+   zero. Software will be able to monitor the busy status of this interface.
+
+
+   In the case of CalBusRst, once de-bounced for 20µs, all DC Cal Bus relay registers are reset, opening the relays on the board. The CalBusRst
+   spec says to wait 4ms after it is launched for settling, so it is recommended that the settling timer not be set to less than this unless it
+   is for debug.
+
+
+
+   4 Loadboard Power Supplies and Monitor
+
+
+
+   The SDU FPGA will directly control seven loadboard power supplies via control registers that system software will access. The software control
+   of the supplies will be gated by master power enable, which can be seen in Figure 6. Along with these supplies is an ADC for measuring the
+   voltages of each supply for diagnostics.  The raw read back of these voltages will be available through registers that SW can access.
+   However, it is the job of SW to apply any gain/offset correction for these voltages.  Below is a table that defines the various signals
+   associated with this control:
+
+
+
+                                                   Table 3: Loadboard Power Terms & Definitions
+
+|DUT Power switch                  |In X-series, a physical switch which:                                                                              |
+|[DPSW]                            |Physically turns on/off Loadboard power supplies                                                                   |
+|                                  |Drives backplane signal DUT_SITE_ON                                                                                |
+|                                  |In Diamond, this function does not exist.                                                                          |
+|                                  |In Phoenix, there is no switch.                                                                                    |
+|Loadboard Power control bits      |In X-series, there is no control over the Loadboard power supplies other than the DPSW.                            |
+|                                  |                                                                                                                   |
+|                                  |In Diamond, register bits alone are used to enable Loadboard power supplies. These bits are set or reset from the  |
+|                                  |user test program, with an option to be "sticky" and NOT be reset at EOT (thus requiring only one switching-on at  |
+|                                  |start-of-job).                                                                                                     |
+|                                  |                                                                                                                   |
+|                                  |In Phoenix, as in Diamond, register bits are used to enable Loadboard power supplies. Individual loadboard power   |
+|                                  |supply enables are also qualified with a master ON/OFF signal, MPWR_EN.  When MPWR_EN is low, all loadboard power  |
+|                                  |supplies are disabled. When MPWR_EN is high, loadboard power supplies are enabled by the individual loadboard power|
+|                                  |supply enable register bits.                                                                                       |
+|                                  |                                                                                                                   |
+|                                  |When the LB_PRESENT_N bit is low, MPWR_EN is held low, disabling all loadboard power supplies. When LB_PRESENT_N is|
+|                                  |high, a write of a logic 1 to the LB_CSR.PS_EN bit will set MPWR_EN high.                                          |
+|                                  |                                                                                                                   |
+|                                  |When the LB_CSR.DIAG_MODE bit is high, all loadboard power supply enables are disabled, regardless of the state of |
+|                                  |MPWR_EN.                                                                                                           |
+|BP_LB_PRESENT                     |NOTE THAT IN X-SERIES, BP_LB_PRESENT IS CALLED DUT SITE ON. BP_LB_PRESENT USED TO BE CALLED DUT SITE ON IN PHOENIX |
+|                                  |BUT IS NOW CALLED BP_LB_PRESENT.                                                                                   |
+|                                  |                                                                                                                   |
+|                                  |In X-series, a signal driven to the backplane. X-series Instruments may or may not respond to this signal.         |
+|                                  |Instruments which do respond to this signal, by shutting down power, do not restore power conditions when the      |
+|                                  |signal is re-activated.                                                                                            |
+|                                  |                                                                                                                   |
+|                                  |In Diamond, does not exist. No Diamond Instruments are able to respond to this signal.                             |
+|                                  |                                                                                                                   |
+|                                  |In Phoenix, this is a backplane signal driven by SDU. Instruments may or may not respond to this signal. If        |
+|                                  |Instruments do respond to it, they remove power from DUT I/O signals and/or DUT power supplies.                    |
+|                                  |                                                                                                                   |
+|                                  |If the loadboard is not installed, LB_CSR.DIAG_MODE==0, LB_CSR.LB_PRESENT_FRC==1, and LB_CSR.LB_PRESENT_OE==1, then|
+|                                  |BP_LB_PRESENT is forced high. If, then, a loadboard is installed, but does not have LB_PRESENT_N tied low, then    |
+|                                  |BP_LB_PRESENT will remain high.                                                                                    |
+|LB_PRESENT_N                      |This negative-true signal is grounded by the loadboard, signifying that the board is in place. [Only Legacy Diamond|
+|                                  |had this signal (known as DIB_PRESENT), not X. The Diamond systems did not functionally employ this signal. Phoenix|
+|                                  |incorporates this signal and establishes its functionality.]                                                       |
+|                                  |                                                                                                                   |
+|                                  |In Phoenix, absence of this signal prevents Loadboard power from being activated. If already active, the removal of|
+|                                  |LB_PRESENT_N (removal of loadboard) will cause the Loadboard power to be de-activated, and the BP_LB_PRESENT signal|
+|                                  |will go low.                                                                                                       |
+|                                  |                                                                                                                   |
+|                                  |NOTES: master de-activation of Loadboard power is via the master control bit (register bit LB_CSR.PS_EN) and not by|
+|                                  |individual control bits. Therefore, when power is restored, the previous configuration of enabled supplies will be |
+|                                  |maintained.                                                                                                        |
+|                                  |                                                                                                                   |
+|                                  |Loadboard power is NEVER automatically activated by LB_PRESENT_N going away. If power is de-activated by           |
+|                                  |LB_PRESENT_N going away, it can only be re-activated by re-establishing LB_PRESENT_N, and then re-setting the      |
+|                                  |master control bit, register bit LB_CSR.PS_EN, ON.                                                                 |
+|LB_PRESENT_FRC                    |Force Loadboard Present - in Phoenix, when register bit LB_CSR.LB_PRESENT_OE is high, this register bit forces     |
+|                                  |LB_PRESENT_N signal path to go LOW and thereby disables any response to LB_PRESENT_N connections on the Loadboard. |
+|                                  |This is used in specific cases where Loadboard power must remain ON regardless of Loadboard presence.              |
+|DIAG_MODE                         |This status bit/signal is used to facilitate diagnostics. When high, It disables all loadboard power supplies and  |
+|                                  |causes BP_LB_PRESENT to respond directly to register bit LB_CSR.BP_LB_PRESENT_OVR, and not respond to LB_PRESENT_N.|
+
+   The following scenarios (Phoenix) define various control states and sequences based on these signals.
+
+
+   Typical "Mission Mode" Operations
+ . Tie LB_PRESENT_N to Ground on the Loadboard.
+ . Register bit LB_CSR.DIAG_MODE must always be set low - - BP_LB_PRESENT follows LB_PRESENT_N; PS_EN bit qualified by BP_LB_PRESENT_N.
+
+
+   Diagnostic Modes & Troubleshooting
+ . Set LB_CSR.DIAG_MODE high - - BP_LB_PRESENT follows register bit LB_CSR.BP_LB_PRESENT_OVR. Loadboard power supplies are disabled.
+
+
+   Phoenix Operations
+ . Use individual loadboard power supply enable bits for their respective supplies.
+ . Use register bit LB_CSR.PS_EN as a master control to enable/disable supplies.
+ . If loadboard power supply sequencing is desired, set LB_CSR.PS_EN true, then sequence individual loadboard power supply enable bits.
+ . If loadboard power supply sequencing is not desired (simultaneous operation), then set loadboard power supply enable bits first and then set
+   LB_CSR.PS_EN.
+ . Default LB_CSR.LB_PRESENT_FRC is OFF - - loss of LB_PRESENT_N will result in:
+ - Loadboard power OFF
+ - BP_LB_PRESENT = 0
+ - LB_CSR.PS_EN = 0
+ - PS control bits unchanged
+ . - - to restore Loadboard power (without sequencing), set LB_CSR.PS_EN true
+ . - - to restore Loadboard power (with sequencing), re-run the test program
+ . To defeat the default auto-off mode, set LB_CSR.LB_PRESENT_FRC true; this mode may be needed for some diags, cal routines, and/or system
+   debugging.
+
+
+   Here is a board level diagram of the supplies and ADC:
+
+                                                                       [pic]
+                                                        Figure 6: Loadboard Power Supplies
+
+   The loadboard present debouncer will be a fast off, slow on debouncer. In other words, any time the signal is high or toggling, the output
+   will be high. Once the signal is a steady low for 84ms, the output will go low.
+
+
+   The power supply monitor is an eight input ADC. The ADC operation is pretty simple: a write is sent out to the ADC with the channel to perform
+   a measurement on, and then the measurement is read back. The FPGA will handle this sequence with a state machine and counter that continuously
+   loops through and measures all the supplies. The continuous nature allows a read of the power supply status without the need to delay the host
+   interface. This setup will mean that the data is likely to be many milliseconds old when read, but that will be good enough, and the
+   additional noise in the system should be minimal. Required offset and gain need to correctly represent the voltage of the data read back will
+   be performed in software.
+
+
+   The following diagram represents the implementation of the power supply monitor. The state machine will access the interface and appropriately
+   drive the bus to continuously collect data from all the used channels on the ADC.
+
+
+
+                                                                      [pic]
+                                                     Figure 7: Loadboard Power Supply Monitor
+
+   The I2C interface logic block will use the code from the CPIn. See the CPIn Serial Interfaces Implementation Specification for details on the
+   inner workings of this interface. The bus speed is programmable, and can be set as high as 1MHz.
+
+
+
+5 CBITs
+
+
+
+   IT IS IMORTANT TO NOTE THAT CBITs ARE NOT AFFECTED BY THE STATE OF LB_PRESENT_N.
+
+
+   The SDU FPGA provides an interface to control up to 128 Diamond-compatible CBIT signals driven by octal relay buffers.  The CBITs are divided
+   into groups according to what is shown in the figure below based on optimal 32-bit register definitions. On the write path, there are 8
+   generic SPI blocks; these are controlled with 16 write bits and 16 write enables for individual control per bit.  On the read path, there 4
+   generic SPI blocks; this provides 32 bit read back per register.  Both paths utilize 1 serial clock, 1 serial chip select and 1 serial data
+   out, while the read path also has 1 serial data in per interface.
+
+
+   [pic]
+
+                                                              Figure 9: CBIT Control
+
+
+
+   Since the host interface can write data at speeds much greater than these interfaces can absorb, the register file will implement "dirty bit"
+   latches to keep track of data writes when the interfaces are busy. Once the interface is no longer busy, the reg file will execute one last
+   write to the interface with the final data currently sitting in the write register. If special sequencing is required on the CBIT outputs,
+   software will need to poll for busy in between any writes to assure that each individual write is seen on the loadboard.
+
+
+   The Generic SPI Interface is internal IP used in previous projects, such as HSIO and Diamond.  It consists of a clock divider, counters, and a
+   simple state machine to convert parallel data to a serial stream to communicate with the relay drivers on the HSIO instrument. The block is
+   configurable during synthesis only and has parameters to define the clock frequency and chain length. The data and chip select are launched on
+   the negedge of the clock, which eliminates any skew issues between the clock and data at the frequencies used. The CBIT output interfaces will
+   be setup to run at 12.5MHz, and the inputs at 25MHz. These frequencies are half of their rated specifications leaving plenty of timing margin.
+   Also, the read interfaces will wait on write interface busy to be sure there isn't an out of order execution issue when a read is quickly
+   followed by a write. The diagram below shows the implementation of the Generic SPI Interface.
+
+                                                                      [pic]
+
+                                                         Figure 10: Generic SPI interface
+
+
+
+
+
+
+   6 I2C Interfaces
+
+
+
+   The SDU FPGA provides two loadboard I2C interfaces. One specific purpose bus for access to an identification (ID) PROM, and another general
+   purpose user I2C that a customer can use for what ever they wish.
+
+
+                                                                      [pic]
+
+                                                    Figure 11: Loadboard I2C Interface Details
+
+
+   As is the case with all interfaces that go to the loadboard, the external IO buffers need to be verified that they are properly working. This
+   is needed to assure that these buffers haven't been damaged by static electricity or some electrical issue with the loadboard. These
+   interfaces have a diagnostic override so this can be checked.
+
+
+   The I2C interface logic blocks will use the code from the CPIn. See the CPIn Serial Interfaces Implementation Specification for details on the
+   inner workings of this block.
+
+
+7 User SPI
+
+   The SDU FPGA will provide a general purpose 4-bit user SPI interface to give the customer flexibility of devices they can place on the
+   loadboard.  A block diagram of this interface is shown below.
+
+
+                                                                      [pic]
+
+                                                               Figure 12: User SPI
+
+
+
+   As is the case with all interfaces that go to the loadboard, the external IO buffers need to be verified that they are properly working. This
+   is needed to assure that these buffers haven't been damaged by static electricity or some electrical issue with the loadboard. This interface
+   will have a diagnostic override so this can be checked.
+
+
+   The Master SPI Interface logic block will use the code from the CPIn. See the CPIn Serial Interfaces Implementation Specification for details
+   on the inner workings of this block.
+
+
+
+   8 Scope Test Points
+
+   The Scope Test Points (STP) provide access to software triggered pulse generators internal to the FPGA for debug with an oscilloscope or other
+   means on the instrument or loadboard. Each of the two outputs are capable of driving a unique signal as shown in the diagram below. The pulse
+   generators will have a fixed 500ns pulse width.
+
+
+                                                                      [pic]
+
+                                                           Figure 13: Scope Test Points
+
+
+
+9 Loadboard Register Bus
+
+   The SDU FPGA needs to support an X-series compatible 8-bit parallel data bus. This is a general purpose bus that can connect to a custom
+   device on the loadboard. This allows for the expansion of the CBITs or other functionality that a customer may wish to add. A block diagram of
+   this interface can be seen below:
+
+
+                                                                      [pic]
+
+                                                        Figure 14: Loadboard Register Bus
+
+
+As is the case with all interfaces that go to the loadboard, the external IO buffers need to be verified that they are properly working. This is
+needed to assure that these buffers haven't been damaged by static electricity or some electrical issue with the loadboard. This interface has a
+diagnostic override so this can be checked.
+
+Since the host interface can write data at speeds much greater than this interface can absorb, the register file will implement a dirty bit
+latch to keep track of data writes when the interface is busy. Once the interface is no longer busy, the reg file will execute one last write to
+the interface with the final data currently sitting in the write register. If special sequencing is required to a slave entity, software will
+need to poll for busy in between any writes to assure that each individual write is seen on the loadboard.
+
+The state machine will simply convert a read or a write transaction into the proper protocol and timing as defined in the timing diagrams and
+table further below. The state machine will be implemented as follows:
+
+                                                                      [pic]
+
+                                                      Figure 15: Loadboard Register Bus FSM
+
+
+The following timing parameters, and timing diagrams further below, are the same as the original specification of the "DUT Bus" on the X-series
+SSBA board. The SDU FPGA interface will be designed to meet this timing.
+
+
+                                                  Table 4: LB Register Bus Timing Specifications
+
+|LB Reg Bus Switching Characteristics                                                                                                 |
+|Parameter                                                            |Symbol         |Min         |Typ       |Max       |Unit        |
+|                                                                                                                                     |
+|LB BUS WRITE TIMING                                                                                                                  |
+|DUT_WR_N write strobe pulse width                                    |Tpw_wr         |200         |          |          |ns          |
+|DUT_ADDR setup time to the rising edge of DUT_WR_N                   |Ts_addr        |225         |          |          |ns          |
+|DUT_ADDR hold time from the rising edge of DUT_WR_N                  |Th_addr        |60          |          |          |ns          |
+|DUT_DATA setup time to the rising edge of DUT_WR_N                   |Ts_data        |225         |          |          |ns          |
+|DUT_DATA hold time from the rising edge of DUT_WR_N                  |Th_data        |60          |          |          |ns          |
+|                                                                                                                                     |
+|LB BUS READ TIMING                                                                                                                   |
+|DUT_RD_N read strobe pulse width                                     |Tpw_rd         |230         |          |          |ns          |
+|DUT_ADDR setup time to the rising edge of DUT_RD_N                   |Ts_addr        |270         |          |          |ns          |
+|DUT_ADDR hold time from the rising edge of DUT_RD_N                  |Th_addr        |60          |          |          |ns          |
+|DUT_DATA delay from falling edge of DUT_RD_N                         |Tdly_data      |            |          |200       |ns          |
+|DUT_DATA hold time from the rising edge of DUT_RD_N                  |Th_data        |0           |          |          |ns          |
+|DUT_DATA driver tri-state to on delay                                |Tdly_zon       |30          |          |          |ns          |
+
+
+
+
+
+                                                 Figure 16: LB Register Bus Write Timing Diagram
+
+                                                                      [pic]
+
+
+
+                                                  Figure 17: LB Register Bus Read Timing Diagram
+
+                                                                      [pic]
+
+
+
+10 Event Bus
+
+   The SDU FPGA will provide a way to connect an Event that was received from the backplane on to the loadboard, or from the loadboard onto the
+   backplane (via the CPIn). Other than selecting the event line, all event timing control will be external to the SDU FPGA. This interface will
+   also have diagnostic buffer checking capability. See the diagram below:
+
+
+                                                                      [pic]
+
+                                                          Figure 18: Loadboard Event Bus
+
+
+
+
+
+
+   11 TMU Control
+
+   The TMU function, as currently planned, will not be used on the SDU. The connections to and from a TMU module header will be connected so that
+   the logic can be implemented in the future should the desire arise to do so. The remainder of this section is dedicated to defining these
+   connections for future use only. There will be no logic dedicated to this port except what is necessary to properly tie off the outputs to a
+   known state.
+
+1 Attenuator Networks
+
+      The SDU FPGA needs to support relays and attenuator/filter networks for TMU signals, either from the DUT or from diagnostic CAL sources.  A
+      block diagram of the I/O is shown below.
+
+
+                                                                      [pic]
+
+                                                          Figure 19: TMU Attenuator I/O
+
+
+
+      There are three attenuator networks, one for a DUT trigger, one for DUT input A, and another for DUT input B.  Inside each attenuator
+      network there are two actual attenuators, one for -15V to 100V range, and another for -5V to 25V, one potentiometer, and three low pass
+      filters of varying cut off frequencies.  There are also several relays.  A more complete schematic representation of the attenuator network
+      can be found in the SDU instrument spec.
+
+
+      The potentiometer is controlled by a 3-bit SPI bus which shares the SDA and SCLK signals across all 3 attenuator networks.  There is an
+      individual CS_N for each network.  The table below lists the pinout for this interface.
+
+
+
+      2 TMU Levels, Muxes, and CAL
+
+
+
+      The output of the attenuator networks drive a set of muxes and levels translators which drive the back plane.  A block diagram is shown
+      below.
+
+
+      The SDU FPGA needs to support an 8-channel DAC (TI 7558) which provides the levels references.
+
+   DEBUG AND ANALYSIS
+
+
+1 FPGA debug
+
+
+
+      Most SDU FPGA debug will be done via an imbedded logic analyzer. This analyzer communicates to the FPGA via JTAG, and the tools are
+      supplied by the FPGA vendor.
+
+
+
+      2 Loadboard Buffer Diagnostics
+
+
+
+      All IOs between the FPGA and loadboard have dedicated external buffers to protect the FPGA from static discharge or electrical issues from
+      the loadboard. The buffers all have diagnostic read back capability as mentioned in descriptions of the various interfaces in the previous
+      chapter. All of these buffers can either be driven through the intended use of the interface, or via a diagnostic override as required.
+      This functionality is to diagnostically determine if these buffers have been damaged due to static discharge or electrical issues with the
+      loadboard.
+
+
+
+   DEVICE DETAILS
+
+
+1 Device Initialization
+
+
+
+
+   1 SDU FPGA Initialization process
+
+      Initialization is defined as a multi step flow.
+   1. PCI configuration in CPIn, by Bios system level setup
+   2. FPGA code loaded by the SW via the CPIn.
+   3. FPGA self-initialization, built into FPGA logic.
+   4. Instrument configuration, by Unison Instrument driver SW.
+
+
+      As shown the FPGA it self is responsible for step 3 in the process. The system level initialization process picks up the Instrument level
+      configuration.
+
+2 SDU FPGA loading
+
+      The SDU FPGA loading is done via JTAG by the CPIn during the SW bring up sequence. The external JTAG header can also be used with the FPGA
+      vendor supplied tools.
+
+
+      Upon the proper loading from the CPIn, the FPGA starts its internal initialization process.
+
+
+
+      2 Device specifics
+
+      The Xilinx Spartan 3A in a 400 pin package and slowest speed grade is the target device for the SDU FPGA.
+
+                                                         Table 5: Xilinx XC3S400A-4FG400
+
+|Capability                             |Quantity            |Comments                                                     |
+|User IO                                |311                 |                                                             |
+|Block-Ram (18 Kbits)                   |20                  |360 Kbits                                                    |
+|Flip-Flops                             |7,168               |                                                             |
+|LUT                                    |7,168               |4-input LUT                                                  |
+|Size                                   |21mmx21mm           |1mm ball spacing                                             |
+|Configuration size                     |1,886,560           |Bitstream size                                               |
+
+
+
+      1 Preliminary  DC Specification
+
+        The SDU FPGA power requirement is targeted to be less then 2W total, based on an ambient temperature of 25 C, no heat sink, and an
+        airflow of 200 lfm (1.0m/s). See the SDU FPGA Power Estimate spreadsheet for details in calculating the DC requirements. The supply
+        current requirements are as follows:
+
+
+
+
+        |Supply             |Voltage (V)                          |Typical Current (mA)                 |Maximum Current (A)                  |
+|Vccint             |1.2                                  |500                                  |TBD                                  |
+|Vccio              |3.3                                  |200                                  |TBD                                  |
+|Vccio              |1.8                                  |200                                  |TBD                                  |
+|Vref               |0.9                                  |50                                   |TBD                                  |
+|Vccaux             |2.5                                  |100                                  |TBD                                  |
+
+
+
+
+
+
+        2 IO Pin Table
+
+      Due to a problem with Antiword when running the 'make_defines.py' script, the pads table has been moved to the appendix. See 10.3 for the
+      table.
+
+   REGISTER INTERFACE
+
+
+1 SDU Management Registers
+
+The SDU FPGA is connected to Segment1 of CPIn space. Page 0 of this space contains registers are standard registers from the slave bus slave
+module that are common among all slave devices. See the Phoenix CPIn FS for register definitions of the following registers:
+
+<Fpga name=SDU>
+<Module name=CPI_SegIF_Page0, prefix=rev0, kind=generic>
+
+
+                                                      Table 7: Page0 Fixed Control registers
+
+|Address       |Name                      |Function                                             |Do Not Test         |Alt FPGA Name             |
+|0x00E0        |EVRGEN                    |Remote Event Generator                               |                    |CPIN                      |
+|0x00E4        |EVRDBG                    |Remote Event Debug                                   |                    |CPIN                      |
+|0x00E8        |SBUS_LFSR                 |Remote LFSR Debug Register                           |                    |CPIN                      |
+|0x00EC        |SBUS_LFSRU                |Remote LFSR Upper Debug Register                     |                    |CPIN                      |
+|0x00F0        |RSRC_MSK                  |Resource Mask hydrant                                |                    |CPIN                      |
+|0x00F4        |RSRC_MSK_P                |Resource Mask Hydrant pointer                        |                    |CPIN                      |
+|0x00F8        |FPGA_DIAG                 |FieldNames: B0, B1, B2, B3                           |                    |CPIN                      |
+|0x00FC        |FPGA_REV                  |FPGA Revision                                        |                    |CPIN                      |
+
+   <Register size=32>
+
+1: EVRGEN
+   Writing to this register will send an event out of the instrument to the CPIn.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[24]        |W         |            |FLDBG:  fail path debug, generate a single cycle fail                                           |
+|[23]        |WE        |0           |DONE_WE:                                                                                        |
+|[21:20]     |RW        |0           |DONE: generate a DONE event to the event switch with this field as the selection to the EVDSQO  |
+|[16]        |WE        |0           |EV_WE: write enable for LEV and EV, bits[15:0]                                                  |
+|[15:8]      |RW        |0           |LEV :                                                                                           |
+|            |          |            |1: event signal is a static level, note that events are high true and or'ed across segments in  |
+|            |          |            |the same CPIn device.                                                                           |
+|            |          |            |0: pulse, for one cycle of the transport clock (nominally 30ns)                                 |
+|[7:0]       |RW        |0           |EV:  for each bit N in the field 0-7                                                            |
+|            |          |            |1: generates an event to the event switch on segment user event line [N]. This segment event is |
+|            |          |            |mapped to slot link event number by EVMAPO                                                      |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+2: EVRDBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads 1 until event (1 ) is detected.             |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the the 6 ddr data bits to cpin                                           |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[21:20]     |R         |0           |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |R         |0           |OPC: readback of the last Opcode event received from the CPIn, fast rate only                   |
+|[15:8]      |R         |0           |OPR: readback of the last Opcode event operand received from the CPIn, fast rate only           |
+|[7:0]       |R         |0           |EV:  readback of the user events received from CPIn                                             |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+3: SBUS_LFSR
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(32) + 2**(22) + 2**(2)|
+|            |          |            |+ 2**(1) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next number  |
+|            |          |            |in the sequence. Writing to this register updates the SEED and generates an error if the write  |
+|            |          |            |value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error bit.  |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+4: SBUS_LFSRU
+   This address decodes to SBUS_LFSR register to allow for the possibility of a 64-bit split transaction.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |SEED: see SBUS_LFSR for definition                                                              |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+5: RSRC_MSK
+   <Memory depth=8, pointer=RSRC_MSK_P, field=ADR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 32 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations where N=(MAXR>>5)+1                                                                   |
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:22]     |R         |0           |Reserved                                                                                        |
+|[21]        |W         |-           |SBUS_LFSR_SPD_WE: write enable for bits[20:19]                                                  |
+|[20:19]     |RW        |0           |SBUS_LFSR_SPD: 0= full speed, 1= half speed, 2= speed/4,  3= speed/8.                           |
+|[18]        |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[17:8]      |R         |0           |MAXR : Max Resource Number set by slave segbus port                                             |
+|[7]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[6]         |WE        |0           |ADR_WE:                                                                                         |
+|[5:0]       |RW        |0           |ADR: Pointer to next 32bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+7: FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |RW        |0           |B3: data                                                                                        |
+|[23:16]     |RW        |0           |B2: data                                                                                        |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+8: FPGA_REV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |-           |Reserved                                                                                        |
+|[23:16]     |R         |-           |MAJOR: Major version number                                                                     |
+|[15:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+
+</Module>
+
+
+
+      1 Segment Remote (Page31)
+
+<Module name=CPI_SegRemote_Page31 >
+
+This section defines the registers that exist in the SegBus Slave module.
+
+                                                Table 23: Common Segment Remote (Page31) registers
+
+|Address      |Name                  |Function                                                                     |Do Not Test      |Alt FPGA Name    |
+|0x1FD8       |ITRG_CSR              |Input triggers control hydrant                                               |SKIP             |CPIN             |
+|0x1FDC       |ITRG_CSR_P            |Input trigger pointer                                                        |                 |CPIN             |
+|0x1FFC       |SBSLV_REV             |Seg Bus Slave Revision number                                                |                 |CPIN             |
+
+
+   <Register size=32>
+
+9: ITRG_CSR
+This sets the delay for the input Trigger. There are up to 8 triggers available, the number is specific to the instrument is indicated in
+ITRG_CSR_MAX field.
+<Memory depth=8, pointer=ITRG_CSR_P, field=NUM />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |RC        |0           |ERRB:                                                                                           |
+|            |          |            |Error, excess input triggers received when busy and not armed.                                  |
+|[30]        |RC        |0           |ERRA:                                                                                           |
+|            |          |            |Error, excess input triggers received when delay count in progress and armed                    |
+|[29]        |RC        |            |DLYIP: Event delay in progress. The delay counter is non-zero and counting down the programmed  |
+|            |          |            |delay value. Writing 1 to this bit clears it and the delay counter itself. Useful for           |
+|            |          |            |simulation, diagnostics, and cleanup.                                                           |
+|[28]        |R         |            |ARMED:                                                                                          |
+|            |          |            |State of the ARMED register for this trigger.                                                   |
+|            |          |            |0: idle                                                                                         |
+|            |          |            |1: ARMED expecting input trigger.                                                               |
+|            |          |            |ARMED is controlled by the instrument logic. .                                                  |
+|[27]        |R         |            |BUSY:                                                                                           |
+|            |          |            |State of the BUSY input for this trigger.                                                       |
+|            |          |            |0: not BUSY                                                                                     |
+|            |          |            |1: BUSY a trigger will cause an error unless ARM is true                                        |
+|[26]        |WE        |            |CTR_WE: bits [25:21]                                                                            |
+|[25]        |RW        |0           |CTRM: CTR mode                                                                                  |
+|            |          |            |0: count all events received                                                                    |
+|            |          |            |1: count events received when ARMED                                                             |
+|[24:21]     |RW        |0           |CTR: a diagnostic aid to count the number of triggers received, CTR rolls over on 16th trigger  |
+|[20]        |WE        |            |DLY_WE                                                                                          |
+|[19:0]      |RW        |10          |DLY:  A programmable delay for the Trigger. LSB is 20ns. The delay is implemented as a          |
+|            |          |            |non-retrigger-able down counter. Another trigger input while counting causes ERR.               |
+|            |          |            |Writing to this field while DLYIP is true does not affect the current delay value being counted |
+|            |          |            |down. The next event received will use the new delay value.                                     |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+10: ITRG_CSR_P
+   Seg Bus Slave module is a common IP across all native instruments. The revision used in the build is read back from this register.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:8]      |R         |            |MAX: number of input triggers implemented in this instrument segment                            |
+|[7]         |R         |-           |Reserved                                                                                        |
+|[6]         |WE        |            |ENEVA_WE                                                                                        |
+|[5]         |RW        |0           |ENEVA:  Enable Event Aligment Mode.                                                             |
+|            |          |            |0: legacy mode                                                                                  |
+|            |          |            |1: events pass through user delay logic.                                                        |
+|[4]         |WE        |            |NUM_WE                                                                                          |
+|[3]         |R         |-           |Reserved                                                                                        |
+|[2:0]       |RW        |0           |NUM:  points to 1 of 8 input triggers for ITRG_CSR access                                       |
+
+
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+11: SBSLV_REV
+   Seg Bus Slave module is a common IP across all native instruments. The revision used in the build is read back from this register.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:24]     |R         |-           |Reserved                                                                                        |
+|[23:16]     |R         |-           |MAJOR: Major version number                                                                     |
+|[15:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+2 SDU Registers
+
+These are the registers unique to the SDU:
+
+<Module name=RegSpace, prefix=rev0, kind=generic>
+
+                                                          Table 8: SDU Control registers
+
+|Address        |Name                      |Function                                             |Do Not Test         |Alt FPGA Name             |
+|0x100          |STATUS                    |Standardized Status Register                         |                    |                          |
+|0x120          |RST                       |Software Reset Control                               |Skip                |                          |
+|0x124          |CLK_DCSYNC                |Clock DC Sync Register                               |Skip                |                          |
+|0x148          |CLK10_CSR                 |CLK10 Control and Status                             |                    |                          |
+|0x14C          |CLK50_CSR                 |CLK50 Control and Status                             |                    |                          |
+|0x150          |CLK1074_CSR               |CLK1074 Control and Status                           |                    |                          |
+|0x1FC          |VTP                       |Visual Test Point                                    |                    |                          |
+|0x200          |STP                       |Scope Test Point                                     |Skip                |                          |
+|0x204          |LB_CSR                    |Loadboard Control and Status                         |Skip                |                          |
+|0x20C          |DC_CAL_CSR                |DC Calibration Bus Control and Status                |Skip                |                          |
+|0x210          |ABUS_CSR                  |Analog Bus Control and Status                        |Skip                |                          |
+|0x214          |CAL_TMR                   |DC Cal and Analog Bus Settling Timer Select          |                    |                          |
+|0x218          |CAL_STAT                  |DC Cal and Analog Bus Settling Timer Status          |                    |                          |
+|0x224          |CBIT000_OUT               |CBIT Outputs[15:0]                                   |Skip                |                          |
+|0x228          |CBIT016_OUT               |CBIT Outputs[31:16]                                  |Skip                |                          |
+|0x22C          |CBIT032_OUT               |CBIT Outputs[47:32]                                  |Skip                |                          |
+|0x230          |CBIT048_OUT               |CBIT Outputs[63:48]                                  |Skip                |                          |
+|0x234          |CBIT064_OUT               |CBIT Outputs[79:64]                                  |Skip                |                          |
+|0x238          |CBIT080_OUT               |CBIT Outputs[95:80]                                  |Skip                |                          |
+|0x23C          |CBIT096_OUT               |CBIT Outputs[111:96]                                 |Skip                |                          |
+|0x240          |CBIT112_OUT               |CBIT Outputs[127:112]                                |Skip                |                          |
+|0x244          |CBIT000_IN                |CBIT Inputs[31:0]                                    |                    |                          |
+|0x248          |CBIT032_IN                |CBIT Inputs[63:32]                                   |                    |                          |
+|0x24C          |CBIT064_IN                |CBIT Inputs[95:64]                                   |                    |                          |
+|0x250          |CBIT096_IN                |CBIT Inputs[127:96]                                  |                    |                          |
+|0x274          |LBPS_CSR                  |Loadboard Power Supply Control and Status            |Skip                |                          |
+|0x278          |LBPS_5V                   |Loadboard Power Supply 5V Readback                   |                    |                          |
+|0x27C          |LBPS_5VR                  |Loadboard Power Supply 5VR Readback                  |                    |                          |
+|0x280          |LBPS_M5V                  |Loadboard Power Supply -5V Readback                  |                    |                          |
+|0x284          |LBPS_12V                  |Loadboard Power Supply 12V Readback                  |                    |                          |
+|0x288          |LBPS_15V                  |Loadboard Power Supply 15V Readback                  |                    |                          |
+|0x28C          |LBPS_M15V                 |Loadboard Power Supply -15V Readback                 |                    |                          |
+|0x290          |LBPS_48V                  |Loadboard Power Supply 48V Readback                  |                    |                          |
+|0x294          |LBPS_I2C                  |Loadboard Power Supply I2C 3.3V Readback             |                    |                          |
+|0x2A8          |I2C_CSR                   |Loadboard User I2C Config, Control, and Status       |Skip                |                          |
+|0x2AC          |I2C_WR                    |Loadboard User I2C Write                             |Skip                |                          |
+|0x2B0          |I2C_RD                    |Loadboard User I2C Read                              |                    |                          |
+|0x2B4          |I2C_DIAG                  |Loadboard User I2C Diagnostic CSR                    |Skip                |                          |
+|0x2B8          |SPI_CSR                   |Loadboard SPI Control, Config and Status             |Skip                |                          |
+|0x2BC          |SPI_WR                    |Loadboard SPI Write port                             |Skip                |                          |
+|0x2C0          |SPI_RD                    |Loadboard SPI Read port                              |                    |                          |
+|0x2C4          |SPI_RD_DMA                |Loadboard SPI DMA Read port                          |Skip                |                          |
+|0x2C8          |SPI_DIAG                  |Loadboard SPI diagnostic CSR                         |Skip                |                          |
+|0x2CC          |LB_RBUS                   |Loadboard Register Bus Access                        |Skip                |                          |
+|0x2D0          |LB_RBUS_RB                |Loadboard Register Bus Diagnostic Readback           |Skip                |                          |
+|0x2D4          |EVNTO_CSR                 |Event Output Control Status                          |Skip                |                          |
+|0x2D8          |EVNTI_CSR                 |Event Input Control Status                           |                    |                          |
+
+
+   <Register size=32>
+
+   1: STATUS
+   Status bits
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:8]      |R         |-           |Reserved                                                                                        |
+|[7]         |RC        |-           |LBPS_ADC_ERR: A I2C error on the LB power supply monitor                                        |
+|[6]         |R         |-           |HVATHZD: High Voltage Authorized Readback                                                       |
+|[5]         |R         |-           |LBPRSNT: Loadboard Present Readback                                                             |
+|[4]         |R         |-           |CAL_BUSY: Cal Relay Settling Timer Busy                                                         |
+|[3]         |R         |-           |LBPS_GOOD:  Load Board power good status, active high                                           |
+|[2]         |R         |-           |PWR_EN_STAT: LB master power supply enable status.                                              |
+|[1]         |R         |-           |SEGCLK_LOCK: Segment clock  PLL lock status; high indicates lock                                |
+|[0]         |R         |-           |CLK100_LOCK: 100MHz PLL lock status; high indicates lock                                        |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+   2: RST
+   Software Reset
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:1]      |R         |-           |Reserved                                                                                        |
+|[0]         |W         |0           |FPGA_RST: SDU FPGA software reset; used to put all registers and interfaces back into a powered |
+|            |          |            |up state. This will not affect any internal memories or DCMs in the FPGA. Write a one to reset; |
+|            |          |            |this bit is self clearing.                                                                      |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+   3: CLK_DCSYNC
+Clock frequency setting for the Synchronizing clock to external clock generator.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |R         |-           |Reserved                                                                                        |
+|[15:0]      |RW        |320         |CNT: Number of CLK100MHz cycles (10nS periods) to count to generate the period of CLK_DCSYNC.   |
+|            |          |            |Default 320 = 312.5KHz                                                                          |
+
+
+   </BitField>
+   </Register>
+
+
+
+   <Register size=32>
+
+   4: CLK10_CSR
+   CLK10 Control Status.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |-           |Reserved                                                                                        |
+|[30]        |RC        |0           |CLK10_DET:  This bit detects the first occurrence of CLK10.                                     |
+|[29:15]     |R         |0           |CNT_RB:  The number of CLK10 cycles counted within the CLK10_WINDOW.                            |
+|[14]        |WE        |0           |WINDOW_WE:                                                                                      |
+|[13:1]      |RW        |1           |WINDOW:  The field defines a window of time in which to allow the CLK10 cntr to count in # of   |
+|            |          |            |CLK100 clocks (100MHz).                                                                         |
+|[0]         |W         |0           |CNT_EN:  Writing a 1 enables the SDU to count the number of CLK10 cycles within a window of time|
+|            |          |            |defined by CLK10_WINDOW.                                                                        |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+   5: CLK50_CSR
+   CLK50 Control Status.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |-           |Reserved                                                                                        |
+|[30]        |RC        |0           |CLK50_DET:  This bit detects the first occurrence of CLK50.                                     |
+|[29:15]     |R         |0           |CNT_RB:  The number of CLK50 cycles counted within the CLK50_WINDOW.                            |
+|[14]        |WE        |0           |WINDOW_WE:                                                                                      |
+|[13:1]      |RW        |1           |WINDOW:  The field defines a window of time in which to allow the CLK50 cntr to count in # of   |
+|            |          |            |CLK100 clocks (100MHz).                                                                         |
+|[0]         |W         |0           |CNT_EN:  Writing a 1 enables the SDU to count the number of CLK50 cycles within a window of time|
+|            |          |            |defined by CLK50_WINDOW.                                                                        |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+   6: CLK1074_CSR
+   CLK1074 Control Status.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |-           |Reserved                                                                                        |
+|[30]        |RC        |0           |CLK1074_DET:  This bit detects the first occurrence of CLK1074.                                 |
+|[29:15]     |R         |0           |CNT_RB:  The number of CLK1074 cycles counted within the CLK1074_WINDOW.                        |
+|[14]        |WE        |0           |WINDOW_WE:                                                                                      |
+|[13:1]      |RW        |1           |WINDOW:  The field defines a window of time in which to allow the CLK1074 counter to count in # |
+|            |          |            |of CLK100 clocks (100MHz).                                                                      |
+|[0]         |W         |0           |CNT_EN:  Writing a 1 enables the SDU to count the number of CLK1074 cycles within a window of   |
+|            |          |            |time defined by CLK1074_WINDOW.                                                                 |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+
+   7: VTP
+   Visual test point control
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:4]      |R         |-           |Reserved                                                                                        |
+|[3]         |WE        |0           |SEL_WE:                                                                                         |
+|[2]         |RW        |0           |SEL: A high here will enable software control via the VTP_SET bit below                         |
+|[1]         |WE        |0           |SET_WE:                                                                                         |
+|[0]         |RW        |0           |SET: When this bit is set high, this will turn the visual test point LED on, low is off. This   |
+|            |          |            |bit will only work if the VTP_SEL bit is set high.                                              |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+   8: STP
+   Scope test point control
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:14]     |R         |-           |Reserved                                                                                        |
+|[13]        |R         |-           |RB1: Diagnostic scope test point[1] read back                                                   |
+|[12]        |R         |-           |RB0: Diagnostic scope test point[0] read back                                                   |
+|[11]        |W         |-           |PULSE1: Scope test point[1] output pulse generator; sends a 500ns  pulse when written high and  |
+|            |          |            |STP1_SEL is connected to STP1_PULSE                                                             |
+|[10]        |WE        |-           |SEL1_WE:                                                                                        |
+|[9:8]       |R         |0           |Reserved                                                                                        |
+|[7:6]       |RW        |0           |SEL1: Scope test point[1] output select                                                         |
+|            |          |            |0 - Force output to zero                                                                        |
+|            |          |            |1 - Force output to one                                                                         |
+|            |          |            |2 - Select STP1_PULSE bit as source                                                             |
+|            |          |            |3 - Select inverted STP1_PULSE bit as source                                                    |
+|[5]         |W         |-           |PULSE0: Scope test point[0] output pulse generator; sends a 500ns  pulse when written high and  |
+|            |          |            |STP1_SEL is connected to STP1_PULSE                                                             |
+|[4]         |WE        |-           |SEL0_WE:                                                                                        |
+|[3:2]       |R         |0           |Reserved                                                                                        |
+|[1:0]       |RW        |0           |SEL0: Scope test point[0] output select                                                         |
+|            |          |            |0 - Force output to zero                                                                        |
+|            |          |            |1 - Force output to one                                                                         |
+|            |          |            |2 - Select STP0_PULSE bit as source                                                             |
+|            |          |            |3 - Select inverted STP0_PULSE bit as source                                                    |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+   9: LB_CSR
+   Load board control and status. See Figure 6 for a diagram of how these connections work.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:19]     |R         |-           |Reserved                                                                                        |
+|[18]        |R         |-           |HVAUTHZD_RB:  Readback of the status of the High Voltage Authorized signal received from the    |
+|            |          |            |loadboard and sent to the backplane                                                             |
+|[17]        |WE        |0           |HVAUTHZD_WE:  Write enable for bits[16:15]                                                      |
+|[16]        |RW        |0           |HVAUTHZD_OE:  Diagnostic over ride output enable of LB_HVAUTHZD                                 |
+|[15]        |RW        |0           |HVAUTHZD_FRC:  Diagnostic over ride of LBHVAUTHZD which goes out to the IO pad of the SDU fpga  |
+|            |          |            |for testing                                                                                     |
+|[14]        |R         |-           |BP_LB_PRESENT_RB:  Backplane, loadboard present read back - a read only bit used to check the   |
+|            |          |            |state of the backplane loadboard present signal; signal output for the SDU. Note that the       |
+|            |          |            |backplane loadboard present signal used to be called DUT Site On.                               |
+|[13]        |WE        |0           |BP_LB_PRESENT_OVR_WE:                                                                           |
+|[12]        |RW        |0           |BP_LB_PRESENT_OVR:  Backplane loadboard present override - when in diagnostic mode              |
+|            |          |            |(LB_CSR.DIAG_MODE==1) as set below, this will drive the backplane loadboard present output to   |
+|            |          |            |the backplane.                                                                                  |
+|[11]        |WE        |0           |DIAG_MODE_WE:                                                                                   |
+|[10]        |RW        |0           |DIAG_MODE:  Diagnostic mode - used to test out functionality without the presence of a          |
+|            |          |            |loadboard.                                                                                      |
+|[9:8]       |R         |-           |Reserved                                                                                        |
+|[7]         |R         |0           |LB_PRESENT: Loadboard present signal state at the connection from the loadboard to the SDU. Note|
+|            |          |            |that the connection from the loadboard to the SDU is an active low signal; low meaning the      |
+|            |          |            |loadboard is present. This register bit is the logical inversion of that signal.                |
+|[6]         |WE        |0           |LB_PRESENT_WE:  Write enable for bits[5:3].                                                     |
+|[5]         |RW        |0           |LB_PRESENT_OE:  Diagnostic force output enable of loadboard present (LB_PRESENT) at the SDU     |
+|            |          |            |loadboard input connection.                                                                     |
+|[4]         |RW        |0           |LB_PRESENT_FRC:  Diagnostic force of LB_PRESENT which goes out to the IO pad of the SDU fpga for|
+|            |          |            |testing when OE is set.                                                                         |
+|[3]         |RW        |0           |LB_PRESENT_OVR:  Loadboard present override - used to force loadboard present active for        |
+|            |          |            |diagnostics when a loadboard is not present.  This signal stays within the SDU fpga.            |
+|[2]         |R         |0           |MPWR_EN: Master power enable read back status.                                                  |
+|[1]         |WE        |0           |PS_EN_WE:                                                                                       |
+|[0]         |RW        |0           |PS_EN: Write to one to enable master power enable. Master power enable is also qualified by     |
+|            |          |            |LB_PRESENT. If LB_PRESENT is not active, this bit, PS_EN, will be automatically cleared and held|
+|            |          |            |in this state regardless of any writes to this register. LB_CSR.DIAG_MODE, when high, will      |
+|            |          |            |override this bit and disable all loadboard power supplies.                                     |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  10: DC_CAL_CSR
+   DC calibration control and status
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:27]     |R         |-           |Reserved                                                                                        |
+|[26]        |R         |-           |BUS_RST: read back of the state of the cal_bus_rst signal                                       |
+|[25]        |WE        |0           |O_LHG_GND_WE:                                                                                   |
+|[24]        |RW        |0           |O_LHG_GND: high guard to ground (low guard) loop back switch                                    |
+|[23]        |WE        |0           |O_LHS_LLS_WE:                                                                                   |
+|[22]        |RW        |0           |O_LHS_LLS: high sense to low sense loop back switch                                             |
+|[21]        |WE        |0           |O_LHF_LLF_WE:                                                                                   |
+|[20]        |RW        |0           |O_LHF_LLF: high force to low force loop back switch                                             |
+|[19]        |WE        |0           |R_SHG_LHG_WE:                                                                                   |
+|[18]        |RW        |0           |R_SHG_LHG: SDU to loadboard high guard                                                          |
+|[17]        |WE        |0           |R_SLS_LLS_WE:                                                                                   |
+|[16]        |RW        |0           |R_SLS_LLS: SDU to loadboard low sense                                                           |
+|[15]        |WE        |0           |R_SHS_LHS_WE:                                                                                   |
+|[14]        |RW        |0           |R_SHS_LHS: SDU to loadboard high sense                                                          |
+|[13]        |WE        |0           |R_SLF_LLF_WE:                                                                                   |
+|[12]        |RW        |0           |R_SLF_LLF: SDU to loadboard low force                                                           |
+|[11]        |WE        |0           |R_SHF_LHF_WE:                                                                                   |
+|[10]        |RW        |0           |R_SHF_LHF: SDU to loadboard high force                                                          |
+|[9]         |WE        |0           |R_BHG_SHG_WE:                                                                                   |
+|[8]         |RW        |0           |R_BHG_SHG: backplane to SDU high guard                                                          |
+|[7]         |WE        |0           |R_BLS_SLS_WE:                                                                                   |
+|[6]         |RW        |0           |R_BLS_SLS: backplane to SDU low sense                                                           |
+|[5]         |WE        |0           |R_BHS_SHS_WE:                                                                                   |
+|[4]         |RW        |0           |R_BHS_SHS: backplane to SDU high sense                                                          |
+|[3]         |WE        |0           |R_BLF_SLF_WE:                                                                                   |
+|[2]         |RW        |0           |R_BLF_SLF: backplane to SDU low force                                                           |
+|[1]         |WE        |0           |R_BHF_SHF_WE:                                                                                   |
+|[0]         |RW        |0           |R_BHF_SHF: backplane to SDU high force                                                          |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  11: ABUS_CSR
+   Analog bus control
+
+
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11]        |WE        |0           |O_SAB2_SAB4_WE:                                                                                 |
+|[10]        |RW        |0           |O_SAB2_SAB4: SDU analog bus 2 to 4 connection for checker path                                  |
+|[9]         |WE        |0           |O_SAB1_SAB3_WE:                                                                                 |
+|[8]         |RW        |0           |O_SAB1_SAB3: SDU analog bus 1 to 3 connection for checker path                                  |
+|[7]         |WE        |0           |R_BAB4_SAB4_WE:                                                                                 |
+|[6]         |RW        |0           |R_BAB4_SAB4: backplane analog bus to SDU analog bus 4                                           |
+|[5]         |WE        |0           |R_BAB3_SAB3_WE:                                                                                 |
+|[4]         |RW        |0           |R_BAB3_SAB3: backplane analog bus to SDU analog bus 3                                           |
+|[3]         |WE        |0           |R_BAB2_SAB2_WE:                                                                                 |
+|[2]         |RW        |0           |R_BAB2_SAB2: backplane analog bus to SDU analog bus 2                                           |
+|[1]         |WE        |0           |R_BAB1_SAB1_WE:                                                                                 |
+|[0]         |RW        |0           |R_BAB1_SAB1: backplane analog bus to SDU analog bus 1                                           |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  12: CAL_TMR
+   DC Cal and Analog Bus relay settling timer value select.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:20]     |R         |-           |Reserved                                                                                        |
+|[19:0]      |RW        |5000        |VAL: Timer count down value, in us                                                              |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  13: CAL_STAT
+   DC Cal and Analog Bus relay settling timer value.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:20]     |R         |-           |Reserved                                                                                        |
+|[19:0]      |R         |0           |TMR_RB: Current cal timer count value, in us                                                    |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  14: CBIT000_OUT
+   CBIT output control [15:0]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[15:0] outputs relay drivers.                                             |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  15: CBIT016_OUT
+   CBIT output control [32:16]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[31:16] outputs relay drivers.                                            |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  16: CBIT032_OUT
+   CBIT output control [47:32]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[47:32] outputs relay drivers.                                            |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  17: CBIT048_OUT
+   CBIT output control [63:48]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[63:48] outputs relay drivers.                                            |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  18: CBIT064_OUT
+   CBIT output control [71:64]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[79:64] outputs relay drivers.                                            |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  19: CBIT080_OUT
+   CBIT output control [95:72]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[95:80] outputs relay drivers.                                            |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  20: CBIT096_OUT
+   CBIT output control [111:96]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[111:96] outputs relay drivers.                                           |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  21: CBIT112_OUT
+   CBIT output control [127:112]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:16]     |W         |-           |DATA_WE: Per-bit write mask                                                                     |
+|[15:0]      |RW        |0           |DATA: Enables the CBIT[127:112] outputs relay drivers.                                          |
+|            |          |            |0: off which results in a '1' on the loadboard                                                  |
+|            |          |            |1: on which results in a '0' on the loadboard                                                   |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  22: CBIT000_IN
+   CBIT input read back [31:0]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |-           |DATA: Readback of the CBIT[31:0] bits                                                           |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  23: CBIT032_IN
+   CBIT input read back [63:32]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |-           |DATA: Readback of the CBIT[63:32] bits                                                          |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  24: CBIT064_IN
+   CBIT input read back [95:64]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |-           |DATA: Readback of the CBIT[95:64] bits                                                          |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  25: CBIT096_IN
+   CBIT input read back [127:96]
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |-           |DATA: Readback of the CBIT[127:96] bits                                                         |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+  26: LBPS_CSR
+   Loadboard power control and status
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:30]     |R         |-           |Reserved                                                                                        |
+|[29:27]     |R         |-           |ADC_PTR: power monitor channel pointer, bit[27] always reads zero                               |
+|[26:24]     |R         |-           |ADC_STATE: zero indicates IDLE for the power monitor                                            |
+|[23]        |R         |-           |PWR_STAT_48V: LB 48V power supply enable status.                                                |
+|[22]        |R         |-           |PWR_STAT_M15V: LB -15V power supply enable status.                                              |
+|[21]        |R         |-           |PWR_STAT_15V: LB 15V power supply enable status.                                                |
+|[20]        |R         |-           |PWR_STAT_12V: LB 12V power supply enable status.                                                |
+|[19]        |R         |-           |PWR_STAT_M5V: LB -5V power supply enable status.                                                |
+|[18]        |R         |-           |PWR_STAT_5VR: LB 5VR power supply enable status.                                                |
+|[17]        |R         |-           |PWR_STAT_5V: LB 5V power supply enable status.                                                  |
+|[16]        |R         |-           |PWR_GOOD: LB power supply good status.                                                          |
+|[15]        |WE        |-           |PWR_EN_48V_WE:                                                                                  |
+|[14]        |RW        |0           |PWR_EN_48V: LB 48V power supply enable.                                                         |
+|[13]        |WE        |-           |PWR_EN_M15V_WE:                                                                                 |
+|[12]        |RW        |0           |PWR_EN_M15V: LB -15V power supply enable.                                                       |
+|[11]        |WE        |-           |PWR_EN_15V_WE:                                                                                  |
+|[10]        |RW        |0           |PWR_EN_15V: LB 15V power supply enable.                                                         |
+|[9]         |WE        |-           |PWR_EN_12V_WE:                                                                                  |
+|[8]         |RW        |0           |PWR_EN_12V: LB 12V power supply enable.                                                         |
+|[7]         |WE        |-           |PWR_EN_M5V_WE:                                                                                  |
+|[6]         |RW        |0           |PWR_EN_M5V: LB -5V power supply enable.                                                         |
+|[5]         |WE        |-           |PWR_EN_5VR_WE:                                                                                  |
+|[4]         |RW        |0           |PWR_EN_5VR: LB 5VR power supply enable.                                                         |
+|[3]         |WE        |-           |PWR_EN_5V_WE:                                                                                   |
+|[2]         |RW        |0           |PWR_EN_5V: LB 5V power supply enable.                                                           |
+|[1]         |WE        |-           |PWR_ENA_WE:                                                                                     |
+|[0]         |RW        |1           |PWR_ENA: Drives an external global LB power enable to provide a mechanism to reset the supplies |
+|            |          |            |in case of a power fault on the board                                                           |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  27: LBPS_5V
+   Loadboard 5V power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB 5V power supply voltage measurement                                                  |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  28: LBPS_5VR
+   Loadboard 5VR power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB 5VR power supply voltage measurement                                                 |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  29: LBPS_M5V
+   Loadboard -5V power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB -5V power supply voltage measurement                                                 |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  30: LBPS_12V
+   Loadboard 12V power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB 12V power supply voltage measurement                                                 |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  31: LBPS_15V
+   Loadboard 15V power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB 15V power supply voltage measurement                                                 |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  32: LBPS_M15V
+   Loadboard -15V power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB -15V power supply voltage measurement                                                |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  33: LBPS_48V
+   Loadboard 48V power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB 48V power supply voltage measurement                                                 |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  34: LBPS_I2C
+   Loadboard 3.3V I2C power supply voltage readback
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:12]     |R         |-           |Reserved                                                                                        |
+|[11:0]      |R         |-           |ADC_RB: LB I2C power supply voltage measurement                                                 |
+
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  35: I2C_CSR
+   Configure I2C operation, selecting bit speed and port.
+   Changes to config while the state machine is active will produce undefined results and generate an error status.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY:  Busy status                                                                              |
+|[30]        |R         |0           |ACT_IDLE:  Active Idle                                                                          |
+|[29:28]     |-         |-           |Reserved                                                                                        |
+|[27:24]     |R         |0           |SM: Current state of the state machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle state                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of the byte read pointer                                                  |
+|[21]        |RC        |0           |COL_ERR: a collision occurred on the I2C bus. Write a 1 to clear                                |
+|[20]        |RC        |0           |NAK_ERR: A NAK occurred while in transmit mode. The SM will automatically issue a STOP command  |
+|            |          |            |and will return to the IDLE state. Writes to the Write register will be flushed, but will not be|
+|            |          |            |serialized until this error is cleared. Write a 1 to clear.                                     |
+|[19]        |RC        |0           |NSI_ERR: A start command was not issued with WRITE when SM was in the IDLE state. Write 1 to    |
+|            |          |            |clear.                                                                                          |
+|[18]        |RC        |0           |RD_ERR: Write to Read register while SM is busy. Write 1 to clear                               |
+|[17]        |R         |0           |Reserved                                                                                        |
+|[16]        |RC        |0           |WR_ERR: Write to CSR while SM is busy. Write 1 to clear                                         |
+|[15:11]     |R         |0           |Reserved                                                                                        |
+|[10]        |WE        |0           |SDA_DLY_WE:                                                                                     |
+|[9:8]       |RW        |0           |SDA_DLY: select delay for SDA output                                                            |
+|            |          |            |0 = 24ns delay                                                                                  |
+|            |          |            |1 = 32ns delay                                                                                  |
+|            |          |            |2 = 40ns delay                                                                                  |
+|            |          |            |3 = 48ns delay                                                                                  |
+|[7]         |RW        |0           |RST:  State Machine reset (fatal recovery only)                                                 |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select I2C port for operation.                                                            |
+|            |          |            |0 = port 0 selected, IDPROM                                                                     |
+|            |          |            |1 = port 1 selected, User                                                                       |
+|            |          |            |2 = port 2 selected, unused for SDU                                                             |
+|            |          |            |3 = undefined.                                                                                  |
+|[3]         |R         |0           |Reserved                                                                                        |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 400KHz default speed                                                                        |
+|            |          |            |1 = 100KHz low speed all devices support.                                                       |
+|            |          |            |2, 3 = 1MHz high-speed mode. Only 64k (LoadBoard) eeproms support this speed.                   |
+|            |          |            |                                                                                                |
+|            |          |            |NOTE: the actual clock speed may be slower depending on the rise and fall times of the clock    |
+|            |          |            |edges in order to guarantee no runt pulses. With slow edges, ~20% slower clock periods have been|
+|            |          |            |observed.                                                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  36: I2C_WR
+   Writes are flow controlled stopping segment data processing until shift operation is complete. In write mode, goes to selected port.  In  read
+   mode, data is collected from the selected port.  Reading of the register after the write-operation completes returns shifted in data.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:30]     |R         |0           |Reserved                                                                                        |
+|[29]        |RW        |0           |RD_RST: Reset the read data byte pointer to 0                                                   |
+|[28]        |RW        |0           |START: Issue Start command prior to data shift.                                                 |
+|[27]        |RW        |0           |STOP: Issue Stop command after shift operation.                                                 |
+|[26]        |RW        |0           |MODE: 1= Do write shift, 0= Do read shift.                                                      |
+|[25:24]     |RW        |0           |SHFT_CNT: 1 to 4 shifts (zero based). 0 = byte0 shifted ([7:0]), 1 = byte1 and byte0 shifted    |
+|            |          |            |([7:0], [15:8]), ... 3 = 4 bytes shifted and should only be used for Mode = 0 or loading costant|
+|            |          |            |value bytes.                                                                                    |
+|[23:16]     |RW        |0           |BYTE2: Thrid byte of data to shift.  Data shifts out the MSB (bit 23)                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out. Data shifts out the MSB first, (bit 15).                       |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out. Data shifts out the MSB first, (bit 7)                          |
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+  37: I2C_RD
+   Reads are flow controlled stopping segment data processing until shift operation is  complete.  Reading  of  the  register  after  the  write-
+   operation completes returns shifted in data.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: 1 to 4 bytes of shifted data.  Bit Data shifts in through the LSB (least significant bit)  |
+|            |          |            |of the selected byte. Shifts are initiated through writes to the I2C_WR register.               |
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  38: I2C_DIAG
+   Diagnostic force and readback for verifying external IO buffer functionality.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:14]     |RW        |0           |Reserved                                                                                        |
+|[13]        |R         |-           |UFD_RB: Diagnostic readback of the User SDA buffers                                             |
+|[12]        |R         |-           |UFC_RB: Diagnostic readback of the User SCK buffers                                             |
+|[11]        |R         |-           |IFD_RB: Diagnostic readback of the IDP SDA buffers                                              |
+|[10]        |R         |-           |IFC_RB: Diagnostic readback of the IDP SCK buffers                                              |
+|[9]         |WE        |-           |UFD_WE:                                                                                         |
+|[8]         |RW        |0           |UFD: Force data to drive to the SDA output buffer when diagnostic enable is set                 |
+|[7]         |WE        |-           |UFC_WE:                                                                                         |
+|[6]         |RW        |0           |UFC: Force data to drive to the SCK output buffer when diagnostic enable is set                 |
+|[5]         |WE        |-           |IFD_WE:                                                                                         |
+|[4]         |RW        |0           |IFD: Force data to drive to the SDA output buffer when diagnostic enable is set                 |
+|[3]         |WE        |-           |IFC_WE:                                                                                         |
+|[2]         |RW        |0           |IFC: Force data to drive to the SCK output buffer when diagnostic enable is set                 |
+|[1]         |WE        |-           |EN_WE:                                                                                          |
+|[0]         |RW        |0           |EN: Diagnostic enable, set to one to allow diagnostic control via this register                 |
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+  39: SPI_CSR
+   Configure SPI operation, selecting bit speed and port.
+   Changes to the SPI_CSR while SPI_WR operations or SPI_RD_DMA operations are active will produce undefined results.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |R         |0           |BUSY: Controller is busy                                                                        |
+|[30:27]     |R         |0           |Reserved                                                                                        |
+|[26:24]     |R         |0           |SM: Current state of SPI State Machine                                                          |
+|            |          |            |000: Idle state                                                                                 |
+|            |          |            |Non-Zero: Not Idle State                                                                        |
+|[23:22]     |R         |0           |RD_PTR: Current state of SPI read pointer                                                       |
+|[21:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |RC        |0           |RD_ERR: A SPI RD register write occurred while the SM was busy. Write a one to clear            |
+|[16]        |RC        |0           |WR_ERR: A CSR write occurred while the SM was busy. Write a one to clear                        |
+|[15]        |WE        |0           |SFL_WE: [14]                                                                                    |
+|[14]        |RW        |0           |SFL_SEL: Serial Flash Load access. Overrides SPI device 2 when enabled                          |
+|[13:12]     |R         |0           |Reserved                                                                                        |
+|[11]        |WE        |0           |MODE_WE: Write enable mask bit for Mode bit [9]                                                 |
+|[10:9]      |RW        |0           |MODE:                                                                                           |
+|            |          |            |CPOL, CPHA                                                                                      |
+|            |          |            |00 = Mode 0                                                                                     |
+|            |          |            |01 = Mode 1 (Same as Mode 3 with inverted clock)                                                |
+|            |          |            |10 = Mode 2 (Same as Mode 0 with inverted clock)                                                |
+|            |          |            |11 = Mode 3                                                                                     |
+|[8]         |WE        |0           |GLBL_WE:  Write enable for bit[7]                                                               |
+|[7]         |RW        |0           |GLBL_OE: Global tri-state of SPI bus (weak pull-up)                                             |
+|[6]         |WE        |0           |PORT_WE:                                                                                        |
+|[5:4]       |RW        |0           |PORT: Select SPI port for operation.                                                            |
+|            |          |            |0 = No Port selected                                                                            |
+|            |          |            |1 = Load board user SPI port.                                                                   |
+|            |          |            |2, 3 = Not used, reserved for future use.                                                       |
+|[3]         |RW        |0           |HALF_SPEED: If this bit is set, run the speed selections at half rate IE SPEED:                 |
+|            |          |            |0 = 1.5625 MHz                                                                                  |
+|            |          |            |1 = 3.125 MHz                                                                                   |
+|            |          |            |2 = 6.25 MHz                                                                                    |
+|            |          |            |3 = 1.5625 MHz                                                                                  |
+|            |          |            |This bit is controlled by the SPEED_WE                                                          |
+|[2]         |WE        |0           |SPEED_WE:                                                                                       |
+|[1:0]       |RW        |0           |SPEED:                                                                                          |
+|            |          |            |0 = 3.125 MHz operation                                                                         |
+|            |          |            |1 = 6.25 MHz operation                                                                          |
+|            |          |            |2 = 12.5 MHz operation                                                                          |
+|            |          |            |3 = 3.125 MHz operation                                                                         |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+  40: SPI_WR
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:28]     |R         |0           |Reserved                                                                                        |
+|[27]        |RW        |0           |RD_RST: Resets the read data byte pointer to 0                                                  |
+|[26]        |RW        |0           |CS: Chip select value tied to selected device CS.                                               |
+|[25:24]     |RW        |0           |SHFT_CNT: 0 = no shift.  1to3 = shift data as instructed.                                       |
+|[23:16]     |RW        |0           |BYTE2: Last byte to shift out (only if SHIFT_CNT = 3)                                           |
+|[15:8]      |RW        |0           |BYTE1: Second byte to shift out ( if SHIFT_CNT > 1)                                             |
+|[7:0]       |RW        |0           |BYTE0: First byte to shift out (if SHIFT_CNT > 0)                                               |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+  41: SPI_RD
+   Write operations are flow controlled. Read, reads shifted in bit from prior write operation.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |RW        |0           |DAT: Data shifted in from SPI_WR command.  Data shifts in the LSB of the current byte pointed to|
+|            |          |            |by the read pointer.                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+
+
+  42: SPI_RD_DMA
+   Read operation is flow-controlled, performing a 32 bit shift operation on the selected SPI device.  X's are shifted out while the readbits are
+   collected for return.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:0]      |R         |0           |DAT: 32-bit read-back data.                                                                     |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+
+
+  43: SPI_DIAG
+   Diagnostic SPI.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:14]     |R         |-           |Reserved                                                                                        |
+|[13]        |R         |-           |MISO_RB:  Read back of SPI MISO                                                                 |
+|[12]        |R         |-           |MOSI_RB:  Read back of SPI MOSI                                                                 |
+|[11]        |R         |-           |CSN_RB:  Read back of SPI CSn                                                                   |
+|[10]        |R         |-           |SCLK_RB:  Read back of SPI SCLK                                                                 |
+|[9]         |WE        |0           |FRC_MISO_WE:                                                                                    |
+|[8]         |RW        |0           |FRC_MISO: Force diagnostic MISO                                                                 |
+|[7]         |WE        |0           |FRC_MOSI_WE:                                                                                    |
+|[6]         |RW        |0           |FRC_MOSI: Force diagnostic MOSI                                                                 |
+|[5]         |WE        |0           |FRC_CSN_WE:                                                                                     |
+|[4]         |RW        |0           |FRC_CSN: Force diagnostic CSn                                                                   |
+|[3]         |WE        |0           |FRC_SCLK_WE:                                                                                    |
+|[2]         |RW        |0           |FRC_SCLK: Force diagnostic SCLK                                                                 |
+|[1]         |WE        |0           |FRC_DIAG_EN_WE:                                                                                 |
+|[0]         |RW        |0           |FRC_DIAG_EN:  Write this bit to a "1" to enable forcing SPI diagnostically                      |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  44: LB_RBUS
+   LB bus interface register. Writes to this register initiate LB bus read or write transactions to access user functions located on the LB. This
+   register is flow controlled so there is no need to poll for busy.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:17]     |R         |0           |Reserved                                                                                        |
+|[16]        |RW        |0           |CMD: this bit determines the transaction type as a read or write request. 0 - Write, 1 - Read   |
+|[15:8]      |RW        |0           |ADDR: address for LB bus transaction                                                            |
+|[7:0]       |RW        |0           |DATA: write data to send on LB bus, read data is latched at the end of a read transaction       |
+
+   </BitField>
+   </Register>
+
+
+
+
+
+   <Register size=32>
+
+  45: LB_RBUS_RB
+   CBOC readback register for diagnostics
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:19]     |R         |0           |Reserved                                                                                        |
+|[18]        |RW        |0           |DIAG_EN: enables this register to control the LB bus for diagnostics                            |
+|[17]        |RW        |0           |RD: write directly to the LB bus Read line when enabled; readback from the LB side of the LB bus|
+|            |          |            |buffer                                                                                          |
+|[16]        |RW        |0           |WR: wire directly to the LB bus Write line when enabled;  readback from the LB side of the LB   |
+|            |          |            |bus buffer                                                                                      |
+|[15:8]      |RW        |0           |ADDR: write directly to the LB bus Address lines when enabled;  readback from the LB side of the|
+|            |          |            |LB bus buffers                                                                                  |
+|[7:0]       |RW        |0           |DATA: write directly to the LB bus Data lines when enabled;  readback from the LB side of the LB|
+|            |          |            |bus buffers                                                                                     |
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+  46: EVNTO_CSR
+   Event Control Status
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:18]     |R         |0           |Reserved                                                                                        |
+|[17]        |WE        |0           |OE1_WE:                                                                                         |
+|[16]        |RW        |0           |OE1: event 1(B) output enable, active high.                                                     |
+|[15]        |WE        |0           |OE0_WE:                                                                                         |
+|[14]        |RW        |0           |OE0: event 0(A) output enable, active high.                                                     |
+|[13]        |WE        |0           |DIAG1_WE:                                                                                       |
+|[12]        |RW        |0           |DIAG1:  If bit(8) is set, this bit defines the state of the event1(B) output to the load board. |
+|[11]        |WE        |0           |DIAG0_WE:                                                                                       |
+|[10]        |RW        |0           |DIAG0:  If bit(8) is set, this bit defines the state of the event0(A) output to the load board. |
+|[9]         |WE        |0           |DIAG_EN_WE:                                                                                     |
+|[8]         |RW        |0           |DIAG_EN:  If set to "1", the SDU FPGA sends out an events defined by bits(10) and (12) of this  |
+|            |          |            |register and bypasses the events from the back plane.                                           |
+|[7]         |WE        |0           |SEL1_WE:                                                                                        |
+|[6:4]       |RW        |0           |SEL1: Selects 1 of 8 event signals from event group 1                                           |
+|[3]         |WE        |0           |SEL0_WE:                                                                                        |
+|[2:0]       |RW        |0           |SEL0: Selects 1 of 8 event signals from event group 0                                           |
+
+   </BitField>
+   </Register>
+
+   <Register size=32>
+
+  47: EVNTI_CSR
+   Event Control Status
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:20]     |R         |0           |Reserved                                                                                        |
+|[17]        |R         |-           |RB1:  diagnostic event 1(B) read back                                                           |
+|[16]        |R         |-           |RB0:  diagnostic event 0(A) read back                                                           |
+|[15]        |WE        |0           |SEL7_WE:                                                                                        |
+|[14]        |RW        |0           |SEL7: Selects 1 of 2 loadboard event signals to send to BP event[7]                             |
+|[13]        |WE        |0           |SEL6_WE:                                                                                        |
+|[12]        |RW        |0           |SEL6: Selects 1 of 2 loadboard event signals to send to BP event[6]                             |
+|[11]        |WE        |0           |SEL5_WE:                                                                                        |
+|[10]        |RW        |0           |SEL5: Selects 1 of 2 loadboard event signals to send to BP event[5]                             |
+|[9]         |WE        |0           |SEL4_WE:                                                                                        |
+|[8]         |RW        |0           |SEL4: Selects 1 of 2 loadboard event signals to send to BP event[4]                             |
+|[7]         |WE        |0           |SEL3_WE:                                                                                        |
+|[6]         |RW        |0           |SEL3: Selects 1 of 2 loadboard event signals to send to BP event[3]                             |
+|[5]         |WE        |0           |SEL2_WE:                                                                                        |
+|[4]         |RW        |0           |SEL2: Selects 1 of 2 loadboard event signals to send to BP event[2]                             |
+|[3]         |WE        |0           |SEL1_WE:                                                                                        |
+|[2]         |RW        |0           |SEL1: Selects 1 of 2 loadboard event signals to send to BP event[1]                             |
+|[1]         |WE        |0           |SEL0_WE:                                                                                        |
+|[0]         |RW        |0           |SEL0: Selects 1 of 2 loadboard event signals to send to BP event[0]                             |
+
+   </BitField>
+   </Register>
+
+
+   </Module>
+   </Fpga>
+
+
+
+
+   SPECIFICATIONS
+
+
+
+1 Detail of spec conditions
+
+   Basic #'s:
+      FPGA load time: 40Mbs SPI  speed , 18Mbit config file ~  450 msec's
+      Cal data read access: 40Mbs SPI speed, 200Kbyte (1.6Mbs) data size ~ 40ms
+      SPI eeprom: 64kByte block erase = 1 sec, 256 byte program = 3ms
+
+   FGPA reload time:
+      Assumes SDU FPGA uses a xxM bit config file
+      CPI eeprom reload process handled with single thread using eeprom page size chunks in parallel across slots
+      Includes 24Mbit eeprom erase time of 1 minute
+
+2 Reliability
+
+   Individual pertinent/critical components' reliability
+   Overall reliability (typically a calculated MTBF)
+   ESD tolerance
+
+
+   MISCELLANEOUS
+
+
+1 Calibration
+
+   No calibration is required on the SDU instrument.
+
+
+   Methodology
+   Support (DMM, Loadboard)
+   Calibration interval
+   NIST issues
+
+2 Test & Diags
+
+   Recommendations for efficient/thorough testing or diagnostic techniques.
+
+3 EDVT
+
+   Basic or advanced Engineering Design Verification Test task list, plan, or reference to separate document.
+
+
+   |ITEM     |DESCRIPTION                     |HOW TESTED                    |EXPECTED RESULTS               |COMMENTS                              |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   4 Design Tools
+
+   The SDU FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |Xilinx ISE 11.4                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 11.4                                              |                    |
+
+
+
+   5 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+   TBD
+
+   HISTORY
+
+
+1 Revision History
+
+|DATE          |REV       |WHO               |DESCRIPTION                                                                                                    |
+|9/1/23        |1/25      |D. McConnell      |Added statement to Section 3.5 CBITs that CBITs are not affected by the state of LB_PRESENT_N.                 |
+|8/31/23       |1.24      |D. McConnell      |Changed all loadboard present signals to be unabbreviated, e.g., register bit LB_CSR.BP_LB_PRESENT. Updated    |
+|              |          |                  |Figure 1 to remove reference to DUT Site On. Added clarifications to loadboard present signal consequences in  |
+|              |          |                  |Section 3.4. Updated Figure in Section 3.4 to remove LB_PRESENT_N switch.                                      |
+|8/29/23       |1.23      |D. McConnell      |Removed LB_CSR.XMODE register bit. Updated Section 3.4 for new master power enable behavior. Also changed DUT  |
+|              |          |                  |Site On to be backplane loadboard present, BP_LBPRNT, which is always the logical inverse of the active-low    |
+|              |          |                  |loadboard present SDU input from the loadboard, LBPRSNT_N. Updated register LB_CSR with new bitfield           |
+|              |          |                  |names/definitions.                                                                                             |
+|8/16/23       |1.22      |D. McConnell      |Changed LB_CSR.XMODE reset value from 0 to 1; Updated descriptions for "loadboard power control" and           |
+|              |          |                  |DUT_SITE_ON", for Phoenix, in Table 3; Updated Figure 6 to highlight the default control path for DUT_SITE_ON. |
+|9/8/17        |1.21      |M. Amy            |Fixed SPI_CSR speed selection                                                                                  |
+|9/6/17        |1.20      |T. Alton          |Updated SPI_CSR with HALF_RATE, add module CPI_SegRemote_Page31 for ITRG_CSR input trigger delay functionality.|
+|3/8/12        |1.19      |M.Amy             |Added control bits to SPI_CSR to support Serial Flash Loader overload of SPI device 2 (cs2)                    |
+|8/26/11       |1.18      |M. Amy            |Added 2 mode bits for SPI_CSR to supports modes 0 - 3                                                          |
+|2/11/11       |1.17      |J. Jula           |Changed reset state of PWR_ENA bit in LBPS_CSR register, goes with SPR 136493                                  |
+|2/11/11       |1.16      |J. Jula           |Change bpHVAuthzd output to open source drive                                                                  |
+|1/6/11        |1.15      |J. Jula           |Changed Status Register bits, updated CBIT out Data descriptions                                               |
+|1/4/11        |1.14      |J. Jula           |Added duplicate CPIn registers to this document, moved IO Pin Table to work around reg script issue            |
+|1/3/11        |1.13      |J. Jula           |Added more write enable bits to ABUS_CSR register                                                              |
+|12/16/10      |1.12      |J. Jula           |Added Do Not Test  column to register address tables                                                           |
+|12/01/10      |1.11      |J. Jula           |Changed LB SPI frequency selects, added note to I2C frequency select                                           |
+|11/08/10      |1.10      |Dash, Jula        |SPI/I2C/CBITs registers updated,                                                                               |
+|07/15/10      |1.09      |J. Jula           |Aligned I2C Figure to register definition; added ADC debug bits to LBPS_CSR; added SBUS_LFSR register to Page0 |
+|              |          |                  |reg table                                                                                                      |
+|May 2010      |1.0       |J. Rask           |First Pass Complete                                                                                            |
+|              |          |J. Jula           |                                                                                                               |
+|04/30/10      |0.9       |J. Rask           |First review input changes                                                                                     |
+|              |          |J. Jula           |                                                                                                               |
+|04/23/10      |0.8       |J. Rask           |Initial release for first review (80% done)                                                                    |
+|              |          |J. Jula           |                                                                                                               |
+
+
+2 Decision Journal
+
+
+3 Included History
+
+
+
+
+   4 Review Notes
+
+
+From Ben Brown 4-27-10
+-----------------------------
+1.    Section 3.1:  Reset & Clocks
+   The clock detection circuit described is very clever, but doesn't match the intended use model.  We won't be real time monitoring of clock
+   present.  We need to nominally ensure that the backplane works properly, mostly 1X at manufacturing test.  Also, DCV needs to datalog the
+   actual counts - not just pass/fail.  Therefore, the circuit should remove the limit detectors, "good" circuitry, & continuous monitor
+   capability.  We need a data bus initiated test that starts the counters for one pre-defined interval.  The circuit provides readback of the
+   final counter values.
+   Changed the clock detection circuit to reading back the raw count.  Eliminated the comparison within limits circuit. - Done
+
+
+2.    Section 3.3
+   I'm not sure about the following items - can you check w/Greg?
+      a.    Should CalBusRst activate the busy timer? - Yes, it doesn't hurt
+      b.    Do we need a pause-only-on-change protocol? - Settling timers will not update when there is no change
+      c.    Does CalBusRst open the analog relay matrix (Abus) - No
+Need to discuss in review - need to review Greg's email
+
+
+3.    Section 3.4
+   The words above Figure 7 say that the ADC is in the block diagram.  This seems optimistic.  Actually it would be handy to have the ADC there.
+   ADC was added in the figure. - Done
+
+
+4.    Section 3.4
+   It would be handy to describe the digital debouncer on the LB_PRESENT_N signal.  This debouncer works on low going signals only (ie - it makes
+   the FPGA careful about declaring that the LB is present.)
+   Settling time will be approximately 84ms as previously documented. - Done
+
+
+5.    Section 3.5
+   Consider making the settle bit readback in 16 bit chunks to match the CBIT WR circuit.  Need to reconcile w/Howard.
+   Now have separate settling circuits for each 16 bits. - No Change
+
+
+6.    Section 3.5
+   CBIT reads should be continuous so we get instant response to SW.
+   Could have race condition and read may not match what was written. - No Change
+
+
+7.    Section 3.5
+   For SW.... how do we deal with the use case where the customer specifically wants the CBITs to respond in a specific order?  Would we use the
+   busy bit?
+   We will use busy bit. Need to document - Done.
+
+
+8.    General question on clock rates
+   What is the clock rate on the board for:
+            CBIT write clock rate
+            CBIT read clock rate
+            ADC clock rate
+   Are these clock rates fixed or programmable (I recommend fixed).
+   Document - Done
+
+
+From Howard Maassen 4-28-10
+==========================
+
+Section 1.2, Overview:
+Action the diagram your modified here came from Greg Illes.originally.
+Your updates look good,  a few minor things.
+      a. DUT_SITE_ON signal goes to the backplane but not the load board.
+      b. We are adding a 2nd Clock out ( CLKREF50)
+Updated the figure. - Done
+
+Section 1.3, external pinout.
+   a  You are showing all the diff clocks inputs (clk10, clk 100, clk50ref, clk1074div8) as LVDS_25 Diff_term.   However we were think of using
+the PECL buffer that is compatible the CPIn which has a buffer labeled " Differential LVPECL"  Are these going to be compatible?
+We changed the clocks to LVPECL. - Done
+
+Section 3.4  Loadboard Power Supplies and Monitor
+
+You show the 7 user power supplies and the 8 input ADC for monitoring.    We actually  have an 8th uncontrolled LB supply which is the "always
+on" 200mA current limited 3.3V supply for the ID Eprom.    You don't need to control this 3.3V supply since it always on, but I was planning on
+connecting the 8th ADC input to it for monitoring purposes (unless someone objects?). - Done
+
+You show a register file holding the various power supply voltages.  However in section 6 (register interface) I did not see a way to access
+this register file, only the raw I2C data. - Done, though voltages need to be defined
+
+Also, each user power supply voltage sense will have potentially unique set of scaling resistors.   So you need something like a digital
+gain/offset field per supply voltage (or we could have system software handle this).
+Document scaling in document, will be handled in SW. - Done
+
+
+Section 3.5 CBITs
+I had discussed the possibility that we might need simultaneous change of state on all 128 bits of CBIT relays.   However I checked with Greg
+and he says that this is no longer a requirement.  So the proposed series of 16 bit register structures should be fine. - N/A
+
+A possible new issue is that we might need individual data for each 8 bit relay driver since its possible that their cascade serial outputs do
+not meet setup/hold requirements.   This is still under study.
+We will react when study is complete but for now it is 16 bits write, 32 bits read. - Done
+
+Section 3.9 Loadboard Register Bus
+Minor point,  In the diagram, the Data buffer should show a tristate control (turn it off to readback from the LB Entity)
+Added to the diagram. - Done
+
+From Adam Peltz
+==================
+
+      1.    Some of the TMU nets are CMOS3.3 (in addition to some being TTL)
+Which ones?  Remember that these are just placeholders for now but we should be correct. - Everything is a 3.3V standard, so this can be dealt
+with once it is implemented and known
+
+
+
+
+      2.    Please add to Acronyms: DCM, SDU,
+      Added. - Done
+
+
+      3.    sw_glbl_rst may or may not be required
+      Who makes this decision? - No Change
+
+
+      4.    We may want to put the status (global busy/error) register at address 0x0100 (similar to THCTRL_FPGA)  Note that 0x0104, 0x0108,
+        0x010C were not used by THCTRL to allow for future standard registers not yet defined.
+      We will reconcile.  Valid point.  Thank you. - Done
+
+
+      5.    The write enable bits in the registers could use the bit field WE instead of W (i.e. STP register does not, some did)
+      Changed to WE. - Done
+
+
+      6.    The bit field R/W is no longer allowed and should be RW (Title line should still be R/W)
+      Changed to RW. - Done
+
+
+      7.    The register name and bit defines for the I2C_CSR/WR/RD need to match CPIn's names.  NOTE: This would not allow instantiation of 2+
+        I2C registers/controller.
+      We will reconcile. - Done, but the original registers may need to be updated based on changes to the scripts
+
+
+
+
+      8.    It may be nice for readability that the tables/registers have the following not checked: Table => Table Properties , Row-Tab => Not
+        checked "Allow row to break across pages"
+      We will fix where it makes sense. - Done
+
+
+Input from Tim Alton
+=================
+
+
+   1. Misc. table pinout updates were completed. - Done
+   2. Clarified segBus rate and ref selection status. - Done
+
+Input from Mike Amy
+================
+   1. Why LVTTL vs. LVCMOS ?
+It is LVCMOS. - Done
+
+   2. SDU should ignore resource unless you truly have multiple resources. If you truly have multiple I2C controllers, etc, this would be a
+      candidate for using resource mapping.
+OK. - Done
+
+   3. local reset connects to POR and resets DCM?
+See reset diagram. - Done
+
+   4. SegBus is single ended SSTL except for clocks
+Thank you.  Updated doc to reflect. - Done
+
+   5. FPGA version address is 0xFC and is specified in CPIn document for FPGA's on the SegBus. Don't think you need to include in your document.
+Updated register section to incorporate this. - Done
+
+   6. Why only 3 registers in pg1 and then all the others in pg2?
+Grouped by function. - Done
+
+   7. What is the difference between cbits out and cbits in?
+They may be separated on the LB and therefore we need to differentiate. Delete OE register- Done
+
+   8. Should use generic name vs specific name for registers i.e ADC_I2C_CSR S/B I2C0_CSR
+Done. - Done
+
+   9. Why do you have three instances of I2c controllers. One controller should be able to control all three ports.
+Picky, picky...I mean you're right! - Done
+
+  10. If you are using CPIn IP, the register names and field names s/b the same.
+OK we will make sure this is so. - Done, but names need to be cleaned up based on new scripts, and there is an issue with the speed, we need
+slower capability.
+
+
+
+
+
+Input from Ben White
+=================
+
+
+   1. Global instrument:  We don't pay attention to resource.  Any valid address will do. - Done
+   2. Old clock detection good flags no longer apply.  See changes to this module. - Done
+   3. Analog bus - discuss (Ben thinks there aren't enough signals.  Howard please help). - Expanded to 4 bits
+   4. Misc. typo corrections.  - Done, auto-spelling detect turned back on too
+   5. SPI block:  Need to discuss diagnostic loop back.  Section 3.7. - Done
+   6. Registers not in correct format.  We will run through scripts and fix.
+   7. STP registers.  Add connection to high-Z.  This will be dropped. - Done
+   8. LB CSR needs more description.  Yes, we will add. - Done
+   9. Where does Power Supply Fault come from?  Howard please help determine what this is. - lbSupFlt IO added, connect to status register
+  10. Write enables added. - Done
+  11. Corrected CAL_CSR field names. - Done
+  12. CBIT CSR  - where is OE control supposed to be?  Need to clarify. - Done
+  13. Consolidated I2C registers. - Done
+  14. No diag on ADC I2C because is doesn't go to the load board. - Done
+  15. SPI info - see Mike Amy's doc. - Done
+
+
+Input from Greg Illes
+================
+
+   1. Section 1.1 misc update
+- Done
+
+   2. Move pinout to appdx.
+Moved to previously defined section 5.2.2 - Done
+
+   3. xCBOC fixed to Reg Bus.
+Corrected. - Done
+
+   4. Misc. typos throughout document.
+Thank you, we are fixing. - Done
+
+   5. Clock monitor logic.
+We changed this.  See new one. - Done
+
+   6. Errors in IO description of segBus.
+Fixed. - Done
+
+   7. Section 3.3 Clarify busy is active when counter is non-zero and we don't re-start timer if write data is identical.
+We will do.  Need to updated spec to reflect. - Done
+
+   8. Section 3.4 Change desctription of master power enable.
+Changed. - Done
+
+   9. Add pause feature for continuous read on LB power supply monitor.
+No- Done
+
+  10. CBIT 3.5  Describe how dirty and busy bits work.  Setting timer should not restart on identical write data.
+We will update spec and add description. - Done
+
+  11. Describe why output and input interfaces are different sizes.
+This is because of register interfaces but we will add words in doc. - Done
+
+  12. Section 3.8  Scope test points simplify to 0 or 1.
+Great!  We will update spec. - Clocks Removed, pulse generators kept
+
+  13. Section 3.9  Add details on dirty bits
+We will add. - Done
+
+  14. Section 3.10  Events pulse shaper vs. pass through
+Bill F. and Greg to provide live and entertaining discussion. - no programmable delay needed, no pulse shaper needed, diagnostic mux replaced
+shaper in diagram.
+
+
+  15. Section 5.1.1  Add clarifications
+- Done
+
+
+  16. Section 5.1.2  Update to reflect reality
+- Done
+
+
+  17. Section 5.2.1  Need to break down all supplies for SDU FPGA?
+- Supplies defined, values TBD until designed
+
+  18. Add status polling register.
+We will add. Is this address 0x100? - Done
+
+  19. Possible missing registers:
+         . event ctrl - TBD once interface is defined
+         . adc input - Not needed
+         . HV authzd - Need to add what, thought this was pass through? Howard? Diagnostic override needed.
+         . LB current fault readback - bit exists in LBPS_CSR[31], needs to be re-defined
+         . local pwr I2C control - Not needed
+
+ADC not SW controlled.  Local pwr for I2C not SW controlled, others we will look into.
+
+  20. STP register  Drop the clocks.
+We will do. - Done
+
+  21. Clarify checker path for ANLG bus.
+We will do. - Done
+
+  22. CBIT settling timer - Is it needed - we don't know what is out there, should SW assume to use the timers anyways????
+TBD: Greg, Ben, Bill? - Removed
+
+Inputs from Mike Davis
+==================
+
+1.  On page 5 you have only one pin to control connecting the Analog Bus to the loadboard. This is there for legacy reasons. On the SSBA there
+is a bit to control each of the four relays independently. I'm not sure that we need four separate bits, but since the Analog Bus lines are
+generally used in pairs I think that we need at least two control lines, one for Analog1 and Analog2 and another for Analog3 and Analog4.
+This came up already - Expanded to 4 bits, expanded checker bits too, 1 to 2.
+
+2. On page 6 you have tp[11:0] listed as having a destination of the "Loadboard". I can't find these signals listed as being connected to the
+loadboard in the SDU documentation. Do they really go to the loadboard or are they on board test points?
+- Done
+
+3. On page 7 table 2 needs an entry for "LB". - Done
+
+4. Section 3 on the top of page 9 has a question about whether or not the SDU should respond to the resource field. I believe that it needs to.
+We want to be able to plug in more than one SDU to the test head and have independent control over them. This paragraph also refers to the
+instrument as "global". I don't completely understand what "global" means, but it sounds like it will be a problem when we fill a test head with
+SDUs.
+- Done
+
+5. On page 13 under "Phoenix Operations" it states that loss of LB_PRESENT will result in DUT_SITE_ON=0. This does not reflect correct legacy
+behavior of DUT_SITE_ON.
+Is this handled by the x-legacy select, Greg? - No change required
+
+6. Table 7 lists the timing specs for the loadboard register bus. I believe that this bus in intended to emulate to some degree the similar bus
+in X-Series and allow for an adaptor to be used with existing X-Series loadboards. Does this timing match the X-Series timing closely enough to
+allow for the loadboard adaptor to work? (I have not been able to find the spec for the existing X-Series loadboard register bus.)
+The timing was copied from the SSBAspec_v1.2 - Needs to be verified, who?
+
+7. Register 2: RST. The legacy X-Series instruments support the concept of "end of test reset". This is done to insure that the system is always
+in the same state at the start of test for each device. Are we carrying this concept forward into Phoenix and if so do we need an additional
+"end of test" reset bit in this register?
+Don't think so; Ben, Greg? - No change
+
+8. Register 25 has a note that says that changing the config while the state machine is active is a bad idea. How do you know when it is active?
+Is there a busy bit included in bits 24-27? If this is so bad why don't we lock it out? Where is the definition of bits 24-27? (This last
+question applies to several registers.)
+Mike A., I believe these are your interfaces; will you clarify? - Added busy, documented SM idle states
+
+
+From Howard Maassen 5-3-10
+==========================
+1. We need another output signal on the SDU FPGA. ,  CLK_DCSYNC.  It is received by a 3.3V 74LVC gate so 3.3V CMOS levels sound good. - Done,
+the divider will be SW adjustable
+
+
+
+Ben Brown 5/5/10
+==========================
+VI Chip may be added
+
+   APPENDIX
+
+
+1 Archived items
+
+
+
+
+   2 Embedded VISIO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 20: Embedded Visio doc with all document drawings
+
+
+3 IO Pin Table
+
+                                       This table lists the external interface connections of the SDU FPGA.
+SignalBitsIOSTDPinsFromToTerm.DescriptionSourceDestMain Clocks0clk10In_p1LVPECL, DIFF_TERM1BackplaneSDU-100?10 MHz input clock, positive clk10In_n1LVPECL, DIFF_TERM1BackplaneSDU-100?10 MHz input clock, negativeclk100In_p1LVPECL, DIFF_TERM1BackplaneSDU-100?100 MHz input clock, positive clk100In_n1LVPECL, DIFF_TERM1BackplaneSDU-100?100 MHz input clock, negativeclk50refIn_p1LVPECL, DIFF_TERM1BackplaneSDU-100?50 MHz reference clock input, positiveclk50refIn_n1LVPECL, DIFF_TERM1BackplaneSDU-100?50 MHz reference clock input, negativeclk1074div8In_p1LVPECL, DIFF_TERM1BackplaneSDU-100?1.074GHz divided by 8 clock for timing counters, active highclk1074div8In_n1LVPECL, DIFF_TERM1BackplaneSDU-100?1.074GHz divided by 8 clock for timing counters, active lowclkDcSync1LVCMOS331SDUDC-DC converter312.5KHz clock divided from clk100In_pSegment Bus00sgClkIn_p1DIFF_SSTL18_I1CPInSDU-100?Segment bus clock input, positivesgClkIn_n1DIFF_SSTL18_I1CPInSDU-100?Segment bus clock input, negativesgClkOut_p1DIFF_SSTL18_I1SDUCPIn-100?Segment bus clock output, positivesgClkOut_n1DIFF_SSTL18_I1SDUCPIn-100?Segment bus clock output, negativesgFrmIn1SSTL18_I1CPInSDU--Segment bus frame inputsgFrmOut1SSTL18_I1SDUCPIn--Segment bus frame outputsgDatIn[15:0]16SSTL18_I16CPInSDU--Segment bus data inputsgDatOut[15:0]16SSTL18_I16SDUCPIn--Segment bus data outputsgEnvyIn[2:0]3SSTL18_I3CPInSDU--Segment bus event inputsgEnvtOut[2:0]3SSTL18_I3SDUCPIn--Segment bus event outputsgSpare[1:0]2SSTL18_I2CPIn/SDUSDU/CPIn--Segment bus spare IOlclReset1LVCMOS331BoardSDU--Local reset from SDU InstrumentLB Condition00lbPresent_n1LVCMOS331LBSDU--LB present status, active lowlbHVAuthzd_n1LVCMOS331LBSDU--LB high voltage authorized signal, active lowbpLbHVAuthzd1LVCMOS331SDUBackplane--High voltage authorized signal to backplanebpLbSiteOn1LVCMOS331SDUBackplane--Loadboard site on signal to backplaneDC Cal00calBusRst1LVCMOS331BackplaneSDU--DC Cal resetcalBpHf1LVCMOS331SDUCal relays--DC Cal high force relay switch at backplanecalBpLf1LVCMOS331SDUCal relays--DC Cal low force relay switch at backplanecalBpHs1LVCMOS331SDUCal relays--DC Cal high sense relay switch at backplanecalBpLs1LVCMOS331SDUCal relays--DC Cal low sense relay switch at backplanecalBpG1LVCMOS331SDUCal relays--DC Cal high guard relay switch at backplanecalLBHf1LVCMOS331SDUCal relays--DC Cal high force relay switch at LBcalLBLf1LVCMOS331SDUCal relays--DC Cal low force relay switch at LBcalLBHs1LVCMOS331SDUCal relays--DC Cal high sense relay switch at LBcalLBLs1LVCMOS331SDUCal relays--DC Cal low sense relay switch at LBcalLBG1LVCMOS331SDUCal relays--DC Cal guard relay switch at LBcalSwHfLf_n1LVCMOS331SDUCal relays--DC Cal switch relay high to low forcecalSwHsLs_n1LVCMOS331SDUCal relays--DC Cal switch relay high to low sensecalSwHgGnd_n1LVCMOS331SDUCal relays--DC Cal switch high guard to groundAnalog Bus00abusConToLb[4:1]4LVCMOS334SDUAnlg Relays--Analog Bus relay connection to load boardabusConChk13_n1LVCMOS331SDUAnlg Relays--Analog Bus relay 1 to 3 connection checker path abusConChkr24_n1LVCMOS331SDUAnlg Relays--Analog Bus relay 2 to 4 connection checker pathTMU00tmuTrigShiftRegClk1LVCMOS331SDUTMU--TMU shift reg clocktmuTrigShiftRegShift1LVCMOS331SDUTMU--TMU shift reg shifttmuTrigShiftRegData1LVCMOS331SDUTMU--TMU shift reg datatmuLBInACtrl[2:0]3LVCMOS333SDUTMU--TMU placeholder control A signalstmuLBInBCtrl[2:0]3LVCMOS333SDUTMU--TMU placeholder control B signalstmuMiscShiftRegClk1LVCMOS331SDUTMU--TMU misc reg clocktmuMiscShiftRegShift1LVCMOS331SDUTMU--TMU misc reg shifttmuMiscShiftRegData1LVCMOS331SDUTMU--TMU misc reg datatmuVarAttSpiSDI1LVCMOS331SDUTMU--TMU variable attenuator shift data intmuVarAttSpiClk1LVCMOS331SDUTMU--TMU variable attenuator clocktmuVarAttSpiCsTrig1LVCMOS331SDUTMU--TMU variable attenuator trigger chip selecttmuVarAttSpiCsInA1LVCMOS331SDUTMU--TMU variable attenuator trigger A inputtmuVarAttSpiCsInB1LVCMOS331SDUTMU--TMU variable attenuator trigger B inputtmuLevelsDacSclk1LVCMOS331SDUDAC--TMU levels DAC serial clock tmuLevelsDacSyncL1LVCMOS331SDUDAC--TMU levels DAC sync LowtmuLevelsDacSdin1LVCMOS331SDUDAC--TMU levels DAC data intmuLevelsDacReset1LVCMOS331SDUDAC--TMU levels DAC resettmuTimingCalPulse1LVCMOS331SDUDAC--TMU levels timing CAL pulsetmuSpare[7:0]8LVCMOS338SDUTMU--TMU spareLB Power Supply Control00lbSupEna_n[6:0]7LVCMOS337SDULB--LB power supply enablelbSupPwrGood1LVCMOS331LBSDU--LB power supply is goodlbSupPwrEna1LVCMOS331SDULB--LB power supply global enablelbSupAdcSda1LVCMOS331SDU/LBLB/SDU--LB serial datalbSupAdcScl1LVCMOS331SDULB--LB serial clockLoad Board Event Lines00lbEv[1:0]2LVCMOS332SDULB--LB event lbEvOe_n[1:0]2LVCMOS332SDULB--LB event output enablelbEvRb[1:0]2LVCMOS332SDULB--LB event read backControl Bits (CBITs)00lbCbitWrClk[3:0]4LVCMOS334SDUCBIT--CBIT write clocklbCbitSdo[7:0]8LVCMOS338SDUCBIT--CBIT data outputlbCbitCs_n[3:0]4LVCMOS334SDUCBIT--CBIT write strobelbCbitRdClk[3:0]4LVCMOS334SDUCBIT--CBIT read clocklbCbitRdData[7:0]8LVCMOS338CBITSDU--CBIT read datalbCbitRdShLd_n[3:0]4LVCMOS334SDUCBIT--CBIT read load enable, active lowlbCbitRst_n1LVCMOS331SDUCBIT--CBIT reset controlLoad Board REG Bus00lbRegAddr[7:0]8LVCMOS338SDULB REG--LB Reg addresslbRegData[7:0]8LVCMOS338SDULB REG--LB Reg datalbRegOe_n1LVCMOS331SDULB REG--LB Reg output enablelbRegWr1LVCMOS331SDULB REG--LB Reg write enablelbRegRd1LVCMOS331SDULB REG--LB Reg read enablelbRegAddrRb[7:0]8LVCMOS338LB REGSDU--LB Reg read addresslbRegDataRb[7:0]8LVCMOS338LB REGSDU--LB Reg read datalbRegWrRb1LVCMOS331LB REGSDU--LB Reg write enable for read backlbRegRdRb1LVCMOS331LB REGSDU--LB Reg read enable for read backLoad Board SPI Bus00lbUsrSpiSck1LVCMOS331SDULB--LB SPI clocklbUsrSpiCs_n1LVCMOS331SDULB--LB SPI  chip select, active lowlbUsrSpiSdo1LVCMOS331SDULB--LB SPI  data outputlbUsrSpiSdi1LVCMOS331LBSDU--LB SPI  data inputlbUsrSpiSckRb1LVCMOS331LBSDU--LB SPI  read back clocklbUsrSpiCsRb_n1LVCMOS331LBSDU--LB SPI readback chip select, active lowlbUsrSpiSdoRb1LVCMOS331LBSDU--LB SPI  data inputlbUsrSpiSdiFrc1LVCMOS331SDULB--LB SPI  data force (?)Load Board I2C Bus00lbUsrI2cScl_n1LVCMOS331SDULB--User I2C serial clock, active lowlbUsrI2cSda_n1LVCMOS331SDULB--User I2C serial data, active lowlbUsrI2cSclRb1LVCMOS331LBSDU--User I2C serial read back clocklbUsrI2cSdaRb1LVCMOS331LBSDU--User I2C serial read back dataIDPROM I2C Bus00lbIdpI2cScl_n1LVCMOS331SDULB--User I2C serial clock, active lowlbIdpI2cSda_n1LVCMOS331SDULB--User I2C serial data, active lowlbIdpI2cSclRb1LVCMOS331LBSDU--User I2C serial read back clocklbIdpI2cSdaRb1LVCMOS331LBSDU--User I2C serial read back dataScope Lines00lbScope[1:0]2LVCMOS332SDULB--Scope signalslbScopeRb[1:0]2LVCMOS332LBSDU--Scope signals read backTest Ports00tp[11:0]12LVCMOS3312SDUSDU--Test signalsPin Count229Of 311Table 6 SDU FPGA signal names and IO STDs

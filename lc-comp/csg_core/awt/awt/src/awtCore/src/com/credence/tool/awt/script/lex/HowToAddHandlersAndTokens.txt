@@ -1,0 +1,64 @@
+This document was created by Jesse Block, 10/12/2004, because I need to add some handlers and tokens, I have never learned how to do this, and everyone who has done so in the past is currently gone.  I don't really want to have to figure out this process more than once.
+
+
+To add Handlers:
+================
+
+If a handler for the desired top-level token exists and simply needs to be modified to handle other cases, and all tokens of interest already exist, then that handler can simply be modified using pre-existing tokens.
+
+If a top-level handler needs to be added, do the following.
+
+1) Implement the handler.  Refer to other handlers for an example of how to do this.
+
+2) com.credence.tool.awt.script.ScriptFileParser contains a map that maps tokens to top-level handlers.  Any new handlers will need to be added to this map.
+
+
+If tokens need to be added at all, then read on...
+
+
+
+If Tokens need to be added:
+===========================
+
+Tokens are defined in the awt_cmd_parser.jj file, which is then run through javacc to regenerate the parser files (Tokenizer.java, TokenizerConstants.java, and TokenizerTokenManager.java are the ones of concern).  Following is the specific information on how to accomplish this.
+
+JavaCC2_0.class is the installation for JavaCC2.0.  This is checked into to CC under '\com\credence\tool\awt\script\lex'.  Version \main\2 has the pertinant information:
+  "The .Java files in this directory are auto-generated from the awt_cmd_parser.jj file using the JavaCC 2.0 compiler. To install the JavaCC 2.0 compiler locally, run 'java JavaCC2_0'."
+
+So, as this comment indicates, JavaCC2.0 can be installed by running 'java JavaCC2_0' in this directory.
+
+In order to regenerate the tokens, the .jj file will need to be modified, javacc will need to be run on it, and the resulting files will need to be updated in CC.  I chose to make a copy of the .jj file on my local hard drive and generate from there, but in-place generation may be possible provided that all the files are checked out.  I will outline the non-in-place method below:
+
+1) Copy the file "\awt\src\com\credence\tool\awt\script\lex\awt_cmd_parser.jj" to an empty directory on your local hard drive.
+
+2) Edit the local copy of awt_cmd_parser.jj to add the necessary tokens.  Use your judgement as to where in the list the tokens belong.
+
+3) Run javacc.  I chose javaccw.exe, which presents a graphical UI.
+
+4) Point it at the local copy of awt_cmd_parser.jj.
+
+5) Accept the default options.
+
+6) 'Build' to generate the parser.
+
+7) All the .java files that exist in the "\awt\src\com\credence\tool\awt\script\lex\awt_cmd_parser.jj" directory with the exception of LexicalAnalyzer.java will be generated.
+
+8) The following files are either exactly identical or logically identical, and can be left alone as they stand in CC:  ASCII_CharStream.java, ParseException.java, Token, and TokenMgrError.java.
+
+9) The following files were updated by javacc and will need to be checked out and replaced by the newly generated versions:  Tokenizer.java, TokenizerConstants.java, and TokenizerTokenManager.java.
+
+10) In addition to updating those java files, make sure you check in the new version of awt_cmd_parser.jj.
+
+
+Following is an analysis of the observed results of regenerating these files:
+
+TokenizerConstants gets a new token corresponding to the token that was added in the .jj file.
+
+Tokenizer is updated in the following manner:
+- a public definition of the token is added:  'public static final int <TOKEN> = <value>;'
+- a case to handle the new token is added to 'getNextTOK()'
+- the value of 'jj_la1_9' changes
+- 'la1tokens' array increases in size in 'generateParseException()'
+- the for loop needs to loop more in 'generateParseException()'
+
+TokenizerTokenManager changes in many ways.

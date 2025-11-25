@@ -1,0 +1,110 @@
+ *=======================================================================*
+                                                                             
+    This driver has functions and attributes that are common to most DMMs.  
+    The functions and attributes have example code with instructions  
+    on how you can modify the code for your specific DMM.  This section 
+    provides additional modification instructions regarding special 
+    cases you must address.  The instructions in the example code sections 
+    refer to these comments when applicable.
+    
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_RANGE AND @REPLACE[MacroPrefix]_ATTR_AUTO_RANGE_VALUE:  
+      The example code and range tables for the @REPLACE[MacroPrefix]_ATTR_RANGE 
+      and @REPLACE[MacroPrefix]_ATTR_AUTO_RANGE_VALUE attributes make the 
+      following assumptions:
+        
+      - The valid range table for the @REPLACE[MacroPrefix]_ATTR_RANGE attribute
+        depends on the current value of the @REPLACE[MacroPrefix]_ATTR_FUNCTION
+        attribute.  The @REPLACE[Prefix]AttrRange_RangeTableCallback function
+        selects the correct range table from a set of static range tables.
+         
+      - The instrument supports auto-ranging and can return the actual 
+        range while auto-ranging.  The @REPLACE[Prefix]_GetActualRange utility 
+        function encapsulates the code that queries the instrument for the 
+        actual range.  The read callback for the @REPLACE[MacroPrefix]_ATTR_AUTO_RANGE_VALUE 
+        attribute always calls the utility function.  The read callback for 
+        the @REPLACE[MacroPrefix]_ATTR_RANGE attribute calls the utility function 
+        only when the DMM is not auto-ranging.
+        
+      If your instrument does not support auto-ranging, delete the 
+      corresponding range table entries, the @REPLACE[MacroPrefix]_ATTR_AUTO_RANGE_VALUE 
+      attribute, and the @REPLACE[Prefix]AttrAutoRangeValue_ReadCallback function.  
+      If your instrument cannot return the actual range while auto-ranging, 
+      delete the @REPLACE[MacroPrefix]_ATTR_AUTO_RANGE_VALUE attribute and 
+      the @REPLACE[Prefix]AttrAutoRangeValue_ReadCallback function.
+       
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_SAMPLE_TRIGGER AND 
+      @REPLACE[MacroPrefix]_ATTR_SAMPLE_INTERVAL:  
+      Some simpler DMMs allow the user to specify a sample count that is greater 
+      than 1 but do not allow the user to specify the Sample Trigger.  Instead, 
+      these DMMs wait a length of time between each sample.  Typically, 
+      the DMMs use the Trigger Delay setting as the length of time between samples.  
+      Sophisticated DMMs, on the other hand, allow the user to specify a Sample 
+      Trigger and a Sample Interval that is independent of the Trigger Delay.  
+      Therefore, the behavior of simple and sophisticated DMMs can vary greatly 
+      when the user performs multi-point measurements.
+      
+      When you develop a driver for a DMM that does not implement a Sample 
+      Trigger, you must implement the driver according to the  
+      following guidelines to give behavior that is consistent with more
+      sophisticated DMMs:
+       
+      - Implement the @REPLACE[MacroPrefix]_ATTR_SAMPLE_TRIGGER and 
+        @REPLACE[MacroPrefix]_ATTR_SAMPLE_INTERVAL attributes.  Delete the 
+        read and write callbacks associated with these attributes.
+        
+      - Modify attrSampleTriggerRangeTable so that the only 
+        valid value is @REPLACE[MacroPrefix]_VAL_SAMPLE_INTERVAL.  
+
+      - Modify the @REPLACE[Prefix]_Initiate function so that it checks that
+        the values of the @REPLACE[MacroPrefix]_ATTR_SAMPLE_INTERVAL and 
+        @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY attributes are the same.  If
+        they are not the same, return the IVI_ERROR_INVALID_CONFIGURATION error
+        code and set the error elaboration string to "The sample interval must 
+        be the same as the trigger delay".  Example:
+        
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION, 
+                        "You must set the sample interval to the same value as the trigger delay.");
+
+ *=======================================================================*
+    
+    The following sections list groups of attributes and functions that are 
+    optional.  This driver has these functions and attributes, but you do not 
+    have to implement them in the driver for your specific instrument.
+    If you choose to implement one of the attributes or functions listed below, 
+    you must implement all of the attributes and functions that belong to 
+    the same group, unless otherwise noted.
+    
+    - Multi-Point Measurements Group:  This group controls DMMs capable of 
+      acquiring measurements from multiple triggers and acquiring 
+      multiple measurements for each trigger.   
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUNT
+                   @REPLACE[MacroPrefix]_ATTR_SAMPLE_COUNT
+                   @REPLACE[MacroPrefix]_ATTR_SAMPLE_TRIGGER
+                   @REPLACE[MacroPrefix]_ATTR_SAMPLE_INTERVAL
+                   @REPLACE[MacroPrefix]_ATTR_MEAS_COMPLETE_DEST 
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureMultiPoint
+                   @REPLACE[Prefix]_ConfigureMultiPoint
+                   @REPLACE[Prefix]_MeasureMultiPoint
+                   @REPLACE[Prefix]_ReadMultiPoint
+                   @REPLACE[Prefix]_FetchMultiPoint
+                   
+    - Device Info Group:  This group returns additional information 
+      regarding the DMM's current configuration.  This information is the 
+      aperture time and measurement accuracy. 
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_APERTURE_TIME
+                   @REPLACE[MacroPrefix]_ATTR_APERTURE_TIME_UNITS
+
+      Functions:   @REPLACE[Prefix]_CalculateAccuracy
+      
+    - Miscellaneous Attributes:  These are additional attributes that you 
+      can implement for your DMM.  You can implement any one of these attributes 
+      without having to implement the others.
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_AUTO_RANGE_VALUE
+                   @REPLACE[MacroPrefix]_ATTR_AUTO_ZERO
+                   @REPLACE[MacroPrefix]_ATTR_POWERLINE_FREQ
+                   @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE
+

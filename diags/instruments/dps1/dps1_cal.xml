@@ -1,0 +1,151 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+	<Group Name="DPS1Cal">
+		<Attribute>Calibration</Attribute>
+		<ExtName>DPS1 Calibration</ExtName>
+		<Description>Task data for DPS1 DPS1 Calibration</Description>
+		<Parent>Root</Parent>
+		<Order>502</Order>
+
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>dps1_DCV</Value>
+		</Parameter>
+		<Parameter Name="CCV_MODE">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+
+		<STDF>dps1_cal</STDF>
+		<HWType>DPS1</HWType>
+		<TesterType>PHX</TesterType>
+
+		<!-- 1=checker, 2=cal, 3=verify -->
+		<Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="CalInterval"> <Type>Int</Type> <Value>4320</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>Verbose</Value>
+		</Parameter>
+		<Parameter Name="Verbose">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+
+ 	<Task Name="DPS1Cal.LoadDefaultCal">
+		<Attribute>Mandatory</Attribute>
+		<ExtName>LoadDefaultCal</ExtName>
+        	<Description>This task loads default cal factors to hardware</Description>
+		<Parent>DPS1Cal</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>DPS1_LoadDefaultCal</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="DPS1Cal.Measure_Voltage_Cal">
+		<ExtName>Measure Voltage Cal</ExtName>
+		<Description>Uses the THCTL to force a voltage at two cal points, and each DPS1x channel
+		measures the voltage.  All channels are tested in parallel?</Description>
+		<Parent>DPS1Cal</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dps1VoltageMeasureCommon</Value> </Parameter>
+		<Limits Name="calTest100">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.1</LowLimit> <HighLimit>0.1</HighLimit> </Limits>
+		<Limits Name="calTest100000">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.1</LowLimit> <HighLimit>0.1</HighLimit> </Limits> <!-- offset -->
+		<Limits Name="calTest110000">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit>1.2</HighLimit> </Limits> <!-- gain -->
+	</Task>
+
+	<Task Name="DPS1Cal.Force_Voltage_Cal">
+		<ExtName>Force Voltage Cal</ExtName>
+		<Description>Each DPS channel forces a voltage at two cal points, and each corresponding ADC
+		measures the voltage.  All channels are tested in parallel.</Description>
+		<Parent>DPS1Cal</Parent>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dps1VoltageForceCommon</Value> </Parameter>
+		<Limits Name="calTest100">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.1</LowLimit> <HighLimit>0.1</HighLimit> </Limits>
+		<Limits Name="calTest100000">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.1</LowLimit> <HighLimit>0.1</HighLimit> </Limits> <!-- offset -->
+		<Limits Name="calTest110000">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit>1.2</HighLimit> </Limits> <!-- gain -->
+	</Task>
+
+	<Task Name="DPS1Checker.DPS1_CalResistorCal">
+		<ExtName>Cal Resistor Cal</ExtName>
+		<Description>This test is used to report the resistances of the cal resistors and save in the cal file.</Description>
+		<Parent>DPS1Cal</Parent>
+		<Order>40</Order>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CCV_MODE</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>DPS1_CalResistorCCV</Value> </Parameter>
+		<Limits Name="calLimits">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.020</LowLimit> <HighLimit>0.020</HighLimit> </Limits>
+	</Task>
+
+	<Task Name="DPS1Cal.Measure_Current_Cal">
+		<ExtName>Measure Current Cal</ExtName>
+		<Parent>DPS1Cal</Parent>
+		<Order>50</Order>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CCV_MODE</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dps1CurrentMeasureCommon</Value> </Parameter>
+		<Limits Name="cal8A">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit> 0.8</HighLimit> </Limits>
+		<Limits Name="cal2A">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.2</LowLimit> <HighLimit> 0.2</HighLimit> </Limits>
+		<Limits Name="cal200mA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.02</LowLimit> <HighLimit> 0.02</HighLimit> </Limits>
+		<Limits Name="cal20mA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.002</LowLimit> <HighLimit> 0.002</HighLimit> </Limits>
+		<Limits Name="cal2mA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>200e-6</LowLimit> <HighLimit> 200e-6</HighLimit> </Limits>
+		<Limits Name="cal200uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>20e-6</LowLimit> <HighLimit> 20e-6</HighLimit> </Limits>
+		<Limits Name="cal20uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.5e-6</LowLimit> <HighLimit> 2.5e-6</HighLimit> </Limits>
+
+		<Limits Name="calOffsetLimit8A">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit>0.8</HighLimit> </Limits> <!-- offset -->
+		<Limits Name="calOffsetLimit2A">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+		<Limits Name="calOffsetLimit200mA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.02</LowLimit> <HighLimit>0.02</HighLimit> </Limits>
+		<Limits Name="calOffsetLimit20mA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.002</LowLimit> <HighLimit> 0.002</HighLimit> </Limits>
+		<Limits Name="calOffsetLimit2mA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>200e-6</LowLimit> <HighLimit> 200e-6</HighLimit> </Limits>
+		<Limits Name="calOffsetLimit200uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>20e-6</LowLimit> <HighLimit> 20e-6</HighLimit> </Limits>
+		<Limits Name="calOffsetLimit20uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2e-6</LowLimit> <HighLimit> 2e-6</HighLimit> </Limits>
+		<Limits Name="calGainLimit">    <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.8</LowLimit> <HighLimit>1.2</HighLimit> </Limits> <!-- gain -->
+	</Task>
+
+	<Task Name="DPS1Cal.Current_Clamp_Cal">
+		<ExtName>Current Clamp Cal</ExtName>
+		<Parent>DPS1Cal</Parent>
+		<Order>60</Order>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CCV_MODE</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dps1CurrentClampCCV</Value> </Parameter>
+		<Limits Name="calTest100">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.10</LowLimit> <HighLimit>0.10</HighLimit> </Limits>
+		<Limits Name="calTest1000">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.16</LowLimit> <HighLimit>0.16</HighLimit> </Limits>
+	</Task>
+
+	<Task Name="DPS1Cal.CAL.SaveCalfile">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>Save Calfile</ExtName>
+		<Description>This task saves calfactors to file and hardware</Description>
+		<Parent>DPS1Cal</Parent>
+		<Order>70</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>DPS1_SaveCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>IgnoreFail</Value> </Parameter>
+		<Parameter Name="IgnoreFail"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+	</Task>
+
+	<Task Name="DPS1Cal.Cleanup">
+		<ExtName>Clean Up</ExtName>
+		<Description>Resets the hardware after a reset or abort</Description>
+		<Parent>DPS1Cal</Parent>
+		<Order>1000</Order>
+		<Attribute>Calibration,Mandatory</Attribute>
+		<!-- Call the Checker cleanup task; it does everything that cal needs. -->
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>ChkCleanup</Value> </Parameter>
+	</Task>
+
+</TaskDescription>

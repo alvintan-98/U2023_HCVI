@@ -1,0 +1,11 @@
+#ifndef _VERSION_INFO_HEADER_INCLUDED_
+
+#define UH_NAME "VATE Example Production Hooks"
+
+#define UH_VERSION_MAJOR 1,0,2
+#define UH_VERSION_NUMBER 3
+
+#define UH_VERSION_STRING "1.0.2.3"
+
+#define _VERSION_INFO_HEADER_INCLUDED_
+#endif // _VERSION_INFO_HEADER_INCLUDED_

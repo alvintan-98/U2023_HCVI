@@ -1,0 +1,253 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_ADC_CTRL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      Analog
+    </page>
+    <address>
+      0x580
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      ADC AC, clock, comparator and path controls             
+          This register selects the clock, frequency domain, destination of data, data path, counter usage, sequencing controls and comparators of the Acps.
+          DLAM INFO
+          in sw, used in start, stop, apply, arm awg
+          arm v2
+          lf=lf clk, lf ready enable, lf path
+          hf=hf clk, lf ready disable, hf path
+          arm arm
+          start v0
+          sample enable
+          stop v2
+          sample disable, lf ready disable
+          arm disarm &amp;lt;- this is a no op, useless
+          EventRoute setSource v0
+          comp hi/lo= hyst comp disable
+          comp hyst hi/lo= hyst comp enable
+          direction not controlled &amp;lt;- because no need for it on ADC
+          END INFO
+          Set Bits are 1..8, Reset Bits are 17..24
+          logic table for bit x:
+          bit x &amp;lt;&amp;lt; 16 ! bit x ! description
+          ------------+-------+------------
+          0      !   0   ! no op
+          0      !   1   ! set   (1)
+          1      !   0   ! reset (0)
+          1      !   1   ! set   (1)
+          HW REG_ENA -&amp;gt; 20
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_ADC_CTRL_CLK_SEL" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=LF
+            Value= 1 Title=HF
+            This bit selects the ADC clock frequency domain and drives a Xilinx BUFGMUX which
+            has the requirement that both input clocks are running to switch. Both adc_clk_p/n
+            and adc_hf_clkout_p/n inputs must be clocking before changing this bit. Here is a
+            list of items that need to be set before toggling this bit:
+            - Be sure that the ADC DDS is clocking at an appropriate frequency
+            - Setup and enable ADC_SER_CLK output: IC_ADC_HIGH_CNT, IC_ADC_LOW_CNT, IC_CLK_CTRL
+            It is recommended the ADC_SER_CLK freq be approximately 20MHz during the switch.
+            - HF ADC Shutdown pin must not be active, set IC_AC_LF_CTRL bit[11] low
+            - HF ADC clock is enabled, IC_CLK_ENA bit[0] high
+            bit 1 ! ADC clock
+            ------+----------
+            0  ! LF (power up default)
+            1  ! HF
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_LF_ENA" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the ADC LF path.
+            bit 2 ! ADC LF path
+            ------+------------
+            0  ! disable (power up default)
+            1  ! enable
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_ARM" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write only:
+            Write 1 to this bit to arm the digitizer.
+            This bit is auto-cleared after a write.
+            Writing 0 has no effect.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_SAMPLE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the sample counter.
+            The sample counter counts down to 0.
+            bit 4 ! ADC sample counter
+            ------+-------------------
+            0  ! disable (power up default)
+            1  ! enable
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_RAM" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=ram
+            Value= 1 Title=not ram
+            This bit selects the destination for the ADC: ram or not ram.
+            bit 5 ! ADC LF data destination
+            ------+------------------------
+            0  ! to ram (power up default)
+            1  ! not to ram
+            reserved for hw debugging. FPGA has to be changed to allow this feature.
+            Instead of the SRAM the FPGA internal blockrams are used.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_LF_READY" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the ADC LF data ready line.
+            bit 6 ! ADC LF data ready line
+            ------+-----------------------
+            0  ! disable access to ADC LF data ready line (power up default)
+            1  ! enable access to ADC LF data ready line
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_COMP1" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=level
+            Value= 1 Title=hyst
+            This bit selects the ADC comparator1.
+            bit 7 ! ADC comparator1
+            ------+----------------
+            0  ! output LOW/HIGH (power up default)
+            1  ! output HYST/HYST_INV
+            This functionality is implemented in the FPGA but not at all tested. Should not be available in SW to customer.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CTRL_COMP2" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=level
+            Value= 1 Title=hyst
+            This bit selects the ADC comparator2.
+            bit 8 ! ADC comparator2
+            ------+----------------
+            0  ! output LOW/HIGH (power up default)
+            1  ! output HYST/HYST_INV
+            This functionality is implemented in the FPGA but not at all tested. Should not be available in SW to customer.
+      </field_description>
+    </bit_field>
+  </register>

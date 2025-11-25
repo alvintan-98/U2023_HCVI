@@ -1,0 +1,192 @@
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetProbeAttenuation
+ *  Purpose:  This function always returns the actual probe attenuation.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetProbeAttenuation (ViSession vi, 
+                                              ViConstString channelName, 
+                                              ViReal64 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+/*=CHANGE:===============================================================*
+    Modify this example code to read the probe attenuation, taking into
+    consideration state caching and simulation. 
+    The purpose of this function is to read the attenuation even if
+    the oscilloscope is in the auto-sensing mode.
+    If your oscilloscope does not support probe sensing, remove all
+    references to @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE attribute and
+    @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON, and just get the probe attenuation
+    attribute value.
+     
+    ViReal64   probeAtt;
+    ViInt32    notProbeSensing;
+
+    checkErr( Ivi_GetAttributeViReal64 (vi, channelName, 
+                                        @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION,
+                                        0, &probeAtt));
+    viCheckErr( Ivi_CompareWithPrecision (0, probeAtt, 
+                                          @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON, 
+                                          &notProbeSensing));
+    if (notProbeSensing == 0)   // probe auto sense is turned on
+    checkErr( Ivi_GetAttributeViReal64 (vi, channelName, 
+                                        @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE,
+                                        0, &probeAtt));
+    *value = probeAtt;
+
+ *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ReadInstrProbeAttenuation
+ *  Purpose:  This function always returns the actual probe attenuation.
+ *  Note:     Function performs the I/O - call only when not simulating.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ReadInstrProbeAttenuation (ViSession vi, 
+                                                    ViSession io,
+                                                    ViConstString channelName, 
+                                                    ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the actual probe attenuation.  
+        The purpose of this function is to read the attenuation even if
+        the oscilloscope is in the auto-sensing mode.
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:PROB?", channelName));
+    viCheckErr( viScanf (io, "X%le", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ChangeOneAttributeFlag
+ *  Purpose:  This function alters a single attribute flag.
+ *            Pass the flag in the flagBit parameter.
+ *            Pass the new state of the flag in the flagState parameter.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ChangeOneAttributeFlag (ViSession vi, 
+                                                 ViAttr attributeId, 
+                                                 ViInt32 flagBit, 
+                                                 ViBoolean flagState)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     flags;
+    
+    checkErr( Ivi_GetAttributeFlags (vi, attributeId, &flags));
+    flags = flagState ? (flags | flagBit) : (flags & ~flagBit);
+    checkErr( Ivi_SetAttributeFlags (vi, attributeId, flags));
+    
+Error:
+    return error;
+}
+                                                    
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SetCachingOnProbeDependentAttributes
+ *  Purpose:  This function alters the state of the IVI_VAL_NEVER_CACHE
+ *            flag of the probe dependent attributes based on the state
+ *            parameter.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_SetCachingOnProbeDependentAttributes (ViSession vi, 
+                                                               ViBoolean cache)
+{
+    ViStatus    error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the state of the IVI_VAL_NEVER_CACHE
+        flag of the dependent on the probe attenuation attribute. This example 
+        assumes that those attributes are:
+        
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE,
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET,
+        @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, and
+        @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE.
+        
+        This function also assumes that none of these attributes was initially
+        added with this flag set. If any of these attributes is already never
+        cached, then remove it from this function.
+        
+     *============================================================END=CHANGE=*/
+    ViInt32     flags;
+    
+    checkErr( @REPLACE[Prefix]_ChangeOneAttributeFlag (vi, @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                               IVI_VAL_NEVER_CACHE, !cache));
+    checkErr( @REPLACE[Prefix]_ChangeOneAttributeFlag (vi, @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET, 
+                                               IVI_VAL_NEVER_CACHE, !cache));
+    checkErr( @REPLACE[Prefix]_ChangeOneAttributeFlag (vi, @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL, 
+                                               IVI_VAL_NEVER_CACHE, !cache));
+    checkErr( @REPLACE[Prefix]_ChangeOneAttributeFlag (vi, @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE, 
+                                               IVI_VAL_NEVER_CACHE, !cache));
+    
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetStr1PtrFromStr2
+ *  Purpose:  This function searches the string/string table the driver
+ *            defines with the @REPLACE[Prefix]StringTable type. 
+ *            Use this function when you know the string in the second table 
+ *            column. Function returns the pointer to the corresponding string
+ *            in the first column.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetStr1PtrFromStr2 (@REPLACE[Prefix]StringTable strTable, 
+                                             ViConstString *str1, ViConstString str2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     i = 0;
+    ViBoolean   found = VI_FALSE;
+    
+    *str1 = VI_NULL;
+    while (!found && strTable[i].col1)
+        {
+        if (strcmp (strTable[i].col2, str2) == 0)
+            {
+            *str1 = strTable[i].col1;
+            found = VI_TRUE;
+            }
+        i++;
+        }
+    if (!found)
+        checkErr( IVI_ERROR_INVALID_VALUE);
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetStr2BufFromStr1
+ *  Purpose:  This function searches the string/string table the driver
+ *            defines with the @REPLACE[Prefix]StringTable type. 
+ *            Use this function when you know the string in the first table 
+ *            column. Function fills the buffer you pass as the str2 parameter
+ *            with the contents of the respective second column.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetStr2BufFromStr1 (@REPLACE[Prefix]StringTable strTable, 
+                                             ViConstString str1, ViChar str2[])
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     i = 0;
+    ViBoolean   found = VI_FALSE;
+    
+    if (str2)
+        str2[0] = 0;
+    while (!found && strTable[i].col1)
+        {
+        if (strcmp (strTable[i].col1, str1) == 0)
+            {
+            if (str2)
+                strcpy (str2, strTable[i].col2);
+            found = VI_TRUE;
+            }
+        i++;
+        }
+    if (!found)
+        checkErr( IVI_ERROR_INVALID_VALUE);
+Error:
+    return error;
+}

@@ -1,0 +1,208 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DUT_CONNECT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      PMU
+    </page>
+    <address>
+      0x304
+    </address>
+    <resource_mask>
+      0-127
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Per-pin, DUT pin connect/disconnect
+          This resource-based, per-pin register is used to connect or disconnect DUT pins from the different subsystems on the HSI2X instrument.  This is the register that is used by software to control the connection to the DUT pin.
+          The DBG_DUT_CONNECT register is used to directly control the relays which provide the connect/disconnect capability, and should only be used for debug or DCV purposes.  When the DBG_DUT_CONNECT register is written, the state of the DUT_CONNECT register may become stale/invalid, and the UPD_INV bit reflects that condition.  Writing the UPD_INV bit causes the drive relays and DUT Safe switches to become consistent with the state of the DUT_CONNECT register.
+          If a new state is requested when the status shows it is invalid, the connect FSM will follow the normal process of transitioning from the previous known state to the requested state, regardless of whether this is a valid or safe state transition. DCV must put relays and switches in safe state for transition before requesting mode change.
+    </register_description>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high if a connect or disconnect operation is in-progress and has not yet completed. Deasserted low when no connect or disconnect operation is in-progress. Although the register is per-resource, this status is global, so the same value will be returned, regardless of which resource is selected.
+      </field_description>
+    </bit_field>
+    <bit_field name="UPD_INV" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Read this bit to determine if the current state of this register may be invalid due to writes to the DBG_DUT_CONNECT register. Although the register is per-resource, the status and update is global, so reading or writing the value will update all, regardless of which resource is selected.
+            When cleared, the PMU will be moved to `Force None' state (if required), then all switches will be opened (all connection relays and the DUT Safe switches), without following the normal sequences or steps. Although the PMU_CON field implies updates to the MTP PMU connect switches in PE_* registers, PE register writes will NOT set the UPD_INV field.
+      </field_description>
+    </bit_field>
+    <bit_field name="DUT_SAFE_WE" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the DUT_SAFE bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DUT_SAFE" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: DUT safe mode disabled
+            1: DUT safe mode enabled
+            Note: DUT Safe mode is only realized when both PMU_CON and DRV_CON are disconnected from the DUT pin, and DUT Safe mode is enabled.
+      </field_description>
+    </bit_field>
+    <bit_field name="VCOM_MODE_WE" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the VCOM_MODE bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="VCOM_MODE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Common mode only applies to TX pins.  This bit is ignored for RX pins.
+            0: Fixed common mode
+            1: Programmable common mode
+            Note: Programmable common mode is only realized if the driver has a DC-coupled connection.
+      </field_description>
+    </bit_field>
+    <bit_field name="PMU_CON_WE" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the PMU_CON bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="PMU_CON" column="1">
+      <bit_mask>
+        0x00000018
+      </bit_mask>
+      <bitrange>
+        4:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: PMU disconnected
+            1: PMU connected VM (Voltmeter or FNMV)
+            2: PMU connected Local
+            3: PMU connected Remote (same as Local with MTP PMU)
+            Note: PMU path connection is independent from driver connection
+      </field_description>
+    </bit_field>
+    <bit_field name="DRV_CON_WE" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the DRV_CON bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DRV_CON" column="1">
+      <bit_mask>
+        0x00000003
+      </bit_mask>
+      <bitrange>
+        1:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        00: Driver disconnected
+            01: Driver AC-Coupled
+            10: Driver DC-Coupled (see VCOM_MODE)
+            11: Reserved (driver disconnected)
+      </field_description>
+    </bit_field>
+  </register>

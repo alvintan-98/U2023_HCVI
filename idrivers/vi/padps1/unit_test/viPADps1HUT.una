@@ -1,0 +1,110 @@
+Unison:SyntaxRevision6.430000;
+
+__Bin evResetBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Flow main {
+    OnStart = main_OnStart;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+__SubFlow main_OnStart {
+}
+__SubFlow evDefaultReset {
+    __Node evResetBin_37 {
+        __XCoord = (-1,-1);
+        __TestID = "9";
+        __Exec = evResetBin;
+    }
+    __StartNode = evResetBin_37;
+}
+
+__TestProg my_test {
+    __ParamCheck = 0;
+        __AdapterBoard = my_lb;
+        __Flow = main;
+        __BinMap = Simple_BM;
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __OperatorVariable[0] = En_Loadboard;
+
+}
+
+__OperatorVariable En_Loadboard {
+    __Comment = "Force Loardboard ON when True, else just run the test with no loadboard ";
+    __Expression = __Expression { __String = "TRUE"; }
+    __UserMode = Production;
+}
+
+__PinType viPT {
+    __Type = VIPin;
+    __ControlFlags EnableGanging = __True;
+    Min {
+        PinCurrent = __Expression { __String = "-1.9A"; }
+        PinVoltage = __Expression { __String = "-2V"; }
+        LoadCapacitance = __Expression { __String = "10uF"; }
+    }
+    Max {
+        PinCurrent = __Expression { __String = "1.9A"; }
+        PinVoltage = __Expression { __String = "16V"; }
+        LoadCapacitance = __Expression { __String = "500uF"; }
+    }
+}
+
+__PinType resPT {
+    __Type = ResourcePin;
+}
+
+__PinType ovi_pt {
+    __Type = VIPin;
+}
+
+__AdapterBoard my_lb {
+	__Pin { __Name = pin1; __XCoord = (0,0); __Shape = 16; __PinType = viPT; 
+		__Connection[0] { __Instrument { "PADPS1" }; __SlotChannel[1] = @Slot0.VI_1; __SlotChannel[2] = @Slot0.VI_3; }
+	}
+	__Pin { __Name = pin2; __XCoord = (100,0); __Shape = 16; __PinType = viPT; 
+		__Connection[0] { __Instrument { "PADPS1" }; __SlotChannel[1] = @Slot0.VI_2; __SlotChannel[2] = @Slot0.VI_4; }
+	}
+	__Pin { __Name = trigpin; __XCoord = (0,0); __Shape = 0; __PinType = resPT; 
+		__Connection[0] { __Instrument { "SYSTRIGOUT" }; __Resource = shared; __SlotChannel[1] = SYSTRIGOUT_1; __SlotChannel[2] = SYSTRIGOUT_1; }
+	}
+	__Pin { __Name = ovi1; __XCoord = (100,0); __Shape = 16; __PinType = ovi_pt; 
+		__Connection[0] { __Instrument { "OVI" }; __SlotChannel[1] = @Slot0.VI_1; __SlotChannel[2] = @Slot0.VI_2; }
+	}
+	__Pin { __Name = pinDmm; __XCoord = (480,0); __Shape = 16; __PinType = resPT; 
+		__Connection[0] { __Instrument { "DMM34401A" }; __Resource = shared; __SlotChannel[1] = Slot208.DMM_1; __SlotChannel[2] = Slot208.DMM_1; }
+	}
+	__MaxSite = 2;
+	__SyncToConfig = __True;
+}
+
+__PinGroup allPaDps1Pins {
+	__Group = __Expression { __String = "pin1+pin2"; }
+}
+
+__BinMap Simple_BM {
+    __Bin evResetBin = 0;
+    __Bin evDefaultBin = 0;
+}
+__ExternalRef {
+   __Type = __UnitTestLibrary;
+   __Cache = viPADps1HUTLIB.utso;
+   __Path = "./";
+}
+__SyncTable MySyncTable {
+    __SyncRow MySyncRef1 {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "trigpin"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "allPaDps1Pins"; __Type = PIN; }
+    }
+}

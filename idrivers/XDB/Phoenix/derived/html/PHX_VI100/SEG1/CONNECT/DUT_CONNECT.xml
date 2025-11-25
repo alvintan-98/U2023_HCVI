@@ -1,0 +1,266 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DUT_CONNECT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      CONNECT
+    </page>
+    <address>
+      0x404
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      High level connection controls
+          API-centric per channel connect register. Writes to this register will be processed in order. Once a write completes processing, the next one will start (writes are not dropped when busy). To have minimal delay between connect calls (e.g. two writes to update CON_H), the channel should either be gated off or switch mode should be AUTO. The user can use VI.Wait(), which will cause SW to wait for the global timer busy to deassert.
+          The CAL IORLY_SE and FCM DBG_CHAN_SE registers are used to directly control the relays and switches which provide the connect/disconnect capability, and should only be used for debug or DCV purposes. Only fields controlled by KELVIN_WE in DBG_CHAN_SE contribute to setting the UPD_INV read value or will be updated by writing UPD_INV=1.  When the CAL IORLY_SE register is written, the state of the DUT_CONNECT register may become stale/invalid, and the UPD_INV bit reflects that condition.  Writing the UPD_INV bit causes the relays and photoMOS in CAL IORLY_SE and FCM DBG_CHAN_SE to become consistent with the state of the DUT_CONNECT register. The update sequence for the debug registers and UPD_INV after writing UPD_INV=1 is complete once CON_BSY is deasserted. UPD_INV has precedence over all other fields (gate or con_h/l changes will be ignored when UPD_INV=1). Note that once SW/DCV invalidates the CON_H/CON_L state by directly accessing the debug registers, FW expects a write to UPD_INV=1 before resuming normal CON_H/CON_L updates to prevent HW damage.
+          Single resource updates of the CON_H will disconnect any other resource and switch the connection to the new resource. If a resource (per channel) is written to disconnect in CON_H, then that resource (e.g. A, B) will be disconnected. There is no separate instrument HF/HS to connect/disconnect.
+          If a new state is requested when the status shows it is invalid, the connect FSM will follow the normal process of transitioning from the previous known state to the requested state, regardless of whether this is a valid or safe state transition. DCV must put relays and switches in safe state for transition before requesting mode change.
+          Ganged slave channels are not allowed to gate off LoZ. Attempting to set GATE=0 with GATE_MODE=0 will result in the write command for that channel getting dropped. This allows writing a group that includes master and all slaves to ON/OFF_LoZ/OFF_HiZ in order to get the desired behavior rather than some requiring group writes and others master writes.
+          Kelvin test switch enables only affect the state of the local kelvin switches (HS_LCL, LS_GND, HS_LS) when connected remote (CON_H=2 / CON_L=1). Specifically, enabling kelvin test for hs_lcl is only dependent on CON_H=2, enabling kelvin test for ls_gnd is only dependent on CON_L=1, and hs_ls is dependent on either CON_H=2 or CON_L=1. For example, once CON_L=0 (local), the setting of bit 11 for kelvin test enable is irrelevant to the state of either local (ls_gnd) or remote kelvin (LS). Setting the enables before entering remote connection will have no effect on local kelvin switches until connecting remote, at which time the normal state will be modified. If the channel is already connected remote, enabling/disabling the kelvin test will cause changes only to the local kelvin switches so settle times are shorter. HS_LS,  HS_LCL, and LS_GND are individually controlled by the 3bit values for KELVIN_TEST_EN.
+    </register_description>
+    <bit_field name="UPD_INV" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Read this bit to determine if the current state of this register may be invalid due to writes to the CAL IORLY_SE register. Although the register is per-resource, the status and update is global, so reading or writing the value will update all, regardless of which resource is selected.
+            Note: writing UPD_INV while kelvin test is active (CON_H=2, CON_L=1, KELVIN_TEST_EN!=0) is not supported and results are indeterminate.
+      </field_description>
+    </bit_field>
+    <bit_field name="KELVIN_TEST_EN_WE" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="KELVIN_TEST_EN" column="1">
+      <bit_mask>
+        0x00003800
+      </bit_mask>
+      <bitrange>
+        13:11
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Kelvin Test Enable
+            Note: Only affects connections when either CON_H=2 or CON_L=1
+            Bit 13: HS_LS 1=switch closed (only if CON_H=2 or CON_L=1), 0=switch open
+            Bit 12: HS_LCL 1=switch closed (only if CON_H=2), 0=switch open
+            Bit 11: LS_GND 1=switch closed (only if CON_L=1), 0=switch open
+      </field_description>
+    </bit_field>
+    <bit_field name="MODE_WE" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="MODE" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Switching Mode
+            0: AUTO  -  Gate off per GATE when changing connections
+            1: HOT  -  Change connections without entering gate off mode, expecting user to ensure relays are not damaged
+      </field_description>
+    </bit_field>
+    <bit_field name="GATE_MODE_WE" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="GATE_MODE" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Gate control (Write to this field if either CON_H or CON_L is written will be ignored). Will be cleared to 0 immediately on LB_PRESENT deassertion and cannot be written to 1 until LB_PRESENT_ERR has been cleared.
+            0: LoZ Mode when gated off
+            1: HiZ Mode when gated off
+      </field_description>
+    </bit_field>
+    <bit_field name="GATE_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="GATE" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Gate control (Write to this field if either CON_H or CON_L is written will be ignored). Will be cleared to 0 immediately on LB_PRESENT deassertion and cannot be written to 1 until LB_PRESENT_ERR has been cleared.
+            0: Gate off
+            1: Gate on
+      </field_description>
+    </bit_field>
+    <bit_field name="CON_H_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        write enable
+      </field_description>
+    </bit_field>
+    <bit_field name="CON_H" column="1">
+      <bit_mask>
+        0x0000000C
+      </bit_mask>
+      <bitrange>
+        3:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Connection control for High Sense and High Force (register update ignored if both A &amp; B resources are written for anything but Disconnect)
+            0:   Disconnect  -  Open resource's (A/B) HS/HF connections
+            1:   Local (Drive DUT with local Kelvin)
+            2:   Remote (Drive DUT with remote Kelvin)
+            3:   VM mode (Disconnected HF, FI=0 with remote Kelvin)
+      </field_description>
+    </bit_field>
+    <bit_field name="CON_L_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        write enable
+      </field_description>
+    </bit_field>
+    <bit_field name="CON_L" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Connection control for Low Sense
+            0:   Local
+            1:   Remote
+      </field_description>
+    </bit_field>
+  </register>

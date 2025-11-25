@@ -1,0 +1,1935 @@
+
+/*- @REPLACE[MacroPrefix]_ATTR_WAVEFORM -*/
+
+static IviRangeTableEntry attrWaveformRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_WAVEFORM_DC,       0,   0,   "DC",       0},  
+        {@REPLACE[MacroPrefix]_VAL_WAVEFORM_SINE,     0,   0,   "SIN",      0}, 
+        {@REPLACE[MacroPrefix]_VAL_WAVEFORM_SQUARE,   0,   0,   "SQU",      0},  
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable attrWaveformRangeTable =       
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrWaveformRangeTableEntries,
+    };
+
+    /*=CHANGE:===============================================================*
+        If your power supply supports only one waveform, delete the
+        following functions, their prototypes, and all references to them:
+
+            @REPLACE[Prefix]AttrWaveform_CheckCallback
+            @REPLACE[Prefix]AttrWaveform_WriteCallback
+            @REPLACE[Prefix]AttrWaveform_ReadCallback
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWaveform_CheckCallback (ViSession vi, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViInt32 value)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViReal64            peak;
+    ViReal64            amplitude;
+    ViReal64            dcOffset;
+    ViReal64            rmsToPeakRatio;
+    ViInt32             i;
+    ViConstString       channel;
+    userWaveformStruct* waveformData;
+
+    /*=CHANGE:===============================================================*
+        If your power supply does not support user-defined waveforms, remove
+        the condition and the else clause from the following if/else block.
+        You only need the DefaultCheckCallback.
+     *============================================================END=CHANGE=*/
+    if (value < @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE)
+        checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId, value));
+    else
+        {
+        checkErr( @REPLACE[Prefix]_GetUserWaveformData (vi, value, &waveformData));
+        if (waveformData->usageCount == 0)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+        for (i=0; i<waveformData->numberOfChannels; i++)
+            {
+            checkErr( Ivi_GetNthChannelString(vi, i+1, &channel));
+            if (channel && (strcmp (channel, channelName) == 0))
+                break;
+            }
+            if ((i != waveformData->numberOfChannels) &&
+                (waveformData->validChannels[i] == VI_FALSE))
+                viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+        }
+    
+    /* Verify that the waveform does not exceed channel capabilities. */
+    if (value != @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        checkErr( @REPLACE[Prefix]_GetRmsToPeakRatio (vi, value, &rmsToPeakRatio));
+
+    /*=CHANGE:===============================================================*
+        If your power supply supports the AC voltage source group, include
+        the following code to verify voltage waveforms.
+
+        // Verify voltage waveforms.
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_PEAK_VOLTAGE,
+                                            0, &peak));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                            0, &amplitude));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                            0, &dcOffset));
+        if (((fabs(amplitude) / rmsToPeakRatio) + fabs(dcOffset)) > peak)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_WAVEFORM_OUT_OF_RANGE);
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+        If your power supply supports the AC current source group, include
+        the following code to verify current waveforms.
+        
+        // Verify current waveforms.
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_PEAK_CURRENT,
+                                            0, &peak));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                            0, &amplitude));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                            0, &dcOffset));
+        if (((fabs(amplitude) / rmsToPeakRatio) + fabs(dcOffset)) > peak)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_WAVEFORM_OUT_OF_RANGE);
+     *============================================================END=CHANGE=*/
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWaveform_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViInt32 value)
+{
+    ViStatus      error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the waveform.
+
+    ViConstString name;
+
+    checkErr( @REPLACE[Prefix]_TrackWaveformUsage (vi, channelName, value));
+
+    if (!Ivi_Simulating (vi))
+        {
+        checkErr( @REPLACE[Prefix]_GetWaveformName (vi, value, &name));
+
+        viCheckErr( viPrintf (io, "FUNC %s;", name));
+        }
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWaveform_ReadCallback (ViSession vi, 
+                                                             ViSession io, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the waveform.
+
+    if (!Ivi_Simulating (vi))
+        {
+        ViChar   rdBuffer[BUFFER_SIZE];
+        ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+        viCheckErr( viPrintf (io, "FUNC?"));
+        viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+        checkErr( @REPLACE[Prefix]_GetWaveformFromName (vi, rdBuffer, value));
+        }
+    else
+        {
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_TRACKING_WAVEFORM,
+                                           0, value));
+        }
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_VOLTAGE_LIMIT -*/
+
+static IviRangeTableEntry attrVoltageLimitRangeTableEntries[] =
+    { 
+        {0.0,    40.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrVoltageLimitRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrVoltageLimitRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVoltageLimit_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the voltage limit.  
+
+    viCheckErr (viPrintf (io, "OVSET %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVoltageLimit_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the voltage limit.
+
+    viCheckErr (viPrintf (io, "OVSET?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_CURRENT_LIMIT -*/
+
+static IviRangeTableEntry attrCurrentLimitRangeTableEntries[] =
+    { 
+        {0.0,    4.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrCurrentLimitRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrCurrentLimitRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrCurrentLimit_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the current limit.  
+
+    viCheckErr (viPrintf (io, "OCSET %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrCurrentLimit_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the current limit.
+
+    viCheckErr (viPrintf (io, "OCSET?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_OVP_ENABLED -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOVPEnabled_WriteCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to turn over-voltage protection on and off.  
+
+    viCheckErr (viPrintf (io, "OVP %ld;", (value == VI_TRUE) ? 1 : 0));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOVPEnabled_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to determine if over-voltage protection
+        is turned on.
+
+    ViInt32  state;
+
+    viCheckErr (viPrintf (io, "OVP?"));   
+    viCheckErr (viScanf (io, "%ld", &state));
+    *value = (state) ? VI_TRUE : VI_FALSE;   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_OCP_ENABLED -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOCPEnabled_WriteCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to turn over-current protection on and off.  
+
+    viCheckErr (viPrintf (io, "OCP %ld;", (value == VI_TRUE) ? 1 : 0));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOCPEnabled_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to determine if over-current protection
+        is turned on.
+
+    ViInt32  state;
+
+    viCheckErr (viPrintf (io, "OCP?"));   
+    viCheckErr (viScanf (io, "%ld", &state));
+    *value = (state) ? VI_TRUE : VI_FALSE;   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_OUTPUT_CONNECTED -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputConnected_CheckCallback (ViSession vi,
+                                                                    ViConstString channelName,
+                                                                    ViAttr attributeId,
+                                                                    ViBoolean value)
+{
+    ViStatus  error = VI_SUCCESS;
+    ViBoolean ovpTripped;
+    ViBoolean ocpTripped;
+    ViBoolean otpTripped;
+
+    if (value)
+        {
+        checkErr( @REPLACE[Prefix]_GetFaultStatus (vi, channelName,
+                                           &ovpTripped, &ocpTripped, &otpTripped));
+        if (ovpTripped)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_OVER_VOLTAGE);
+        if (ocpTripped)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_OVER_CURRENT);
+        if (otpTripped)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_OVER_TEMPERATURE);
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputConnected_WriteCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to connect and disconnect the output.
+
+    viCheckErr (viPrintf (io, "OUT %ld;", (value == VI_TRUE) ? 1 : 0));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputConnected_ReadCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to determine if the output is connected.
+
+    ViInt32  state;
+
+    viCheckErr (viPrintf (io, "OUT?"));   
+    viCheckErr (viScanf (io, "%ld", &state));
+    *value = (state) ? VI_TRUE : VI_FALSE;   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_DC_VOLTAGE -*/
+
+static IviRangeTableEntry attrDCVoltageRangeTableEntries[] =
+    { 
+        {0.0,    40.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrDCVoltageRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrDCVoltageRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrDCVoltage_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the DC voltage.  
+
+        See the NOTE REGARDING VOLTAGE SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "VOLT:OFFS %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrDCVoltage_ReadCallback (ViSession vi, 
+                                                             ViSession io, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the DC voltage setting.
+
+        See the NOTE REGARDING VOLTAGE SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "VOLT:OFFS?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_DC_CURRENT -*/
+
+static IviRangeTableEntry attrDCCurrentRangeTableEntries[] =
+    { 
+        {0.0,    4.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrDCCurrentRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrDCCurrentRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrDCCurrent_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the DC current.  
+
+        See the NOTE REGARDING CURRENT SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "CURR:OFFS %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrDCCurrent_ReadCallback (ViSession vi, 
+                                                             ViSession io, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the DC current setting.
+
+        See the NOTE REGARDING CURRENT SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "CURR:OFFS?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FREQUENCY -*/
+
+static IviRangeTableEntry attrFrequencyRangeTableEntries[] =
+    { 
+        {1.0,    1000.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrFrequencyRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrFrequencyRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFrequency_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the frequency.  
+
+    viCheckErr (viPrintf (io, "FREQ %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFrequency_ReadCallback (ViSession vi, 
+                                                             ViSession io, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the frequency setting.
+
+    viCheckErr (viPrintf (io, "FREQ?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_START_PHASE -*/
+
+static IviRangeTableEntry attrStartPhaseRangeTableEntries[] =
+    { 
+        {-360.0,    360.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrStartPhaseRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrStartPhaseRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrStartPhase_WriteCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the start phase.  
+
+    viCheckErr (viPrintf (io, "PHAS %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrStartPhase_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the start phase setting.
+
+    viCheckErr (viPrintf (io, "PHAS?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_DUTY_CYCLE_HIGH -*/
+
+static IviRangeTableEntry attrDutyCycleHighRangeTableEntries[] =
+    { 
+        {0.0,    100.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrDutyCycleHighRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrDutyCycleHighRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrDutyCycleHigh_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the square wave duty cycle.  
+
+    viCheckErr (viPrintf (io, "FUNC:SQU:DUTY %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrDutyCycleHigh_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the square wave duty cycle.
+
+    viCheckErr (viPrintf (io, "FUNC:SQU:DUTY?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE -*/
+
+static IviRangeTableEntry attrACVAmplitudeRangeTableEntries[] =
+    { 
+        {0.0,    40.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrACVAmplitudeRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrACVAmplitudeRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACVAmplitude_CheckCallback (ViSession vi, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  waveform;
+    ViReal64 peak;
+    ViReal64 dcOffset;
+    ViReal64 rmsToPeakRatio;
+
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+    
+    /* Verify that the waveform does not exceed channel capabilities. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                       @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                       0, &waveform));
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        checkErr( @REPLACE[Prefix]_GetRmsToPeakRatio (vi, waveform, &rmsToPeakRatio));
+
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_PEAK_VOLTAGE,
+                                            0, &peak));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                            0, &dcOffset));
+        if (((fabs(value) / rmsToPeakRatio) + fabs(dcOffset)) > peak)
+            viCheckErr( IVI_ERROR_INVALID_VALUE);
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACVAmplitude_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the AC voltage amplitude.  
+
+        See the NOTE REGARDING VOLTAGE SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "VOLT %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACVAmplitude_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the AC voltage amplitude setting.
+
+        See the NOTE REGARDING VOLTAGE SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "VOLT?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET -*/
+
+static IviRangeTableEntry attrACVDCOffsetRangeTableEntries[] =
+    { 
+        {0.0,    40.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrACVDCOffsetRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrACVDCOffsetRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACVDCOffset_CheckCallback (ViSession vi, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  waveform;
+    ViReal64 peak;
+    ViReal64 amplitude;
+    ViReal64 rmsToPeakRatio;
+
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+    
+    /* Verify that the waveform does not exceed channel capabilities. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                       @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                       0, &waveform));
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        checkErr( @REPLACE[Prefix]_GetRmsToPeakRatio (vi, waveform, &rmsToPeakRatio));
+
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_PEAK_VOLTAGE,
+                                            0, &peak));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                            0, &amplitude));
+        if (((fabs(amplitude) / rmsToPeakRatio) + fabs(value)) > peak)
+            viCheckErr( IVI_ERROR_INVALID_VALUE);
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACVDCOffset_WriteCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the DC voltage offset.  
+
+        See the NOTE REGARDING VOLTAGE SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "VOLT:OFFS %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACVDCOffset_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the DC voltage offset setting.
+
+        See the NOTE REGARDING VOLTAGE SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "VOLT:OFFS?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE -*/
+
+static IviRangeTableEntry attrACCAmplitudeRangeTableEntries[] =
+    { 
+        {0.0,    4.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrACCAmplitudeRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrACCAmplitudeRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACCAmplitude_CheckCallback (ViSession vi, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  waveform;
+    ViReal64 peak;
+    ViReal64 dcOffset;
+    ViReal64 rmsToPeakRatio;
+
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+    
+    /* Verify that the waveform does not exceed channel capabilities. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                       @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                       0, &waveform));
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        checkErr( @REPLACE[Prefix]_GetRmsToPeakRatio (vi, waveform, &rmsToPeakRatio));
+
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_PEAK_CURRENT,
+                                            0, &peak));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                            0, &dcOffset));
+        if (((fabs(value) / rmsToPeakRatio) + fabs(dcOffset)) > peak)
+            viCheckErr( IVI_ERROR_INVALID_VALUE);
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACCAmplitude_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the AC current amplitude.  
+
+        See the NOTE REGARDING CURRENT SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "CURR %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACCAmplitude_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the AC current amplitude setting.
+
+        See the NOTE REGARDING CURRENT SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "CURR?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET -*/
+
+static IviRangeTableEntry attrACCDCOffsetRangeTableEntries[] =
+    { 
+        {0.0,    4.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrACCDCOffsetRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrACCDCOffsetRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACCDCOffset_CheckCallback (ViSession vi, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  waveform;
+    ViReal64 peak;
+    ViReal64 amplitude;
+    ViReal64 rmsToPeakRatio;
+
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+    
+    /* Verify that the waveform does not exceed channel capabilities. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                       @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                       0, &waveform));
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        checkErr( @REPLACE[Prefix]_GetRmsToPeakRatio (vi, waveform, &rmsToPeakRatio));
+
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_PEAK_CURRENT,
+                                            0, &peak));
+        checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                            @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                            0, &amplitude));
+        if (((fabs(amplitude) / rmsToPeakRatio) + fabs(value)) > peak)
+            viCheckErr( IVI_ERROR_INVALID_VALUE);
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACCDCOffset_WriteCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the DC current offset.  
+
+        See the NOTE REGARDING CURRENT SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "CURR:OFFS %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrACCDCOffset_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the DC current offset setting.
+
+        See the NOTE REGARDING CURRENT SOURCES section at the top of this
+        file for more information about this attribute.
+
+    viCheckErr (viPrintf (io, "CURR:OFFS?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRANSIENT -*/
+
+static IviRangeTableEntry attrTransientRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_TRANSIENT_NONE,    0,  0,  "NONE",  0},  
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable attrTransientRangeTable =       
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrTransientRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransient_CheckCallback (ViSession vi, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViInt32 value)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              i;
+    ViConstString        channel;
+    userTransientStruct* transientData;
+    
+    if (value < @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE)
+        {
+        checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId, value));
+        }
+    else
+        {
+        checkErr( @REPLACE[Prefix]_GetUserTransientData (vi, value, &transientData));
+        if (transientData->usageCount == 0)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT);
+        for (i=0; i<transientData->numberOfChannels; i++)
+            {
+            checkErr( Ivi_GetNthChannelString(vi, i+1, &channel));
+            if (channel && (strcmp (channel, channelName) == 0))
+                break;
+            }
+            if ((i != transientData->numberOfChannels) &&
+                (transientData->validChannels[i] == VI_FALSE))
+                viCheckErr( @REPLACE[MacroPrefix]_ERROR_TRANSIENT_OUT_OF_RANGE);
+        }
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransient_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViInt32 value)
+{
+    ViStatus      error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the transient.
+
+    ViConstString name;
+
+    checkErr( @REPLACE[Prefix]_TrackTransientUsage (vi, channelName, value));
+    
+    if (!Ivi_Simulating (vi))
+        {
+        checkErr( @REPLACE[Prefix]_GetTransientName (vi, value, &name));
+
+        viCheckErr( viPrintf (io, "TRAN %s;", name));
+        }
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransient_ReadCallback (ViSession vi, 
+                                                             ViSession io, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the transient.
+
+    if (!Ivi_Simulating (vi))
+        {
+        ViChar   rdBuffer[BUFFER_SIZE];
+        ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+        viCheckErr( viPrintf (io, "TRAN?"));
+        viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+        checkErr( @REPLACE[Prefix]_GetTransientFromName (vi, rdBuffer, value));
+        }
+    else
+        {
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_TRACKING_TRANSIENT,
+                                           0, value));
+        }
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRANSIENT_COUNT -*/
+
+static IviRangeTableEntry attrTransientCountRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_TRANSIENT_COUNT_INFINITE, @REPLACE[MacroPrefix]_VAL_TRANSIENT_COUNT_INFINITE, 0, "", 0},  
+        {0,                                          65534,                                              0, "", 0}, 
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable attrTransientCountRangeTable =       
+    {
+        IVI_VAL_RANGED,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrTransientCountRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransientCount_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the transient count.
+
+    viCheckErr( viPrintf (io, "LIST:COUN %ld;", (value==@REPLACE[MacroPrefix]_VAL_TRANSIENT_COUNT_INFINITE) ? 65535 : value));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransientCount_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the transient count.
+
+    viCheckErr( viPrintf (io, "LIST:COUN?"));
+    viCheckErr (viScanf (io, "%ld", value));   
+    if (*value > 65534)
+        *value = @REPLACE[MacroPrefix]_VAL_TRANSIENT_COUNT_INFINITE;
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRANSIENT_REPEAT_DELAY -*/
+
+static IviRangeTableEntry attrTransientRepeatDelayRangeTableEntries[] =
+    { 
+        {0.0,    IVI_VIREAL64_MAX,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrTransientRepeatDelayRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrTransientRepeatDelayRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransientRepeatDelay_WriteCallback (ViSession vi, 
+                                                                         ViSession io, 
+                                                                         ViConstString channelName, 
+                                                                         ViAttr attributeId, 
+                                                                         ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the transient repeat delay.  
+
+    viCheckErr( viPrintf (io, "LIST:DEL %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTransientRepeatDelay_ReadCallback (ViSession vi, 
+                                                                        ViSession io, 
+                                                                        ViConstString channelName, 
+                                                                        ViAttr attributeId, 
+                                                                        ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the transient repeat delay.
+
+    viCheckErr( viPrintf (io, "LIST:DEL?"));   
+    viCheckErr( viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE -*/
+
+static IviRangeTableEntry attrTriggerSourceRangeTableEntries[] =
+    { 
+        {@REPLACE[MacroPrefix]_VAL_IMMEDIATE,       0,  0,  "IMM",     0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL,        0,  0,  "EXT",     0},
+        {@REPLACE[MacroPrefix]_VAL_SW_TRIG_FUNC,    0,  0,  "SW",      0},
+        {@REPLACE[MacroPrefix]_VAL_GPIB_GET,        0,  0,  "BUS",     0},
+        {@REPLACE[MacroPrefix]_VAL_TTL0,            0,  0,  "TTL0",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL1,            0,  0,  "TTL1",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL2,            0,  0,  "TTL2",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL3,            0,  0,  "TTL3",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL4,            0,  0,  "TTL4",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL5,            0,  0,  "TTL5",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL6,            0,  0,  "TTL6",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL7,            0,  0,  "TTL7",    0},
+        {@REPLACE[MacroPrefix]_VAL_ECL0,            0,  0,  "ECL0",    0},
+        {@REPLACE[MacroPrefix]_VAL_ECL1,            0,  0,  "ECL1",    0},
+        {@REPLACE[MacroPrefix]_VAL_PXI_STAR,        0,  0,  "PXISTAR", 0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_0,          0,  0,  "RTSI0",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_1,          0,  0,  "RTSI1",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_2,          0,  0,  "RTSI2",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_3,          0,  0,  "RTSI3",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_4,          0,  0,  "RTSI4",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_5,          0,  0,  "RTSI5",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_6,          0,  0,  "RTSI6",   0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrTriggerSourceRangeTable =       
+    {
+        IVI_VAL_DISCRETE,                   
+        VI_FALSE,                           
+        VI_FALSE,                           
+        VI_NULL,                            
+        attrTriggerSourceRangeTableEntries, 
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 value)
+{
+    ViStatus      error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the output trigger source.
+        The following example shows how to use a range table to look up
+        the correct command.
+
+    ViString cmd;    
+
+    viCheckErr (Ivi_GetViInt32EntryFromValue (value, &attrTriggerSourceRangeTable, VI_NULL, 
+                                              VI_NULL, VI_NULL, VI_NULL, &cmd, VI_NULL));
+    
+    viCheckErr (viPrintf (io, "TRIG:SOUR %s;", cmd));   
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the output trigger source.
+        The following example shows how to send a command to the instrument,
+        read a response, and look up the correct value using a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr (viPrintf (io, "TRIG:SOUR?"));
+    viCheckErr (viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+            
+    viCheckErr (Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerSourceRangeTable, value, 
+                                               VI_NULL, VI_NULL, VI_NULL, VI_NULL));
+
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE -*/
+
+static IviRangeTableEntry attrTriggerSlopeRangeTableEntries[] =
+    { 
+        {@REPLACE[MacroPrefix]_VAL_POSITIVE,    0,    0,    "POS",    0},
+        {@REPLACE[MacroPrefix]_VAL_NEGATIVE,    0,    0,    "NEG",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrTriggerSlopeRangeTable =       
+    {
+        IVI_VAL_DISCRETE,                   
+        VI_FALSE,                           
+        VI_FALSE,                           
+        VI_NULL,                            
+        attrTriggerSlopeRangeTableEntries,  
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSlope_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 value)
+{
+    ViStatus      error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the trigger slope.  The following 
+        example shows how to use a range table to look up the correct command.
+
+    ViString cmd;
+
+    viCheckErr (Ivi_GetViInt32EntryFromValue (value, &attrTriggerSlopeRangeTable, VI_NULL, 
+                                              VI_NULL, VI_NULL, VI_NULL, &cmd, VI_NULL));
+    
+    viCheckErr (viPrintf (io, "TRIG:SLOP %s;", cmd));   
+
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSlope_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the trigger slope.  The following
+        example shows how to send a query to the instrument, read a response,
+        and look up the correct value using a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr (viPrintf (io, "TRIG:SLOP?"));
+    viCheckErr (viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+            
+    viCheckErr (Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerSlopeRangeTable, value, 
+                                               VI_NULL, VI_NULL, VI_NULL, VI_NULL));
+
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY -*/
+
+static IviRangeTableEntry attrTriggerDelayRangeTableEntries[] =
+    { 
+        {0.0,    IVI_VIREAL64_MAX,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrTriggerDelayRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrTriggerDelayRangeTableEntries,  
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerDelay_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus          error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the trigger delay.
+
+    viCheckErr( viPrintf (io, "TRIG:DEL %lf;", value));   
+
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerDelay_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the trigger delay.
+
+    viCheckErr( viPrintf (io, "TRIG:DEL?"));   
+    viCheckErr( viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+        
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION -*/
+
+static IviRangeTableEntry attrMeasureFunctionRangeTableEntries[] =
+    { 
+        {@REPLACE[MacroPrefix]_VAL_DC_VOLTS,           0,    0,    "DCV",    0},  
+        {@REPLACE[MacroPrefix]_VAL_AC_VOLTS,           0,    0,    "ACV",    0},   
+        {@REPLACE[MacroPrefix]_VAL_DC_CURRENT,         0,    0,    "DCA",    0}, 
+        {@REPLACE[MacroPrefix]_VAL_AC_CURRENT,         0,    0,    "ACA",    0},
+        {@REPLACE[MacroPrefix]_VAL_AC_PLUS_DC_VOLTS,   0,    0,    "ACDCV",  0},  
+        {@REPLACE[MacroPrefix]_VAL_AC_PLUS_DC_CURRENT, 0,    0,    "ACDCA",  0},  
+        {@REPLACE[MacroPrefix]_VAL_FREQUENCY,          0,    0,    "FREQ",   0},                  
+        {@REPLACE[MacroPrefix]_VAL_DC_POWER,           0,    0,    "DCW",    0},          
+        {@REPLACE[MacroPrefix]_VAL_AC_POWER,           0,    0,    "ACW",    0},          
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable  attrMeasureFunctionRangeTable =       
+    {
+        IVI_VAL_DISCRETE,                   
+        VI_FALSE,                           
+        VI_FALSE,                           
+        VI_NULL,                            
+        attrMeasureFunctionRangeTableEntries,      
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureFunction_WriteCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViInt32 value)
+{
+    ViStatus      error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the measurement function.  The 
+        following example shows how to use a range table to look up the 
+        correct command.
+
+    ViString cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrMeasureFunctionRangeTable, VI_NULL,
+                                              VI_NULL, VI_NULL, VI_NULL, &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, "MEAS:FUNC %s;", cmd));                                                                                              
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureFunction_ReadCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the measurement function.  The 
+        following example shows how to send a query to the instrument, read 
+        a response, and look up the correct value using a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, "MEAS:FUNC?"));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrMeasureFunctionRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEASURE_TRIGGER_SOURCE -*/
+
+static IviRangeTableEntry attrMeasureTriggerSourceRangeTableEntries[] =
+    { 
+        {@REPLACE[MacroPrefix]_VAL_IMMEDIATE,       0,  0,  "IMM",     0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL,        0,  0,  "EXT",     0},
+        {@REPLACE[MacroPrefix]_VAL_SW_TRIG_FUNC,    0,  0,  "SW",      0},
+        {@REPLACE[MacroPrefix]_VAL_GPIB_GET,        0,  0,  "BUS",     0},
+        {@REPLACE[MacroPrefix]_VAL_TTL0,            0,  0,  "TTL0",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL1,            0,  0,  "TTL1",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL2,            0,  0,  "TTL2",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL3,            0,  0,  "TTL3",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL4,            0,  0,  "TTL4",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL5,            0,  0,  "TTL5",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL6,            0,  0,  "TTL6",    0},
+        {@REPLACE[MacroPrefix]_VAL_TTL7,            0,  0,  "TTL7",    0},
+        {@REPLACE[MacroPrefix]_VAL_ECL0,            0,  0,  "ECL0",    0},
+        {@REPLACE[MacroPrefix]_VAL_ECL1,            0,  0,  "ECL1",    0},
+        {@REPLACE[MacroPrefix]_VAL_PXI_STAR,        0,  0,  "PXISTAR", 0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_0,          0,  0,  "RTSI0",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_1,          0,  0,  "RTSI1",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_2,          0,  0,  "RTSI2",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_3,          0,  0,  "RTSI3",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_4,          0,  0,  "RTSI4",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_5,          0,  0,  "RTSI5",   0},
+        {@REPLACE[MacroPrefix]_VAL_RTSI_6,          0,  0,  "RTSI6",   0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrMeasureTriggerSourceRangeTable =       
+    {
+        IVI_VAL_DISCRETE,                   
+        VI_FALSE,                           
+        VI_FALSE,                           
+        VI_NULL,                            
+        attrMeasureTriggerSourceRangeTableEntries, 
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureTriggerSource_WriteCallback (ViSession vi, 
+                                                                         ViSession io, 
+                                                                         ViConstString channelName, 
+                                                                         ViAttr attributeId, 
+                                                                         ViInt32 value)
+{
+    ViStatus      error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the measurement trigger source.
+        The following example shows how to use a range table to look up
+        the correct command.
+
+    ViString cmd;    
+
+    viCheckErr (Ivi_GetViInt32EntryFromValue (value, &attrMeasureTriggerSourceRangeTable, VI_NULL, 
+                                              VI_NULL, VI_NULL, VI_NULL, &cmd, VI_NULL));
+    
+    viCheckErr (viPrintf (io, "MEAS:TRIG:SOUR %s;", cmd));   
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureTriggerSource_ReadCallback (ViSession vi, 
+                                                                        ViSession io, 
+                                                                        ViConstString channelName, 
+                                                                        ViAttr attributeId, 
+                                                                        ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the measurement trigger source.
+        The following example shows how to send a command to the instrument,
+        read a response, and look up the correct value using a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr (viPrintf (io, "MEAS:TRIG:SOUR?"));
+    viCheckErr (viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+            
+    viCheckErr (Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerSourceRangeTable, value, 
+                                               VI_NULL, VI_NULL, VI_NULL, VI_NULL));
+
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_COUNT -*/
+
+static IviRangeTableEntry attrMeasureSampleCountRangeTableEntries[] =
+    {
+        {0,    4096,    0,    "",    0}, 
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable attrMeasureSampleCountRangeTable =       
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrMeasureSampleCountRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureSampleCount_WriteCallback (ViSession vi, 
+                                                                       ViSession io, 
+                                                                       ViConstString channelName, 
+                                                                       ViAttr attributeId, 
+                                                                       ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the sample count.
+
+    viCheckErr( viPrintf (io, "MEAS:COUN %ld;", value));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureSampleCount_ReadCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the sample count.
+
+    viCheckErr( viPrintf (io, "MEAS:COUN?"));
+    viCheckErr (viScanf (io, "%ld", value));   
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_OFFSET -*/
+
+static IviRangeTableEntry attrMeasureSampleOffsetRangeTableEntries[] =
+    {
+        {0,    4096,    0,    "",    0}, 
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable attrMeasureSampleOffsetRangeTable =       
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrMeasureSampleOffsetRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureSampleOffset_WriteCallback (ViSession vi, 
+                                                                        ViSession io, 
+                                                                        ViConstString channelName, 
+                                                                        ViAttr attributeId, 
+                                                                        ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the sample offset.
+
+    viCheckErr( viPrintf (io, "MEAS:OFFS %lf;", value));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureSampleOffset_ReadCallback (ViSession vi, 
+                                                                       ViSession io, 
+                                                                       ViConstString channelName, 
+                                                                       ViAttr attributeId, 
+                                                                       ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the sample offset.
+
+    viCheckErr( viPrintf (io, "MEAS:OFFS?"));
+    viCheckErr (viScanf (io, "%lf", value));   
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_INTERVAL -*/
+
+static IviRangeTableEntry attrMeasureSampleIntervalRangeTableEntries[] =
+    { 
+        {0.0,    1.0,    0,    "",    0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };   
+static IviRangeTable  attrMeasureSampleIntervalRangeTable =       
+    {
+        IVI_VAL_RANGED,                   
+        VI_TRUE,                           
+        VI_TRUE,                           
+        VI_NULL,                            
+        attrMeasureSampleIntervalRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureSampleInterval_WriteCallback (ViSession vi, 
+                                                                          ViSession io, 
+                                                                          ViConstString channelName, 
+                                                                          ViAttr attributeId, 
+                                                                          ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the sample interval.
+
+    viCheckErr( viPrintf (io, "MEAS:INT %lf;", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasureSampleInterval_ReadCallback (ViSession vi, 
+                                                                         ViSession io, 
+                                                                         ViConstString channelName, 
+                                                                         ViAttr attributeId, 
+                                                                         ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the sample interval.
+
+    viCheckErr (viPrintf (io, "MEAS:INT?"));   
+    viCheckErr (viScanf (io, "%lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+

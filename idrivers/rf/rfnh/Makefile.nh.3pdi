@@ -1,0 +1,49 @@
+#warning: the following must be set prior to running any of the makefiles
+# target <release>
+# set_os <release>
+# setenv UNISON_ADDON_DEV <addon_dir>
+#
+# i.e:
+# setenv UNISON_ADDON_DEV $CUSTOMER_DIR/../3pdi/i686_linux_2.6.9
+
+#------------------------------------------------------------------------------
+# include the 3pdi makefile.
+#------------------------------------------------------------------------------
+
+include $(CUSTOMER_DIR)/../3pdi/$(ARCH_NAME)/make/common.mk
+
+ARCH_TYPE = $(shell $(ARCH))
+
+all::
+	gmake --directory=config all
+	gmake --directory=idrivers all
+	gmake --directory=diagnostics all
+#	gmake --directory=fpga all
+ifeq "$(ARCH_TYPE)" "i686"
+	/bin/ln -sf i686_linux_2.6.9 i686_linux_2.6.18
+endif
+
+test::
+#	gmake --directory=config test
+#	gmake --directory=idrivers test
+
+clean::
+	gmake --directory=config clean
+	gmake --directory=idrivers clean
+	gmake --directory=diagnostics clean
+#	gmake --directory=fpga clean
+ifeq "$(ARCH_TYPE)" "x86_64"
+	$(RM) -rf x86_64*
+else
+	$(RM) -rf i686_linux_*
+endif
+
+# delete LTXC NIGHTHAWK libraries to be able to use NIGHTHAWK addon libraries
+# works only on private builds (delete permission required)
+# restore LTXC NIGHTHAWK by copying the libraries back from release
+#use_addon::
+#	gmake --directory=config use_addon
+#	gmake --directory=idrivers use_addon
+
+
+

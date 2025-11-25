@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+
+<!-- NOTE: To error check this code, copy/paste the whole file into the validator at: http://www.w3schools.com/xml/xml_validator.asp -->
+<template>
+<!-- This is a comment -->
+   <name>BIFGroup</name>
+   <description>Create a .h and a .cpp for a new BIFGroup</description>
+
+   <!-- These are the variables which will be substituted into the template body -->
+   <variable>
+      <label>BIFGroup Name</label>
+      <defaultValue>MyBIF</defaultValue>
+      <symbol>1</symbol>
+      <description>This is the public instantiated BIFGroup name</description>
+   </variable>
+   <variable>
+      <label>BIF Task Function</label>
+      <defaultValue>Task1</defaultValue>
+      <symbol>2</symbol>
+      <description>This is the name of the task function</description>
+   </variable>
+
+   <!-- These are the files to be generated from this template -->
+   <file>
+      <filename>${1}.h</filename>
+      <body>
+         <!-- Important. The CDATA tag escapes the code inside so that the XML parser
+              will not try to parse it -->
+<![CDATA[
+#include <Unison.h>
+#include <BIFGroup.h>
+
+class ${1}Class : public BIFGroup
+{
+public:
+   ${1}Class () : BIFGroup ("${1}", "${1}Class", "${1}Filter", "${1}SubFilter") {}
+   bool ${2} (/* multisite task function parameters here */);
+
+#pragma UTL BIFGroupTask ${2}PerSiteTask "This is the execute function" BIF_GROUP_MT_PER_SITE
+
+   bool ${2}PerSiteTask (/* single site task function parameters here */);
+};
+
+extern ${1}Class ${1};
+]]>
+      </body>
+   </file>      
+   <file>
+      <filename>${1}.cpp</filename>
+      <body>
+         <!-- Important. The CDATA tag escapes the code inside so that the XML parser
+              will not try to parse it -->
+<![CDATA[
+#include "${1}.h"
+#pragma UTL BIFGroupInstantiate ${1}Class
+${1}Class ${1};
+
+bool ${1}Class::${2} (/* multisite task function parameters here */)
+{
+   return Execute ("${2}PerSiteTask" /*, multisite task function parameters here */);
+}
+
+bool ${1}Class::${2}PerSiteTask (/* single site task function parameters here */)
+{
+   // single-site task function implementation here
+   return true;
+}
+]]>
+      </body>
+   </file>      
+</template>

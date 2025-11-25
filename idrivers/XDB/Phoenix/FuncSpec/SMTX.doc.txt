@@ -1,0 +1,1256 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|SmartMatrix Fpga                                                                                                                                     |
+|xxx-xxxx-00 Rev.  0.6                                                                                                                                |
+|                                                                                                                                                     |
+|Revised: 21-Feb-2014 16:50                                                                                                                           |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+
+
+
+
+
+
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1     INTRODUCTION     3
+Figure 1 Osprey Instrument overview     3
+1.1   Key Requirements 3
+1.2   Smart Matrix relay topology 4
+Figure 2 Smart Matrix Node - user view  4
+2     REFERENCE  4
+2.1   Terminology      4
+Table 1: Terminology   4
+2.2   Reference Documents    4
+Table 2: Reference Documents 4
+3     Design Detail    5
+3.1   Block Diagram    5
+Figure 3 SMTX FPGA - Top level structure     5
+3.2   Generic Relay layout   5
+Figure 4 Smart Matrix Node - Generic relay layout  5
+Figure 5 Smart Matrix Node - Generic register bit definition  6
+3.3   Spi-IP module    6
+Figure 6 Generic SpiBus IP module 6
+3.4   Resource mapped Relay register    6
+Figure 7 Smart Matrix node - Resource map layout   7
+3.5   Fifo data path for Relay data and wait commands    7
+Figure 8 SMTX Functional dataflow model 7
+3.6   Example connection sequence 8
+3.6.1 Throttling Commands in the Hardware so the SW won't need to.  9
+4     Register Interface     9
+4.1   SMTX Register Map      9
+4.2   Matrix Registers 10
+4.3   SpiBus-IP Registers    12
+5     Instrument specializations  14
+5.1   Relay output level / polarity part of Instrument IO cell definition 14
+5.2   DCTMx Specifics  15
+Figure 9 DCTMx relay topology     15
+5.2.1 DCTMx's Matrix Difference Imposed by lack of Board Space      16
+5.2.2 DCTMx's Matrix Short Circuit Protection Verses Instrument Performance    16
+5.2.3 Software Control of the DCTMx Smart Matrix   16
+Figure 10 DCTMx resource node assignment     16
+5.3   QFVIx Specifics  17
+Figure 11 QFVIx relay topology    17
+5.3.1 Protecting the Sense Matrix's PhotoMOS Switches    17
+5.3.2 Transient Blocking Units (TBU)    17
+5.3.3 QFVI Shared LF Smart Matrix limitation 18
+Figure 12 QFVIx - Shared LF path  18
+5.3.4 Force/Sense Relay Coordination    19
+5.3.5 SW Control of the QFVI Matrix     19
+Figure 13 QFVIx resource node assignment     19
+5.3.6 Using the Smart Matrix to Series QFVIx Channels for Higher Voltages 19
+Figure 14 QFVIx Smart Matrix usage in channel stacking   20
+5.4   HVVIx Specifics  21
+Figure 15 HVVIx relay topology    21
+5.4.1 Protecting the Sense Matrixes     21
+5.4.2 Force/Sense Relay Coordination    21
+5.4.3 Software Control of the HVVI      22
+Figure 16 HVVIx resource node assignment     22
+5.5   QTMPx Specifics  22
+Figure 17 QTMPx relay topology    22
+5.5.1 Protection the Matrix from Short Circuits    22
+5.5.2 Extra Relay for Transmission Line Improvement      22
+5.5.3 Software Control of the QTMPx Smart Matrix   23
+Figure 18 QTMPx resource node assignment     23
+6     Document control 23
+6.1   Revision History 23
+6.1   Doc drawings     23
+Figure 19 Visio Drawings     23
+
+
+
+
+
+
+
+
+
+INTRODUCTION
+
+This document defines the architecture of the Smart Matrix FPGA used on the Osprey system instruments.
+
+                                                                      [pic]
+
+Figure 1 Osprey Instrument overview
+
+The Smart Matrix FPGA is responsible for controlling the smart matrix relays that are being inserted between the ported instrument and the DUT
+site.  Its control will come via the CPIxp's[1] SPI bus.  The Smart Matrix's status information will be returned to the CPIxp FPGA via a
+sideband signals connected to the CPIxp's new I/O port.  This will permit other portions of the CPI to poll and propagate its status.
+
+1 Key Requirements
+
+   Smart Matrix FPGA is designed to achieve the following:
+
+      . Provide SW control of the SmartMatrix relays without impacting the ported instrument register space.
+      . Provide relay state (on/off) change knowledge and with an active delay accumulator.
+      . Provide SW initiated HW wait-delay.
+      . Provide a Relay Data Fifo to allow multiple relay commands and waits to be queued by the SW.
+      . Support CPI based status polling of the Fifo busy status and the delay counter status.
+      . Detect Dataflow error conditions to indicate if any data was lost / incorrectly read.
+      . Provide relay delay definition for on / off delay values.
+
+
+
+2 Smart Matrix relay topology
+
+                                                                      [pic]
+
+Figure 2 Smart Matrix Node - user view
+
+SmartMatrix is targeted as a generic capability that can be supported on any instrument DUT connection path as shown in Figure 2.  This provides
+the user the ability to:
+
+Connect the instrument to any one of N-DUT connections.
+Connect either or both of the Alt Instruments to any one of the DUT connections.
+
+
+
+
+
+
+
+REFERENCE
+
+
+1 Terminology
+
+   Terms, acronyms, and special-use words in this document. Also see next section on Document Conventions
+
+
+Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|                               |                                                                                                                     |
+|                               |                                                                                                                     |
+|                               |                                                                                                                     |
+
+
+2 Reference Documents
+
+The following documents or files are pertinent to this Specification.
+
+Table 2: Reference Documents
+
+|    |DESCRIPTION                  |DOCUMENT            |Location/URL etc.                                                                    |
+|1   |CPIx Functional Specification|                    |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/CPIx        |
+|2   |SmartMatrix user module / Sw |                    |http://pdeng.ltx.com/projects/Osprey/Software_Development/SmartMatrixConcept.pdf     |
+|    |concept                      |                    |                                                                                     |
+|3   |SpiBus IP module             |                    |http://pdeng.ltx.com/projects/Osprey/Software_Development/SpiBusIPModule.pdf         |
+|4   |InstrConfig and developers   |                    |http://pdeng.ltx.com/projects/UTL/Worksheets/InstrConfigDriver.pdf                   |
+|    |guide                        |                    |                                                                                     |
+Design Detail
+
+
+1 Block Diagram
+
+                                                                      [pic]
+
+Figure 3 SMTX FPGA - Top level structure
+
+
+The SmartMatrix is controlled by the SMTX Fpga.  This contains the relay control and delay support to indicate when active relays changes are in
+process. It provides Fifo'd data path to support efficient handling by the system SW through a SPI communication interface with runtime status
+signals.
+
+The FPGA is SW loaded through the JTag interface as is standard on all the Osprey instruments in the Phoenix system infrastructure.
+
+
+2 Generic Relay layout
+
+
+While the exact number and type of relays will differ based on the instrument's individual requirements all implementations should support at a
+minimum the connections shown in Figure 4, below and matching register format in Figure 5.
+       [pic]
+
+Figure 4 Smart Matrix Node - Generic relay layout
+
+
+The Smart Matrix's of individual instruments are permitted to have additional relays and to support fancier interconnects as may be useful to
+that particular instrument or signal.
+                                                                      [pic]
+
+Figure 5 Smart Matrix Node - Generic register bit definition
+
+The relays are controlled using an 8bit-data, 8bit mask-enabled interface, allowing zero to all relays to be changed without the SW needing to
+include the register current state.  When the Mask bit is 0 the current state of the register is not changed for this bit.  When the Mask bit is
+1, the relay state will be updated to match the data value.
+The relay data bit definitions are:    (1bit per relay, 1 = relay connected, 0 = relay open)
+      Port selection A-D     Bits 0-3.
+      Alt path A/B           Bits 4,5.
+      Misc support           Bits 6,7.    (as needed for instrument specialization)
+
+The FPGA maintains the prior stated of each bit and when changed, provides an on/off Delay selection.  Bits that do not change trigger no delay.
+ The longest delay for any given register transaction is accumulated with the existing delay with the largest value becoming the current delay.
+
+
+Transactions to this register do not wait for the delay, they only accumulate into the active delay.
+
+3 Spi-IP module
+
+
+Access to the SMTX Fpga is provided through a generic SpiBus IP module. This provides a Resource based register model to the system SW, as
+described in Reference[3] "SpiBus IP Module.  This is modeled from the system supported SegBus IP module described in Section 4.5 of
+Reference[4] "Instrument developers" guide.
+
+                                                                      [pic]
+
+Figure 6 Generic SpiBus IP module
+
+
+This interface includes a status and Fpga revision register for the system SW to access as needed.  Three status bits are direct exposed from
+the IP, and are intended to be tied directly to a device output for external visibility.
+
+One status bit is dedicated as a busy status.  The externally exposed busy status includes the SPI-CS/ active signal state and provides for
+overlap with the internal busy to assure there is not a possibility of a non-busy status to be detected by any external device.
+
+4 Resource mapped Relay register
+
+The SmartMatrix relay register is implemented using the resource select support provided by the SpiBus IP module and supported by the system SW.
+ Each individual resource represents 1 SmartMatrix node, with separate nodes defined for HF/HS/LF/LS on each instrument channel.
+
+
+                                                                      [pic]
+
+Figure 7 Smart Matrix node - Resource map layout
+
+
+The resource select support allows the SW to program any number of resources in parallel.  Combining this with the mask-enabled relay control
+data, this allows the SW to efficiently transition the SmartMatrix connection.  The SW can combine relays program commands in 1 transaction or
+accumulate open / close conditions across several transactions. Then perform the required wait delay.
+
+This parallel operation is of particular importance when controlling HF/HS/LF/LS lines in unison with or without channel ganging, in Make-before-
+Break and Break-before-Make connection sequences.
+
+
+5 Fifo data path for Relay data and wait commands
+
+
+[pic]
+
+Figure 8 SMTX Functional dataflow model
+
+
+The dataflow model uses a single delay management state machine and data-fifo for the entire chip.   The fifo buffers relay data write and sw
+initiated wait commands. Writes to the relay register accumulate delay for the bits that changed with the transaction, but do not wait for the
+delay.  A wait is only initiated with a wait command which can include a delay value to accumulate in the Delay Accumulator.
+
+The path includes OR'ing structure across all relays to determine the longest delay value for each transaction.   The per-relay On / Off value
+is defined as an 3bit value, supporting 8 delays across all relays supported by the chip.  The setup of the On/Off values (per-relay) and 8
+delays (per-chip) is a 1 time setup item when the SW first inventories and configures the Instrument.  The SW is responsible to determine the
+assignment of the 8 delay values to match the HW OR'ing requirements.  Smallest Delay = value 0, Largest Delay = value 7.
+
+The HW or'ing of the relay change across the chip occurs with an 8bit wire-or'd style ChangeBus.  If a relay changes, it or's it's On/Off change
+value onto the ChangeBus, based on bit#.  IE. Change value 0 = set bit0 on, Change value 5 = set bit5 on, no change = no bits affected.  The
+transaction delay is determined by the highest bit set on the ChangeBus.  This accumulated in to the current delay value, with the larger of the
+two becoming the new delay.
+
+When a wait command is processed out-of the fifo, the delay value is accumulated into the delay accumulator. Processing the fifo then waits for
+the current delay time to expire, which if there were no changes is immediate.
+
+Reads are not fifo'd.  Reads on the relay data or initialization data is when the fifo is active will set the error flag and return undetermined
+results.  Reads of the Wait and Status register are supported at any time and return the current delay / status values.
+
+6 Example connection sequence
+
+
+An example sequence is described below.
+
+   Channel 1,2 = PortA HF+LF track.     (HS / LS always track associated HF / LF path)
+   Channel 3 HF = PortB,  LF = Port D
+   Chanel 4-8 not affected.
+
+   1. Open other Port connections.  Break before Make rule for Port change
+
+      RsrcSelect = 0x03030000  ( Channel 1,2 HS,LS selected,  Sense before Force on Break)
+    ** RegData    = 0x0e00           (  Open Port B, C, D  )                              ** Any prior Fifo wait request is honored.
+
+      RsrcSelect = 0x00040000  ( Channel 3 HS selected)
+      RegData    = 0x0d00           (  Open Port A, C, D )
+
+      RsrcSelect = 0x04000400  ( Channel 3 LS selected)
+      RegData    = 0x0700           (  Open Port A, B, C )
+
+    Fifo-Wait(0).       Sense before Force for Break.
+
+      RsrcSelect = 0x00000303  ( Channel 1,2 HF,LF selected, Force after Sense on Break)
+    ** RegData    = 0x0e00           (  Open Port B, C, D )       ** Fifo holds till delay counts down to 0.  If no change, no delay.
+
+      RsrcSelect = 0x00000004  ( Channel 3 HF selected)
+      RegData    = 0x0d00           (  Open Port A, C, D )
+
+      RsrcSelect = 0x00000400  ( Channel 3 LF selected)
+      RegData    = 0x0700           (  Open Port A, B, C  )
+
+    Fifo-Wait(0).       Force after Sense for Break.
+
+   2. Close selected Port connection.  Make after Break rule for Port change.
+                             Also Make before Break on Alternate path change.
+
+      RsrcSelect = 0x00000303  ( Channel 1,2 HF,LF selected,  Force before Sense on Make)
+    ** RegData    = 0x0101           (  Close Port A )             ** Fifo holds till delay counts down to 0.  If no change, no delay.
+
+      RsrcSelect = 0x00000004  ( Channel 3 HF selected)
+      RegData    = 0x0202           (  Close Port B )
+
+      RsrcSelect = 0x00000400  ( Channel 3 LF selected)
+      RegData    = 0x0808           (  Close Port D )
+
+    Fifo-Wait(0).    Force before Sense for Make.
+
+      RsrcSelect = 0x03030000  ( Channel 1,2 HS,LS selected,  Sense after Force for Make)
+    ** RegData    = 0x0101           (  Close Port A )             ** Fifo holds till delay counts down to 0.  If no change, no delay.
+
+      RsrcSelect = 0x00040000  ( Channel 3 HS selected)
+      RegData    = 0x0202           (  Close Port B )
+
+      RsrcSelect = 0x04000000  ( Channel 3 LS selected)
+      RegData    = 0x0808           (  Close Port D )
+
+    Fifo-Wait(0).    Sense after Force for Make.
+
+   3. Connect Instrument, using SW managed sequence with other instrument(s) / bus sections.
+
+    ** SW waits for SmartMatrix connection to complete to this point, before changing legacy relay state.
+
+      SW writes to legacy QFVI path control register to close Instrument path on Channels 1,2,3.  (Legacy registers)
+      SW writes Fifo-Wait(** With Legacy Relay Delay value **).
+
+   4. Open Alternate path connection.  Break after Make on Alternate path change.
+
+      RsrcSelect = 0x07070000  ( Channel 1,2,3 HS,LS selected, Sense before Force on Break)
+    ** RegData    = 0x0300           (  Open Alt Path A&B )              ** Fifo holds for instrument connection delay to expire.
+
+    Fifo-Wait(0).   Sense before Force for Break.
+
+      RsrcSelect = 0x00000707  ( Channel 1,2,3 HF,LF selected, Force after Sense on Break)
+    ** RegData    = 0x0300           (  Open Alt Path A&B )   ** Fifo holds till delay counts down to 0.  If no change, no delay.
+
+    Fifo-Wait(0).   Force after Sense for Break.
+
+   5. SW accumulates Instrument TagDelay and continues with other activities.
+      SW will check for error conditions at the end of each test-flow.
+
+NOTE: With the Resource control the SW can control any / all relays with a minimum # of transactions to in effect parallelize the relay
+switching process to minimize the transient effects on the signal path.
+The above registers are not intended to be a complete representation of all the QFVIx's smart matrix registers.  Other registers within the
+device will be needed to define the open/close delays as well as to define what if any rules (like simultaneous sense line connection detection)
+should be enforced by the assertion of the error status line.
+
+1 Throttling Commands in the Hardware so the SW won't need to.
+
+In the above software sequence of the software only waits for the HW when it needs to mix legacy registers and SmartMatrix register
+transactions.  This includes the completion of the connection sequence where the final changes are initiated but not wait for directly.  The SW
+and Phoenix - CPI infrastructure provide a Tagging object which the SW accumulates across instruments so that it can continue with non-delay
+dependent operations, and only wait for the delay when needed in the HW setup operation.  Such as changing a DUT level, or beginning test
+execution.
+
+
+
+
+
+
+Register Interface
+
+
+1 SMTX Register Map
+
+<Fpga name=SMTX>
+      Section 1 = Matrix functional registers
+      Section 2 = SpiIP registers  (with overall status)
+
+2 Matrix Registers
+
+<Module name=MTX>
+
+|Address       |Name                    |Function                                                                            |
+|0x0020        |RLY                     |Fifo'd Resource based SmartMatrix Node control register                             |
+|0x0024        |WAIT                    |Fifo wait for delay action register                                                 |
+|0x0030        |DSEL_P                  |Relay Delay Select Pointer register                                                 |
+|0x0034        |DSEL                    |Relay On / Off delay value selection (one per relay)                                |
+|0x0038        |DVAL_P                  |Delay value pointer, and Fifo / StateMachine reset                                  |
+|0x003C        |DVAL                    |Delay value                                                                         |
+
+<Register size=16, resources=0-63>
+
+1: RLY
+This controls one SmartMatrix node, with a mask-enable for each relay control bit.  Each transaction updates the delay accumulator with the
+largest change delay based on what bits actually changed. Each bit has an associated change to 1 or change to 0 delay value, provided by the
+DSEL register.  The resource selection allows multiple nodes to be programmed in parallel.
+
+There is a fifo in front of this for accumulating a sequence of relay and SW programmed wait transactions.  Transactions to this register do not
+wait for the delay.  The SW must control writes to this register to assure the FIFO is not over-flowed.
+
+Group reads of are undefined.  Reads are only valid for single resource (node) selection.  Reads transactions do not go in the Fifo and if
+performed with an active Fifo will return undetermined results and set the F_ERR bit.
+
+This register triggers feedback to the SpiIP BUSY, DELAY, F_OVF, F_25, F_50, F_ERR status bits.
+
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay control / state.                                                                    |
+|            |          |            |Bit[3:0] = PortD..A                                                                             |
+|            |          |            |Bit[5,4] = AltB,A                                                                               |
+|            |          |            |Bit[7,6] = MiscY,X                                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+2: WAIT
+Writing to this register will trigger a delay wait operation for the RLY register fifo when the transaction is processed. The delay wait delay
+is the max of the programmed value or the current delay.  This transaction will accumulate in the fifo.
+
+Reading this register returns the current delay value and will not accumulate in the Fifo.
+
+This register triggers feedback to the SpiIP BUSY, DELAY, F_OVF, F_25, F_50 status bits.
+
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |W         |0           |NO_WAIT: if 1 do not wait for delay, only update value into the delay accumulator (if gt than   |
+|            |          |            |current accumulator value).                                                                     |
+|[14:13]     |R         |0           |unused:                                                                                         |
+|[12:0]      |RW        |0           |DLY: Delay value (1us lsb)                                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+3: DSEL_P
+This is a FPGA initialization register.  The register is the pointer to perRelay OnDelay / OffDelay selection.
+
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[14]        |WE        |0           |ID_WE: Write enable for bits[13:0]                                                              |
+|[13:9]      |R         |0           |Reserved:  ID expansion to 8192 relays architectural Max                                        |
+|[8:0]       |RW        |0           |ID: Relay ID.  Bits[2:0] represent Bit#. Bits[8:3] represent Resource#.                         |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+4: DSEL
+This is a FPGA initialization register.  This is the relay Delay Selection setup register.
+This is a hydrant based register with 1 value per relay supported in the FPGA
+
+The ON / OFF field is a BIT value that is Ored across all relays for each RLY transaction.  The highest order bit is priority encoded and
+selects the delay value for the transaction.  The SW is responsible to assure the largest delay is in DVAL[7] and the smallest delay is in
+DVAL[0]
+
+Access to this register while BUSY will cause undetermined results in the delay handling mechanism and trigger F_ERR.
+
+<Memory depth=512, pointer=DSEL_P, field=ID />
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[6:4]       |RW        |0           |ON: Delay value selection id when relay turns ON. Largest ID wins                               |
+|[3]         |R         |0           |unused:                                                                                         |
+|[2:0]       |RW        |0           |OFF: Delay value selection id when relay turns OFF. Largest ID wins                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+5: DVAL_P
+This is a FPGA initialization register.  The register is the pointer to the DVAL register.
+
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |WE        |0           |FIFO_RESET_WE:                                                                                  |
+|[14]        |W         |0           |FIFO_RESET: Trigger to reset the Fifo / Delay state-machine.                                    |
+|[3]         |R         |0           |PTR_WE:                                                                                         |
+|[2:0]       |RW        |0           |PTR: Delay pointer (auto-inc on R/W access to DVAL)                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+6: DVAL
+This is a FPGA initialization register.
+This is a hydrant based register with 8 possible delay values.
+
+The Delays are determined by oring the RD_SEL values together for a given register transaction.  The largest selects the delay. This requires
+that the delays be loaded in delay order.
+DVAL[7] = Largest delay.
+DVAL[0] = Smallest delay.
+
+Access to this register while BUSY will cause undetermined results in the delay handling mechanism and trigger F_ERR.
+
+<Memory depth=8, pointer=DVAL_P, field=PTR />
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:13]     |R         |0           |unused:                                                                                         |
+|[12:0]      |R         |0           |DLY: Delay value (1us LSB)                                                                      |
+
+
+</BitField>
+</Register>
+</Module>
+
+3 SpiBus-IP Registers
+
+<Module name=SpiIP>
+These register are part of the generic SpiRegBus IP module.  The status register content is specialized for the SMTX status interface.
+
+|Address       |Name                    |Function                                                                            |
+|0x0000        |STATUS                  |Module status register                                                              |
+|0x0004        |FPGA_REV                |FPGA Revision                                                                       |
+|0x0008        |SPI_LFSR                |Spi LFSR test register                                                              |
+|0x000C        |FPGA_DIAG               |FieldNames: B0, B1, B2, B3                                                          |
+|0x0010        |RSRC_MSK                |Resource Mask hydrant                                                               |
+|0x0014        |RSRC_MSK_P              |Resource Mask Hydrant pointer                                                       |
+
+<Register size=16>
+
+7: STATUS
+This is dedicated 16bit status register for the module.  The contents are shifted out on the Address/Resource cycle of every transaction.  For a
+quick 8bit status check, the upper 8 bits are shifted out.
+
+The error, busy, and delay bits are externally exposed on the SMTX Fpga so they can be included on a top-level Instrument status register which
+is pollable by the CPI module.   The external Busy status includes the device /CS (chip Select) status so the CPU see's a data-path inclusive
+Busy Status.
+
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |R         |0           |Reserved:  Hardwired to 0. Supporting IP feed of status on to SPI-DO pin.                       |
+|[14]        |R         |0           |ERROR: Or of err bits listed above (F_OVF, F_ERR).                                              |
+|[13]        |R         |0           |BUSY: Module is processing the fifo / executing a wait command.                                 |
+|[12]        |R         |0           |DELAY: Module has a delay active.                                                               |
+|[11]        |RC        |0           |F_ERR: Illegal read/write performed with active Fifo.                                           |
+|[10]        |RC        |0           |F_OVF: Fifo was over flowed                                                                     |
+|[9]         |R         |0           |F_50: Fifo is more than 50% full                                                                |
+|[8]         |R         |0           |F_25: Fifo is less than 25% full                                                                |
+|[7:0]       |R         |0           |Undefined:  User defined status bits                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+8: FPGA_REV
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:12]     |R         |-           |MAJOR: Major version number                                                                     |
+|[11:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+9: SPI_LFSR
+This register is intended for SpiBus data robustness testing with the BusSmash mechanism.
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |SEED: Current value for the 32-bit LFSR represented by the polynomial 2**(16) + 2**(15) +       |
+|            |          |            |2**(13) + 2**(4) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next |
+|            |          |            |number in the sequence. Writing to this register updates the SEED and generates an error if the |
+|            |          |            |write value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error |
+|            |          |            |bit.                                                                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+10: FPGA_DIAG
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |RW        |0           |B1: data (TBD)                                                                                  |
+|[7:4]       |RW        |0           |N1: data (TBD)                                                                                  |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+11: RSRC_MSK
+<Memory depth=64, pointer=RSRC_MSK_P, field=ADR />
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 16 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations depending on the number of total resources (MAXR) specified.                          |
+
+</BitField>
+</Register>
+<Register size=16>
+
+12: RSRC_MSK_P
+<BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:13]     |R         |0           |MAXR : Max Resource Number set by module strapping (design hardwire).                           |
+|            |          |            |0= no resources, 1=16, 2=32, 3=64, ... 7= 1024                                                  |
+|[12:10]     |R         |0           |Unused:                                                                                         |
+|[9]         |RC        |0           |SPI_LFSR_ERR: This error is asserted when the value being written to SPI_LFSR does not match the|
+|            |          |            |LFSR value produced using the current value of SPI_LFSR.                                        |
+|[8]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[7]         |WE        |0           |ADR_WE:                                                                                         |
+|[6:0]       |RW        |0           |ADR: Pointer to next 16bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+</BitField>
+</Register>
+</Module>
+</Fpga>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Instrument specializations
+
+
+1 Relay output level / polarity part of Instrument IO cell definition
+
+The instrument specialization of the SmartMatrix provides the output polarity / level / power-rail definition out-side of the SmartMatrix logic
+module, maintaining a consistent system level usage model.  This can be implemented in a top-level device pin definition or in a specialize pin
+IO logic definition module.
+
+
+2 DCTMx Specifics
+
+The DCTMx instrument card has four 4 channel instruments on it:  Four DC Stable Sources, four DC Meters, four Audio Sources, and four Audio
+Meters.  Each of these four channel instruments will be further expanded out by the DCTMx's smart matrix to four times that number of ports.
+[pic]
+
+Figure 9 DCTMx relay topology
+
+
+1 DCTMx's Matrix Difference Imposed by lack of Board Space
+
+The DCTMx instrument's Smart Matrix is missing the ALT_B connections found on the other instruments due to a lack of board space to fit the
+required relays.
+
+2 DCTMx's Matrix Short Circuit Protection Verses Instrument Performance
+
+The DCTMx instrument's Smart Matrix presents some real challenges when it comes to deciding how and if we should protect the hardware from being
+destroyed when miss-programmed.  The DCTMx instrument is a real high performance instrument and we as designers must be extremely careful not to
+do anything that will diminish its performance.  I have in the diagram above suggested some locations where I think we might add some protection
+without risking too much.  But what even simple questions like to what voltages and over currents should we protect against are up for
+discussion.  I think its best to start by defining for what and how we think users will use the DCTMx's smart matrix's alternate instrument
+paths for.
+        0. To substitute a low power vi instrument so as to conduct continuity and other simple parametric measurements on the devices pins.
+        0. To route the DCTMx instrument's outputs and inputs to various secondary device pins or secondary support circuits on the DUT board.
+           When this is done a small amount of instrument degradation may be involved.
+        0. Any other uses?
+It's unlikely the DCTMx's outputs will ever be connected to a device power pin so we shouldn't worry do much about a power VI blowing it up it
+matrix.  But what should we expect users to accidentally do wrong?
+I'm unlikely to be asking all the questions that need to be asked and I'm positive that I don't know the best answers to the questions I'm
+asking.  As a team we will need to work matters out.
+
+3 Software Control of the DCTMx Smart Matrix
+
+                                                                      [pic]
+
+Figure 10 DCTMx resource node assignment
+
+
+
+3 QFVIx Specifics
+
+The QFVIx instrument card has eight VI channels on it.  Each of these VI channels has HF, HS, LF, and LS lines which go to the DUT site area.
+The HF and LF force lines use a mechanical type relay, while the HS and LS inputs use a photoMOS relay.
+[pic]
+
+Figure 11 QFVIx relay topology
+
+
+
+1 Protecting the Sense Matrix's PhotoMOS Switches
+
+Closure of any two or more of a sense matrix's switches can easily blow up one or more photoMOS switches.  Connecting any one of the DUT sense
+pins to the instrument is perfectly safe.  The photoMOS switches each have maximum current carrying capacities of 40mA and on-resistances of
+approximately 100?.  On the DUT board sense lines are often be tied to low impedance force lines.  Shorting any two of these low impedance force
+lines together through smart sense matrix will spell instant death to the smart matrix's photoMOS switches.  Similarly connecting any of sense
+matrix's DUT's inputs which is connected to a low impedance source (i.e. Force line) to a low impedance alternate instrument at a different
+voltage potential will likely blow up photoMOS switches.
+
+2 Transient Blocking Units (TBU)
+
+We are planning to insert devices called "Transient Blocking Units" (TBU) into alternate instrument paths.   These are special semiconductor
+devices designed to function as circuit breakers.  Under normal operating conditions the devices act like a small valued resistor (about 60?).
+But once a certain trip value of current through the device has been reached the resistance of the device quickly rises limiting the current
+through the device to less than 1mA.  Both single ended and bidirectional devices of this sort are available.  Several devices with trip values
+greater the 100mA are available but at the ~20mA level that we would like to protect our photoMOS switches at our only choice appears to be the
+TBU-CX device which uses an external resistor to set the trip current threshold.
+
+3 QFVI Shared LF Smart Matrix limitation
+
+Lack of QFVIx board space has prompted us to share the LF Smart Matrix relays between the Channel Pairs.  This change can be visualized in the
+diagram below.  From a software/firmware control point of view the intention is to have separate registers for each of the channels/functions
+and then OR these together and send a single signal to the shared matrix relay.
+[pic]
+
+Figure 12 QFVIx - Shared LF path
+
+      Inside the QFVIx instrument's Smart Matrix FPGA separate registers are defined for Chan 1's and Chan 5's LF relays.  That is a register for
+      resource #8 with LF bits for channel 1 [LF1_ALT_B, LF1_ALT_A,  LF1_DUT_D, LF1_DUT_C, LF1_DUT_B, and LF1_DUT_A]  and a second register for
+      resource #12 with LF bits for channel 5 [LF5_ALT_B, LF5_ALT_A,  LF5_DUT_D, LF5_DUT_C, LF5_DUT_B, and LF5_DUT_A].
+      The outputs of these registers on a bit by bit basis are then or'd together to drive the shared LF relay driver.  LF15_relays = (LF1_relays
+      | LF5_relays) such that as long as either channel 1 (resource #8) or channel 5 (resource #12) wants a shared relay closed it will be
+      closed.  This same scheme is also applied to LF relays of channels 2&6, 3&7, and 4&8.
+
+
+4 Force/Sense Relay Coordination
+
+Timing of the QFVIx's force and sense relay state machines must coordinate with each other.  In general any force line connections should be
+guaranteed to finish before any matching sense line connections occur.  Conversely any sense line disconnections should be guaranteed to
+complete before the matching force line disconnections occur.
+
+5 SW Control of the QFVI Matrix
+
+                                                                      [pic]
+
+Figure 13 QFVIx resource node assignment
+
+
+The QFVI structure contains 8 channels with separate HF, LF, HS, LS nodes.  The SW can control these together or individually using the Resource
+control built into the data bus structure.
+
+
+6 Using the Smart Matrix to Series QFVIx Channels for Higher Voltages
+
+On the next page is a diagram showing how the QFVIx's Smart Matrix can be used to stack and unstuck QFVIx channels to permit greater than 60
+volt testing.
+
+In the diagram four DUTs are wired to QFVIx channel 1 and four others are tied to QFVIx channel 2.  Channel 1 and channel 2 can independently be
+used to test their DUTs with voltages anywhere in the +/-60 volt range.  But suppose there is some special test requiring more than 60 volts.
+Using the smart matrix along with the connections shown in the diagram channel 2 can be stacked under channel 1 so that channel 1's outputs can
+now operate +/-120 volts.  By switching around a few switches channel1 can be stacked under channel 2 so that channel 2's outputs can operate +/-
+120 volts.  Sure doing this requires these tests to be serialized but being able to stack and unstuck the supplies on the fly without requiring
+any DUT board relay is very cool.
+
+A word of caution unrelated to the Smart Matrix.  Because the QFVIx's channels 5..8 share the same rail power supplies as channel 1..4 the QFVIx
+instrument is restricted from some concurrent stacking combinations that might at first appear perfectly reasonable.  Please consult the manual
+before building your DUT board to avoid surprises.
+
+
+
+                                                                      [pic]
+
+Figure 14 QFVIx Smart Matrix usage in channel stacking
+
+
+4 HVVIx Specifics
+
+The HVVIx instrument card has eight VI channels on it.  Each of these VI channels has HF, HS, and LS lines which go to the DUT site area LF is
+shared across the board and connected to ground at the DUT site.   The HF, HS, and LS smart muxes are constructed out of reed relays.
+[pic]
+
+Figure 15 HVVIx relay topology
+
+
+1 Protecting the Sense Matrixes
+
+      Because the HVVI board uses relays throughout its HS and LS Smart matrixes there are somewhat fewer concerns with regards to damaging the
+      HVVI's sense matrix hardware due to closing various combinations of relays
+
+      Once we ran out of HVVx board space the above statement is no longer true as we have switched the HVVIx board's sense lines over to using
+      the same PhotoMOS  devices used on the QFVIx board's sense lines. We are at risk of users possibly blowing up some of these PhotoMOS
+      switching devices.  Unlike what we did on the QFVIx board we are not planning to add TBU devices to the smart matrix's alternate sense
+      lines.  We have never used TBU's in this manner before and would rather learn the ropes on one instrument before propagating this
+      technology to any further instruments.
+
+
+2 Force/Sense Relay Coordination
+
+As with the QFVI smart matrix design the timing of the force relays and sense relays must be carefully coordinated.
+
+3 Software Control of the HVVI
+
+                                                                      [pic]
+
+Figure 16 HVVIx resource node assignment
+
+
+
+5 QTMPx Specifics
+
+The QTMPx instrument card has four time measurement channels on it.  Each of these time measurement channels has an A, a B, and Trig input
+coming from the DUT site area.
+[pic]
+
+Figure 17 QTMPx relay topology
+
+
+1 Protection the Matrix from Short Circuits
+
+Like for the HVVII am proposing we use TBU-CA040-100WH devices to protect the hardware from short circuit conditions.
+
+2 Extra Relay for Transmission Line Improvement
+
+An extra relay is shown in the earlier QTMPx smart mux figure.  It is in the design so as to improve the transmission line performance of the
+paths from DUT(s) to instrument.  It will be opened automatically for the user whenever both of the ALT instrument relays are open.  It will
+however be necessary for DCV to be able to test this relay in some fashion. Whether this for test only relay control should be done through the
+bits in the regular connection register, say using the X/Y positions as is suggest in the following section, or through bits in a special
+control register associated with DCV is up for discussion.
+
+3 Software Control of the QTMPx Smart Matrix
+
+                                                                      [pic]
+
+Figure 18 QTMPx resource node assignment
+
+The above register definition is not intended to be a complete representation of all the QTMPx's smart matrix registers.  Other registers within
+the device will be needed to define the open/close delays as well as to define what if any rules (like simultaneous sense line connection
+detection) should be
+
+
+Document control
+
+
+1 Revision History
+
+|DATE               |Usr        |REV       |DESCRIPTION                                                                                                    |
+|01/27/2014         |WAF        |0.3       |Created                                                                                                        |
+|02/11/2014         |WAF        |0.4       |Added WAIT:NO_WAIT bit to allow SW update of DelayAccumulator value, and section 5.1 for in relay polarity     |
+|                   |           |          |provided in Instrument specialization.                                                                         |
+|02/24/2014         |WAF        |0.6       |Updated statusReg bit15 hardwire to 0, supporting IP design requirements.                                      |
+
+
+2 Doc drawings
+
+The following is a multi-page visio document which contains all the drawings used in this document.  The pictures in the document are "pasted
+special" as Enhanced Meta-pictures.  This keeps the file size small.  To access:
+   Select the object and "Right-Mouse-Button".
+   Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special" into the word document.
+   When finished, position the window back to the front page before closing the Visio frame.
+
+
+                                                                      [pic]
+
+Figure 19 Visio Drawings
+
+-----------------------
+ALT  A
+
+ALT  B
+
+DUT  A
+
+DUT  B
+
+DUT  C
+
+DUT  D
+
+Note the instrument's relay is not part of the smart matrix.
+
+DZ  DUT  D
+
+DZ  DUT  C
+
+DZ  DUT  A
+
+DZ  DUT  B
+
+Relay Characteristics
+PhotoMOS Type    AQV227NS
+Imax        50mA
+Vmax        200v
+Ron         50&!
+Tclose           500us
+Topen       200us
+Part#       611-0022-00
+Active Low ay is not part of the smart matrix.
+
+DZ  DUT  D
+
+DZ  DUT  C
+
+DZ  DUT  A
+
+DZ  DUT  B
+
+Relay Characteristics
+PhotoMOS Type    AQV227NS
+Imax        50mA
+Vmax        200v
+Ron         50?
+Tclose           500us
+Topen       200us
+Part#       611-0022-00
+Active Low FPGA Output Control
+
+
+Relay Characteristics
+PhotoMOS Type    AQV227NS
+Imax        50mA
+Vmax        200v
+Ron         50?
+Tclose           500us
+Topen       200us
+Part#       611-0022-00
+Active Low FPGA Output Controls
+
+
+Relay Characteristics
+Type        Reed
+Imax        0.75A/0.2A switch
+Vmax        50V
+Ron         <150m?
+Tclose           300us
+Topen       50us
+Part#       611-0106-01
+Active High FPGA Output Controls
+
+
+Relay Characteristics
+Type        Reed
+Imax        0.75A/0.2A switch
+Vmax        50V
+Ron         <150m?
+Tclose           300us
+Topen       50us
+Part#       611-0106-01
+Active High FPGA Output Control
+
+
+DCMx  ALT  A
+
+DCMx  ALT  B
+
+DCMx  DUT  A
+
+DC Meter
+Inputs
+
+DCMH/DCML
+per channel
+
+DCMx  DUT  B
+
+DCMx  DUT  C
+
+DCMx  DUT  D
+
+DCSx  ALT  A
+
+DCSx  ALT  B
+
+DCSx  DUT  A
+
+DC Source
+Sense
+
+DCSH/DCSL
+per channel
+
+DCSx  DUT  B
+
+DCSx  DUT  C
+
+DCSx  DUT  D
+
+DC Source
+Force
+
+DCFH/DCFL
+per channel
+
+DCFx  ALT  A
+
+DCFx  ALT  B
+
+DCFx  DUT  A
+
+DCFx  DUT  B
+
+DCFx  DUT  C
+
+DCFx  DUT  D
+
+ACFx  ALT  A
+
+ACFx  ALT  B
+
+ACFx  DUT  A
+
+Audio Source
+Outputs
+
+ACFH/ACFL
+per channel
+
+ACFx  DUT  B
+
+ACFx  DUT  C
+
+ACFx  DUT  D
+
+ACMx  ALT  A
+
+ACMx  ALT  B
+
+ACMx  DUT  A
+
+Audio Meter
+Inputs
+
+ACMH/ACML
+per channel
+
+ACMx  DUT  B
+
+ACMx  DUT  C
+
+ACMx  DUT  D
+
+                                                                        NC
+
+DZ input
+
+per board
+
+ACMx  DETOUR
+
+                                                                        ?
+
+                                                                        ?
+
+                                                                        ?
+
+                                                                        ?
+
+                                                                     Omitted
+
+                                                                     Omitted
+
+                                                                     Omitted
+
+                                                                     Omitted
+
+HF/LF ALT  A
+
+HF/LF ALT  B
+
+HF/LF   DUT  A
+
+HF/LF   DUT  B
+
+HF/LF_DUT   C
+
+HF/LF   DUT  D
+
+HS/LS  ALT  A
+
+HS/LS  ALT  B
+
+HS/LS   DUT  A
+
+HS/LS_DUT   C
+
+HS/LS   DUT  B
+
+HS/LS   DUT  B
+
+Relay Characteristics
+Type        Mechanical
+Imax        5A
+Vmax        220V
+Ron         <1? (50m? init.)
+Tclose           1ms/5mS
+Topen       1ms/3(5?)ms
+Active High FPGA Output Control
+
+
+Relay Characteristics
+PhotoMOS Type    AQV224NSZ
+Imax        40mA
+Vmax        400V
+Ron         100ohms
+Tclose           0.5ms
+Topen       0.2ms
+Active High FPGA Output Control
+
+
+Sense
+Inputs (HiZ)
+
+HS/LS
+per channel
+
+Force
+Outputs
+HF per channel
+
+LF only per pair of channels
+
+                                                                      TBU-CX
+
+                                                                      TBU-CX
+
+
+
+
+
+
+
+
+
+Relay Characteristics
+PhotoMOS Type    AQV224NSZ
+Imax        40mA
+Vmax        400V
+Ron         100ohms
+Tclose           0.5ms
+Topen       0.2ms
+Active Low FPGA Output Control
+
+
+Relay Characteristics
+Type        Reed
+Imax        1A/ switch 500mA
+Vmax        200V
+Ron         <0.15? (5m? init.)
+Tclose           400us
+Topen       200us
+Active High FPGA Output Control
+
+
+HF  ALT  A
+
+HF  ALT  B
+
+HF  DUT  A
+
+HF  DUT  B
+
+HF  DUT   C
+
+HF  DUT  D
+
+Force Outputs
+
+
+HF
+per channel
+
+HS/LS  ALT  A
+
+HS/LS  ALT  B
+
+HS/LS   DUT  A
+
+HS/LS_DUT   C
+
+Sense
+Inputs (HiZ)
+
+HS/LS
+per channel
+
+                                                                      TBU-CA
+
+                                                                      TBU-CA
+
+HS/LS   DUT  B
+
+HS/LS   DUT  D
+
+Relay Characteristics
+Type        Reed
+Imax         1A/500mA switch
+Vmax        100V
+Ron         <.2? (<.15? init.)
+Tclose           300us
+Topen       50us
+Part#       611-0109-01
+Active High FPGA Output Control
+
+A/B/Trig  ALT  A
+
+A/B/Trig  ALT  B
+
+A/B/Trig  DUT  A
+
+A/B/Trig  DUT  B
+
+A/B/Trig  DUT   C
+
+A/B/Trig  DUT  D
+
+Inputs
+
+A, B and Trig
+per channel
+
+
+
+                                                                     CAL BUS
+
+                                                                      Chan 5
+
+                                                                      Chan 1
+
+                                                                    Chan 5 HF
+
+                                                                    Chan 1 HF
+
+                                                                    Chan 15 LF
+
+                                                                    Chan 5 LF
+
+                                                             Tossed out these relays
+
+                                                                     Rail PS
+
+                                                                     LF1_bits
+
+                                                                     LF5_bits
+
+                                                                      Shared
+                                                                   LF Controls
+
+

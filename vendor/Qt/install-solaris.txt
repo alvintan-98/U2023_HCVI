@@ -1,0 +1,74 @@
+Steps to install Qt library into /vobs/vendor/Qt
+
+1.  Unzip the distribution file
+   
+    gunzip qt-x11-commercial-3.2.3.tar.gz
+
+2.  Untar 
+
+    tar xf qt-x11-commercial-3.2.3.tar
+
+3.  Set the appropriate ClearCase view
+    
+    cleartool setview <view_name>
+
+4.  Set path variables to the compiler and standard libraries
+
+    typeset -x QTDIR=/vobs/vendor/Qt/qt-x11-commercial-3.2.3-solaris
+    typeset -x PATH=/vobs/compilers/gnu/gcc-2.95.3/bin:$PATH
+    typeset -x LD_LIBRARY_PATH=/vobs/compilers/gnu/gcc-2.95.3/lib/gcc-lib/sparc-sun-solaris2.7/2.95.3/lib/gcc-lib/sparc-sun-solaris2.7/2.95.3:$LD_LIBRARY_PATH
+   
+5.  Set path variables to Qt binaries and libraries to be used in the build process
+
+    typeset -x PATH=$DOWNLOAD_DIR/qt-x11-commercial-3.2.3/bin:$PATH
+    typeset -x LD_LIBRARY_PATH=$DOWNLOAD_DIR/qt-x11-commercial-3.2.3/lib:$LD_LIBRARY_PATH
+
+    $DOWNLOAD_DIR is the directory to which the distribution package was downloaded
+
+6.  Copy your Qt license file to .qt-license in your home directory
+   
+    cp qt-license-3.2.3.txt ~/.qt-license
+
+7.  Go into the distribution directory
+
+    cd qt-x11-commercial-3.2.3
+
+8.  Confugure Qt for build
+
+    ./configure -prefix /vobs/vendor/Qt/qt-x11-commercial-3.2.3-solaris -release -thread -platform solaris-g++
+
+9.  Build Qt 
+   
+    make
+
+10. Install Qt to the /vobs
+
+    make install
+
+11. Create mkspec to be used with ClearCase controlled builds
+
+    11.1 Go to mkspec directory
+
+        cd /vobs/vendor/Qt/qt-x11-commercial-3.2.3-solaris/mkspecs
+
+    11.2 Copy solaris-g++ directory to solaris-g++-vobs
+
+        cp -r solaris-g++ solaris-g++-vobs
+
+    11.3 Go to solaris-g++-vobs
+
+        cd solaris-g++-vobs
+
+    11.4 Open file qmake.conf and replace references to gcc and g++ with 
+        full paths to compilers in /vobs
+
+        gcc -> /vobs/compilers/gnu/gcc-2.95.3/bin/gcc
+        g++ -> /vobs/compilers/gnu/gcc-2.95.3/bin/g++
+
+12. Add the following lines to your .kshrc (or equivalent to .cshrc)
+
+    typeset -x QTDIR=/vobs/vendor/Qt/qt-x11-commercial-3.2.3-solaris
+    typeset -x PATH=$QTDIR/bin:$PATH
+    typeset -x MANPATH=$QTDIR/doc/man:$MANPATH
+    typeset -x LD_LIBRARY_PATH=$QTDIR/lib:$LD_LIBRARY_PATH
+    typeset -x QMAKESPEC=$QTDIR/mkspecs/solaris-g++-vobs

@@ -1,0 +1,917 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+    <Group Name="PRISMChecker">
+        <Attribute>Check</Attribute>
+        <ExtName>PRISM Checker</ExtName>
+        <Description>Task data for PRISM checker</Description>
+        <Parent>Root</Parent>
+        <Order>890</Order>
+        <Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+        <Library>libsystem.so</Library>   <!-- Required Syntax -->
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>prism_DCV</Value> </Parameter>
+        <STDF>prism_ck</STDF>
+        <HWType>AWGPRISM</HWType>
+        <HWType>DIGPRISM</HWType>
+        <TesterType>PHX</TesterType>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Loadboard>Removed</Loadboard>
+    </Group>
+
+    <Task Name="PRISMChecker_Board_ID">
+        <ExtName>Board ID Ck</ExtName>
+        <Description>Displays the board ID</Description>
+        <Parent>PRISMChecker</Parent>
+        <Order>10</Order>
+        <Attribute>Check,Mandatory</Attribute>
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_LoadDefaultCal">
+      <Attribute>Mandatory</Attribute>    
+      <ExtName>LoadDefaultCal</ExtName>
+      <Description>This task loads default cal values to memory and hardware</Description>
+      <Parent>PRISMChecker</Parent>
+      <Order>20</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_LoadDefaultCal</Value>
+      </Parameter>
+    </Task>
+
+    <Group Name="PRISMChecker_CommonTests">
+        <ExtName>Common Instrument Checker</ExtName>
+        <Description>Checker tasks common to all instruments</Description>
+        <Parent>PRISMChecker</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+    <Task Name="PRISMChecker_CommonTests_Cpi_LoadPort_Test">
+        <Parent>PRISMChecker_CommonTests</Parent>
+        <Order>10</Order>
+        <ExtName>CPI Load Port Chk</ExtName>
+        <Description>Test to verify connections between the THCTL and the CPI programming on the instrument by checking the availability of cpi spi code flash eeprom.</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_CommonTests_Temp_Sensor_Test">
+        <ExtName>CPI Temperature Sensor Chk</ExtName>
+        <Description>Test to verify operation of the on-board temperature sensors</Description>
+        <Parent>PRISMChecker_CommonTests</Parent>
+        <Order>20</Order>
+        <Limits Name="INLET_LIM">  <Type>Float</Type> <Expect>30.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>55.0</HighLimit> </Limits>
+        <Limits Name="OUTLET_LIM"> <Type>Float</Type> <Expect>35.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>75.0</HighLimit> </Limits>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_CommonTests_Data_Seq_Mem_Test">
+        <Parent>PRISMChecker_CommonTests</Parent>
+        <Order>30</Order>
+        <ExtName>CPI Data Sequencer Memory Chk</ExtName>
+        <Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_CommonTests_Dma_Burst_Test">
+        <Parent>PRISMChecker_CommonTests</Parent>
+        <Order>40</Order>
+        <ExtName>DMA Burst Chk</ExtName>
+        <Description>Test to verify DMA burst write and read for CPI_LFSR and SBUS_LFSR hydrants.</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dma_Burst_Test</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>AddrSeed,Verbose</Value> </Parameter>
+        <Parameter Name="AddrSeed"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Group Name="PRISMChecker_PRISM_Checker_Tasks">
+        <ExtName>PRISM Instrument Checker</ExtName>
+        <Description>Instrument-specific Checker tasks for PRISM</Description> 
+        <Parent>PRISMChecker</Parent>
+        <Order>40</Order>
+    </Group>
+
+    <Task Name="PRISMChecker_PRISM_Checker_Tasks_DataBusTest">
+        <ExtName>Databus Chk</ExtName>
+        <Description>Tests a subset of registers</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TestCrossTalkMethod,Verbose</Value> </Parameter>
+        <!-- TestCrossTalkMethod = 0   : No cross talk test
+                                 = 1   : Use DMA on other pins
+                                       = 2   : Use single read per resource
+        -->
+        <Parameter Name="TestCrossTalkMethod"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>PRISM_RegisterTest</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_PowerMonitor_Chk">
+        <ExtName>Power Monitor Chk</ExtName>
+        <Description>This test reads the different power voltages from the 2 MAX16046 device, 
+         then checks the low and high limits</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_PowerMonitor</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Limits Name="SEQ1_Ch1_48V_I_SENSE_00">   <Type>Float</Type> <Expect>0.225</Expect> <LowLimit>0.000</LowLimit> <HighLimit>0.450</HighLimit> </Limits>  <!-- 001 -->
+        <Limits Name="SEQ1_Ch2_INST_PWR_GOOD_00"> <Type>Float</Type> <Expect>2.585</Expect> <LowLimit>2.465</LowLimit> <HighLimit>2.705</HighLimit> </Limits>  <!-- 002 -->
+        <Limits Name="SEQ1_Ch4_N6V0BI_00">        <Type>Float</Type> <Expect>2.991</Expect> <LowLimit>2.804</LowLimit> <HighLimit>3.177</HighLimit> </Limits>  <!-- 004 -->
+        <Limits Name="SEQ1_Ch5_P8V5_00">          <Type>Float</Type> <Expect>1.232</Expect> <LowLimit>1.156</LowLimit> <HighLimit>1.308</HighLimit> </Limits>  <!-- 005 -->
+        <Limits Name="SEQ1_Ch6_P5VBI_00">         <Type>Float</Type> <Expect>4.918</Expect> <LowLimit>4.694</LowLimit> <HighLimit>5.141</HighLimit> </Limits>  <!-- 006 -->
+        <Limits Name="SEQ1_Ch7_P0V9BI_00">        <Type>Float</Type> <Expect>0.872</Expect> <LowLimit>0.844</LowLimit> <HighLimit>0.900</HighLimit> </Limits>  <!-- 007 -->
+        <Limits Name="SEQ1_Ch8_P2V5BI_00">        <Type>Float</Type> <Expect>2.476</Expect> <LowLimit>2.361</LowLimit> <HighLimit>2.590</HighLimit> </Limits>  <!-- 008 -->
+        <Limits Name="SEQ1_Ch9_P1V8BI_00">        <Type>Float</Type> <Expect>1.774</Expect> <LowLimit>1.685</LowLimit> <HighLimit>1.862</HighLimit> </Limits>  <!-- 009 -->
+        <Limits Name="SEQ1_Ch10_P1V5BI_00">       <Type>Float</Type> <Expect>1.480</Expect> <LowLimit>1.406</LowLimit> <HighLimit>1.554</HighLimit> </Limits>  <!-- 010 -->
+        <Limits Name="SEQ1_Ch11_P1V1BI_00">       <Type>Float</Type> <Expect>1.095</Expect> <LowLimit>1.046</LowLimit> <HighLimit>1.143</HighLimit> </Limits>  <!-- 011 -->
+        <Limits Name="SEQ1_Ch12_P3V3BI_00">       <Type>Float</Type> <Expect>3.267</Expect> <LowLimit>3.116</LowLimit> <HighLimit>3.417</HighLimit> </Limits>  <!-- 012 -->
+        <Limits Name="SEQ2_Ch1_P1V0_00">          <Type>Float</Type> <Expect>1.037</Expect> <LowLimit>1.006</LowLimit> <HighLimit>1.067</HighLimit> </Limits>  <!-- 401 -->
+        <Limits Name="SEQ2_Ch2_P1V5_00">          <Type>Float</Type> <Expect>1.473</Expect> <LowLimit>1.405</LowLimit> <HighLimit>1.540</HighLimit> </Limits>  <!-- 402 -->
+        <Limits Name="SEQ2_Ch3_P1V8_00">          <Type>Float</Type> <Expect>1.762</Expect> <LowLimit>1.681</LowLimit> <HighLimit>1.842</HighLimit> </Limits>  <!-- 403 -->
+        <Limits Name="SEQ2_Ch4_P2V5_FPGA_00">     <Type>Float</Type> <Expect>2.549</Expect> <LowLimit>2.424</LowLimit> <HighLimit>2.674</HighLimit> </Limits>  <!-- 404 -->
+        <Limits Name="SEQ2_Ch5_P2V0_FPGA_AVE_00"> <Type>Float</Type> <Expect>2.014</Expect> <LowLimit>1.904</LowLimit> <HighLimit>2.124</HighLimit> </Limits>  <!-- 405 -->
+        <Limits Name="SEQ2_Ch7_P3V3_FPGA_00">     <Type>Float</Type> <Expect>3.298</Expect> <LowLimit>3.198</LowLimit> <HighLimit>3.398</HighLimit> </Limits>  <!-- 407 -->
+        <Limits Name="SEQ2_Ch8_P7VR_AVE_00">      <Type>Float</Type> <Expect>3.026</Expect> <LowLimit>2.933</LowLimit> <HighLimit>3.119</HighLimit> </Limits>  <!-- 408 -->
+        <Limits Name="SEQ2_Ch9_N5VR_AVE_00">      <Type>Float</Type> <Expect>2.938</Expect> <LowLimit>2.850</LowLimit> <HighLimit>3.026</HighLimit> </Limits>  <!-- 409 -->
+        <Limits Name="SEQ2_Ch10_P6VR_AVE_00">     <Type>Float</Type> <Expect>3.051</Expect> <LowLimit>2.978</LowLimit> <HighLimit>3.124</HighLimit> </Limits>  <!-- 410 -->
+        <Limits Name="SEQ2_Ch11_N4VR_AVE_00">     <Type>Float</Type> <Expect>2.910</Expect> <LowLimit>2.820</LowLimit> <HighLimit>3.000</HighLimit> </Limits>  <!-- 411 -->
+
+        <Limits Name="SEQ1_Ch1_48V_I_SENSE_01">   <Type>Float</Type> <Expect>0.225</Expect> <LowLimit>0.0000</LowLimit> <HighLimit>0.2900</HighLimit> </Limits>  <!-- 001 -->
+        <Limits Name="SEQ1_Ch2_INST_PWR_GOOD_01"> <Type>Float</Type> <Expect>2.585</Expect> <LowLimit>2.3265</LowLimit> <HighLimit>2.8435</HighLimit> </Limits>  <!-- 002 -->
+        <Limits Name="SEQ1_Ch4_N6V0BI_01">        <Type>Float</Type> <Expect>2.991</Expect> <LowLimit>2.6919</LowLimit> <HighLimit>3.2901</HighLimit> </Limits>  <!-- 004 -->
+        <Limits Name="SEQ1_Ch5_P8V5_01">          <Type>Float</Type> <Expect>1.232</Expect> <LowLimit>1.1088</LowLimit> <HighLimit>1.3552</HighLimit> </Limits>  <!-- 005 -->
+        <Limits Name="SEQ1_Ch6_P5VBI_01">         <Type>Float</Type> <Expect>4.918</Expect> <LowLimit>4.4262</LowLimit> <HighLimit>5.4098</HighLimit> </Limits>  <!-- 006 -->
+        <Limits Name="SEQ1_Ch7_P0V9BI_01">        <Type>Float</Type> <Expect>0.872</Expect> <LowLimit>0.7848</LowLimit> <HighLimit>0.9592</HighLimit> </Limits>  <!-- 007 -->
+        <Limits Name="SEQ1_Ch8_P2V5BI_01">        <Type>Float</Type> <Expect>2.476</Expect> <LowLimit>2.2284</LowLimit> <HighLimit>2.7236</HighLimit> </Limits>  <!-- 008 -->
+        <Limits Name="SEQ1_Ch9_P1V8BI_01">        <Type>Float</Type> <Expect>1.774</Expect> <LowLimit>1.5966</LowLimit> <HighLimit>1.9514</HighLimit> </Limits>  <!-- 009 -->
+        <Limits Name="SEQ1_Ch10_P1V5BI_01">       <Type>Float</Type> <Expect>1.480</Expect> <LowLimit>1.3320</LowLimit> <HighLimit>1.6280</HighLimit> </Limits>  <!-- 010 -->
+        <Limits Name="SEQ1_Ch11_P1V1BI_01">       <Type>Float</Type> <Expect>1.095</Expect> <LowLimit>0.9855</LowLimit> <HighLimit>1.2045</HighLimit> </Limits>  <!-- 011 -->
+        <Limits Name="SEQ1_Ch12_P3V3BI_01">       <Type>Float</Type> <Expect>3.267</Expect> <LowLimit>2.9403</LowLimit> <HighLimit>3.5937</HighLimit> </Limits>  <!-- 012 -->
+        <Limits Name="SEQ2_Ch1_P1V0_01">          <Type>Float</Type> <Expect>1.037</Expect> <LowLimit>0.8270</LowLimit> <HighLimit>1.2400</HighLimit> </Limits>  <!-- 401 -->
+        <Limits Name="SEQ2_Ch2_P1V5_01">          <Type>Float</Type> <Expect>1.473</Expect> <LowLimit>1.3257</LowLimit> <HighLimit>1.6203</HighLimit> </Limits>  <!-- 402 -->
+        <Limits Name="SEQ2_Ch3_P1V8_01">          <Type>Float</Type> <Expect>1.762</Expect> <LowLimit>1.5858</LowLimit> <HighLimit>1.9382</HighLimit> </Limits>  <!-- 403 -->
+        <Limits Name="SEQ2_Ch4_P2V5_FPGA_01">     <Type>Float</Type> <Expect>2.549</Expect> <LowLimit>2.2941</LowLimit> <HighLimit>2.8039</HighLimit> </Limits>  <!-- 404 -->
+        <Limits Name="SEQ2_Ch5_P2V0_FPGA_AVE_01"> <Type>Float</Type> <Expect>1.604</Expect> <LowLimit>1.4400</LowLimit> <HighLimit>1.7600</HighLimit> </Limits>  <!-- 405 -->
+        <Limits Name="SEQ2_Ch7_P3V3_FPGA_01">     <Type>Float</Type> <Expect>3.298</Expect> <LowLimit>2.9682</LowLimit> <HighLimit>3.6278</HighLimit> </Limits>  <!-- 407 -->
+        <Limits Name="SEQ2_Ch8_P7VR_AVE_01">      <Type>Float</Type> <Expect>3.026</Expect> <LowLimit>2.7234</LowLimit> <HighLimit>3.3286</HighLimit> </Limits>  <!-- 408 -->
+        <Limits Name="SEQ2_Ch9_N5VR_AVE_01">      <Type>Float</Type> <Expect>2.938</Expect> <LowLimit>2.6442</LowLimit> <HighLimit>3.2318</HighLimit> </Limits>  <!-- 409 -->
+        <Limits Name="SEQ2_Ch10_P6VR_AVE_01">     <Type>Float</Type> <Expect>3.051</Expect> <LowLimit>2.7459</LowLimit> <HighLimit>3.3561</HighLimit> </Limits>  <!-- 410 -->
+        <Limits Name="SEQ2_Ch11_N4VR_AVE_01">     <Type>Float</Type> <Expect>3.156</Expect> <LowLimit>2.8404</LowLimit> <HighLimit>3.4716</HighLimit> </Limits>  <!-- 411 -->
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_EventBus_Chk">
+        <ExtName>Event Bus Chk</ExtName>
+        <Description>Test CPIQ FPGA and PRISM FPGA event bus communication for all 4 segments.</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_EventBus</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_DigMemory_Chk">
+        <ExtName>DIG Memory Chk</ExtName>
+        <Description>Uses BIST to exhaustively test DIG pattern memory.</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_DigMemoryTest</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MemDepth</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MemDepth"> <Type>Unsigned</Type> <Value>0x3ffffff0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_Relay_Chk">
+        <ExtName>Relay Chk</ExtName>
+        <Description>Tests for open/close 'stuck at' faults in all of the
+        relays in the internal loop path, as well as the cal bus connect
+        relays.  Most tests run on all channels in parallel.  A detailed test
+        strategy with block diagrams is in the PRISM DCV design document, and
+        there is a spreadsheet showing which relays are involved in each
+        subtest (relay_fault_isolation.xlsx).
+        For the Cal bus relays subtest, both channels in a bus segment (i.e.
+        channel pairs) must be selected, or both must be unselected.  Odd
+        channel selections are not allowed.
+        </Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>50</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_RelayTest</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type>
+            <Value>Verbose,SRC_VOS_DAC,ASF,POW,enablePinCheck</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="SRC_VOS_DAC"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+        <Parameter Name="ASF"> <Type>Float</Type> <Value>0.8</Value> </Parameter>
+        <Parameter Name="POW"> <Type>Float</Type> <Value>3.14159</Value> </Parameter>
+        <Parameter Name="enablePinCheck"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Limits Name="THC_Loopback_60">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_61">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_62">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_63">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_64">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <!-- Vexpect for the following test is 1.0V, because of 100ohm series resistor in the sense lines.  -->
+        <Limits Name="THC_Loopback_65">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit> 0.225</LowLimit> <HighLimit> 1.800</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_66">  <Type>Float</Type> <Expect>5.0</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <!-- Vexpect for the following test is 1.0V, because of 100ohm series resistor in the sense lines.  -->
+        <Limits Name="THC_Loopback_67">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit> 0.225</LowLimit> <HighLimit> 1.800</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_71">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_72">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_73">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_68">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.050</LowLimit> <HighLimit> 0.050</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_69">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="THC_Loopback_70">  <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="cal_relays_80"> <Type>Float</Type> <Expect>-0.500</Expect> <LowLimit>-0.600</LowLimit> <HighLimit>-0.350</HighLimit> </Limits>
+        <Limits Name="cal_relays_81"> <Type>Float</Type> <Expect>-0.250</Expect> <LowLimit>-0.450</LowLimit> <HighLimit>-0.125</HighLimit> </Limits>
+        <Limits Name="cal_relays_82"> <Type>Float</Type> <Expect>-0.250</Expect> <LowLimit>-0.450</LowLimit> <HighLimit>-0.125</HighLimit> </Limits>
+        <Limits Name="cal_relays_83"> <Type>Float</Type> <Expect>-0.250</Expect> <LowLimit>-0.450</LowLimit> <HighLimit>-0.125</HighLimit> </Limits>
+        <Limits Name="cal_relays_84"> <Type>Float</Type> <Expect>-0.250</Expect> <LowLimit>-0.450</LowLimit> <HighLimit>-0.125</HighLimit> </Limits>
+        <Limits Name="dig_vcm_100"> <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+        <Limits Name="dig_vcm_101"> <Type>Float</Type> <Expect> 0.500</Expect> <LowLimit> 0.400</LowLimit> <HighLimit> 0.700</HighLimit> </Limits>
+        <Limits Name="dig_vcm_102"> <Type>Float</Type> <Expect> 0.750</Expect> <LowLimit> 0.650</LowLimit> <HighLimit> 0.915</HighLimit> </Limits>
+        <Limits Name="dig_vcm_103"> <Type>Float</Type> <Expect> 0.750</Expect> <LowLimit> 0.625</LowLimit> <HighLimit> 0.915</HighLimit> </Limits>
+        <Limits Name="dig_vcm_104"> <Type>Float</Type> <Expect> 0.750</Expect> <LowLimit> 0.600</LowLimit> <HighLimit> 0.950</HighLimit> </Limits>
+        <Limits Name="dig_vcm_105"> <Type>Float</Type> <Expect> 0.500</Expect> <LowLimit> 0.400</LowLimit> <HighLimit> 0.700</HighLimit> </Limits>
+        <Limits Name="dig_vcm_106"> <Type>Float</Type> <Expect> 0.461</Expect> <LowLimit> 0.318</LowLimit> <HighLimit> 0.603</HighLimit> </Limits>
+        <Limits Name="dig_vcm_107"> <Type>Float</Type> <Expect> 0.720</Expect> <LowLimit> 0.629</LowLimit> <HighLimit> 0.811</HighLimit> </Limits>
+        <Limits Name="dig_vcm_108"> <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.850</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+        <Limits Name="dig_vcm_109"> <Type>Float</Type> <Expect> 0.250</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.350</HighLimit> </Limits>
+        <Limits Name="dig_vcm_110"> <Type>Float</Type> <Expect> 0.250</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.350</HighLimit> </Limits>
+        <Limits Name="dig_vcm_111"> <Type>Float</Type> <Expect> 0.250</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.350</HighLimit> </Limits>
+        <Limits Name="dig_vcm_112"> <Type>Float</Type> <Expect> 0.250</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.350</HighLimit> </Limits>
+        <Limits Name="awg_vcm_200"> <Type>Float</Type> <Expect> 1.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+        <Limits Name="awg_vcm_201"> <Type>Float</Type> <Expect> 0.500</Expect> <LowLimit> 0.400</LowLimit> <HighLimit> 0.700</HighLimit> </Limits>
+        <Limits Name="src_atten_300"> <Type>Float</Type> <Expect> 1.700</Expect> <LowLimit> 1.400</LowLimit> <HighLimit> 1.900</HighLimit> </Limits>
+        <Limits Name="src_atten_301"> <Type>Float</Type> <Expect> 0.800</Expect> <LowLimit> 0.600</LowLimit> <HighLimit> 1.000</HighLimit> </Limits>
+        <Limits Name="src_atten_302"> <Type>Float</Type> <Expect> 0.170</Expect> <LowLimit> 0.140</LowLimit> <HighLimit> 0.190</HighLimit> </Limits>
+        <Limits Name="mems_400">   <Type>Float</Type> <Expect>0.5</Expect> <LowLimit> 0.300</LowLimit> <HighLimit> 0.800</HighLimit> </Limits>
+        <Limits Name="mems_401">   <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="mems_402">   <Type>Float</Type> <Expect>0.5</Expect> <LowLimit> 0.300</LowLimit> <HighLimit> 0.800</HighLimit> </Limits>
+        <Limits Name="mems_403">   <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="mems_404">   <Type>Float</Type> <Expect>0.5</Expect> <LowLimit> 0.300</LowLimit> <HighLimit> 0.800</HighLimit> </Limits>
+        <Limits Name="mems_405">   <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="mems_406">   <Type>Float</Type> <Expect>0.5</Expect> <LowLimit> 0.300</LowLimit> <HighLimit> 0.800</HighLimit> </Limits>
+        <Limits Name="mems_407">   <Type>Float</Type> <Expect>5.6</Expect> <LowLimit> 4.500</LowLimit> <HighLimit> 6.500</HighLimit> </Limits>
+        <Limits Name="DIG_ALT_P_Open"> <Type>Float</Type> <Expect>0.6</Expect> <LowLimit> 0.600</LowLimit> <HighLimit> 2.1</HighLimit> </Limits>
+        <Limits Name="DIG_ALT_P_OpenNull"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="DIG_ALT_P_Close"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="DIG_ALT_P_Ratio"> <Type>Float</Type> <Expect>-0.95</Expect> <LowLimit> -1.35 </LowLimit> <HighLimit> -0.55 </HighLimit> </Limits>
+        <Limits Name="DIG_ALT_N_Open"> <Type>Float</Type> <Expect>-0.6</Expect> <LowLimit> -2.100</LowLimit> <HighLimit> -0.600</HighLimit> </Limits>
+        <Limits Name="DIG_ALT_N_OpenNull"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="DIG_ALT_N_Close"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="DIG_ALT_N_Ratio"> <Type>Float</Type> <Expect>-0.95</Expect> <LowLimit> -1.35 </LowLimit> <HighLimit> -0.55 </HighLimit> </Limits>
+        <Limits Name="SRC_ALT_P_Open"> <Type>Float</Type> <Expect>0.6</Expect> <LowLimit> 0.600</LowLimit> <HighLimit> 2.1</HighLimit> </Limits>
+        <Limits Name="SRC_ALT_P_OpenNull"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="SRC_ALT_P_Close"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="SRC_ALT_P_Ratio"> <Type>Float</Type> <Expect>-0.95</Expect> <LowLimit> -1.35 </LowLimit> <HighLimit> -0.55 </HighLimit> </Limits>
+        <Limits Name="SRC_ALT_N_Open"> <Type>Float</Type> <Expect>-0.6</Expect> <LowLimit> -2.100</LowLimit> <HighLimit> -0.600</HighLimit> </Limits>
+        <Limits Name="SRC_ALT_N_OpenNull"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="SRC_ALT_N_Close"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="SRC_ALT_N_Ratio"> <Type>Float</Type> <Expect>-0.95</Expect> <LowLimit> -1.35 </LowLimit> <HighLimit> -0.55 </HighLimit> </Limits>
+        <Limits Name="10Mohm_Close"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit> -0.150 </LowLimit> <HighLimit> 0.150 </HighLimit> </Limits>
+        <Limits Name="10Mohm_Ratio"> <Type>Float</Type> <Expect>-0.95</Expect> <LowLimit> -1.35 </LowLimit> <HighLimit> -0.55 </HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_SrcVcmDacDataBits_Chk">
+        <ExtName>Src Vcm Dac Data Bits Chk</ExtName>
+        <Description>Tests all major transitions in the Src AWG Offset Dac and measures Vout using the Digitizer.</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>60</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_DacDataBits</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose,LSBsToSkip,TestDac,nSamples,sampleRate</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="LSBsToSkip"> <Type>Int</Type> <Value>14</Value> </Parameter>
+        <Parameter Name="TestDac"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="nSamples"> <Type>Int</Type> <Value>4096</Value> </Parameter>
+        <Parameter Name="sampleRate"> <Type>Float</Type><Value>400e+6</Value> </Parameter>
+    </Task>
+    
+    <Task Name="PRISMChecker_PRISM_SrcOffDacDataBits_Chk">
+        <ExtName>Src Offset Dac Data Bits Chk</ExtName>
+        <Description>Tests all major transitions in the Src Offset Dac and measures Vout using the Digitizer.</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>70</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_DacDataBits</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose,LSBsToSkip,TestDac,nSamples,sampleRate</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="LSBsToSkip"> <Type>Int</Type> <Value>16</Value> </Parameter>
+        <Parameter Name="TestDac"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="nSamples"> <Type>Int</Type> <Value>4096</Value> </Parameter>
+        <Parameter Name="sampleRate"> <Type>Float</Type><Value>400e+6</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_DigVcmDacDataBits_Chk">
+        <ExtName>Dig Vcm Dac Data Bits Chk</ExtName>
+        <Description>Tests all major transitions in the DIG Vcm Dac and measures Vout using the Digitizer.</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>80</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_DacDataBits</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose,LSBsToSkip,TestDac,nSamples,sampleRate</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="LSBsToSkip"> <Type>Int</Type> <Value>12</Value> </Parameter>
+        <Parameter Name="TestDac"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="nSamples"> <Type>Int</Type> <Value>4096</Value> </Parameter>
+        <Parameter Name="sampleRate"> <Type>Float</Type><Value>400e+6</Value> </Parameter>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_AdcDacDataBits_Chk">
+        <ExtName>Adc Data Bits Chk</ExtName>
+        <Description>This test will use the backplane cal bus and THCTL to force 
+        a voltage to each digitizer channel. At the ADC bit transitions, the Vout 
+        from the digitizer will be datalogged  .</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>90</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_AdcDataBits</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose,nSamples,sampleRate,LSBsToSkip</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="nSamples">     <Type>Int</Type>    <Value>256</Value> </Parameter>
+        <Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+        <Parameter Name="LSBsToSkip"> <Type>Int</Type> <Value>11</Value> </Parameter>
+        <!-- Limits set to +/- 3LSB (IDL = 3LSB) -->
+        <Limits Name="0x0000 Transition">  <Type>Float</Type> <Expect> 0.000000 </Expect> <LowLimit>-0.075000 </LowLimit> <HighLimit>0.075000 </HighLimit> </Limits>
+        <Limits Name="0x0001 Transition">  <Type>Float</Type> <Expect> 0.000183 </Expect> <LowLimit>-0.074835 </LowLimit> <HighLimit>0.075202 </HighLimit> </Limits>
+        <Limits Name="0x0002 Transition">  <Type>Float</Type> <Expect> 0.000367 </Expect> <LowLimit>-0.074670 </LowLimit> <HighLimit>0.075404 </HighLimit> </Limits>
+        <Limits Name="0x0004 Transition">  <Type>Float</Type> <Expect> 0.000734 </Expect> <LowLimit>-0.074340 </LowLimit> <HighLimit>0.075807 </HighLimit> </Limits>
+        <Limits Name="0x0008 Transition">  <Type>Float</Type> <Expect> 0.001467 </Expect> <LowLimit>-0.073679 </LowLimit> <HighLimit>0.076614 </HighLimit> </Limits>
+        <Limits Name="0x0010 Transition">  <Type>Float</Type> <Expect> 0.002935 </Expect> <LowLimit>-0.072359 </LowLimit> <HighLimit>0.078228 </HighLimit> </Limits>
+        <Limits Name="0x0020 Transition">  <Type>Float</Type> <Expect> 0.005869 </Expect> <LowLimit>-0.069718 </LowLimit> <HighLimit>0.081456 </HighLimit> </Limits>
+        <Limits Name="0x0040 Transition">  <Type>Float</Type> <Expect> 0.011738 </Expect> <LowLimit>-0.064435 </LowLimit> <HighLimit>0.087912 </HighLimit> </Limits>
+        <Limits Name="0x0080 Transition">  <Type>Float</Type> <Expect> 0.023477 </Expect> <LowLimit>-0.053871 </LowLimit> <HighLimit>0.100824 </HighLimit> </Limits>
+        <Limits Name="0x0100 Transition">  <Type>Float</Type> <Expect> 0.046954 </Expect> <LowLimit>-0.032742 </LowLimit> <HighLimit>0.126649 </HighLimit> </Limits>
+        <Limits Name="0x0200 Transition">  <Type>Float</Type> <Expect> 0.093907 </Expect> <LowLimit>0.0095160 </LowLimit> <HighLimit>0.178298 </HighLimit> </Limits>
+        <Limits Name="0x0400 Transition">  <Type>Float</Type> <Expect> 0.187814 </Expect> <LowLimit>0.0940330 </LowLimit> <HighLimit>0.281596 </HighLimit> </Limits>
+        <Limits Name="0x0800 Transition">  <Type>Float</Type> <Expect> 0.375628 </Expect> <LowLimit>0.2630650 </LowLimit> <HighLimit>0.488191 </HighLimit> </Limits>
+        <Limits Name="0x1000 Transition">  <Type>Float</Type> <Expect> 0.751256 </Expect> <LowLimit>0.6011310 </LowLimit> <HighLimit>0.901382 </HighLimit> </Limits>
+        <Limits Name="0x2000 Transition">  <Type>Float</Type> <Expect> 1.502513 </Expect> <LowLimit>1.2772620 </LowLimit> <HighLimit>1.727764 </HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_Loopback_Chk">
+        <ExtName>Internal Loopback Chk</ExtName>
+        <Description>This test uses internal loopback to test all channels,
+        path connections (diff,SE+, SE-), and Vranges with loose limits. It is
+        intended to detect missing traces or components; it is not an
+        accuracy/performance test.</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>100</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_Loopback</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type>
+            <Value>Verbose,nSamples,sampleRate,Ch1Freq,SaveAwavFile,enablePlot,showGrid,savePlotPng,plotFileNamePrefix</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="nSamples"> <Type>Int</Type> <Value>131072</Value> </Parameter>
+        <Parameter Name="sampleRate"> <Type>Float</Type><Value>398.983168e6</Value> </Parameter>
+        <Parameter Name="Ch1Freq"> <Type>Float</Type><Value>100452.0</Value> </Parameter>
+        <Parameter Name="SaveAwavFile"> <Type>Bool</Type><Value>false</Value> </Parameter>
+        <Parameter Name="enablePlot">           <Type>Bool</Type>   <Value>false</Value> </Parameter>
+        <Parameter Name="showGrid">             <Type>Bool</Type>   <Value>true</Value>  </Parameter>
+        <Parameter Name="savePlotPng">          <Type>Bool</Type>   <Value>false</Value>  </Parameter>
+        <Parameter Name="plotFileNamePrefix">   <Type>String</Type> <Value>PrismIntLoopbackChk</Value>  </Parameter>
+        <Limits Name="SE+_vrng1V">  <Type>Float</Type> <Expect> 0.850</Expect> <LowLimit> 0.750</LowLimit> <HighLimit> 0.950</HighLimit> </Limits>
+        <Limits Name="SE-_vrng1V">  <Type>Float</Type> <Expect> 0.850</Expect> <LowLimit> 0.750</LowLimit> <HighLimit> 0.950</HighLimit> </Limits>
+        <Limits Name="diff_vrng1V">  <Type>Float</Type> <Expect> 1.600</Expect> <LowLimit> 1.450</LowLimit> <HighLimit> 1.800</HighLimit> </Limits>
+        <Limits Name="diff_vrng0.5V">  <Type>Float</Type> <Expect> 0.850</Expect> <LowLimit> 0.750</LowLimit> <HighLimit> 0.950</HighLimit> </Limits>
+        <Limits Name="diff_vrng0.1V">  <Type>Float</Type> <Expect> 0.160</Expect> <LowLimit> 0.140</LowLimit> <HighLimit> 0.180</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISM_CHK_DIG_DC_Chk">
+      <ExtName>Digitizer ADC Chk</ExtName>
+      <Description>Force a voltage with THCTL and measure with DIG at various
+      test points.  The cal bus swap relays (controlled by GPIO register on
+      CPIq) are used when necessary to force a voltage at the DIG negative
+      input.  All channels are tested in parallel when using HiZ termination.  </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>110</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_DigitizerCal</Value>
+      </Parameter>
+      <!-- Vrange is multiplied by 10 in the Limit name, to avoid rounding
+           error.  The limits themselves are original scaling.  -->
+      <Limits Name="dig_chk_SE+_vrngmV_2000_HiZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_HiZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_HiZ_pct">            <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_SE+_vrngmV_2000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_SE+_vrngmV_2000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_LoZ_Vthc_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_2000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_LoZ_Vthc_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_2000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_LoZ_Vdig_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_2000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_1000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE+_vrngmV_200_LoZ_Vdig_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_SE-_vrngmV_2000_HiZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_HiZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_HiZ_pct">            <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_SE-_vrngmV_2000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_SE-_vrngmV_2000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_LoZ_Vthc_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_2000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_LoZ_Vthc_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_2000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_LoZ_Vdig_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_2000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_1000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_SE-_vrngmV_200_LoZ_Vdig_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_diff_vrngmV_2000_HiZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_HiZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_HiZ_pct">            <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_2000_LoZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_LoZ_pct">           <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_LoZ_pct">            <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.800</LowLimit> <HighLimit> 1.200</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_diff_vrngmV_2000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_HiZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_2000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_LoZ_abs_of_range">  <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_LoZ_abs_of_range">   <Type>Float</Type> <Expect> 0.056</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="dig_chk_diff_vrngmV_2000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_LoZ_Vthc_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_LoZ_Vthc_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_2000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_LoZ_Vthc_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_LoZ_Vthc_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.006</LowLimit> <HighLimit> 0.006</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_2000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_LoZ_Vdig_pct">           <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_LoZ_Vdig_pct">            <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.90 </LowLimit> <HighLimit> 1.10 </HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_2000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_1000_LoZ_Vdig_abs_of_range">  <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_chk_diff_vrngmV_200_LoZ_Vdig_abs_of_range">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="thc_path_resistance">   <Type>Float</Type> <Expect> 0.0</Expect> <LowLimit>-5.0</LowLimit> <HighLimit> 5.0</HighLimit> </Limits>
+
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type>
+        <Value>Verbose,nSamples,sampleRate,dig_start_delay,calLoZ,enable0p2V,kelvinOnPrism</Value>
+      </Parameter>
+      <Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+      <Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+      <Parameter Name="dig_start_delay">     <Type>Int</Type>    <Value>15</Value> </Parameter>  <!-- delay in usec -->
+      <Parameter Name="calLoZ">       <Type>Bool</Type>   <Value>true</Value> </Parameter>
+      <Parameter Name="enable0p2V">   <Type>Bool</Type>   <Value>true</Value> </Parameter>
+      <Parameter Name="kelvinOnPrism">  <Type>Bool</Type> <Value>true</Value> </Parameter>
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+    </Task>
+
+    <Task Name="PRISM_CHK_DIG_VCM_Chk">
+      <ExtName>Digitizer VCM Chk</ExtName>
+      <Description>Use a fixed THCTL Vforce on the DIG SE+ (or SE-) input
+      to obtain DIG measurements at multiple VCM levels.
+      All channels are tested in parallel for HiZ termination.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>120</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_DigVcmCal</Value>
+      </Parameter>
+      <!-- Vrange is multiplied by 10 in the Limit name, to avoid rounding
+      error.  The limits themselves are original scaling.  -->
+      <Limits Name="dig_vcm_chk_SE+_vrngmV_2000_HiZ_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE+_vrngmV_1000_HiZ_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE+_vrngmV_200_HiZ_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE+_vrngmV_2000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE+_vrngmV_1000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE+_vrngmV_200_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+
+      <Limits Name="dig_vcm_chk_SE-_vrngmV_2000_HiZ_pct">            <Type>Float</Type> <Expect> 0.020</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE-_vrngmV_1000_HiZ_pct">            <Type>Float</Type> <Expect> 0.020</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE-_vrngmV_200_HiZ_pct">             <Type>Float</Type> <Expect> 0.020</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE-_vrngmV_2000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.020</Expect> <LowLimit> 0.075</LowLimit> <HighLimit> 0.075</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE-_vrngmV_1000_HiZ_abs_of_range">   <Type>Float</Type> <Expect> 0.020</Expect> <LowLimit> 0.040</LowLimit> <HighLimit> 0.040</HighLimit> </Limits>
+      <Limits Name="dig_vcm_chk_SE-_vrngmV_200_HiZ_abs_of_range">    <Type>Float</Type> <Expect> 0.020</Expect> <LowLimit> 0.022</LowLimit> <HighLimit> 0.022</HighLimit> </Limits>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,nSamples,sampleRate,calLoZ,enable0p2V</Value>
+      </Parameter>
+      <Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+      <Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+      <Parameter Name="calLoZ">       <Type>Bool</Type>   <Value>false</Value> </Parameter> 
+      <Parameter Name="enable0p2V">   <Type>Bool</Type>   <Value>true</Value> </Parameter> 
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+    </Task>
+
+    <Task Name="PRISM_CHK_SRC_DC_OFFSET_Chk">
+      <ExtName>SRC Offset DAC Chk</ExtName>
+      <Description>
+      Uses the digitizer to measure voltage while varying the 
+      AWG offset DAC.
+      All channels are tested in parallel.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>130</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_AwgOffsetCal</Value>
+      </Parameter>
+      <Limits Name="awg_offset_chk_diff_bypass_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+      <Limits Name="awg_offset_chk_diff_-6dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+      <Limits Name="awg_offset_chk_diff_-20dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+      <Limits Name="awg_offset_chk_diff_bypass_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_offset_chk_diff_-6dB_pct">              <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_offset_chk_diff_-20dB_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,nSamples,sampleRate,enablen20dB</Value>
+      </Parameter>
+      <Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+      <Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+      <Parameter Name="enablen20dB">  <Type>Bool</Type>   <Value>true</Value> </Parameter> 
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+    </Task>
+
+    <Task Name="PRISM_CHK_SRC_DC_VCM_Chk">
+      <ExtName>SRC VCM DAC Chk</ExtName>
+      <Description>
+      Uses the digitizer to measure voltage while varying the 
+      AWG VCM DAC.
+      All channels are tested in parallel.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>140</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_AwgVcmCal</Value>
+      </Parameter>
+      <Limits Name="awg_vcm_chk_SE+_bypass_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE-_bypass_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_diff_bypass_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE+_-6dB_abs_of_range">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.175</LowLimit> <HighLimit> 0.175</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE-_-6dB_abs_of_range">      <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.175</LowLimit> <HighLimit> 0.175</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_diff_-6dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.225</LowLimit> <HighLimit> 0.225</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE+_-20dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE-_-20dB_abs_of_range">     <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_diff_-20dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.200</LowLimit> <HighLimit> 0.200</HighLimit> </Limits>
+
+      <Limits Name="awg_vcm_chk_SE+_bypass_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE-_bypass_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_diff_bypass_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE+_-6dB_pct">               <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE-_-6dB_pct">               <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_diff_-6dB_pct">              <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE+_-20dB_pct">              <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_SE-_-20dB_pct">              <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_vcm_chk_diff_-20dB_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,nSamples,sampleRate,enablen20dB</Value>
+      </Parameter>
+      <Parameter Name="Verbose">      <Type>Int</Type>    <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">     <Type>Int</Type>    <Value>4096</Value> </Parameter>
+      <Parameter Name="sampleRate">   <Type>Float</Type>  <Value>400e+6</Value> </Parameter>
+      <Parameter Name="enablen20dB">  <Type>Bool</Type>   <Value>true</Value> </Parameter> 
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+    </Task>
+
+    <Task Name="PRISM_CHK_AWG_ASF_Chk">
+      <ExtName>DDS SRC ASF Chk</ExtName>
+      <Description>
+        Uses the digitizer to measure while varying the 
+        amplitude and phase of the DDS (at freq = 0 Hz).
+        All channels are tested in parallel.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>150</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_AwgCal</Value>
+      </Parameter>
+      <Limits Name="awg_dc_chk_diff_LoZ_bypass_pct">           <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_dc_chk_diff_LoZ_-6dB_pct">             <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_dc_chk_diff_LoZ_-20dB_pct">            <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.900</LowLimit> <HighLimit> 1.100</HighLimit> </Limits>
+      <Limits Name="awg_dc_chk_diff_LoZ_bypass_abs_of_range">  <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.250</LowLimit> <HighLimit> 0.250</HighLimit> </Limits>
+      <Limits Name="awg_dc_chk_diff_LoZ_-6dB_abs_of_range">    <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.150</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+      <Limits Name="awg_dc_chk_diff_LoZ_-20dB_abs_of_range">   <Type>Float</Type> <Expect> 0.000</Expect> <LowLimit> 0.100</LowLimit> <HighLimit> 0.100</HighLimit> </Limits>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,nSamples,sampleRate,asf1,asf2,pow1,pow2,enablen20dB</Value>
+      </Parameter>
+      <Parameter Name="Verbose">      <Type>Int</Type>     <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">     <Type>Int</Type>     <Value>4096</Value> </Parameter>
+      <Parameter Name="sampleRate">   <Type>Float</Type>   <Value>400e+6</Value> </Parameter>
+      <Parameter Name="asf1">         <Type>Float</Type>   <Value> 0.80</Value> </Parameter>
+      <Parameter Name="asf2">         <Type>Float</Type>   <Value> 0.80</Value> </Parameter>
+      <Parameter Name="pow1">         <Type>Float</Type>   <Value>3.1415926</Value> </Parameter>
+      <Parameter Name="pow2">         <Type>Float</Type>   <Value>0.0000000</Value> </Parameter>
+      <Parameter Name="enablen20dB">  <Type>Bool</Type>    <Value>true</Value> </Parameter> 
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+    </Task>
+
+    <Task Name="PRISM_CHK_DIG_CLK_GEN_Chk">
+      <ExtName>DIG Clock Gen Chk</ExtName>
+      <Description>
+            Generate a single pulse from the central PMU (THCTL), and use the PRISM
+            DIG to measure the pulse width.  The pulse is a fixed 1 msec width
+            (approx), and the DIG sample frequency is varied over the available
+            range.  One channel per board is tested.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>160</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_ClkGenTest</Value>
+      </Parameter>
+      <Limits Name="pulse_width">     <Type>Float</Type> <Expect> 0.001</Expect> <LowLimit> 0.000800</LowLimit> <HighLimit> 0.001200</HighLimit> </Limits>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,enablePlot,showGrid,savePlotPng,plotFileNamePrefix</Value>
+      </Parameter>
+      <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+      <Parameter Name="enablePlot">           <Type>Bool</Type>   <Value>false</Value> </Parameter>
+      <Parameter Name="showGrid">             <Type>Bool</Type>   <Value>true</Value>  </Parameter>
+      <Parameter Name="savePlotPng">          <Type>Bool</Type>   <Value>false</Value>  </Parameter>
+      <Parameter Name="plotFileNamePrefix">   <Type>String</Type> <Value>PrismDigClkGen</Value>  </Parameter>
+    </Task>
+
+    <Task Name="PRISM_CHK_Ovverange_Detect_Chk">
+      <ExtName>Overrange Detect Chk</ExtName>
+      <Description>
+      Test overrange detect bits in the global STAT register and per channel
+      CAL_CSR and SRC_CSR registers.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>170</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_OverrangeDetect</Value>
+      </Parameter>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,nSamples,sampleRate</Value>
+      </Parameter>
+      <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples"> <Type>Int</Type> <Value>256</Value> </Parameter>
+      <Parameter Name="sampleRate"> <Type>Float</Type> <Value>400e+6</Value> </Parameter>
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+    </Task>
+
+    <Task Name="PRISM_CHK_Impedance_Chk">
+      <ExtName>Impedance Chk</ExtName>
+      <Description>
+      This test uses internal loopback to drive a 400mV 100 kHz sine wave 
+      from SRC into the DIG (all channels in parallel), with source 
+      gain = bypass and DIG gain = 1. The input termination settings are
+      changed to HiZ, LoZ, term plus and term minus, and
+      the peak volatge is measured and datalogged for each setup.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>190</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_ImpedanceTest</Value>
+      </Parameter>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>Verbose,nSamples,sampleRate,freq,SaveAwavFile,enablePlot,showGrid,savePlotPng,plotFileNamePrefix</Value>
+      </Parameter>
+      <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">     <Type>Int</Type>    <Value>32768</Value> </Parameter>
+      <Parameter Name="sampleRate">   <Type>Float</Type>  <Value>39.993344e+6</Value> </Parameter>
+      <Parameter Name="freq">         <Type>Float</Type>  <Value>109588.59</Value> </Parameter>
+      <Parameter Name="SaveAwavFile"> <Type>Bool</Type><Value>false</Value> </Parameter>
+      <Parameter Name="enablePlot">           <Type>Bool</Type>   <Value>false</Value> </Parameter>
+      <Parameter Name="showGrid">             <Type>Bool</Type>   <Value>true</Value>  </Parameter>
+      <Parameter Name="savePlotPng">          <Type>Bool</Type>   <Value>false</Value>  </Parameter>
+      <Parameter Name="plotFileNamePrefix">   <Type>String</Type> <Value>PrismImpedanceChk</Value>  </Parameter>
+      <!-- Task Parameters, not editable by the user.  Valid values
+           are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+      <Limits Name="HiZ_limits">       <Type>Float</Type> <Expect> 0.800</Expect> <LowLimit>0.700</LowLimit> <HighLimit> 0.900</HighLimit> </Limits>
+      <Limits Name="LoZ_limits">       <Type>Float</Type> <Expect> 0.400</Expect> <LowLimit>0.300</LowLimit> <HighLimit> 0.500</HighLimit> </Limits>
+      <Limits Name="termPlus_limits">  <Type>Float</Type> <Expect> 0.200</Expect> <LowLimit>0.100</LowLimit> <HighLimit> 0.300</HighLimit> </Limits>
+      <Limits Name="termMinus_limits"> <Type>Float</Type> <Expect> 0.200</Expect> <LowLimit>0.100</LowLimit> <HighLimit> 0.300</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISM_CHK_Noise_Density_Chk">
+      <ExtName>Noise Density Chk</ExtName>
+      <Description>
+      This test measures the noise spectral density of the Prism instrument.
+      The noise is calculated for the Dig Vcm, THCTL, and SRC to DIG loopback.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>200</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_NoiseDensity</Value>
+      </Parameter>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type>
+        <Value>Verbose,nSamples,sampleRate,enableLowerVranges,SaveAwavFile,enablePlot,showGrid,savePlotPng,plotFileNamePrefix</Value>
+      </Parameter>
+      <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples"> <Type>Int</Type> <Value>262144</Value> </Parameter>
+      <Parameter Name="sampleRate"> <Type>Float</Type> <Value>393.216e6</Value> </Parameter>
+      <Parameter Name="enableLowerVranges"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+      <Parameter Name="SaveAwavFile"> <Type>Bool</Type><Value>false</Value> </Parameter>
+      <Parameter Name="enablePlot">           <Type>Bool</Type>   <Value>false</Value> </Parameter>
+      <Parameter Name="showGrid">             <Type>Bool</Type>   <Value>true</Value>  </Parameter>
+      <Parameter Name="savePlotPng">          <Type>Bool</Type>   <Value>false</Value>  </Parameter>
+      <Parameter Name="plotFileNamePrefix">   <Type>String</Type> <Value>PrismNoiseChk</Value>  </Parameter>
+      <!--      Task Parameters, not editable by the user.  Valid values
+               are specified in PRISM_DiagUtil.h, enum checkerMode  -->
+      <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+      <Limits Name="2V_range">  <Type>Float</Type> <Expect>0</Expect> <LowLimit>0</LowLimit>   <HighLimit> 316.2e-9 </HighLimit> </Limits>
+      <Limits Name="1V_range">  <Type>Float</Type> <Expect>0</Expect> <LowLimit>0</LowLimit>   <HighLimit> 446.7e-9 </HighLimit> </Limits>
+      <Limits Name="0.2V_range">  <Type>Float</Type> <Expect>0</Expect> <LowLimit>0</LowLimit> <HighLimit> 2.0e-6   </HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISM_CHK_Mems_Chk">
+      <ExtName>MEMs Leakage Chk</ExtName>
+      <Description>
+      Several tests to test the state of the MEMs devices, including a Leakage
+      Off test.
+      </Description>
+      <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+      <Order>201</Order>
+      <Parameter Name="DCV_TEST_CLASS">
+        <Type>String</Type>
+        <Value>PRISM_Mems</Value>
+      </Parameter>
+      <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type>
+        <Value>Verbose,nSamples,sampleRate,DigVcmVal</Value>
+      </Parameter>
+      <Parameter Name="Verbose">    <Type>Int</Type> <Value>0</Value> </Parameter>
+      <Parameter Name="nSamples">   <Type>Int</Type> <Value>262144</Value> </Parameter>
+      <Parameter Name="sampleRate"> <Type>Float</Type> <Value>393.216e6</Value> </Parameter>
+      <Parameter Name="DigVcmVal">  <Type>Float</Type> <Value>3.0</Value> </Parameter>
+
+      <Limits Name="DIG_OFFSET">              <Type>Float</Type> <Expect>0</Expect>       <LowLimit>-2.25</LowLimit>   <HighLimit> 2.25 </HighLimit> </Limits>
+      <Limits Name="digPLeakV">               <Type>Float</Type> <Expect>0</Expect>       <LowLimit>-2.25</LowLimit>   <HighLimit> 2.25 </HighLimit> </Limits>
+      <Limits Name="all_open_LeakI">          <Type>Float</Type> <Expect>0.0</Expect>     <LowLimit>-300e-9</LowLimit> <HighLimit> 300e-9 </HighLimit> </Limits>
+      
+      <Limits Name="digPLeakI">               <Type>Float</Type> <Expect>-80e-9</Expect>  <LowLimit>-300e-9</LowLimit> <HighLimit> 300e-9 </HighLimit> </Limits>
+      <Limits Name="digP_dutAP_LeakI">        <Type>Float</Type> <Expect>-80e-9</Expect>  <LowLimit>-300e-9</LowLimit> <HighLimit> 300e-9 </HighLimit> </Limits>
+      <Limits Name="digP_dutAP_dutBP_LeakI">  <Type>Float</Type> <Expect>-160e-9</Expect> <LowLimit>-600e-9</LowLimit> <HighLimit> 600e-9 </HighLimit> </Limits>
+      <Limits Name="dutAP_dutBP_LeakI">       <Type>Float</Type> <Expect>0.0</Expect>     <LowLimit>-300e-9</LowLimit> <HighLimit> 300e-9 </HighLimit> </Limits>
+      
+      <Limits Name="digNLeakI">               <Type>Float</Type> <Expect>80e-9</Expect>   <LowLimit>-300e-9</LowLimit>   <HighLimit> 300e-9 </HighLimit> </Limits>
+      <Limits Name="digN_dutAN_LeakI">        <Type>Float</Type> <Expect>80e-9</Expect>   <LowLimit>-300e-9</LowLimit>   <HighLimit> 300e-9 </HighLimit> </Limits>
+      <Limits Name="digN_dutAN_dutBN_LeakI">  <Type>Float</Type> <Expect>160e-9</Expect>  <LowLimit>-600e-9</LowLimit>   <HighLimit> 600e-9 </HighLimit> </Limits>
+      <Limits Name="dutAN_dutBN_LeakI">       <Type>Float</Type> <Expect>0.0</Expect>     <LowLimit>-300e-9</LowLimit>  <HighLimit>  300e-9 </HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISMChecker_PRISM_DutIo_Chk">
+        <ExtName>DUT IO Connect Chk</ExtName>
+        <Description>Test the DUT IO Connect Check</Description>
+        <Parent>PRISMChecker_PRISM_Checker_Tasks</Parent>
+        <Order>210</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PRISM_DutIo</Value>
+        </Parameter>
+        <Loadboard>MAINSTREET</Loadboard>
+        <Attribute>Connect_ck</Attribute>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+        <HWType>AWGPRISM, DIGPRISM </HWType>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type>
+            <Value>Verbose,nSamples,sampleRate</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="nSamples"> <Type>Int</Type> <Value>4096</Value> </Parameter>
+        <Parameter Name="sampleRate"> <Type>Float</Type><Value>400e+6</Value> </Parameter>
+        <Limits Name="OffsetLimits">  <Type>Float</Type> <Expect>0.000</Expect> <LowLimit>-0.500</LowLimit> <HighLimit> 0.500</HighLimit> </Limits>
+        <Limits Name="GndLimitsPos0">  <Type>Float</Type> <Expect>0.120</Expect> <LowLimit>0.090</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+        <Limits Name="GndLimitsNeg1">  <Type>Float</Type> <Expect>-0.120</Expect> <LowLimit>-0.150</LowLimit> <HighLimit> -0.090</HighLimit> </Limits>
+        <Limits Name="GndLimitsPos2">  <Type>Float</Type> <Expect>0.110</Expect> <LowLimit>0.080</LowLimit> <HighLimit> 0.140</HighLimit> </Limits>
+        <Limits Name="GndLimitsNeg3">  <Type>Float</Type> <Expect>-0.110</Expect> <LowLimit>-0.140</LowLimit> <HighLimit> -0.080</HighLimit> </Limits>
+        <Limits Name="GndLimitsPos4">  <Type>Float</Type> <Expect>0.110</Expect> <LowLimit>0.080</LowLimit> <HighLimit> 0.140</HighLimit> </Limits>
+        <Limits Name="GndLimitsNeg5">  <Type>Float</Type> <Expect>-0.110</Expect> <LowLimit>-0.140</LowLimit> <HighLimit> -0.080</HighLimit> </Limits>
+        <Limits Name="GndLimitsPos6">  <Type>Float</Type> <Expect>0.124</Expect> <LowLimit>0.100</LowLimit> <HighLimit> 0.150</HighLimit> </Limits>
+        <Limits Name="GndLimitsNeg7">  <Type>Float</Type> <Expect>-0.124</Expect> <LowLimit>-0.150</LowLimit> <HighLimit> -0.100</HighLimit> </Limits>
+        <Limits Name="Limits_0_Pos">  <Type>Float</Type> <Expect>0.190</Expect> <LowLimit>0.090</LowLimit> <HighLimit> 0.290</HighLimit> </Limits>
+        <Limits Name="Limits_0_Neg">  <Type>Float</Type> <Expect>-0.190</Expect> <LowLimit>-0.290</LowLimit> <HighLimit> -0.090</HighLimit> </Limits>
+        <Limits Name="Limits_1_Pos0">  <Type>Float</Type> <Expect>0.198</Expect> <LowLimit> 0.098</LowLimit> <HighLimit> 0.298</HighLimit> </Limits>
+        <Limits Name="Limits_1_Pos1">  <Type>Float</Type> <Expect>0.196</Expect> <LowLimit> 0.096</LowLimit> <HighLimit> 0.296</HighLimit> </Limits>
+        <Limits Name="Limits_1_Neg2">  <Type>Float</Type> <Expect>-0.198</Expect> <LowLimit> -0.298</LowLimit> <HighLimit> -0.098</HighLimit> </Limits>
+        <Limits Name="Limits_1_Neg3">  <Type>Float</Type> <Expect>-0.196</Expect> <LowLimit> -0.296</LowLimit> <HighLimit> -0.096</HighLimit> </Limits>
+        <Limits Name="Limits_1_Pos4">  <Type>Float</Type> <Expect>0.198</Expect> <LowLimit> 0.098</LowLimit> <HighLimit> 0.298</HighLimit> </Limits>
+        <Limits Name="Limits_1_Pos5">  <Type>Float</Type> <Expect>0.190</Expect> <LowLimit> 0.090</LowLimit> <HighLimit> 0.290</HighLimit> </Limits>
+        <Limits Name="Limits_1_Neg6">  <Type>Float</Type> <Expect>-0.198</Expect> <LowLimit> -0.298</LowLimit> <HighLimit> -0.098</HighLimit> </Limits>
+        <Limits Name="Limits_1_Neg7">  <Type>Float</Type> <Expect>-0.190</Expect> <LowLimit> -0.290</LowLimit> <HighLimit> -0.090</HighLimit> </Limits>
+        <Limits Name="MEMsResistance">  <Type>Float</Type> <Expect>1.6</Expect> <LowLimit> -5.5</LowLimit> <HighLimit> 5.5</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PRISMChecker_Cleanup">
+        <ExtName>Clean Up</ExtName>
+        <Description>Resets the hardware after a reset or abort</Description>
+        <Parent>PRISMChecker</Parent>
+        <Order>900000</Order>
+        <HWType>AWGPRISM, DIGPRISM</HWType>
+        <Attribute>Check,Mandatory</Attribute>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>ChkCleanup</Value> </Parameter>
+    </Task>
+
+</TaskDescription>

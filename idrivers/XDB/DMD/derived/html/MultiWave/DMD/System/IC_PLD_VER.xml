@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_PLD_VER">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      System
+    </page>
+    <address>
+      0x34
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      IC Revision           
+          Retrieve instrument information such as build versions and timestamps.
+          HW REG_ENA -&amp;gt; 11
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_PLD_VER_SEL" column="1">
+      <bit_mask>
+        0x0000000F
+      </bit_mask>
+      <bitrange>
+        3:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write Only: the pld version modifier. Allowed values are 0..8
+            For usage see the following register bitfield entry
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_PLD_VER_RB" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Read Only: Depending on the modifier written to IC_PLD_VER_SEL,
+            several values can be read out (default is 0):
+            0: bits [15:8]-&amp;gt;major revision; bits [7:0]-&amp;gt;minor version
+            1: build number
+            2: bit 15-&amp;gt;1=local modified version; bits [14:0]-&amp;gt;svn repository version number
+            3: year of last svn commit (0x2005 means year 2005)
+            4: date of last svn commit (format mmdd: 0x0419 means 04/19)
+            5: time of last svn commit (format hhmm: 0x0947 means 9:47)
+            6: year of last build (0x2005 means year 2005)
+            7: date of last build (format mmdd: 0x0419 means 04/19)
+            8: time of last build (format hhmm: 0x0947 means 9:47)
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+<TaskDescription>
+	<Group Name="DIGHSB_cal">
+		<ExtName>DIGHSB Calibration</ExtName>
+		<Description/>
+		<Parent>Root</Parent>
+		<Order>232</Order>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+		<STDF>dighsb_cal</STDF>
+		<HWType>DIGHSB,DIGHSB_BASELINE_3</HWType>
+		<Attribute>Calibration</Attribute>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="CalInterval">
+			<Type>Int</Type>
+			<Value>720</Value>
+		</Parameter>
+
+
+		<!-- Name of the library containing legacy instrument tests -->
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>DigHsbCalibration</Value>
+		</Parameter>
+
+		<!-- Names of standard tasks used by dispatcher
+		     and their corresponding library function names -->
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type>
+			<Value>InitializeTask</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type>
+			<Value>Finalize</Value>
+		</Parameter>
+
+		<!-- Names of characterization parameters from var file -->
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>TestChannel1,TestChannel2,VerboseMode</Value>
+		</Parameter>
+		<Parameter Name="TestChannel1">
+			<Type>Bool</Type>
+			<Value>True</Value>
+		</Parameter>
+		<Parameter Name="TestChannel2">
+			<Type>Bool</Type>
+			<Value>True</Value>
+		</Parameter>
+		<Parameter Name="VerboseMode">
+			<Type>Bool</Type>
+			<Value>True</Value>
+		</Parameter>
+	</Group>
+
+	<!-- Tasks of DIGHSB Calibration -->
+
+	<Task Name="DIGHSB_cal.Meter_Term_Cal">
+		<ExtName>DMM Rear Terminals Cal</ExtName>
+		<Description>Test to see if the system DMM is connected via the rear
+		terminals.  The test reads the DMM status to see if the front/rear switch is
+		set to the correct position. </Description>
+		<Parent>DIGHSB_cal</Parent>
+		<Attribute>dmm</Attribute>
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>Meter_Terminals_Test</Value>
+		</Parameter>
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>dcv_common</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="DIGHSB_cal.Initialize">
+ 	  <Attribute>Calibration,Mandatory</Attribute>
+		<ExtName>Setup</ExtName>
+		<Description>This is the initialization test and it must happen at the beginning of every flow. </Description> 
+		<Parent>DIGHSB_cal</Parent>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>Initialize</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_cal.CalibrateCompDac">
+		<ExtName>Comp Dac Cal</ExtName>
+		<Description>The source code for this test is the functions of
+		the file CalibrateCompDac.cpp.  A nested set of loops is used to
+		set the DIGHSB to various configurations of Channel, Input
+		Terminal, Range and Filter Frequency.  For each configuration, a
+		successive approximation algorithm determines the complementary
+		comp DAC codes (the calibration coefficients) that drive the
+		value measured by the DIGHSB's ADC to as close to 0.0 as
+		possible with the plus and minus inputs of the instrument
+		connected to ground. </Description> 
+		<Parent>DIGHSB_cal</Parent>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>CalibrateCompDac</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_cal.CalibrateOffsetDac">
+		<ExtName>Offset Dac Cal</ExtName>
+		<Description>This test is implemented by the function
+		CalibrateOffsetDac() in the file CalibrateOffsetDac.cpp.  A loop
+		is used to set the DIGHSB to each Channel.  For each channel,
+		the offset Voltage is measured with the system DMM at two
+		hard-coded offset DAC codes (0X0000 and 0XFFFF as of this
+		writing).   The Gain and Offset calibration coefficients (in
+		Volts per LSB and Volts, respectively) are calculated from the
+		two measured Voltage values and the two hard-coded offset DAC
+		codes.</Description> 
+		<Parent>DIGHSB_cal</Parent>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>CalibrateOffsetDac</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_cal.CalibrateMeasurePath">
+		<ExtName>Measure Path Cal</ExtName>
+		<Description>This test is implemented by the functions in the
+		file CalibrateMeasurePath.cpp.  A nested set of loops is used to
+		set the DIGHSB to various configurations of Channel, Input
+		Terminal, Range and Filter Frequency.  For each configuration,
+		the instrument is driven by the OVI at + and – 90% of
+		full-scale.  In each case the OVI output is measured by both the
+		system DMM and the DIGHSB's ADC. The Gain and Offset calibration
+		coefficients (in Volts per LSB and Volts, respectively) are
+		calculated from the four measurements.</Description> 
+		<Parent>DIGHSB_cal</Parent>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>CalibrateMeasurePath</Value>
+		</Parameter>
+	</Task>
+<!-- The following task is mandatory for all the calibrations for the x series dispatcher. It needs to be executed at the end of the flow and that will cause the calibration to be saved -->
+	<Task Name="DIGHSB_cal.EndOfFlowSaveCal">
+		<ExtName>Save Cal Data</ExtName> 
+		<Description></Description> 
+		<Parent>DIGHSB_cal</Parent> 
+		<Attribute>Calibration,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+      <!-- The following parameter is a unique string for the x series dispatcher. It will cause the calibration to be saved -->
+			<Value>EndOfFlowSaveCal</Value>
+		</Parameter>
+	</Task>
+	<Task Name="DIGHSB_cal.DIGHSB_CleanUp">
+ 	  <Attribute>Calibration,Mandatory</Attribute>
+		<ExtName>Cleanup</ExtName>
+		<Description>Restore the DIGHSB states from bration mode</Description>
+		<Parent>DIGHSB_cal</Parent>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DIGHSB_CleanUp</Value>
+		</Parameter>
+	</Task>
+</TaskDescription>

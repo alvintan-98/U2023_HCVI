@@ -1,0 +1,201 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DIG_CSR">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x22C
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Digitize control
+          Per resource register controlling digitizing of voltage and current, including differential. Note (TBD) need trigger to arm, and cpu to trigger for capture.
+    </register_description>
+    <bit_field name="CLR_SAMPLE_CNT" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Clear sample count for this channel if written with 1. Always reads back 0. Will also reset the channel's capture memory pointer to the beginning of that channel's memory (DDR_CH_OFFSET*rsrc/2). Clearing the sample count must only be done when CAPTURE_BSY is 0, even if clearing after an EN=0 abort of an active capture. Clearing while busy can have indeterminate results. Clearing the sample count will clear the OVF_UNF flags in DIG_MV_DATA and DIG_MI_DATA and the SAMPLE_CNT.DIG_TR_ERR.
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM_WE" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write enable for ARM
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM" column="1">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable capture with next trigger TR, resets automatically after COUNT samples.
+      </field_description>
+    </bit_field>
+    <bit_field name="EN_WE" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write enable for EN
+      </field_description>
+    </bit_field>
+    <bit_field name="EN" column="1">
+      <bit_mask>
+        0x0E000000
+      </bit_mask>
+      <bitrange>
+        27:25
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable capture of digitized measurements:
+            000: No capture enabled / Abort active capture
+            *11: Capture Voltage and Current, differential enable ignored (readback 0)
+            *10: Capture just Voltage, differential ignored
+            *01: Capture Current, and optionally differential
+            10*: Capture differential (reserved with readback of 0 on channel 16). Capture of current optional.
+      </field_description>
+    </bit_field>
+    <bit_field name="TR_WE" column="1">
+      <bit_mask>
+        0x01000000
+      </bit_mask>
+      <bitrange>
+        24:24
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write enable for TRE, TR, bits
+            Control bits - 23:20
+      </field_description>
+    </bit_field>
+    <bit_field name="TRE" column="1">
+      <bit_mask>
+        0x00800000
+      </bit_mask>
+      <bitrange>
+        23:23
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Trigger enable
+            1: Use trigger TR to start capture of COUNT samples with DIG_START.DLY determining first sample and DIG_STEP.DLY between readings
+            0: Start capture DIG_START.DLY from when TRE is written if ARM already enabled or as soon as ARM is enabled if updated separately)
+      </field_description>
+    </bit_field>
+    <bit_field name="TR" column="1">
+      <bit_mask>
+        0x00700000
+      </bit_mask>
+      <bitrange>
+        22:20
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Trigger number for user event bus trigger used to advance to next capture specified by EN.
+      </field_description>
+    </bit_field>
+    <bit_field name="COUNT_WE" column="1">
+      <bit_mask>
+        0x00040000
+      </bit_mask>
+      <bitrange>
+        18:18
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write enable for COUNT
+      </field_description>
+    </bit_field>
+    <bit_field name="COUNT" column="1">
+      <bit_mask>
+        0x0003FFFF
+      </bit_mask>
+      <bitrange>
+        17:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Number of samples (each sample includes DIG_AVG.COUNT readings). Zero for COUNT means 2^18 samples. The count specifies the number of enabled samples. For example, 10 for EN=1 is 10 MI samples and for EN=3 is 10 MV/MI pairs.
+      </field_description>
+    </bit_field>
+  </register>

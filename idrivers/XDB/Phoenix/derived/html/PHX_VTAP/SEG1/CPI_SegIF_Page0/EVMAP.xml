@@ -1,0 +1,198 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="EVMAP">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      CPI_SegIF_Page0
+    </page>
+    <address>
+      0xD4
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Segment Event to Link Map                                                    
+          This register maps the 8 user events in the segment to an EVSW slot link event number. It also provides ID mapping for opcode events from the
+          EVSW used by the instrument segment bus, and ID mapping for DONE events sent to the EVSW
+    </register_description>
+    <bit_field name="PTR_WE" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        write enable for OUT, PTR, bits
+            Control bits - 28:27
+      </field_description>
+    </bit_field>
+    <bit_field name="OUT" column="1">
+      <bit_mask>
+        0x08000000
+      </bit_mask>
+      <bitrange>
+        27:27
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0: indicates an input event to the segment from EVSW
+            1: indicates an output event from segment to EVSW
+      </field_description>
+    </bit_field>
+    <bit_field name="PTR" column="1">
+      <bit_mask>
+        0x07000000
+      </bit_mask>
+      <bitrange>
+        26:24
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value 0-7 for the event numbers used by the segment.
+            The EV field operates on the segment event selected by PTR.
+            For OPID there are 4 output flags and one input ID
+      </field_description>
+    </bit_field>
+    <bit_field name="OPID_WE" column="1">
+      <bit_mask>
+        0x00100000
+      </bit_mask>
+      <bitrange>
+        20:20
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        write enable for OPID, SHRID, bits
+            Control bits - 19:8
+      </field_description>
+    </bit_field>
+    <bit_field name="OPID" column="1">
+      <bit_mask>
+        0x000FF000
+      </bit_mask>
+      <bitrange>
+        19:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        evsw slot link operand OpID number
+            For opcode events an individual OPID value is provided for each event type:
+            Out=0
+            PTR=0: OPC 1:SYNCDBS OpID
+            PTR=1: OPC 2:STARTPAT OpID
+            PTR=2: OPC 3:RESUME OpID
+            PTR=3: OPC 4:STOP OpID
+            PTR=4: OPC 5:DONE OpID
+            PTR=5: OPC 6:FRAME OpID
+            PTR=6: OPC 7:reserved OpID
+            PTR=7: OPC 8:reserved OpID
+            If the OpID sent from the EVSW to the CPIn does not match this value, the Opcode is zeroed out
+            before passing it to the segment instrument Acting as a filter before transmitting opcode to the
+            segment.
+            For outgoing events from the segment to the EVSW;
+            Out=1, PTR=0-3:
+            provides a map for segment operand values 0-3 to the link 0-255 values.
+            EVGEN.DONE field uses this map.
+            Instrument segment event bus uses this map.
+            e.g to send DONE with id 0x37 to EVSW from write EVGEN.DONE=1
+            PTR=1, OUT=1, OPID=0x37
+      </field_description>
+    </bit_field>
+    <bit_field name="SHRID" column="1">
+      <bit_mask>
+        0x00000700
+      </bit_mask>
+      <bitrange>
+        10:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        used for Out=1 PTR=0-3, indicates that the DONE event ID in OPID field is shared with
+            another segment.The DONE event must be issued by all segments with matching SHRID before the
+            DONE event is passed through the link to the EVSW.
+            SHRID= 0: not shared
+            SHRID= 1-4: The done flag OPID value is shared with another segment, using the same SHRID
+            number. Note that the EVGEN.DONE field which matches the PTR value does not need to match
+            between segments.
+            Example
+            seg1 EVGEN.DONE = 1 maps to PTR 1, OPID 0x3E, SHRID 2,
+            seg2 EVGEN.DONE = 3 maps to PTR 3, OPID 0x3E, SHRID 2,
+            The DONE(0x3E) will not be sent to the EVSW until seg1.write( EVGEN.DONE to 1) , and
+            seg2.write(EVGEN.DONE  to 3) have both occurred. ( The instrument segment event bus could also
+            be the source of the done event)
+            Out=1 PTR=5
+            For outgoing FRAME events from the segment slave to the event switch, the FRAME/OPID field is
+            sent to the event switch. If the SHRID field is non-zero the FRAME event is only sent out when
+            all participating segment slave modules have generated a FRAME event.
+      </field_description>
+    </bit_field>
+    <bit_field name="EV_WE" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="EV" column="1">
+      <bit_mask>
+        0x00000007
+      </bit_mask>
+      <bitrange>
+        2:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        evsw slot link event number for segment event identified by PTR
+      </field_description>
+    </bit_field>
+  </register>

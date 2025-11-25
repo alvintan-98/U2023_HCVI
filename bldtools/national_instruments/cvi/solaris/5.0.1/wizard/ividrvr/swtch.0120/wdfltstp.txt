@@ -1,0 +1,72 @@
+    {
+    ViInt32 numChannels, i, j;
+    ViInt32 **table;    
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX, 
+                                      0, (void**)&table));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS, 
+                                       0, &numChannels));
+    if (table != VI_NULL)
+        {
+        for (i=1; i<=numChannels; i++)
+            {
+            checkErr( Ivi_Free (vi, table[i]));
+            }
+        checkErr( Ivi_Free (vi, table));
+        }
+    checkErr( Ivi_Alloc (vi, (numChannels + 1)*sizeof(*table), (ViAddr*)&table));
+    for (i=1; i<=numChannels; i++)
+        checkErr( Ivi_Alloc (vi, (numChannels + 1)*sizeof(ViInt32), (ViAddr*)&table[i]));
+
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to create the matrix structure that reflects
+        the structure of your instrument. This square matrix has one row and 
+        one column per channel.  Populate this matrix in such a way so that 
+        you mark what direct connections are physically possible on your 
+        instrument.
+        
+        For example, if there is a switch that you can open or close to 
+        connect channels R3 and C4, and these channels have indices 3 and 8,
+        then put a zero in the table[3][8] and table[8][3] locations.
+        If, however, you cannot connect channels C2 and C3 by closing a 
+        single switch on the instrument, then you should put a
+        @REPLACE[MacroPrefix]_VAL_DIRECT_CONNECTION_IMPOSSIBLE in locations
+        table[5][6] and table[6][5].
+        Table rows and columns are 1-based.
+        
+        If you have a matrix switch with rows R1, R2, R3, and R4, and columns
+        C1, C2, C3, and C4, you need to populate your connections table like this:
+        
+                table[i][j]:
+                
+                R1 R2 R3 R4 C1 C2 C3 C4
+               -------------------------
+           R1 | x  x  x  x  0  0  0  0
+           R2 | x  x  x  x  0  0  0  0
+           R3 | x  x  x  x  0  0  0  0
+           R4 | x  x  x  x  0  0  0  0
+           C1 | 0  0  0  0  x  x  x  x
+           C2 | 0  0  0  0  x  x  x  x
+           C3 | 0  0  0  0  x  x  x  x
+           C4 | 0  0  0  0  x  x  x  x
+    
+    for (i=1; i<=8; i++)
+        for (j=1; j<=8; j++)
+            {
+            if ((i<=4 && j<=4) || (i>4 && j>4))
+                table[i][j] = @REPLACE[MacroPrefix]_VAL_DIRECT_CONNECTION_IMPOSSIBLE;
+            else
+                table[i][j] = 0;
+            }
+
+     
+     *============================================================END=CHANGE=*/   
+
+    checkErr( Ivi_SetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX, 
+                                      0, table));
+    }
+

@@ -1,0 +1,3 @@
+
+#define HCOVI_MAX_CHANS (8*20*4)
+#define HCOVI_CHANS_SLOT 8

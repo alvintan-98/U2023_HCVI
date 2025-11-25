@@ -1,0 +1,1 @@
+extern "C" TESTAPP_API BOOL DSP_FreqTest(UINT digSlot, UINT awgSlot);

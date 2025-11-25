@@ -1,0 +1,6 @@
+
+#ifndef _ALIAS_MAP_DIALOG_HXX_
+#define _ALIAS_MAP_DIALOG_HXX_
+
+
+#endif // _ALIAS_MAP_DIALOG_HXX_

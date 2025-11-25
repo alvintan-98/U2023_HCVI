@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DIG_MV_DATA">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x23C
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Digitized single ended or differential voltage data, calibrated &amp; accumulated
+          Per resource register for measured (single-ended and differential) voltage after calibration and accumulation.
+          The content of this register is not affected by ganging. Regardless of whether the channel is unganged, a gang master or gang slave, the DATA field will contain just the accumulated, calibrated readings for this channel. Since measure voltage is twos complement and inverted, positive saturation (OVF) is 0x7FFF8000 for MV and 0x7FFE0000 for MVD. Output values for negative saturation (UNF) is 0x7FFF for MV and 0x1FFFF for MVD. Before cal, if a measured value is at the max/min values, OVF_UNF is set, regardless of what the final corrected value will be. Max ref input value (indicating ADC saturation) MV=0x7FFF, MVD +/- 3or6V=0x1FFFF or Unipolar unsigned 3&amp;6V ranges=0x3FFFF and min ref input value (indicating ADC saturation) MV=0x7FFF8000, MVD +/- 3or6V =0x7FFE0000 or Unipolar unsigned 3&amp;6V ranges=0x0. Post calibration OVF_UNF is only set when the value exceeds these max/min after calibration has been applied.
+          OVF_UNF is set whenever an MV capture value (MV or MVD, based on DIG_CSR.EN) has saturated (a range error). This can be because the ADC value was the maximum or minimum value from the ADC (e.g. MVD returning 0x1FFFF on bipolar range). Only samples that are processed by the capture engine while DIG_CSR.ARM is active will cause OVF_UNF to get set. This reflects all samples processed, including those that are not captured to memory. For example, if averaging is off and DIG_STEP.DLY=450, then 9 MV will be dropped and one will be saved to memory, but all 10 will be evaluated for the setting of OVF_UNF.
+    </register_description>
+    <bit_field name="OVF_UNF" column="4">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Value(s) saturated negative or positive before (even if cal_bypass=1) or during 3rd order cal when DIG_CSR.EN or DIG_CSR.EN[1] is active. This is also reset to 0 when CLR_SAMPLE_CNT is written.
+            Control bits - 2
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="DATA" column="4">
+      <bit_mask>
+        0x7FFFFFFF
+      </bit_mask>
+      <bitrange>
+        30:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Accumulated, post-calibration (if FCM_CSR.CAL_BYPASS=0) value. MU3V (unipolar 3V range), M3V, and M6V are MVD (differential) ranges. The others are for MV (single-ended channel ADC).
+      </field_description>
+      <param name="RANGE">
+        M1P25V
+            M2P5V
+            M5V
+            M10V
+            M25V
+            M50V
+            M100V
+            MU3V
+            M3V
+            M6V
+      </param>
+      <param name="LSB">
+        48.63739014e-6
+            97.27478027e-6
+            194.54956055e-6
+            389.09912109e-6
+            971.65482768e-6
+            1.94330965535e-3
+            3.88661931070e-3
+            12.15934753e-6
+            24.31869507e-6
+            48.63739014e-6
+      </param>
+    </bit_field>
+  </register>

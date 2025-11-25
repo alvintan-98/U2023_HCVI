@@ -1,0 +1,157 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DUT_CONNECT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      SW
+    </page>
+    <address>
+      0x808
+    </address>
+    <resource_mask>
+      0-15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      DUT resource connect/disconnect                   
+          This resource-based, per-resource register is used by software to connect or disconnt DUT pins on the PRISM instrument. The DBG_DUT_CONNECT_1
+          register is used to directly control the switches which provide the connect/disconnect capability, and should only be used for debug or DCV
+          purposes. The UPD_INV bit is set with any write to the DUT_CON related switches via the DBG_DUT_CONNECT_1 register. It will be re-set when
+          written to it (RC behavior), which will restore all its controlling relays/state to default state as defined by DUT_CONNECT register reset
+          state.
+          If a new state is requested when the status shows it is invalid, the connect FSM will follow the normal process of transitioning from the
+          previous known state to the requested state, regardless of whether this is a valid or safe state transition. DCV should put relays and switches
+          in safe state for transition before requesting mode change.
+          Note that for any write to DUT_CON, if the current value in VCM_BAL or TERM filed of DIG_REL register is not proper for that DUT CON state, F/W
+          will force the VCM_BAL and/or TERM switches to the proper settings based on the DUT CON state. However, the value in VCM_BAL and/or TERM field
+          of DIG_REL register remain unchanged.
+    </register_description>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high if a connect or disconnect operation is in-progress and has not yet
+            completed. Deasserted low when no connect or disconnect operation is in-progress and the
+            SW_MEM_STIME interval has elapsed.
+      </field_description>
+    </bit_field>
+    <bit_field name="UPD_INV" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write '1' to this bit to restore all DUT_CON related relays/state to the default reset
+            value defined by DUT_CONNECT register. Read this bit to determine if any write to DUT_CON
+            related switches via DBG_DUT_CONNECT_1 register occurred and the current state of this register
+            may be invalid due to writes to the DBG_DUT_CONNECT_1 register.
+      </field_description>
+    </bit_field>
+    <bit_field name="DUT_CON_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="DUT_CON" column="1">
+      <bit_mask>
+        0x0000000F
+      </bit_mask>
+      <bitrange>
+        3:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        AWG/DIG, A/B and P/N  are based on resource selection (refer to resource mapping in
+            2.6) (Note: if a disconnect command is issued to an inactive A or B resource, no action will be
+            taken to the active A/B resource, i.e the inactive A/B resource is already disconnected and the
+            active A/B will remains in its current connect state)
+            Bit Field Encoding:
+            0X00b: Disconnect current path - guarantees resource is disconnected regardless what connect
+            state was connected (Disconnects both P/N if connected in DIFF mode)
+            0X01b: Disconnect DSP to DUT (Disconnects both P/N if connected in DIFF mode)
+            0X10b: Disconnect ALT to DUT (Disconnects both P/N if connected in DIFF mode)
+            0X11b: Disconnect LOOPBACK (Disconnects both P/N if connected in DIFF mode)
+            1000b: NOP (No action taken from this write) - reserved not for S/W use
+            1001b: connect DUT to DSP SE (single-ended)
+            1010b: connect DUT to ALT SE (alternate path for PPMU, Single-ended)
+            1011b: loopback connection SE Single-ended (Note: to fully connect to loopback, both the AWG and
+            DIG resources MUST be put into loopback mode. This will NOT be handled automatically by the F/W)
+            1100b: NOP - reserved not for S/W use
+            1101b: Connect DUT to DSP (channel) Differential (operates on both the P and N resources). Also
+            open the TERM_BAL relay when VMC_BAL field of DIG_REL register is set to balanced state
+            1110b: Connect DUT to ALT (alternate path for PPMU) Differential (operates on both the P and N
+            resources) - reserved not for S/W use
+            1111b: Loopback connection Differential (Note: to fully connect to loopback, both the AWG and
+            DIG resources MUST be put into loopback mode. This will NOT be handled automatically by the
+            F/W). Also open the TERM_BAL relay when VMC_BAL field of DIG_REL register is set to balanced
+            state
+            Note 1: A connect to DUT to DSP on AP/AN resource will mark the associated BP/BN mux resource
+            disconnected and vice versa, since only AP/AN-path is active or BP/BN-path is active at a time
+            on PRISM. For DUT to DSP SE, only P channel or N channel can be active at a time, e.g. a connect
+            to AP will disconnect AN and vice versa. Same rules apply to BP/BN. For DUT to DSP DIFF, if one
+            or both of the resource AP/AN is selected, AP/AN diff DUT to DSP connection is fulfilled. Same
+            for BP/BP diff DUT to DSP.
+            Note 2: Loopback works the same as DUT to DSP.
+            Note 3: For DUT to ALT connection, it is different from DUT to DSP and loopback connection,
+            which allows independent control per P and N channel. For DUT to ALT SE, it is valid to select
+            both AP &amp; AN, or both BP &amp; BN, or both AP &amp; BN, or both BP &amp; AN. However, only AP or BP is
+            allowed to connect to ALT_P at a time. Same rules apply to AN/BN.
+            Note 4: If an AWG or DIG pin (either P or N) is configured for differential mode. The
+            corresponding P or N resource will also be updated to reflect the same connect state (either DUT
+            to DSP or LOOPBACK differential) If a disconnect command is issued to either the P or N
+            differential resource, both the P and N will be disconnected. If a single ended command is
+            issued to either the P or N resource, the corresponding P or N resource will be disconnected
+            (foe either DUT to DSP or LOOPBACK). Note disconnect DSP to DUT command 0X01 will only
+            disconnect if previous command is DUT to DSP SE 1001 or DUT to DSP DIFF 1101. If the previous
+            command is not DUT to DSP, the disconnect DSP TO DUT command will not be fulfilled, nothing will
+            happen, BUSY bit in this register will never assert, and the read back of DUT_CON field should
+            still reflect the previous fulfilled command, which is the true connection state. Same rules
+            apply for discoonect ALT to DUT 0X10 and disconnect LOOPBACK 0X11. But disconnect current path
+            command 0X00 will disconnect the selected resource only regardless of the previous command. To
+            disconnect all related switches for the channel, all four resources related to the channel need
+            to be selected when using disconnect current path command.
+            Note 5: Not all resource combinations are valid. Refer to appendix 7.6 for more details.
+            Refer to truth table in appendix 7, and appendix 7.1, 7.2 and 7.4 for switches need to be closed
+            for different DUT connection
+      </field_description>
+    </bit_field>
+  </register>

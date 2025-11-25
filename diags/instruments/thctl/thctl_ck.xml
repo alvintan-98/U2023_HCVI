@@ -1,0 +1,197 @@
+<?xml version="1.0"?>
+<TaskDescription>
+    <Group Name="ThctlChecker">
+		<Attribute>Check</Attribute>
+        <ExtName>THCTL Checker</ExtName>
+        <Description>Task data for diag SUTs</Description>
+        <Parent>Root</Parent>
+		<Class>StandardDiagTask</Class>
+		<Library>libsystem.so</Library>
+        <Order>10</Order>
+        <HWType>PHX_THCTL</HWType>
+        <STDF>thctl_ck</STDF>
+		<!-- SPR 140448 Loadboard attribute a hack to make THCTL run first -->
+		<Loadboard>Removed</Loadboard>
+    </Group>
+
+	<Task Name="ThctlChecker.Board_ID">
+		<ExtName>Board ID</ExtName>
+		<Description>Displays the board ID</Description>
+		<Parent>ThctlChecker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+	</Task>
+
+    <Group Name="ThctlChecker.CommonTests">
+	<ExtName>THCTL Common Instrument Checker</ExtName>
+	<Description>Checker tasks common to all instruments</Description>
+	<Parent>ThctlChecker</Parent>
+    <Parameter Name="CommonTestForThc">
+       <Type>Int</Type>
+       <Value>1</Value>
+    </Parameter>
+	<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+    <Task Name="ThctlChecker.CommonTests.Data_Seq_Mem_Test">
+	<ExtName>Data Sequencer Memory Chk</ExtName>
+	<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+	<Parent>ThctlChecker.CommonTests</Parent>
+	<Attribute>RegTest</Attribute>
+	<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+    </Task>
+
+    <Group Name="ThctlChecker.Thctl_Checker_Tasks">
+	<ExtName>THCTL Instrument Checker</ExtName>
+	<Description>Top level group for THCTL checker</Description> 
+        <Library>thctl.so</Library>
+	<Parent>ThctlChecker</Parent>
+    </Group>
+
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.RegiterTestTask">
+        <ExtName>Register Chk</ExtName>
+        <Description>This test ehceck the ability to read and write all board registers.</Description>
+        <Class>ThRegTestTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+        <Attribute>RegTest</Attribute>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.TemperatureSensorTask">
+        <ExtName>Temperature Sensor Chk</ExtName>
+        <Description>This test is used to check the readings of all ten of the temperature sensors within the normal ioperation range.</Description>
+        <Class>ThTempSensorTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+        <Limits Name="TemperatureReadingLimit">
+            <Type>Float</Type>
+            <Expect>35.0</Expect>
+            <LowLimit>15.0</LowLimit>
+            <HighLimit>55.0</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.FanSpeedTask">
+        <ExtName>Fan Speed Chk</ExtName>
+        <Description>This test is used to check fan is under normal operation, it also check whether fan can reach the expected speed.</Description>
+        <Class>ThFanSpeedTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+        <Limits Name="ServoFanSpeedLimitNewRev">
+            <Type>Float</Type>
+            <Expect>2000.0</Expect>
+            <LowLimit>1815.0</LowLimit>
+            <HighLimit>2285.0</HighLimit>
+        </Limits>
+        <Limits Name="ServoFanSpeedLimitOldRev">
+            <Type>Float</Type>
+            <Expect>2000.0</Expect>
+            <LowLimit>1460.0</LowLimit>
+            <HighLimit>2570.0</HighLimit>
+        </Limits>
+        <Limits Name="RPMSpeedCode7">
+            <Type>Float</Type>
+            <Expect>2400.0</Expect>
+            <LowLimit>2255.0</LowLimit>
+            <HighLimit>2570.0</HighLimit>
+        </Limits>
+        <Limits Name="RPMSpeedCode4">
+            <Type>Float</Type>
+            <Expect>2050.0</Expect>
+            <LowLimit>1950.0</LowLimit>
+            <HighLimit>2150.0</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.EventBusTask">
+        <ExtName>Event Bus Chk</ExtName>
+        <Description>This test is used to check event bus connectivity within the bucket.</Description>
+        <Class>ThEventBusTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.InterImaEventBusTask">
+        <ExtName>Inter-IMA Event Bus Chk</ExtName>
+        <Description>This test is used to check event bus connectivity between the buckets.</Description>
+        <Class>ThInterImaEventBusTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.CalBusRelayTask">
+        <ExtName>Cal Bus Relay Chk</ExtName>
+        <Description>This test is used to check cal bus connectivity.</Description>
+        <Class>ThCalBusRelayTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.InterImaCalAnalogBusTask">
+        <ExtName>Inter-IMA Cal and Analog Bus Chk</ExtName>
+        <Description>This test is used to check the ABus connection between IMA units.</Description>
+        <Class>ThImaCalAnalogBusTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.TmuMuxTask">
+        <ExtName>TMU Mux Chk</ExtName>
+        <Description>This test is used to check the connectivity of three TMU Mux blocks.</Description>
+        <Class>ThTmuMuxTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.ThctlClocksTask">
+        <ExtName>Clock Signal Chk</ExtName>
+        <Description>This test is used to check the clocks on the first test head. It requires an SDU instrument to run. SMC must be restarted after running this task if a different task is to be executed.</Description>
+        <Class>ThClocksTask</Class>
+        <Attribute>Tool</Attribute>
+        <AssociatedHwType>PHX_SDU,SDU,PHX_SDU2</AssociatedHwType>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.ForceVoltageChkTask">
+        <ExtName>DC Force Voltage Chk</ExtName>
+        <Description>This test is used to check the PMU level of force voltage.</Description>
+        <Class>ThForceVoltageChkTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+        <Attribute>dmm</Attribute>
+		<!-- The limits are per centage of the max force -->
+        <Limits Name="ForceVoltageChkLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.001</LowLimit>
+            <HighLimit>0.001</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.ForceCurrentChkTask">
+        <ExtName>DC Force Current Chk</ExtName>
+        <Description>This test is used to check the PMU level of force current.</Description>
+        <Class>ThForceCurrentChkTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+        <Attribute>dmm</Attribute>
+		<!-- The limits are per centage of the max force -->
+        <Limits Name="ForceCurrentChkLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.01</LowLimit>
+            <HighLimit>0.01</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.MeasureVoltageChkTask">
+        <ExtName>DC Measure Voltage Chk</ExtName>
+        <Description>This test is used to check the PMU level of measure voltage.</Description>
+        <Class>ThMeasureVoltageChkTask</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+		<!-- The limits are per centage of the max force -->
+        <Limits Name="MeasureVoltageChkLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.001</LowLimit>
+            <HighLimit>0.001</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlChecker.Thctl_Checker_Tasks.PlxEepromConfig">
+        <ExtName>PLX EEPROM Config Chk</ExtName>
+        <Description>Check to see if the PLX config EEPROM data matches the data in the tester config file (/opt/ltx_nic/pwrup/pci_config).  If not, update the EEPROM.  This test should never fail.</Description>
+        <Class>TestPlxEepromConfig</Class>
+        <Parent>ThctlChecker.Thctl_Checker_Tasks</Parent>
+    </Task>
+
+    <Task Name="ThctlChecker.Thctl_Cleanup_Task">
+        <ExtName>Cleanup</ExtName>
+        <Description></Description>
+        <Class>ThCleanUpTask</Class>
+        <Parent>ThctlChecker</Parent>
+        <Library>thctl.so</Library>
+        <Attribute>Mandatory</Attribute>
+    </Task>
+
+</TaskDescription>

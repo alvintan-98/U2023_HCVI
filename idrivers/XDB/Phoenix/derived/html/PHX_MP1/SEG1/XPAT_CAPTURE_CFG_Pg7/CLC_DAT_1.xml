@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="CLC_DAT_1">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      XPAT_CAPTURE_CFG_Pg7
+    </page>
+    <address>
+      0x710
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Capture Load Cache (Direct Access)  
+          This is a "back-door" into the capture load caches.  It is intended mainly for readback of raw packet captured data, but is writable for debug
+          purposes.
+          This register is used in conjunction with CLC_CSR and CLC_PTR.
+          Prior to reading or writing data from this register it is required to set CLC_PTR.  To write then read this register (or read then write),
+          setting the CLC_PTR is required between such operations
+          To read capture data, the following sequence is recommended:
+          a) write CLC_PTR "start_address" (No fetch of data)
+          b) Read CLC_DAT 1  "raw_data" (tries to keep the Cache fetch between 8 and 24 Captures)
+          repeat b) until all data is read
+          c) write CLC_PTR to new address (stops current fetch and resets the read pipe)
+          To write data to capture, the following sequence is recommended:
+          a) write CLC_PTR "start_address" (No fetch of data)
+          b) write CLC_DAT 1  "raw_data" (start accumulating 16-32bit words to write to DDR)
+          repeat b) until all data is loaded
+          c) write CLC_PTR to new address or write CLC_CSR "flush_now" (forces a final flush)
+    </register_description>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        CLC Direct-Access 1
+      </field_description>
+    </bit_field>
+  </register>

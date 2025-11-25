@@ -1,0 +1,17 @@
+//////////////////////////////////////////////////////////////////////
+//             Copyright 2005, LTX Corporation, Westwood, MA
+//
+// Author: Yufeng Xiong
+// dpro4_utils.hxx  --  
+// 
+//////////////////////////////////////////////////////////////////////
+#ifndef DPRO4_UTILS_HXX
+#define DPRO4_UTILS_HXX
+
+//
+// Local Variables:
+// c-file-style: "envision"
+// End:
+//
+#endif
+

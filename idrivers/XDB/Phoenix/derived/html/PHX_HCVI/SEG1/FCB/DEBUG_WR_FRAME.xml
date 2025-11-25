@@ -1,0 +1,87 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DEBUG_WR_FRAME">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      FCB
+    </page>
+    <address>
+      0x62C
+    </address>
+    <resource_mask>
+      0,2..3
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      last write frame of channel
+          These registers, DEBUG_WR_FRAME/DEBUG_RD_FRAME, reside in the VIC FPGA.
+          The following are frame formats for FCBus transactions. The frame content can be accessed like described in Note 1 and 2. Not all transactions generate write then read transaction on FCBus. Read access to the number of measure samples reads back the shadow register inside of the VIC but not the FC (auto generated read transaction from FC is missing in this case).
+          Note 1. frame from VIC FPGA to FC FPGA, x is address, y is data:
+          Read request to channel register
+          0x14x5_555; register w/ address 0-0xF
+          0x15x5_555; register w/ address 0x10-0x1F.
+          Write request to channel register
+          0x1Axy_yyy;
+          0x1Bxy_yyy; register w/ address 0x10-0x1F.
+          Note 2. frame from FC FPGA to VIC FPGA, y is data:
+          Channel register read data
+          0x015y_yyy5;
+          Measurement data (Not used)
+          0x01Ay_yyyA;
+          Note 3.
+          DEBUG_WR_FRAME: VIC FPGA to FC FPGA, refer to Error! Reference source not found..
+          Read request
+          higher data: `h14x5 or `h15x5
+          lower data: `h555
+          Write request
+          higher data: `h1Ax or `h1Bx
+          lower data: `hyyyy
+          DEBUG_RD_FRAME: FC FPGA to VIC FPGA, refer to Error! Reference source not found..
+          Channel register data
+          higher data: `h015
+          lower data: `hyyyy
+          Measurement data (Not used)
+          higher data: `h01A
+          lower data: `hyyyy
+    </register_description>
+    <bit_field name="H_DATA" column="1">
+      <bit_mask>
+        0x0FFF0000
+      </bit_mask>
+      <bitrange>
+        27:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        0x14x or 0x15x - Read channel register x ;
+            0x1Axy or 0x1Bxy - write data y to channel register x
+      </field_description>
+    </bit_field>
+    <bit_field name="L_DATA" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        5555  -  read channel register x;
+            yyyy - write data y to channel register x
+      </field_description>
+    </bit_field>
+  </register>

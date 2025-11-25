@@ -1,0 +1,865 @@
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|Viper Tophat                                                                                                                                         |
+|FPGA                                                                                                                                                 |
+|Functional Specification                                                                                                                             |
+|974-xxx-00 Rev.0.10                                                                                                                                  |
+|Revised: 4-Mar-2016 08:25                                                                                                                            |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1     INTRODUCTION     4
+      1.1   Key Requirements 4
+      1.2   Terminology      4
+      1.3   Reference Documents    4
+2     Design Detail    5
+      2.1   Clocks and Resets      5
+      2.2   CPIx SPI Slave Interface    5
+           2.2.1.1     SPI Transaction  5
+           2.2.1.2     SPI Write  6
+           2.2.1.3     SPI Read   6
+      2.3   RX/TX Waveguide Interface   6
+           2.3.1.1     Write Operation  6
+           2.3.1.2     Read Operation   7
+      2.4   RX/TX configuration Switches      8
+3     Device Detail    9
+      3.1   Initialization   9
+      3.2   Device specifics 9
+           3.2.1.1     Preliminary  DC Specification    9
+           3.2.1.2     IO pin tables    10
+4     Register Interface     11
+      4.1   SPI Slave Registers    11
+      4.2   Waveguide Registers    13
+5     SPECIFICATIONS   18
+6     MISCELLANEOUS    19
+      6.1   Calibration      19
+      6.2   Test & Diags     19
+      6.3   EDVT  19
+      6.4   Design Tools     19
+      6.5   Component Issues 19
+7     HISTORY    20
+      7.1   Revision History 20
+      7.2   Decision Journal 20
+           7.2.1.1     Reviews    20
+      7.3   Included History 20
+8     Appendix   21
+      8.1   Embedded VISO drawings 21
+      8.2   IO Pin Table     22
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                 LIST OF FIGURES
+                                                        - Click on entry to jump to page -
+
+Figure 1: Viper System Diagram    5
+Figure 2: SPI Transaction Format  5
+Figure 3: SPI Write    6
+Figure 4: SPI Read     6
+Figure 5: PEM001/PEM002 Write Operation Timing     7
+Figure 6: PEM001/PEM002 Read Operation  7
+Figure 7: Embedded Visio doc with all document drawings  21
+
+
+
+                                                                  LIST OF TABLES
+                                                        - Click on entry to jump to page -
+
+Table 1: Terminology   4
+Table 2: Reference Documents 4
+Table 5: Xilinx XC6SLX16 Resources/Est. Usage      9
+Table 6: DC Voltage/Current requirement 9
+Table 7: CPIx Specifications Table      18
+Table 8 Viper Tophat FPGA  IO's   22
+
+
+   INTRODUCTION
+
+   This document describes the Functionality of the DragonRF Viper Tophat FPGA.   The primary objective for this device is to provide control  of
+   the PEM0001/PEM002 60GHz TX/RX Waveguide modules.
+
+1 Key Requirements
+
+ . Standard tester SPI bus interface
+ . Inteface(s) to PEM001/PEM002 Tx/RX Waveguide modules
+ . Switch configuration
+
+2 Terminology
+
+   Terms, acronyms, and special-use words in this document. Also see next section on Document Conventions
+
+|TERM                       |DEFINITION                                                                                                                |
+|CPIx                       |Common Phoenix Interface variant for Diamond-X instruments                                                                |
+|FS                         |Functional Specification                                                                                                  |
+|MISO                       |Master In Slave Out (SPI Bus Definition)                                                                                  |
+|MOSI                       |Master Out Slave In (SPI Bus Definition)                                                                                  |
+|PLL                        |Phase Locked Loop                                                                                                         |
+|SPI                        |Serial Peripheral Interface                                                                                               |
+
+
+                                                               Table 1: Terminology
+
+
+3 Reference Documents
+
+   The following documents or files are pertinent to this Specification.
+
+
+   |DESCRIPTION                                         |DOCUMENT              |Location/URL etc.                                                                |
+|System FPGA loading definition                      |                      |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering/   Approved |
+|                                                    |                      |documents/                                                                       |
+|SPIBus Slave IP                                     |SPIBus_IP             |http://pdeng.ltx.com/projects/Osprey/Phase_3_-_Design/IS_SPIBus_Slave_ip.doc     |
+
+
+                                                           Table 2: Reference Documents
+
+
+
+
+
+
+
+
+
+   Design Detail
+
+Figure 1 shows where the Viper TopHat FPGA resides in the Viper application.
+
+[pic]
+
+                                                          Figure 1: Viper System Diagram
+
+
+1 Clocks and Resets
+
+There are 3 clock domains.
+   1. The SPI clock domain which is contained in the SPI Slave module.
+   2. The 100MHz domain is used for core logic
+   3. The Serial interface to the Waveguide modules will operate at 12.5MHz.
+
+The FPGA has a reset from the CPIx Local Reset.   This reset will NOT reset the internal PLL.
+
+2 CPIx SPI Slave Interface
+
+The intent is to use the Tester Bus SPI Slave Interface.  This FPGA will not support resources.
+
+
+
+      1 SPI Transaction
+
+      The Viper TopHat FPGA shares the CPIx tester SPI bus with the Viper Adaptor FPGA.  Viper Adpt is selected with SPI CS0, Viper TopHat is
+      selected with SPI CS1.
+      The default shift chain size in the SpiSlave_ip is 16b. Transactions across the bus are formatted as shown in Figure 2.
+                                                                      [pic]
+
+                                                         Figure 2: SPI Transaction Format
+
+Note: CPIx SPI master byte swaps High/Low byte, so SPI transactions below will show R/W located in bit 7.
+The SpiSlave_ip default is to compensate for the byte swap.
+
+
+2 SPI Write
+
+      [pic]
+
+                                                               Figure 3: SPI Write
+
+
+
+3 SPI Read
+
+      [pic]
+
+                                                                Figure 4: SPI Read
+
+
+3 RX/TX Waveguide Interface
+
+   The Rx/Tx modules are accessed using a serial interface.  The interface is comprised of the following:
+ . 8 bit data
+ . 6 bit address (only 16 address locations so address bits [5:4] always 0)
+ . 1 bit R/W:  1=Write, 0=Read
+ . 3 bit module ID:  Rx=111,  Tx=110
+
+1 Write Operation
+
+      A write operation consists of 18 clock pulses.
+    . Serial Clock Freq = 12.5MHz  (Spec is 100MHz max)
+    . Data : Shifted LSB first
+    . Address: Shifted LSB first. 4 lsb are valid, 2msb always 00.
+    . Data shifted out of FPGA on falling edge of Clock, and captured by device on positive edge.
+    . RW: Write =1, Read = 0
+    . Device:Data Setup Time: 2ns,  Data Hold Time: 2ns
+    . Enable may not be driven back High until minimum of 2ns after clock goes low
+      [pic]
+
+                                                  Figure 5: PEM001/PEM002 Write Operation Timing
+
+
+2 Read Operation
+
+      A Read operation consists of 27 clock pulses.
+    . Serial Clock Freq = 12.5MHz  (Spec is 100MHz max)
+    . Data : Don't Care
+    . Address: Shifted LSB first. 4 lsb are valid, 2msb always 00.
+    . Read data is shifted out of device on falling edge of clock and captured by FPGA on rising edge.
+    . RW: Write =1, Read = 0
+    . Enable is driven high after clock 17 goes low.
+    . Clock pulse 18 occurs while Enable is High.
+    . Enable return low while Clock is low
+    . On rising edge of Clock pulse(s) 19-26,  data is shifted out LSB first.
+    . Enable is brought back High after clock is low.
+
+
+
+
+      [pic]
+
+                                                      Figure 6: PEM001/PEM002 Read Operation
+
+
+
+
+
+4 RX/TX configuration Switches
+
+   Register access is provided for each  RX/TX module for configuration.
+
+   Device Detail
+
+
+1 Initialization
+
+      Initialization is defined as a multi step flow:
+   1. Maxim Power Sequencer brings up CPIx power
+   2. CPIx FPGA self programs via Flash Prom
+   3. PCI Configuration in CPIx, by Bios system level setup (after CPU is turned on)
+   4. Instrument configuration, by Unison Instrument driver SW.
+   5. TH FPGA code loaded by  SW via CPIx JTAG port
+
+
+
+   2 Device specifics
+
+      The ViperTH FPGA will target Xilinx XC6SLX16-2CSG324C device
+
+
+      |Max                   |XC6SLX16                   |Est. Usage              |
+|Total Pins            |324                        |-                       |
+|User IO               |232                        |64                      |
+|Block-Ram (18 Kbits)  |32                         |0                       |
+|Flip-Flops            |18,224                     |2000                    |
+|LUT                   |9,112                      |1200                    |
+|Size                  |15x15 mm                   |                        |
+|Std Cost              |$23                        |-                       |
+
+
+                                                  Table 5: Xilinx XC6SLX16 Resources/Est. Usage
+
+
+
+
+
+      1 Preliminary  DC Specification
+
+
+
+
+        TheViperAdpt power requirement is targeted to be less than 0.6W total, based on an ambient temperature of 25 C.
+
+|Supply             |Voltage (V)                          |Typical Current (mA)                 |Maximum Current (A)                  |
+|Vccint             |1.2                                  |19.28                                |                                     |
+|Vcco               |3.3                                  |0                                    |                                     |
+|Vcco               |2.5                                  |2.01                                 |                                     |
+|Vcco               |1.2                                  |2.96                                 |                                     |
+|Vccaux             |2.5                                  |10.26                                |                                     |
+
+
+                                                     Table 6: DC Voltage/Current requirement
+
+
+
+
+
+
+
+
+        2 IO pin tables
+
+      Refer to the Viper Tophat  I/O spreadsheet in Appendix for a detailed mapping of the IO pins.
+
+
+
+
+
+   Register Interface
+
+
+1 SPI Slave Registers
+
+<Fpga name=VTHAT>
+<Module name=SpiIP>
+|Address       |Name                     |Function                                                                      |Do Not Test           |
+|0x0000        |STATUS                   |Module status register                                                        |SKIP                  |
+|0x0004        |FPGA_REV                 |FPGA Revision                                                                 |                      |
+|0x0008        |SBUS_LFSR                |Segbus LFSR test register                                                     |SKIP                  |
+|0x000C        |FPGA_DIAG                |FieldNames: B0, B1, B2, B3                                                    |                      |
+|0x0010        |RSRC_MSK                 |Resource Mask hydrant                                                         |SKIP                  |
+|0x0014        |RSRC_MSK_P               |Resource Mask Hydrant pointer                                                 |SKIP                  |
+
+
+   <Register size=16>
+
+   1: STATUS
+   Status returned for the ViperTH FPGA.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |R         |-           |Reserved                                                                                        |
+|[14]        |R         |0           |WG_BSY: Logical OR of busy signals from all Waveguide modules                                   |
+|[13:0]      |R         |0           |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   2: FPGA_REV
+   Revision of the FPGA
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:12]     |R         |-           |MAJOR: Major version number                                                                     |
+|[11:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   3: SBUS_LFSR
+   This register is intended for SpiBus data robustness testing with the BusSmash mechanism.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |SEED: Current value for the 16-bit LFSR represented by the polynomial 2**(16) + 2**(15) +       |
+|            |          |            |2**(13) + 2**(4) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next |
+|            |          |            |number in the sequence. Writing to this register updates the SEED and generates an error if the |
+|            |          |            |write value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error |
+|            |          |            |bit.                                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   4: FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   5: RSRC_MSK
+   This Register is not implemented and will always read 0 and writes will be dropped.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                      |
+|[15:0]      |R         |            |Reserved                                                                                         |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:13]     |R         |0           |MAXR : Max Resource Number set by module strapping (design hardwire).                           |
+|            |          |            |0= no resources, 1=16, 2=32, 3=64, ... 7= 1024                                                  |
+|[12:10]     |R         |            |Reserved                                                                                        |
+|[9]         |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[8]         |R         |            |Reserved                                                                                        |
+|[7]         |R         |            |Reserved                                                                                        |
+|[6:0]       |R         |            |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   2 Waveguide Registers
+
+<Module name=WAVEG>
+|Address       |Name                       |Function                                                                     |Do Not Test           |
+|0x0020        |WAVEG_CTRL                 |Waveguide Control                                                            |SKIP                  |
+|0x0024        |RX1_WAVEG                  |RX1 Waveguide Config                                                         |SKIP                  |
+|0x0028        |TX1_WAVEG                  |TX1 Waveguide Config                                                         |SKIP                  |
+|0x002C        |RX2_WAVEG                  |RX2 Waveguide Config                                                         |SKIP                  |
+|0x0030        |TX2_WAVEG                  |TX2 Waveguide Config                                                         |SKIP                  |
+|0x0034        |RX1_WAVEG_RD               |RX1 Waveguide Read Data                                                      |SKIP                  |
+|0x0038        |TX1_WAVEG_RD               |TX1 Waveguide Read Data                                                      |SKIP                  |
+|0x003C        |RX2_WAVEG_RD               |RX2 Waveguide Read Data                                                      |SKIP                  |
+|0x0040        |TX2_WAVEG_RD               |TX2 Waveguide Read Data                                                      |SKIP                  |
+|0x0044        |RX1_SW                     |RX1 Switch Config                                                            |                      |
+|0x0048        |TX1_SW                     |TX1 Switch Config                                                            |                      |
+|0x004C        |RX2_SW                     |RX2 Switch Config                                                            |                      |
+|0x0050        |TX2_SW                     |TX2 Switch Config                                                            |                      |
+
+
+<Register size=16>
+
+   7: WAVEG_CTRL
+Control register Waveguide modules.
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |R          |-             |Reserved                                                                                                     |
+|[7]        |W          |-             |TX2_RST:                                                                                                     |
+|           |           |              |1 = Reset (110ns active high pulse) Always reads back 0                                                      |
+|           |           |              |0 = No action                                                                                                |
+|[6]        |W          |-             |RX2_RST:                                                                                                     |
+|           |           |              |1 = Reset (110ns active high pulse) Always reads back 0                                                      |
+|           |           |              |0 = No action                                                                                                |
+|[5]        |W          |-             |TX1_RST:                                                                                                     |
+|           |           |              |1 = Reset (110ns active high pulse) Always reads back 0                                                      |
+|           |           |              |0 = No action                                                                                                |
+|[4]        |W          |-             |RX1_RST:                                                                                                     |
+|           |           |              |1 = Reset (110ns active high pulse) Always reads back 0                                                      |
+|           |           |              |0 = No action                                                                                                |
+|[3]        |RW         |-             |TX2_XFER:                                                                                                    |
+|           |           |              |1 = Initiate Transfer: When set, will remain 'High' (Busy) until transfer is                                 |
+|           |           |              |complete, then will go 'Low'. Writing '1' when Busy has no effect.                                           |
+|           |           |              |0 =  No action                                                                                               |
+|[2]        |RW         |-             |RX2_XFER:                                                                                                    |
+|           |           |              |1 = Initiate Transfer: When set, will remain 'High' (Busy) until transfer is                                 |
+|           |           |              |complete, then will go 'Low'. Writing '1' when Busy has no effect.                                           |
+|           |           |              |0 =  No action                                                                                               |
+|[1]        |RW         |-             |TX1_XFER:                                                                                                    |
+|           |           |              |1 = Initiate Transfer: When set, will remain 'High' (Busy) until transfer is                                 |
+|           |           |              |complete, then will go 'Low'. Writing '1' when Busy has no effect.                                           |
+|           |           |              |0 =  No action                                                                                               |
+|[0]        |RW         |-             |RX1_XFER:                                                                                                    |
+|           |           |              |1 = Initiate Transfer: When set, will remain 'High' (Busy) until transfer is                                 |
+|           |           |              |complete, then will go 'Low'. Writing '1' when Busy has no effect.                                           |
+|           |           |              |0 =  No action                                                                                               |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+   8: RX1_WAVEG
+Control register for Rx1 Waveguide module
+Rx Module ID= 111.
+<BitField>
+|BIT FIELD         |R/W       |RESET         |DESCRIPTION                                                                       |
+|[15:13]           |R         |-             |Reserved                                                                          |
+|[12]              |RW        |0             |RW:                                                                               |
+|                  |          |              |1= Write operation                                                                |
+|                  |          |              |0= Read Operation                                                                 |
+|[11:8]            |RW        |0             |ADDR: Waveguide Register address                                                  |
+|[7:0]             |RW        |0             |DATA: Waveguide data                                                              |
+|                  |          |              |For read operation, The data sent to Waveguide is ignored.                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+   9: TX1_WAVEG
+Control register for Tx1 Waveguide module
+Tx Module ID= 110.
+<BitField>
+|BIT FIELD    |R/W      |RESET         |DESCRIPTION                                                                                                  |
+|[15:13]      |R        |-             |Reserved                                                                                                     |
+|[12]         |RW       |0             |RW:                                                                                                          |
+|             |         |              |1= Write operation                                                                                           |
+|             |         |              |0= Read Operation                                                                                            |
+|[11:8]       |RW       |0             |ADDR: Waveguide Register address                                                                             |
+|[7:0]        |RW       |0             |DATA: Waveguide data                                                                                         |
+|             |         |              |For read operation, The data sent to Waveguide is ignored.                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  10: RX2_WAVEG
+Control register for Rx2 Waveguide module
+Rx Module ID= 111.
+<BitField>
+|BIT FIELD    |R/W      |RESET         |DESCRIPTION                                                                                                  |
+|[15:13]      |R        |-             |Reserved                                                                                                     |
+|[12]         |RW       |0             |RW:                                                                                                          |
+|             |         |              |1= Write operation                                                                                           |
+|             |         |              |0= Read Operation                                                                                            |
+|[11:8]       |RW       |0             |ADDR: Waveguide Register address                                                                             |
+|[7:0]        |RW       |0             |DATA: Waveguide data                                                                                         |
+|             |         |              |For read operation, The data sent to Waveguide is ignored.                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  11: TX2_WAVEG
+Control register for Tx2 Waveguide module
+Tx Module ID= 110.
+<BitField>
+|BIT FIELD    |R/W      |RESET         |DESCRIPTION                                                                                                  |
+|[15:13]      |R        |-             |Reserved                                                                                                     |
+|[12]         |RW       |0             |RW:                                                                                                          |
+|             |         |              |1= Write operation                                                                                           |
+|             |         |              |0= Read Operation                                                                                            |
+|[11:8]       |RW       |0             |ADDR: Waveguide Register address                                                                             |
+|[7:0]        |RW       |0             |DATA: Waveguide data                                                                                         |
+|             |         |              |For read operation, The data sent to Waveguide is ignored.                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  12: RX1_WAVEG_RD
+RX1 Read Data
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |R          |-             |Reserved                                                                                                     |
+|[7:0]      |R          |0             |DATA: RX1 Read data                                                                                          |
+|           |           |              |(Not valid until corresponding WAVEG_CTRL RX1_XFER bit is not Busy)                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  13: TX1_WAVEG_RD
+TX1 Read Data
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |R          |-             |Reserved                                                                                                     |
+|[7:0]      |R          |0             |DATA: TX1 Read data                                                                                          |
+|           |           |              |(Not valid until corresponding WAVEG_CTRL TX1_XFER bit is not Busy)                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+
+
+
+  14: RX2_WAVEG_RD
+RX2 Read Data
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |R          |-             |Reserved                                                                                                     |
+|[7:0]      |R          |0             |DATA: RX2 Read data                                                                                          |
+|           |           |              |(Not valid until corresponding WAVEG_CTRL RX2_XFER bit is not Busy)                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  15: TX2_WAVEG_RD
+TX2 Read Data
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |R          |-             |Reserved                                                                                                     |
+|[7:0]      |R          |0             |DATA: TX2 Read data                                                                                          |
+|           |           |              |(Not valid until corresponding WAVEG_CTRL TX2_XFER bit is not Busy)                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  16: RX1_SW
+Switch configuration for RX1 Waveguide
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |WE         |0             |SW_WE:                                                                                                       |
+|[7:0]      |RW         |0             |SW: Switch config - (SW_WE[8] is WE for  SW[0].... Etc)                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  17: TX1_SW
+Switch configuration for TX1 Waveguide
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |WE         |0             |SW_WE:                                                                                                       |
+|[7:0]      |RW         |0             |SW: Switch config  - (SW_WE[8] is WE for  SW[0].... Etc)                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  18: RX2_SW
+Switch configuration for RX2 Waveguide
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |WE         |0             |SW_WE:                                                                                                       |
+|[7:0]      |RW         |0             |SW: Switch config - (SW_WE[8] is WE for  SW[0].... Etc)                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  19: TX2_SW
+Switch configuration for TX2 Waveguide
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]     |WE         |0             |SW_WE:                                                                                                       |
+|[7:0]      |RW         |0             |SW: Switch config - (SW_WE[8] is WE for  SW[0].... Etc)                                                      |
+
+
+</BitField>
+</Register>
+</Module>
+</Fpga>
+
+
+
+
+
+
+
+   SPECIFICATIONS
+
+Specifications for the Databus define the targeted (calculated) system initialization and reset times.
+
+                                                        Table 7: CPIx Specifications Table
+
+|Number   |DESCRIPTION                     |Internal Target               |External Target                |Customer published spec?              |
+|         |                                |                              |                               |                                      |
+|         |                                |(Spec we would like to        |(Spec we have 80% confidence   |                                      |
+|         |                                |achieve)                      |that we will achieve)          |                                      |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   1 Design Tools
+
+   The <Instrument Name> was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |Xilinx ISE 14.7                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 14.7                                              |                    |
+
+
+
+   2 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+   HISTORY
+
+
+1 Revision History
+
+|DATE            |REV        |WHO            |DESCRIPTION                                                                                                    |
+|2/12/2016       |0.1        |J.Meader       |Initial                                                                                                        |
+|2/19/2016       |0.2        |J.Meader       |Updated Waveguide(WG) I/O's to 1.2v; Added WG readback registers(s).                                           |
+|2/22/2016       |0.3        |J.Meader       |Incorporated comments from FW group                                                                            |
+|2/22/2016       |0.4        |J.Meader       |Added sections for SPI Transactions                                                                            |
+|2/24/2016       |0.5        |J.Meader       |Incorporated X.Wang comments                                                                                   |
+|2/25/2016       |0.6        |J.Meader       |Incorporated FS review comments                                                                                |
+|2/26/2016       |0.7        |J.Meader       |Updated power numbers from Xilinx ISE power report                                                             |
+|3/2/2016        |0.8        |X. Wang        |Updated the reset pulse width as 110ns in WAVEG_CTRL register                                                  |
+|3/4/2016        |0.9        |X. Wang        |Changed FPGA name to VTHAT                                                                                     |
+|                |           |               |Updated all IOs to/from Pasternack waveguide devices to LVCMOS12 and all testpoint IO to LVCMOS25 in IO Pin    |
+|                |           |               |Table                                                                                                          |
+|3/4/2016        |0.10       |X. Wang        |Changed register names in SpiIP module to remove TH_ prefix;                                                   |
+
+
+
+
+       3 Decision Journal
+
+
+1 Reviews
+
+Viper FS Review
+(Attendees: Dick McCarthy, Jim Morse, Joshua Fulco, Bill Fritzshe, Tam Pham, Mike Amy, Xiaojun Wang, Jeff Meader)
+-------------------------------------------------------------------------------------------------------------------------------------------------
+---
+   1) Use "real" name for waveguide
+   2) Add lcl_rst to block diagram
+   3) Validate 10ns external pulse width is within specification
+
+
+
+
+
+
+
+      4 Included History
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   Appendix
+
+
+1 Embedded VISO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size small.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 7: Embedded Visio doc with all document drawings
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2 IO Pin Table
+
+This table lists the external interface connections of the Viper Tophat  FPGA.
+
+
+SignalIOSTDPinsFromToDrive
+(mA)Slew
+RateTermDescriptionDestMain Clock0i_p25_clk100_pLVPECL251VAFPGA--100?
+Ext100 MHz input clock, positive i_p25_clk100_nLVPECL251VAFPGA--100?
+Ext100 MHz input clock, positive Reset/Misc0i_c25_lclReset_nLVCMOS251VAFPGA--Ext.
+PULocal reset from CPIx 
+(Active Low)SPI Interface0i_c25_spi_sckLVCMOS251CPIxFPGA12SlowSPI Clocki_c25__spi_mosiLVCMOS251CPIxFPGA12SlowSPI Master Out/Slave Ino_c25__spi_misoLVCMOS251FPGACPIx-SPI Master In/Slave Outi_c25_spi_cs_nLVCMOS251CPIxFPGA12SlowSPI Chip Select (active low)Waveguide Interfaces0o_c12_rx1_enLVCMOS121FPGARX112Slow-Waveguide RX1 Enableo_c12_rx1_rstLVCMOS121FPGARX112Slow-Waveguide RX1 Reseto_c12_rx1_sclkLVCMOS121FPGARX112Slow-Waveguide RX1 Serial Clocko_c12_rx1_doutLVCMOS121FPGARX112SlowWaveguide RX1 Data outi_c12_rx1_dinLVCMOS121RX1FPGA--Waveguide RX1 Data ino_c12_tx1_enLVCMOS121FPGATX012Slow-Waveguide TX1 Enableo_c12_tx1_rstLVCMOS121FPGATX012Slow-Waveguide TX1 Reseto_c12_tx1_sclkLVCMOS121FPGATX012Slow-Waveguide TX1 Serial Clocko_c12_tx1_doutLVCMOS121FPGATX012SlowWaveguide TX1 Data outi_c12_tx1_dinLVCMOS121TX0FPGA--Waveguide TX1 Data ino_c12_rx2_enLVCMOS121FPGARX212Slow-Waveguide RX2 Enableo_c12_rx2_rstLVCMOS121FPGARX212Slow-Waveguide RX2 Reseto_c12_rx2_sclkLVCMOS121FPGARX212Slow-Waveguide RX2 Serial Clocko_c12_rx2_doutLVCMOS121FPGARX212SlowWaveguide RX2 Data outi_c12_rx2_dinLVCMOS121RX1FPGA--Waveguide RX2 Data ino_c12_tx2_enLVCMOS121FPGATX212Slow-Waveguide TX2 Enableo_c12_tx2_rstLVCMOS121FPGATX212Slow-Waveguide TX2 Reseto_c12_tx2_sclkLVCMOS121FPGATX212Slow-Waveguide TX2 Serial Clocko_c12_tx2_doutLVCMOS121FPGATX212SlowWaveguide TX2 Data outi_c12_tx2_dinLVCMOS121TX1FPGA--Waveguide TX2 Data ino_c12_rx1_swLVCMOS128FPGASW12SlowRx1 Switch controlo_c12_tx1_swLVCMOS128FPGASW12SlowTx1 Switch controlo_c12_rx2_swLVCMOS128FPGASW12SlowRx2 Switch controlo_c12_tx2_swLVCMOS128FPGASW12SlowTx2 Switch controlTestpoints0c25_tp[5:0]LVCMOS256FPGAPCB--TestpointsPin Count65Of232Table 8 Viper Tophat FPGA  IO's

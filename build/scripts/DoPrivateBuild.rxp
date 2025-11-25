@@ -1,0 +1,102 @@
+# This file is used by DoPrivateBuild to filter messages produced while running
+# a build. The format of the file is:
+#
+# <family> <regexp> <severity> [<case> ]
+#
+# Family is any of build phases or 'all' keyword (phases are listed in
+# DoPrivateBuild). Several families may be written if they are comma separated,
+# but no spaces around the comma are allowed.
+# Severity is any of failure, error, warning or ignore.
+# Case control is any of case or nocase, when omitted messages are checked
+# with case sensitivity.
+# The keywords above are not case sensitive.
+# If regexp contains leading or trailing spaces, it should be quoted.
+# Regexps are applied for each family in order they apply in RXP file.
+# If a message has rxp multiple matches, the first is used.
+
+all DiffAndCheck.*:.Info:                       info
+all ^Info:.*XDB                                 info
+all clearmake:.Error:.abe.*failed               info
+all clearmake:.Error:.Error.decoding.record.type.from.stream.   info
+all clearmake:.Error:.Operation..view_get_handle_by_tag..failed:.ClearCase.object.not.found	info
+all clearmake:.Error:.Problem.starting.credmap  info
+all clearmake:.Error:.Problem.starting.*server  info
+all clearmake:.Error:.Promote.server.*copy.DO.*failed  info
+all clearmake:.Error:.See.albd.or.credmap.error info
+all clearmake:.Error:.See.*error.log            info
+all clearmake:.Error:.Timed.out.trying.to.start.*_server info
+all clearmake:.Error:.Unable.to.contact         info
+all clearmake:.Error:.Unable.to.copy.DO                info
+all clearmake:.Error:.Unable.to.determine.object.ID.for.DO-containing.directory.*ClearCase.object.not.found info
+all clearmake:.Error:.Unable.to.evaluate.derived.obj   info
+all clearmake:.Error:.Unable.to.find.albd	info
+all clearmake:.Error:.Unable.to.find.view       info
+all clearmake:.Error:.Unable.to.obtain.config.record   info
+all clearmake:.Error:.Database.identifier.*not.found   info
+all clearmake:.Warning:.Abe.abe.*will.be.shut.down.  info
+all clearmake:.Warning:.abe.*failed             info
+all clearmake:.Warning:.Can.t.get.credentials.for.use.on.host	info
+all clearmake:.Warning:.*no.build.hosts.*acceptable ignore
+all clearmake:.Warning:.Unable.to.unlink.command.file  info
+all clearmake:.Warning:.Unable.to.open.CR.cache info
+all clearmake:.Warning:.Unable.to.promote.derived.object  info
+all clearmake:.Warning:.Unable.to.remove.reference     info
+all clearmake:.Warning:.View.*unavailable       info
+all compare:.Error:.*exceeding.8000.bytes       ignore
+
+# building outside of ClearCase with gnu make in parallel can lead to these ignore or info?
+all ^make.*\swarning:\s-jN\sforced\sin\ssubmake:\sdisabling\sjobserver\smode\.                        info
+all ^gmake.*:\swarning:\sjobserver\sunavailable:\susing\s-j1\.\s\sAdd\s.+.\sto\sparent\smake\srule\.  info
+
+# Clock skew warnings should be treated as info. They may not be ignored
+# because they may signal about ntp or network issues. But since they 
+# do not affect build, they should not block deliveries
+
+all .*lock.skew.detected	info
+all .*arning:.File.*has.modification.time	info	
+all .*arning:.*modified.in.the.future info
+
+# This section is to mask warnings coming from legacy code which is presently a
+# read-only component. When final decision about legacy code is taken, the
+# lines below will be eliminated. 
+
+executable csg_core.dsp.legacy.dsp.*warning:	ignore
+executable csg_core.dsp.legacy.dspif.*warning:	ignore
+executable wav_lex\.c:	ignore
+executable awg_lex\.c:	ignore
+
+# These are from a 3rd-party libraries.
+
+library     ocm_check.c:702:.warning:.initialization.from.incompatible.pointer.type ignore
+library     ocm_check.c:703:.warning:.initialization.from.incompatible.pointer.type ignore
+library     LZWStream.c.777..warning.*tmpnam            ignore
+executable  LZWStream.c.777..warning.*tmpnam            ignore
+postbuild   LZWStream.c.777..warning.*tmpnam            ignore
+prebuild    Optional.keyword.*Definition.is.missing     ignore
+postbuild   Optional.keyword.*Definition.is.missing     ignore
+executable  libstdc\+\+.so.5,.needed.by.*may.conflict	ignore
+buildtest	Warning,.compiling.Scan.Pattern.*with.the..svm.option	ignore
+postbuild   \-\s+0\s+error\(s\)\s+0\s+warning\(s\)      ignore
+compile FX1_diagPatLex\.cxx:.*warning:\s+non\-local\s+variable.*anonymous\s+struct.*yy_lex_PatternClass_kw_tbl.*uses\s+anonymous\s+type ignore
+all         yy_.*\.c.*warning.*non.local.variable       ignore
+
+# Some testcases cause the pattern compiler to produce "expected" warnings
+
+buildtest   Warning,.Domain.*contains.micro-instructions.other.than.rpt.and.nop,.not.checking.for.Domain.errors.in                      ignore
+buildtest Warning:.*.Translation,.line..*:.The.conditional.micro.instruction.CJMP.will.not.generate.a.synchronous.event.across.the.multiple.time.domains.when.using.the.CPU.to.control.the.condition. ignore
+
+# The real issues.
+
+serialtest     ^FAILURE:                       failure
+serialtest     ^[Ee]rror[^\w\.\(]              failure
+serialtest     [^\w\-_][Ee]rror[^\w\.\(]        failure
+runtest     ^FAILURE:                       failure
+runtest     ^[Ee]rror[^\w\.\(]              failure
+runtest     [^\w\-_][Ee]rror[^\w\.\(]        failure
+all         ^[Ee]rror[^\w\.\(]              error
+all         [^\w\-_][Ee]rror[^\w\.\(]        error
+all         [^\w][Ww]arning[^\w]            warning
+
+# gnu make compatibility
+all         ^make.*\:\s\*\*\*\s\[.*\]\sError\s\d+            error
+all         ^make.*\:\s\*\*\*\s\[.*\]\sSegmentation\sfault   error

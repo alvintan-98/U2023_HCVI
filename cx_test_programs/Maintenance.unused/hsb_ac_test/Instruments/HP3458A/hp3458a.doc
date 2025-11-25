@@ -1,0 +1,1772 @@
+
+                             Hewlett Packard 3458A
+
+________________________________________________________________________________
+
+  Introduction:
+
+    This instrument module provides GPIB programming support for the
+    Hewlett Packard 3458A.  It contains functions
+    for opening, configuring, taking measurements from, and closing
+    the instrument via the GPIB
+
+________________________________________________________________________________
+
+  Assumptions:
+
+    To successfully use this module, the following conditions must be met:
+
+      - the instrument is connect to the GPIB.
+      - the GPIB address supplied to the initialize function must match
+        the GPIB address of the instrument.
+      - there is one unused device name in the handler
+
+________________________________________________________________________________
+
+  LabWindows Libraries:
+
+    In order to use this instrument module outside of the LabWindows envi-
+    ronment, it must be linked with the following LabWindows libraries:
+
+      - Formatting and I/O
+      - GPIB
+
+________________________________________________________________________________
+
+  Error Codes:
+
+    All error codes are returned in a global integer variable:
+
+    	hp3458a_err
+
+    A program should examine this variable after each function call is made
+    to determine if any errors occurred
+
+________________________________________________________________________________
+
+Function Tree Layout:
+
+    Hewlett Packard 3458A
+        Initialize
+            Initialize
+            Autocal
+            Self Test
+            Set Preset
+            Local
+        Configure
+            Set Acband
+            A/D
+                Set Aper
+                Set Nplc
+                Set Ref Freq
+            Set Auto
+            Set Beep
+            Set Disp
+            Set Fsource
+            Set Func
+            Set Input
+            Set Level
+            Set Ndig
+            Set Res
+        Measure
+            Set Buffer
+            Read Data
+            Set Delay
+            Set Extout
+            Math
+                Set Math
+                Set Reg
+                Read Reg
+            Read Mcount
+            Set Mem
+            Set Nrdgs
+            Set Sweep
+            Set Tarm
+            Read Temp
+            Set Timer
+            Set Trig
+        Close
+
+________________________________________________________________________________
+
+  Function           : Initialize
+
+
+  C Syntax           : void hp3458a_init(Address, Reset, Model_Number,
+                                Instrument_ID);
+                       int Address;
+                       int Reset;
+                       int *Model_Number;
+                       int *Instrument_ID;
+
+  Purpose            : Initializes the instrument by:
+                       1) finding an unused device in the device table
+                          using the supplied GPIB address
+                       2) device clear and RESET  (if desired)
+                       3) returns the model number of the instrument
+                       4) returns an instrument ID
+
+                       This is a multi-instrument driver, allowing
+                       multiple HP 3458A instruments to be controlled.
+                       During the initialization, the returned ID is
+                       based on the GPIB address.  This ID is used in
+                       all of the other functions to distinguish
+                       between multiple HP 3458A instruments.
+
+  Parameter List     : Address - Integer
+                            Description:   Specifies the address on the GPIB
+                            to be used to communicate with the instrument.
+                            This value must correspond to the current
+                            internal setting of the instrument.
+
+                            Valid Range:   0 to 30
+
+
+                       Reset - Integer
+                           1 - On (Default)
+                           0 - Off
+
+                       Model Number - Integer
+                            Description:   Returns the model number of the
+                            instrument.
+
+                            Valid Range:   3458
+
+
+                       Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+
+  C Example          : hp3458a_init (1, 1, &mod_num, &instrID);
+
+  Error Codes        :    0     Success
+                         -1     Invalid GPIB Address
+                         -2     Invalid Reset
+
+                         220    Unable to open instrument
+                         221    Unable to close instrument
+                         224    Error clearing instrument
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         233    Error configuring GPIB address
+                         236    Error interpreting instrument response
+                         237    Error configuring EOS terminator
+
+________________________________________________________________________________
+
+  Function           : Autocal
+
+
+  C Syntax           : void hp3458a_autocal(Instrument_ID, Calibration_Type,
+                                Security_Code);
+                       int Instrument_ID;
+                       int Calibration_Type;
+                       double Security_Code;
+
+  Purpose            : Causes the multimeter to perform an auto calibration.
+                       Disconnect any AC input signals before performing an
+                       autocal.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Calibration Type - Integer
+                           0 - All
+                           1 - DCV (Default)
+                           2 - AC
+                           4 - Ohms
+
+                       Security Code - Real
+                            Description:   When autocal is secured, you must
+                            enter the correct security code.
+
+                            Valid Range:   -2.1e-9 to 2.1e9
+
+
+
+
+  C Example          : hp3458a_autocal (instrID, 1, 3458.0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Calibration Type
+                         -3     Invalid Security Code
+
+                         226    Error polling instrument
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+
+________________________________________________________________________________
+
+  Function           : Self Test
+
+
+  C Syntax           : void hp3458a_self_test(Instrument_ID);
+                       int Instrument_ID;
+
+  Purpose            : Causes the multimeter to perform a series of internal
+                       self-tests.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+
+
+  C Example          : hp3458a_self_test (instrID);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         226    Error polling instrument
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Preset
+
+
+  C Syntax           : void hp3458a_set_preset(Instrument_ID, Type);
+                       int Instrument_ID;
+                       int Type;
+
+  Purpose            : Sets the multimeter to one of three preset states.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Type - Integer
+                           0 - Norm (Default)
+                           1 - Fast
+                           2 - Dig
+
+
+
+  C Example          : hp3458a_set_preset (instrID, 0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Type
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument respone
+                         300    Instrument error
+
+
+________________________________________________________________________________
+
+  Function           : Local
+
+
+  C Syntax           : void hp3458a_local(Instrument_ID);
+                       int Instrument_ID;
+
+  Purpose            : Sets the multimeter temporarily in local mode.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+
+
+  C Example          : hp3458a_local (instrID);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         232    Instrument not initialized
+                         234    Error placing instrument in local mode
+
+________________________________________________________________________________
+
+  Function           : Set Acband
+
+
+  C Syntax           : void hp3458a_set_acband(Instrument_ID, Low_Frequency_Hz,
+                                High_Frequency_Hz);
+                       int Instrument_ID;
+                       double Low_Frequency_Hz;
+                       double High_Frequency_Hz;
+
+  Purpose            : Sets the frequency content (bandwidth) of the input
+                       signal for all AC or AC+DC measurements.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Low Frequency (Hz) - Real
+                            Description:   Sets the lowest expected frequency
+                            component of the input signal.
+
+                            Valid Range:
+
+
+                       High Frequency (Hz) - Real
+                            Description:   Sets the highest expected
+                            frequency component of the input signal.
+
+                            Valid Range:
+
+
+
+
+  C Example          : hp3458a_set_acband (instrID, 20.0, 2.0e6);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Aper
+
+
+  C Syntax           : void hp3458a_set_aper(Instrument_ID, Aperture);
+                       int Instrument_ID;
+                       double Aperture;
+
+  Purpose            : Sets the A/D converter integration time in seconds.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Aperture - Real
+                            Description:   Sets the A/D converter integration
+                            time.
+
+                            Valid Range:   500 ns to 1 sec.
+
+
+
+
+  C Example          : hp3458a_set_aper (instrID, 500e-9);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Aperature
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Nplc
+
+
+  C Syntax           : void hp3458a_set_nplc(Instrument_ID, Power_Line_Cycles);
+                       int Instrument_ID;
+                       double Power_Line_Cycles;
+
+  Purpose            : Sets the number of power line cycles used by the A/D
+                       converter as the integration time.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Power Line Cycles - Real
+                            Description:   Sets the number of power line
+                            cycles (PLC) to be used as the A/D converter's
+                            integration time.
+
+                            Valid Range:
+                            0 to 1 PLC in .000006 PLC steps for 60 Hz
+                               reference frequency
+                            0 to 1 PLC in .000005 PLC steps for 50 Hz
+                               reference frequency
+                            1 to 10 PLC in 1 PLC steps
+                            10 to 1000 PLC in 10 PLC steps
+
+
+
+
+
+
+
+  C Example          : hp3458a_set_nplc (instrID, 10.0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Power Line Cycles
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Ref Freq
+
+
+  C Syntax           : void hp3458a_set_ref_freq(Instrument_ID, AD_Ref_Freq);
+                       int Instrument_ID;
+                       double AD_Ref_Freq;
+
+  Purpose            : Sets the A/D converter's reference frequency.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       A/D Ref Freq - Real
+                            Description:   Sets the A/D converter's reference
+                            frequency.
+
+                            Valid Range:   45.0 to 65.0
+
+
+
+
+  C Example          : hp3458a_set_ref_freq (instrID, 60.0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid A/D Ref Freq
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Auto
+
+
+  C Syntax           : void hp3458a_set_auto(Instrument_ID, Autorange,
+                                Autozero);
+                       int Instrument_ID;
+                       int Autorange;
+                       int Autozero;
+
+  Purpose            : Turns autorange and autozero on or off.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Autorange - Integer
+                           0 - Off
+                           1 - On (Default)
+                           2 - Once
+
+                       Autozero - Integer
+                           0 - Off
+                           1 - On (Default)
+                           2 - Once
+
+
+  C Example          : hp3458a_set_auto (instrID, 1, 1);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Autorange
+                         -3     Invalid Autorzero
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Beep
+
+
+  C Syntax           : void hp3458a_set_beep(Instrument_ID, Beep);
+                       int Instrument_ID;
+                       int Beep;
+
+  Purpose            : Turns the beeper on or off.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Beep - Integer
+                           0 - Off
+                           1 - On
+                           2 - Once (Default)
+
+
+  C Example          : hp3458a_set_beep (instrID, 2);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Beep
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Disp
+
+
+  C Syntax           : void hp3458a_set_disp(Instrument_ID, Mode, Message);
+                       int Instrument_ID;
+                       int Mode;
+                       char *Message;
+
+  Purpose            : Enables or disables the display; also sends or clears
+                       a message.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Mode - Integer
+                           0 - Off
+                           1 - On (Default)
+                           2 - Msg
+                           3 - Clr
+
+                       Message - String
+                            Description:   The message to be displayed.
+
+                            Valid Range: The message may contain spaces,
+                            numerals, lower or upper case letters, and the
+                            characters:
+                            !#$%&'()^\/@;:[],.+-=*<>?_
+
+                            A total of 16 characters may be displayed.  If
+                            there are embedded spaces, enclose the message in
+                            double quotation marks.  (In this case, declare
+                            the variable to have length 18, not 16).
+
+
+
+
+  C Example          : hp3458a_set_disp (instrID, 1, "");
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Mode
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Fsource
+
+
+  C Syntax           : void hp3458a_set_fsource(Instrument_ID, Source);
+                       int Instrument_ID;
+                       int Source;
+
+  Purpose            : Sets the type of signal to be used for frequency or
+                       period measurements.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Source - Integer
+                           2 - ACV (Default)
+                           3 - ACDCV
+                           7 - ACI
+                           8 - ACDCI
+
+
+
+  C Example          : hp3458a_set_fsource (instrID, 2);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Source
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Func
+
+
+  C Syntax           : void hp3458a_set_func(Instrument_ID, Function,
+                                Autorange, Maximum_Input, Resolution );
+                       int Instrument_ID;
+                       int Function;
+                       int Autorange;
+                       double Maximum_Input;
+                       double Resolution ;
+
+  Purpose            : Sets the type of measurement, range, and resolution.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Function - Integer
+                            1 - DCV (Default)
+                            2 - ACV
+                            3 - ACDCV
+                            4 - Ohm
+                            5 - OhmF
+                            6 - DCI
+                            7 - ACI
+                            8 - ACDCI
+                            9 - Freq
+                           10 - Period
+                           11 - DSAC
+                           12 - DSDC
+                           13 - SSAC
+                           14 - SSDC
+
+                       Autorange - Integer
+                           1 - On (Default)
+                           0 - Off
+
+                       Maximum Input - Real
+                            Description:   Sets a fixed range.  This control
+                            is used only if autorange is off.  To select a
+                            fixed range, specify the absolute value of the
+                            input signal's maximum expected value.
+
+                            Valid Range:   Depends on measurement function.
+
+                            DCV ranges
+                            Auto, 100mV, 1V, 10V, 100V, 1000V
+
+                            ACV or ACDCV ranges
+                            Auto, 10mV, 100mV, 1V, 10V, 100V, 1000V
+
+                            Ohm or OhmF ranges
+                            Auto, 10ê, 100ê, 1kê, 10kê, 100kê, 1Mê, 10Mê,
+                            100Mê, 1Gê
+
+                            DCI ranges
+                            Auto, 0.1uA, 1uA, 10uA, 100uA, 1mA, 10mA, 100mA,
+                            1A
+
+                            ACI or ACDCI ranges
+                            Auto, 100uA, 1mA, 10mA, 100mA, 1A
+
+                            DSAC or DSDC ranges
+                            10mV, 100mV, 1V, 10V, 100V, 1000V
+
+                            SSAC or SSDC ranges
+                            10mV, 100mV, 1V, 10V, 100V, 1000V
+
+                       Resolution (%) - Real
+                            Description:   Sets the measurement resolution.
+                            For most measurement functions, this number is a
+                            percentage of the maximum input.  In autorange,
+                            the multimeter multiplies this number by the full
+                            scale reading of the selected range.
+
+                            Valid Range:
+
+
+
+
+  C Example          : hp3458a_set_func (instrID, 1, 1, max, res);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Function
+                         -3     Invalid Autorange
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Input
+
+
+  C Syntax           : void hp3458a_set_input(Instrument_ID, Input_Protection,
+                                Ohms_Comp, Ratio, FixedZ, LP_Filter,
+                                RMS_Conversion);
+                       int Instrument_ID;
+                       int Input_Protection;
+                       int Ohms_Comp;
+                       int Ratio;
+                       int FixedZ;
+                       int LP_Filter;
+                       int RMS_Conversion;
+
+  Purpose            : Sets the input protection algorithm, the offset
+                       compensated ohms function, ratio, fixed z, low pass
+                       filter, and rms conversion technique.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Input Protection - Integer
+                           1 - On
+                           0 - Off (Default)
+
+                       Ohms Comp - Integer
+                           1 - On
+                           0 - Off (Default)
+
+                       Ratio - Integer
+                           1 - On
+                           0 - Off (Default)
+
+                       FixedZ - Integer
+                           1 - On
+                           0 - Off (Default)
+
+                       LP Filter - Integer
+                           1 - On
+                           0 - Off (Default)
+
+                       RMS Conversion - Integer
+                           1 - Analog (Default)
+                           2 - Random
+                           3 - Synchronous
+
+
+  C Example          : hp3458a_set_input (instrID, 0, 0, 0, 0, 0, 1);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Input Protection
+                         -3     Invalid Ohms Comp
+                         -4     Invalid Ratio
+                         -5     Invalid Fixedz
+                         -6     Invalid LP Filter
+                         -7     Invalid RMS Conversion
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Level
+
+
+  C Syntax           : void hp3458a_set_level(Instrument_ID, Level , Coupling,
+                                Slope, Sync_Source, Sync_Mode);
+                       int Instrument_ID;
+                       double Level ;
+                       int Coupling;
+                       int Slope;
+                       int Sync_Source;
+                       int Sync_Mode;
+
+  Purpose            : Sets the level triggering voltage as a percentage of
+                       the present range, the coupling for level triggering,
+                       and slope.  Also sets the sync source and mode
+                       (SSRC command).
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Level (%) - Real
+                            Description:   Sets the percentage of the present
+                            range for level triggering.
+
+                            Valid Range:
+                            -500 to 500 % in 5% steps for direct or
+                            sub-sampling
+
+                            -120 to 120% in 1% steps for DC voltage
+
+
+                       Coupling - Integer
+                           2 - AC (Default)
+                           1 - DC
+
+                       Slope - Integer
+                           1 - Pos (Default)
+                           0 - Neg
+
+                       Sync Source - Integer
+                           1 - Level (Default)
+                           0 - Ext
+
+                       Sync Mode - Integer
+                           1 - Hold
+                           0 - Auto (Default)
+
+
+  C Example          : hp3458a_set_level (instrID, 0.0, 2, 1, 1, 0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -3     Invalid Coupling
+                         -4     Invalid Slope
+                         -5     Invalid Sync Source
+                         -6     Invalid Sync Mode
+
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Ndig
+
+
+  C Syntax           : void hp3458a_set_ndig(Instrument_ID, Digits);
+                       int Instrument_ID;
+                       int Digits;
+
+  Purpose            : Sets the number of digits to be displayed.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Digits - Integer
+                           3 - 3
+                           4 - 4
+                           5 - 5
+                           6 - 6
+                           7 - 7 (Default)
+                           8 - 8
+
+
+
+  C Example          : hp3458a_set_ndig (instrID, 7);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Digits
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Res
+
+
+  C Syntax           : void hp3458a_set_res(Instrument_ID, Resolution );
+                       int Instrument_ID;
+                       double Resolution ;
+
+  Purpose            : Sets the reading resolution.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Resolution (%) - Real
+                            Description:   Sets the reading resolution.
+
+                            Valid Range:   Depends on measurement function.
+
+
+
+
+  C Example          : hp3458a_set_res (instrID, res);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Buffer
+
+  C Syntax           : void hp3458a_set_buffer(Instrument_ID, Input_Buffer,
+                                Trigger_Buffer);
+                       int Instrument_ID;
+                       int Input_Buffer;
+                       int Trigger_Buffer;
+
+  Purpose            : Turns the input and trigger buffers on or off.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Input Buffer - Integer
+                           1 - On
+                           0 - Off (Default)
+
+                       Trigger Buffer - Integer
+                           1 - On
+                           0 - Off (Default)
+
+
+  C Example          : hp3458a_set_buffer (instrID, 0, 0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Input Buffer
+                         -3     Invalid Trigger Buffer
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Read Data
+
+
+  C Syntax           : void hp3458a_read_data(Instrument_ID, Result);
+                       int Instrument_ID;
+                       double *Result;
+
+  Purpose            : This function reads the data.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Result - Real
+                            Description:   This function reads the data.
+
+                            Valid Range:
+
+
+
+
+  C Example          : hp3458a_read_data (instrID, &res);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         226    Error polling instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+
+________________________________________________________________________________
+
+  Function           : Set Delay
+
+  C Syntax           : void hp3458a_set_delay(Instrument_ID, Delay_Time_s);
+                       int Instrument_ID;
+                       double Delay_Time_s;
+
+  Purpose            : Sets the time interval between the trigger event and
+                       the first sample event.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Delay Time (s) - Real
+                            Description:   Sets the time interval that is
+                            inserted between the trigger event and the first
+                            sample event.
+
+                            Valid Range:  100ns to 6000s with 10nm steps
+                            for direct or sub-sampling;  100 ns steps for
+                            other measurement functions.  Specifying 0 for
+                            the delay sets the delay to its minimum value.
+
+
+
+
+
+  C Example          : hp3458a_set_delay (instrID, del_time);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Delay Time (s)
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Extout
+
+
+  C Syntax           : void hp3458a_set_extout(Instrument_ID, Event, Polarity);
+                       int Instrument_ID;
+                       int Event;
+                       int Polarity;
+
+  Purpose            : Sets the event that will generate a signal on the
+                       rear panel Ext Out connector.  Also sets the polarity
+                       of the Ext Out signal.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Event - Integer
+                           0 - Off
+                           1 - Icomp (Default)
+                           2 - Once
+                           3 - Aper
+                           4 - Bcomp
+                           5 - SRQ
+                           6 - Rcomp
+
+                       Polarity - Integer
+                           1 - Pos
+                           0 - Neg (Default)
+
+
+
+  C Example          : hp3458a_set_extout (instrID, 1, 0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Event
+                         -3     Invalid Polarity
+
+                         230    Error writing to instrument
+                         232    Instrument not initialized
+
+________________________________________________________________________________
+
+  Function           : Set Math
+
+
+  C Syntax           : void hp3458a_set_math(Instrument_ID, Mode,
+                                Math_Operation_A, Math_Operation_B);
+                       int Instrument_ID;
+                       int Mode;
+                       int Math_Operation_A;
+                       int Math_Operation_B;
+
+  Purpose            : Enables or disables real-time or post-process math
+                       operations.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Mode - Integer
+                           1 - Real Time
+                           0 - Post Process (Default)
+
+                       Math Operation A - Integer
+                            0 - Off (Default)
+                            1 - Cont
+                            3 - Cthrm
+                            4 - dB
+                            5 - dBm
+                            6 - Filter
+                            8 - Fthrm
+                            9 - Null
+                           10 - Perc
+                           11 - Pfail
+                           12 - RMS
+                           13 - Scale
+                           14 - Stat
+                           16 - Cthrm2k
+                           17 - Cthrm10k
+                           18 - Fthrm2k
+                           19 - Fthrm10k
+                           20 - Crtd85
+                           21 - Crtd92
+                           22 - Frtd85
+                           23 - Frtd92
+
+                       Math Operation B - Integer
+                            0 - Off (Default)
+                            1 - Cont
+                            3 - Cthrm
+                            4 - dB
+                            5 - dBm
+                            6 - Filter
+                            8 - Fthrm
+                            9 - Null
+                           10 - Perc
+                           11 - Pfail
+                           12 - RMS
+                           13 - Scale
+                           14 - Stat
+                           16 - Cthrm2k
+                           17 - Cthrm10k
+                           18 - Fthrm2k
+                           19 - Fthrm10k
+                           20 - Crtd85
+                           21 - Crtd92
+                           22 - Frtd85
+                           23 - Frtd92
+
+
+  C Example          : hp3458a_set_math (instrID, 0, 0, 0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Mode
+                         -3     Invalid Math Operation A
+                         -4     Invalid Math Operation B
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+
+________________________________________________________________________________
+
+  Function           : Set Reg
+
+
+  C Syntax           : void hp3458a_set_reg(Instrument_ID, Register, Number);
+                       int Instrument_ID;
+                       int Register;
+                       double Number;
+
+  Purpose            : Stores a number in the math register.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Register - Integer
+                            1 - Degree (Default)
+                            2 - Lower
+                            3 - Max
+                            4 - Mean
+                            5 - Min
+                            6 - Nsamp
+                            7 - Offset
+                            8 - Perc
+                            9 - Ref
+                           10 - Res
+                           11 - Scale
+                           13 - Upper
+                           14 - Hires
+                           15 - Pfailnum
+
+                       Number - Real
+                            Description:   This number goes into the math
+                            register.
+
+                            Varible Type:  Real
+
+                            Valid Range:
+
+
+
+
+  C Example          : hp3458a_set_reg (instrID, 1, 20.0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Register
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument Error
+
+________________________________________________________________________________
+
+  Function           : Read Reg
+
+
+  C Syntax           : void hp3458a_read_reg(Instrument_ID, Register, Number);
+                       int Instrument_ID;
+                       int Register;
+                       double *Number;
+
+  Purpose            : Reads a number in the math register.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Register - Integer
+                            1 - Degree (Default)
+                            2 - Lower
+                            3 - Max
+                            4 - Mean
+                            5 - Min
+                            6 - Nsamp
+                            7 - Offset
+                            8 - Perc
+                            9 - Ref
+                           10 - Res
+                           11 - Scale
+                           12 - Sdev
+                           13 - Upper
+                           14 - Hires
+                           15 - Pfailnum
+
+                       Number - Real
+                            Description:   This number is returned from the
+                            math register.
+
+                            Varible Type:  Real
+
+                            Valid Range:
+
+
+
+
+  C Example          : hp3458a_read_reg (instrID, 1, &num);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Register
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+
+________________________________________________________________________________
+
+  Function           : Read Mcount
+
+  C Syntax           : void hp3458a_read_mcount(Instrument_ID, Memory_Count);
+                       int Instrument_ID;
+                       int *Memory_Count;
+
+  Purpose            : Reads the total number of stored readings.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Memory Count - Integer
+                            Description:   Reads the total number of stored
+                            readings.
+
+                            Valid Range:
+
+
+  C Example          : hp3458a_read_mcount (instrID, &mem_count);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         226    Error polling instrument
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+
+________________________________________________________________________________
+
+  Function           : Set Mem
+
+  C Syntax           : void hp3458a_set_mem(Instrument_ID, Mode);
+                       int Instrument_ID;
+                       int Mode;
+
+  Purpose            : Enables or disables reading memory.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Mode - Integer
+                           0 - Off (Default)
+                           1 - LIFO
+                           2 - FIFO
+                           3 - Cont
+
+
+  C Example          : hp3458a_set_mem (instrID, 0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Mode
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Nrdgs
+
+
+  C Syntax           : void hp3458a_set_nrdgs(Instrument_ID, Count, Event);
+                       int Instrument_ID;
+                       long Count;
+                       int Event;
+
+  Purpose            : Sets the number of readings taken per trigger and
+                       the sample event.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Count - Long
+                            Description:   Sets the number of readings per
+                            trigger event.
+
+                            Valid Range:   1 to 16777215
+
+
+                       Event - Integer
+                           1 - Auto (Default)
+                           2 - Ext
+                           5 - Syn
+                           6 - Timer
+                           7 - Level
+                           8 - Line
+
+
+
+  C Example          : hp3458a_set_nrdgs (instrID, 1L, 1);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Count
+                         -3     Invalid Event
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Sweep
+
+
+  C Syntax           : void hp3458a_set_sweep(Instrument_ID, Interval_s,
+                                Number_of_Samples);
+                       int Instrument_ID;
+                       double Interval_s;
+                       long Number_of_Samples;
+
+  Purpose            : Sets the effective interval between samples and the
+                       total number of samples taken per trigger event.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Interval (s) - Real
+                            Description:   Sets the spacing or time interval
+                            between samples.
+
+                            Valid Range:
+                            10.e-9 to 6000s for sub-sampling with 10ns
+                            increments.
+
+                            1/(max reading rate) to 6000s in 100ns
+                            increments for all other measurement functions.
+
+
+
+
+                       Number of Samples - Long
+                            Description:   Sets the number of samples to be
+                            taken.
+
+                            Valid Range:   1 to 16700000
+
+
+
+  C Example          : hp3458a_set_sweep (instrID, 100.e-9, 1024L);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -3     Invalid Number of Samples
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Tarm
+
+
+  C Syntax           : void hp3458a_set_tarm(Instrument_ID, Trigger_Arm_Event,
+                                Number_of_Arms);
+                       int Instrument_ID;
+                       int Trigger_Arm_Event;
+                       long Number_of_Arms;
+
+  Purpose            : Sets the event that enables the trigger event.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Trigger Arm Event - Integer
+                           1 - Auto (Default)
+                           2 - Ext
+                           3 - Sgl
+                           4 - Hold
+                           5 - Syn
+
+                       Number of Arms - Long
+                            Description:   Sets the number of trigger arms.
+                            This control is valid with the SGL event.
+
+                            Valid Range:   0 to 2.1e9
+                            Specifying 0 or 1 with the SGL event resets to
+                            the default (1);  the trigger is armed once and
+                            then reverst to Hold.
+
+
+
+
+  C Example          : hp3458a_set_tarm (instrID, 1, 1L);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Trigger Arm Event
+                         -3     Invalid Number of Arms
+
+                         230    Error writing to instrument
+                         232    Instrument not initialized
+
+________________________________________________________________________________
+
+  Function           : Read Temp
+
+
+  C Syntax           : void hp3458a_read_temp(Instrument_ID, Temperature);
+                       int Instrument_ID;
+                       double *Temperature;
+
+  Purpose            : Reads the temperature (C) inside the multimeter.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Temperature - Real
+                            Description:   Reads the temperature (C) inside
+                            the multimeter.
+
+                            Valid Range:
+
+
+
+  C Example          : hp3458a_read_temp (instrID, &temp);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         226    Error polling instrument
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+
+________________________________________________________________________________
+
+  Function           : Set Timer
+
+  C Syntax           : void hp3458a_set_timer(Instrument_ID, Time_s);
+                       int Instrument_ID;
+                       double Time_s;
+
+  Purpose            : Sets the time interval between readings (timer sample
+                       event in the NRDGS command).
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Time (s) - Real
+                            Description:   Sets the time interval for the
+                            timer sample event in the NRDGS command.
+
+                            Valid Range: 1/(maximum sampling rate) to 6000s
+                            in 100nms steps.
+
+
+
+  C Example          : hp3458a_set_timer (instrID, 1.0);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         230    Error writing to instrument
+                         231    Error reading from instrument
+                         232    Instrument not initialized
+                         236    Error interpreting instrument response
+                         300    Instrument error
+
+________________________________________________________________________________
+
+  Function           : Set Trig
+
+  C Syntax           : void hp3458a_set_trig(Instrument_ID, Trigger_Event);
+                       int Instrument_ID;
+                       int Trigger_Event;
+
+  Purpose            : Sets the trigger event.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+                       Trigger Event - Integer
+                           1 - Auto (Default)
+                           2 - Ext
+                           3 - Sgl
+                           4 - Hold
+                           5 - Syn
+                           7 - Level
+                           8 - Line
+
+
+  C Example          : hp3458a_set_trig (instrID, 1);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+                         -2     Invalid Trigger Event
+
+                         230    Error writing to instrument
+                         232    Instrument not initialized
+
+________________________________________________________________________________
+
+  Function           : Close
+
+  C Syntax           : void hp3458a_close(Instrument_ID);
+                       int Instrument_ID;
+
+  Purpose            : Takes the instrument off-line.  The instrument must
+                       be reinitialized to use it again.
+
+  Parameter List     : Instrument ID - Integer
+                            Description:   The initialize function call
+                            returns an instrument ID, which is used as an
+                            input here.  (The ID is used to select among
+                            like-instruments).
+
+                            Valid Range:   1 to 10 (typical)
+                            The value 10 is set internally in the driver.
+
+
+
+  C Example          : hp3458a_close (instrID);
+
+  Error Codes        :    0     Success
+                         -1     Invalid Instrument ID
+
+                         221    Unable to close instrument
+                         232    Instrument not initialized

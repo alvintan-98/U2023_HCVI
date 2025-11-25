@@ -1,0 +1,1364 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|                                                                                                                                                     |
+|mmWave Slot Card                                                                                                                                     |
+|FPGA with PXIE Triggers                                                                                                                              |
+|Functional Specification                                                                                                                             |
+|xxx-xxxx-00 Rev. 1.9                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 24-Aug-2021 10:09                                                                                                                           |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+
+
+1     INTRODUCTION     4
+1.1   Main Features    4
+1.2   mmWave Slot Card Instrument Overview   4
+2     REFERENCE  7
+2.1   Terminology      7
+2.2   Reference Documents    7
+3     FPGA FUNCTIONAL SPECIFICATIONS    8
+3.1   Reset and Clocks 9
+3.1.1 SPI Clock  Generation PLL   9
+3.1.2 Backplane Reset  9
+3.2   Backplane Interface    9
+3.3   Big Register Control   9
+3.3.1 Local Register Access  9
+3.3.2 MSB Register Access    9
+3.4   SPI Controller   9
+3.4.1 SPI Interface    9
+3.4.2 SPI Signal Termination 11
+3.5   SPI Arbiter      12
+4     FPGA IMPLEMENTATION DETAILS 13
+4.1   Top Level  13
+4.2   PCB Topology     15
+5     DEBUG AND ANALYSIS     16
+5.1   FPGA debug 16
+6     DEVICE DETAILS   17
+6.1   Device Initialization  17
+6.1.1 SCMM FPGA Initialization process  17
+6.1.2 SCMM FPGA loading      17
+6.1.3 Bus Controlled Reprogramming      17
+6.2   Device specifics 18
+6.2.1 Preliminary DC Specification      18
+6.2.2 JTAG Header and Configuration Pins     18
+6.2.3 Overshoot Tolerance    19
+7     FPGA REGISTERs MAP     20
+7.1   Register Summary 20
+7.2   Register Map     20
+8     APPENDIX A 30
+9     SPECIFICATIONS   31
+9.1   Detail of spec conditions   31
+9.2   Reliability      31
+10    MISCELLANEOUS    32
+10.1  Calibration      32
+10.2  Test & Diags     32
+10.3  EDVT  32
+10.4  Design Tools     32
+10.5  Component Issues 32
+11    HISTORY    33
+11.1  Decision Journal 33
+11.2  Review Notes     33
+11.3  Revision History 33
+11.4  Embedded VISIO drawings     33
+
+                                                                 LIST OF FIGURES
+                                                        - Click on entry to jump to page -
+
+
+Figure 1 - SC mmWave Overall Block Diagram   5
+Figure 1 - mmWave Overall Block Diagram 6
+Figure 2: SCMM FPGA Top Level Block Diagram  8
+Figure 3: SPI Register BLVDS      Write Cycle Diagram    11
+Figure 3: SPI Register BLVDS Read Cycle Diagram    11
+Figure 3: JTAG Header and Config Pin Connections   19
+Figure 3: Maxium Allowed Overshoot      19
+Figure 64: Embedded Visio doc with all document drawings 33
+
+
+INTRODUCTION
+
+This document provides the functional specification for the Pax series slot card to support the mmWave instrument.  This slot card provides a
+communication link between the backplane and the mmWave Module Support Board.
+
+The link is SPI based with bidirectional data lines accompanied by source synchronous clocks in both directions. This mechanism provides
+flexibility in implementation rate and read data return timing. This simple interface meets the requirement to turn off the transmit clock for
+noise reduction in the RF MSB and Vector Port Module digital logic. This requirement precludes using high speed bit rates which rely on pll
+locked clock and data circuitry.
+
+1 Main Features
+
+
+The main features of the hardware are as follows:
+
+    . 33MHz SPI bus connectivity
+    . 8 data lines in each direction with source synchronous differential clocks.
+    . One of three ports selected via register control.
+    . Port 0 is default mode to drive through riser card and dut interface for mmWave MSB
+    . Port 1,2 each drive to a cable connector which matches the cable connector interface on the mmWave MSB
+    . Port selection override by input pins for 'no software change' test bench operation
+    . Only a single port is supported by software, this a not intended as a slot expansion technique.
+    . Backplane bus wait signal utilized to allow extended time for MSB transaction
+    . SPI clock is gated off under register control
+    . I2C bus for pwr control board with register access
+    . Register based signal for enabling the 48volt power supply to the mmWave power distribution board
+
+
+
+
+
+      2 mmWave Slot Card Instrument Overview
+
+A diagram showing the high-level organization of the slot card is given here:
+
+
+
+
+                                                                      [pic]
+
+
+
+Figure 1 - SC mmWave Overall Block Diagram
+
+
+
+
+
+
+
+                                                                      [pic]
+
+Figure 2 - mmWave Overall Block Diagram
+
+
+
+REFERENCE
+
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document.
+
+
+Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|ADC                            |Analog to digital converter                                                                                          |
+|BIST                           |Built in self test                                                                                                   |
+|CMT                            |A Xilinx Clock Management Tile, which contains a PLL as its basic function                                           |
+|BP                             |Backplane - the board this instrument connects to for host access                                                    |
+|DAC                            |Digital to analog converter                                                                                          |
+|DUT                            |Device Under Test                                                                                                    |
+|DDR                            |Double Data Rate - data transitions on both edges of the clock (Same as SW DR2: Date Ratio of 2; 2 data bits per pin |
+|                               |per vector)                                                                                                          |
+|EEPROM                         |Electrically Erasable Programmable Read Only Memory                                                                  |
+|EDUM                           |Extended Digital Use Model, software concept to include pattern generators in non-digital instruments                |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|FSM                            |Finite State Machine                                                                                                 |
+|LB                             |The loadboard attached to a test head that contains the devices to be tested                                         |
+|SW                             |Software                                                                                                             |
+
+
+2 Reference Documents
+
+The following documents or files are pertinent to this Specification.
+
+Table 2: Reference Documents
+
+|DESCRIPTION                                         |DOCUMENT                          |Location/URL etc.                                                   |
+|                                                    |                                  |                                                                    |
+|fpga pin out definition                             |                                  |http://pdeng.ltx.com/projects/UpDownConverter/Phase_4_-_Verification|
+|                                                    |                                  |/FW/scmm_top_pin.txt                                                |
+|Intel Max10 data sheet                              |M10_datasheet                     |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/hb/max-10/m10_datasheet.pdf                                    |
+|Intel fpga BLVDS                                    |AN522                             |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/an/an522.pdf                                                   |
+|Intel Max 10 configuration guide                    |ug_m10_config.pdf                 |https://www.intel.com/content/dam/altera-www/global/en_US/pdfs/liter|
+|                                                    |                                  |ature/hb/max-10/ug_m10_config.pdf                                   |
+|Intel Max10 High Speed LVDS UG                      |ug_m10_lvds.pdf                   |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/hb/max-10/ug_m10_lvds.pdf                                      |
+
+
+FPGA FUNCTIONAL SPECIFICATIONS
+
+The Figure below shows the top level block diagram of the PDIG FPGA showing the major functional blocks.
+
+                                                                       [pic]
+
+Figure 3: SCMM FPGA Top Level Block Diagram
+
+
+   Each block in Figure 3 is described in more detail in the following sections.
+
+
+   [pic]
+
+   Figure 4: SCMM FPGA Sync Bus to PXIE Trigger Marker Coax Ports Block Diagram
+
+1 Reset and Clocks
+
+   Clock and reset provisions within the FPGA are described below.
+
+
+1 SPI Clock  Generation PLL
+
+      . The SPI controllers will use the scb clock rate.
+
+2 Backplane Reset
+
+
+
+
+2 Backplane Interface
+
+The MSB transactions are made in a single bus transaction by using WAIT signal in the backplane.
+
+
+3 Big Register Control
+
+
+
+1 Local Register Access
+
+A minimal number of local registers are required for the slot card.
+
+
+2 MSB Register Access
+
+The SPI controller is used to access the MSB.
+      . The MSB to be accessed is selected from 1 of 3 ports under register or pin control.
+      . Writes and reads to MSB registers are of fixed duration and the WAIT signal is asserted until the completion of the SPI interface.
+      . Reads of Module based registers are of fixed length and the WAIT signal is asserted until read data is returned.
+      . Writes to Module based registers require extra clocks. The WAIT signal is only asserted until the completion of the SPI interface.
+
+
+4 SPI Controller
+
+The spi control block tranfers register read and write commands to the target MSB. Read data passes through a fifo to bring it back into the scb
+clock domain. Read and Write SPI cycles are initiated by this fpga and not the downstream MSB. The clock is turned on and left running to satisy
+the MSB and Port module requirements.
+
+
+
+
+1 SPI Interface
+
+Read and Write SPI cycles are initiated by this fpga and not the downstream MSB. The clock is turned on and left running to satisy the MSB shift
+clock requirements.
+
+1 Interface Levels
+
+It is important that the clocks be differential signals to avoid noise problems in the path. A single ended approach could be taken but for 4
+more signals full differential bidirectional LVDS signals can be used.
+
+Table 3: Interface levels vs Pin Count
+
+
+|Signal                             |LVCMOS                             |BLVDS                              |                                   |
+|sc_clk                             |2                                  |2                                  |                                   |
+|sc_do                              |8                                  |16                                 |                                   |
+|sc_cs                              |1                                  |2                                  |                                   |
+|ms_di                              |8                                  |0                                  |Bidirect LVDS eliminates these     |
+|                                   |                                   |                                   |signals                            |
+|ms_rdv                             |1                                  |2                                  |                                   |
+|ms_clk                             |2                                  |2                                  |                                   |
+|reset                              |2                                  |2                                  |                                   |
+|Pin Count                          |24                                 |26                                 |                                   |
+
+
+Table 4: SPI Interface Signals
+
+
+|Signal                   |IO            |Description                                                                                          |
+|sc_clk                   |input         |33MHz clock                                                                                          |
+|sc_sdio 0-7              |bidirect      |normally input, write data received on falling edge of sc_clk                                        |
+|                         |              |output read data, clocked on rising edge of sc_clk                                                   |
+|sc_cs                    |input         |chip enable, received on falling edge of sc_clk                                                      |
+|ms_rdv                   |output        |indicates valid read data, clocked out on sc_clk rising edge                                         |
+|ms_clk                   |output        |output clock for read data, clocked out on sc_clk rising edge                                        |
+|reset                    |input         |asynchronous reset                                                                                   |
+
+
+
+2 SPI Timing Diagrams
+
+
+[pic]
+Figure 4: SPI Register BLVDS      Write Cycle Diagram
+
+
+[pic]
+
+
+Figure 5: SPI Register BLVDS Read Cycle Diagram
+
+The read return signal MS_RDV allows the SPI cycle to be extended for single bus transaction reads of the module registers. The MSB logic holds
+off MS_RDV when accessing the module through the serial interface until the read data has been acquired.
+
+The tCRDV value varies between internal register read and module register read.
+
+SC_CS_N is held active low until the read data has been received, to frame the read transaction.
+
+MS_CLK is the SC_CLK input driven back out the fpga using ddr output cells to match the read data being clocked from the part. SC_DIO and MS_RDV
+are received on the falling edge of MS_CLK
+
+2 SPI Signal Termination
+
+Because of the bidirectional nature of the data signals termination of 100ohm across the input pair cannot be used. It is required that the LVDS
+signals use a 50ohm series termination resistor close to the fpga pin. This applies to all the lvds pairs for data  SC_DIO 0-7.
+
+For the unidirectional signals 100ohm resistor across the differential pair at the receiver can be used.
+
+
+Table 5: Interface Termination Resistors
+
+|Signal                            |Slot Support Card                  |MSB                               |                                   |
+|sc_clk                            |-                                  |100 ohm across                    |                                   |
+|sc_sdio                           |50 ohm series                      |50 ohm series                     |Rs on _p and _n                    |
+|sc_cs                             |-                                  |100 ohm across                    |                                   |
+|ms_rdv                            |100 ohm across                     |-                                 |                                   |
+|ms_clk                            |100 ohm across                     |-                                 |                                   |
+|Reset                             |-                                  |100 ohm across                    |                                   |
+
+
+
+
+5 SPI Arbiter
+
+The arbiter is a simple selection of one port to be active at a time. The register space only supports a single port.
+
+|PRTSEL       |Active Port                                                      |
+|0            |Register controlled BOARD_CTL ACT_PORT field                     |
+|1            |PORT 1 cable header                                              |
+
+
+
+
+
+
+
+
+
+
+FPGA IMPLEMENTATION DETAILS
+
+
+1 Top Level
+
+
+The PDIG FPGA top level includes all functional blocks as shown in Figure 3.  FPGA I/O primitives are in a pdig_pio.v module.  The FPGA
+interface signals are listed below.
+
+Table 6: FPGA IO Requirements
+
+|Signal                         |Bits           |IOSTD             |Pins                                                          |
+|User IO                        |240            |195               |                                                              |
+|Block-Ram (36 Kbits)           |               |                  |                                                              |
+|Flip-Flops                     |               |                  |                                                              |
+|LUT                            |               |                  |                                                              |
+
+
+1 Preliminary DC Specification
+
+The ##FIXME FPGA power requirement is targeted to be less then ??W total, based on an ambient temperature of 25 C, no heat sink, and airflow of
+200 lfm (1.0m/s). See the MPAT FPGA Power Estimate spreadsheet for details in calculating the DC requirements. The supply current requirements
+are as follows:
+
+
+
+|Supply             |Voltage (V)                          |Typical Current (mA)                 |Maximum Current (A)                  |
+|                   |                                     |                                     |                                     |
+|                   |                                     |                                     |                                     |
+|Vccint             |1.2                                  |                                     |                                     |
+|Vccio              |1.5                                  |                                     |                                     |
+|Vccio              |1.8                                  |                                     |                                     |
+|Vccaux             |1.8V                                 |                                     |                                     |
+
+
+
+
+
+2 JTAG Header and Configuration Pins
+
+The following figure from M10_Configuration_UG shows the recommended connection method to the JTAG programming cable header. Note that for this
+fpga bank 1B contains the JTAG and and its VCCIO is 2.5volts. CONFIG pins are in bank 8 which also has VCCIO of 2.5volts.
+[pic]
+Figure 7: JTAG Header and Config Pin Connections
+
+
+
+3 Overshoot Tolerance
+
+The newer lower voltage parts are capable of interface at 3.3volts but have a low tolerance for overshoot, as shown in this snippet from the
+Max10 datasheet. Long lines driven to device inputs may have a doubling of the incident voltage. The first sentence in this note indicates that
+overshoot of less than 20ns duration is allowed. This will certainly be th case for connections to the backplane LVDS devices and so no series
+resistors will be required.
+
+[pic]
+Figure 8: Maxium Allowed Overshoot
+
+
+
+FPGA REGISTERs MAP
+
+
+1 Register Summary
+
+The following table summarizes the register space of the combined Slot Card, MSB Card, and Module card. The next section contains the actual
+defintions for the Slot card big space registers.
+
+Table 8: X-Series/BigSpace Data Register Summary
+
+|Address              |Name                     |Function                                              |Do Not Test     |Alt FPGA Name      |
+|0x0000               |                         |Slot Support Card registers                           |                |                   |
+|-                    |                         |                                                      |                |                   |
+|0x1F                 |                         |                                                      |                |                   |
+|0x0020 - 0xFF        |                         |module support board registers1                       |Skip            |                   |
+|0x0100               |MOD0_BASE_ADDR           |Module 0 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x0120               |MOD1_BASE_ADDR           |Module 1 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x0140               |MOD2_BASE_ADDR           |Module 2 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x0160               |MOD3_BASE_ADDR           |Module 3 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x0180               |MOD4_BASE_ADDR           |Module 4 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x01A0               |MOD5_BASE_ADDR           |Module 5 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x01C0               |MOD6_BASE_ADDR           |Module 6 Read/Write 32 Address Space Offset           |Skip            |                   |
+|0x01E0               |MOD7_BASE_ADDR           |Module 7 Read/Write 32 Address Space Offset           |Skip            |                   |
+
+
+
+
+2 Register Map
+
+<Fpga name=MMWSS >
+<Module name=BI, prefix=rev0, kind=generic>
+
+
+|Address              |Name                     |Function                                              |Do Not Test     |Alt FPGA Name      |
+|0x0000               |BOARD_ID                 |Board ID                                              |                |                   |
+|0x0001               |ID_EEPROM                |Board ID EEPROM                                       |skip            |                   |
+|0x0002               |FPGA_REV                 |BI FPGA Revision                                      |                |                   |
+|0x0003               |DIAG                     |BI FPGA Test (Diag)                                   |                |                   |
+|0x0004               |BOARD_CTRL               |Board Control                                         |skip            |                   |
+|0x0005               |BD_SB_EN                 |Syncbus Enable                                        |skip            |                   |
+|0x0006               |BD_SB_RD                 |Syncbus readback                                      |skip            |                   |
+|0x0007               |RESET                    |Board Power on Reset                                  |skip            |                   |
+|0x0008               |PWR_CTRL                 |mmWave Power Control                                  |skip            |                   |
+|0x0009               |RSU_DBG                  |Remote System Upgrade (RSU) Debug Register            |Skip            |                   |
+|0x000A               |RSU_RDAT_L               |RSU Direct Read Data Register lower 16bits            |Skip            |                   |
+|0x000B               |RSU_RDAT_H               |RSU Direct Read Data Register higher 16bits           |Skip            |                   |
+|0x000C               |RSU_CSR                  |Remote System Upgrade                                 |skip            |                   |
+|0x000D               |RSU_PSTAT1               |RSU Previous State Application1                       |skip            |                   |
+|0x000E               |RSU_PSTAT2               |RSU Previous State Application2                       |skip            |                   |
+|0x000F               |UFM_SETUP                |Flash Memory Setup Register                           |Skip            |                   |
+|0x0010               |UFM_WDAT                 |Flash Memory Write Data Register                      |Skip            |                   |
+|0x0011               |UFM_RDAT                 |Flash Memory Read Data Register                       |Skip            |                   |
+|0x0012               |UFM_WDAT_EXT             |Flash Memory Write Data Extension Register            |Skip            |                   |
+|0x0013               |UFM_RDAT_EXT             |Flash Memory Read Data Extension Register             |Skip            |                   |
+|0x0014               |UFM_EXTA                 |UFM extended address                                  |Skip            |                   |
+|0x0015               |PXIE12_CSR               |PXIE1&2 Trigger / Marker Interface to syncbus         |Skip            |                   |
+|0x0016               |PXIE34_CSR               |PXIE1&2 Trigger / Marker Interface to syncbus         |Skip            |                   |
+
+<Register size=16>
+
+BOARD_ID
+
+Notes:
+   1. This register defines the BI firmware revision.
+
+HW_RESET: 0x04E5
+
+<BitField>
+|BIT FIELD     |R/W        |RESET          |DESCRIPTION                                                                             |
+|[15]          |-          |-              |Reserved                                                                                |
+|[14]          |R          |0              |MF:                                                                                     |
+|              |           |               |0:   Indicates COHU was the manufacturer                                                |
+|              |           |               |1:   Indicates any third party vendor was the manufacturer                              |
+|[13:0]        |R          |0x734          |PN:                                                                                     |
+|              |           |               |Board ID: 14'd1844                                                                      |
+|              |           |               |If LTXC manufactured:                                                                   |
+|              |           |               |This data field identifies the board part number.  It contains the 4 middle numbers of  |
+|              |           |               |the LTXC part number.  The HSIO board part number is 9xx-1253-00, the middle digits 1253|
+|              |           |               |(decimal) will be stored in this field.                                                 |
+|              |           |               |Else if Third Party manufacturer:                                                       |
+|              |           |               |Bit (13:7) identifies up to 128 different vendors.                                      |
+|              |           |               |Bit (6:0) vendor specific                                                               |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+ID_EEPROM
+
+Notes:
+   1. Board ID EEProm Register I2C port
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                          |
+|[15:8]        |-          |-           |Reserved                                                                             |
+|[7]           |R          |0           |I2C_RDAT: Brd_I2C_Read_Data                                                          |
+|[6:3]         |-          |-           |Reserved                                                                             |
+|[2]           |RW         |0           |I2C_WE:                                                                              |
+|              |           |            |I2C write enable for board ID Eeprom and thermometer.                                |
+|              |           |            |0: Write Disabled                                                                    |
+|              |           |            |1: Write Enabled                                                                     |
+|              |           |            |Note: The output signal must be inverted in the FPGA.                                |
+|[1]           |RW         |0           |I2C_Sclk:                                                                            |
+|              |           |            |I2C serial clock for board ID Eeprom and thermometer.  Must write alternating 1 and 0|
+|              |           |            |to clock devices.  See bit 0.                                                        |
+|[0]           |RW         |0           |I2C_Data:                                                                            |
+|              |           |            |I2C write data for the boards ID Eeprom and thermometer.  See device specs for       |
+|              |           |            |details.  Atmel AT24C164, 2Kx8 EEProm and Maxim DS1621 temperature sensor.           |
+|              |           |            |When read, bit value is derived from the register, not the serial device.  See bit 07|
+|              |           |            |in this register                                                                     |
+
+
+</BitField>
+</Register>
+
+
+<Register size=16>
+
+
+FPGA_REV
+
+Notes:
+   1. This register which contains the BI FPGA firmware revision.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                            |
+|[15:8]        |R          |-           |MINOR:                                                                                 |
+|              |           |            |"Spin" or revision.  Minor changes that don't involve software spec or register        |
+|              |           |            |changes.                                                                               |
+|[7:0]         |R          |-           |MAJOR:                                                                                 |
+|              |           |            |Changes involving either major new features to the design or one that required an      |
+|              |           |            |update to the register spec.                                                           |
+
+
+</BitField>
+</Register>
+
+
+
+<Register size=16>
+
+DIAG
+
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                         |
+|[15:0]        |RW         |0           |DAT:                                                                                |
+|              |           |            |Simple read/write test register.                                                    |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+BOARD_CTRL
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                            |
+|[15]          |-          |-           |Reserved                                                                               |
+|[14]          |R          |-           |BOX_PRES:                                                                              |
+|              |           |            |1: the mmWave docking box is present. This is the inverse of the motherboard signal    |
+|              |           |            |MMW_BOX_PRESET_N.                                                                      |
+|[13]          |R          |-           |MSB1:                                                                                  |
+|              |           |            |1: The MSB in the mmWave cable header 1 is present.                                    |
+|[12]          |R          |-           |MSB0:                                                                                  |
+|              |           |            |1: The MSB in the mmWave docking box is present.                                       |
+|[11]          |WE         |            |CLKDIS_WE:                                                                             |
+|[10]          |RW         |0           |CLKDIS:                                                                                |
+|              |           |            |Disable the spi clock to the MSB                                                       |
+|[9]           |RC         |-           |TMO:                                                                                   |
+|              |           |            |SPI port read timeout, no RDV signal received from MSB                                 |
+|[8]           |RC         |-           |OVF:                                                                                   |
+|              |           |            |SPI port excess RDV clock cycles received from MSB                                     |
+|[7]           |R          |-           |PORT_SEL:                                                                              |
+|              |           |            |State of port select override pins                                                     |
+|              |           |            |0: no override of ACT_PORT field                                                       |
+|              |           |            |1: use port 1 cable header                                                             |
+|[6]           |WE         |            |ACT_PORT_WE:                                                                           |
+|[5]           |RW         |0           |ACT_PORT:                                                                              |
+|              |           |            |Active port selection:                                                                 |
+|              |           |            |0: port 0 through DUT IO                                                               |
+|              |           |            |1: port 1 cable header                                                                 |
+|[4]           |WE         |-           |WAIT_CNT_WE                                                                            |
+|[3:0]         |RW         |0           |WAIT_CNT:                                                                              |
+|              |           |            |Wait State Timeout: Defines the number of additional wait states to extend the CPU bus |
+|              |           |            |timing.   Each address space has a predetermined number of wait states based on the    |
+|              |           |            |maximum transfer rate of the system.  The number in this field extends the CPU read and|
+|              |           |            |write cycles by the additional amount of wait states specified.                        |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+BD_SB_EN
+
+Notes:
+   1. This is the BI Board Syncbus enable register.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                                 |
+|[15]          |RW         |0           |R8:                                                                                         |
+|              |           |            |SyncBus Line 8 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 8 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 8 backplane receivers.                                               |
+|[14]          |RW         |0           |R7:                                                                                         |
+|              |           |            |SyncBus Line 7 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 7 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 7 backplane receivers.                                               |
+|[13]          |RW         |0           |R6:                                                                                         |
+|              |           |            |SyncBus Line 6 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 6 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 6 backplane receivers.                                               |
+|[12]          |RW         |0           |R5:                                                                                         |
+|              |           |            |SyncBus Line 5 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 5 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 5 backplane receivers.                                               |
+|[11]          |RW         |0           |R4:                                                                                         |
+|              |           |            |SyncBus Line 4 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 4 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 4 backplane receivers.                                               |
+|[10]          |RW         |0           |R3:                                                                                         |
+|              |           |            |SyncBus Line 3 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 3 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 3 backplane receivers.                                               |
+|[9]           |RW         |0           |R2:                                                                                         |
+|              |           |            |SyncBus Line 2 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 2 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 2 backplane receivers.                                               |
+|[8]           |RW         |0           |R1:                                                                                         |
+|              |           |            |SyncBus Line 1 Receive Enable: (Clock and Trigger)                                          |
+|              |           |            |0: Disable SyncBus line 1 backplane receivers.                                              |
+|              |           |            |1: Enable SyncBus line 1 backplane receivers.                                               |
+|[7]           |RW         |0           |D8:                                                                                         |
+|              |           |            |SyncBus Line 8 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 8 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 8 backplane drivers.                                                 |
+|[6]           |RW         |0           |D7:                                                                                         |
+|              |           |            |SyncBus Line 7 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 7 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 7 backplane drivers.                                                 |
+|[5]           |RW         |0           |D6:                                                                                         |
+|              |           |            |SyncBus Line 6 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 6 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 6 backplane drivers.                                                 |
+|[4]           |RW         |0           |D5:                                                                                         |
+|              |           |            |SyncBus Line 5 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 5 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 5 backplane drivers.                                                 |
+|[3]           |RW         |0           |D4:                                                                                         |
+|              |           |            |SyncBus Line 4 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 4 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 4 backplane drivers.                                                 |
+|[2]           |RW         |0           |D3:                                                                                         |
+|              |           |            |SyncBus Line 3 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 3 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 3 backplane drivers.                                                 |
+|[1]           |RW         |0           |D2:                                                                                         |
+|              |           |            |SyncBus Line 2 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 2 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 2 backplane drivers.                                                 |
+|[0]           |RW         |0           |D1:                                                                                         |
+|              |           |            |SyncBus Line 1 Drive Enable: (Clock and Trigger)                                            |
+|              |           |            |0: Disable SyncBus line 1 backplane drivers.                                                |
+|              |           |            |1: Enable SyncBus line 1 backplane drivers.                                                 |
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+BD_SB_RD
+
+Notes:
+   1. This is the BI Board Syncbus read register.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET       |DESCRIPTION                                                                            |
+|[15:8]        |R          |-           |SBTRIG:                                                                                |
+|              |           |            |SyncBus Trigger Value:                                                                 |
+|              |           |            |The bits are read directly from the SyncBus trigger lines on the backplane via SyncBus |
+|              |           |            |receivers.                                                                             |
+|              |           |            |Bit 8 is SyncBus Trigger 1, Bit 9 is SyncBus Trigger 2, ... Bit 15 is SyncBus Trigger  |
+|              |           |            |8.                                                                                     |
+|              |           |            |                                                                                       |
+|              |           |            |These register bits are provided for board level diagnostics.                          |
+|[7:0]         |R          |-           |SBCLOCK:                                                                               |
+|              |           |            |SyncBus Clock Value:                                                                   |
+|              |           |            |The bits are read directly from the SyncBus clock lines on the backplane via SyncBus   |
+|              |           |            |receivers.                                                                             |
+|              |           |            |Bit 0 is SyncBus Clock 1, Bit 1 is SyncBus Clock 2, ... Bit 7 is SyncBus Clock 8.      |
+|              |           |            |                                                                                       |
+|              |           |            |These register bits are provided for board level diagnostics.                          |
+
+</BitField>
+</Register>
+<Register size=16>
+
+RESET
+
+Notes:
+   1. This is the Board Power on Reset register.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET        |DESCRIPTION                                                                                |
+|[15:3]        |-          |-            |Reserved                                                                                   |
+|[2]           |W          |0            |PURST:                                                                                     |
+|              |           |             |This clears all the registers in the digital system. It is the same as if performing a     |
+|              |           |             |power on reset.                                                                            |
+|[1]           |W          |0            |MSB_RST:                                                                                   |
+|              |           |             |issue reset signal to the module support board                                             |
+|[0]           |-          |-            |Reserved                                                                                   |
+
+</BitField>
+</Register>
+<Register size=16>
+
+PWR_CTRL
+
+Notes:
+   2. This is the mmWave Power Distribution board control and status register.
+
+<BitField>
+|BIT FIELD     |R/W        |RESET        |DESCRIPTION                                                                                 |
+|[15:11]       |-          |-            |Reserved                                                                                    |
+|[10]          |WE         |0            |POGO_MODE_WE:                                                                               |
+|[9:8]         |RW         |0            |POGO_MODE:                                                                                  |
+|              |           |             |These MODE<1> and MODE<0> outputs are going to get wired on the mmWave Mother board over to |
+|              |           |             |the OVI_CBIT8 and OVI_CBIT7 lines respectively and used to select the address space that the|
+|              |           |             |DUT_Bus out of the SSBA talks to. 00: User Space; 01: CPLD Space; 10: Thor Box Space; 11:   |
+|              |           |             |Pogo ECBIT Space                                                                            |
+|[7]           |R          |0            |DUT_PWR_ON:                                                                                 |
+|              |           |             |Backplane signal.                                                                           |
+|[6]           |WE         |0            |PDB_48V_EN_WE:                                                                              |
+|[5]           |RW         |0            |PDB_48V_EN:                                                                                 |
+|              |           |             |Power Distribution Board 48v supply enable. Disable when mmwave box present signal becomes  |
+|              |           |             |false                                                                                       |
+|[4]           |R          |-            |PDB_OK:                                                                                     |
+|              |           |             |1: Power distribution Board OK.                                                             |
+|[3]           |R          |             |I2C_RDAT: read data from I2C transaction                                                    |
+|[2]           |WE         |0            |I2C_WE: for [1:0]                                                                           |
+|[1]           |RW         |0            |I2C_SCLK:                                                                                   |
+|              |           |             |I2C serial clock for board ID Eeprom and thermometer.  Must write alternating 1 and 0 to    |
+|              |           |             |clock devices.  See bit 0.                                                                  |
+|[0]           |RW         |0            |I2C_DATA:                                                                                   |
+|              |           |             |I2C write data for the target device.                                                       |
+|              |           |             |When read, bit value is derived from the register, not the serial device.  See bit 3 in this|
+|              |           |             |register                                                                                    |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_DBG
+Remote System Upgrade debug.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:12]         |-         |-                 |Reserved                                                                                        |
+|[11:8]          |R         |0                 |RSU_ST: Internal state of the dual config control state machine                                 |
+|[7:5]           |-         |-                 |Reserved                                                                                        |
+|[4]             |W         |-                 |WR_RST_TIMER: initializes the reset of watchdog timer                                           |
+|[3]             |W         |-                 |RD_IN_REG:                                                                                      |
+|                |          |                  |initializes the read of input register. Write bit 3 of register 2 of dual configuration IP.     |
+|[2]             |W         |-                 |RD_PREV2:                                                                                       |
+|                |          |                  |initializes the read of previous state of application 2 register. Write bit 2 of register 2 of  |
+|                |          |                  |dual configuration IP.                                                                          |
+|[1]             |W         |-                 |RD_PREV1:                                                                                       |
+|                |          |                  |initializes the read of previous state of application 1 register. Write bit 1 of register 2 of  |
+|                |          |                  |dual configuration IP.                                                                          |
+|[0]             |W         |-                 |RD_WATCHDOG:                                                                                    |
+|                |          |                  |initializes the read of user watchdog. Write bit 0 of register 2 of dual configuration IP.      |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_RDAT_L
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Lower 16bit Data returned from a RSU Read cycle (Not valid until Data valid bit set in       |
+|                |          |                  |register RSU_CSR)                                                                               |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_RDAT_H
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Higherer 16bit Data returned from a RSU Read cycle (Not valid until Data valid bit set in    |
+|                |          |                  |register RSU_CSR)                                                                               |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_CSR
+Remote System Upgrade Control and status.
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |BUSY: 1: RSU is busy, no new commands allowed. Assert immediately with any write in this        |
+|                |          |                  |register or RSU_DBG register                                                                    |
+|[14]            |R         |0                 |DV: 1: After any write in this register (except CSEL field) or RSU_DBG register, the RSU status |
+|                |          |                  |will be updated. this bit will be set when update is complete                                   |
+|[13:8]          |-         |-                 |Reserved                                                                                        |
+|[7:4]           |R         |-                 |MSM_CS:                                                                                         |
+|                |          |                  |current state of the fpga RSU master state machine                                              |
+|[3]             |R         |-                 |WDTMR:                                                                                          |
+|                |          |                  |current state of the RSU watchdog timer                                                         |
+|[2]             |WE        |                  |CSEL_WE:                                                                                        |
+|[1]             |RW        |0                 |CSEL:                                                                                           |
+|                |          |                  |0: factory mode, the original programming file                                                  |
+|                |          |                  |1: CFM1 which should be loaded with the new programming file                                    |
+|[0]             |W         |-                 |CFG:                                                                                            |
+|                |          |                  |initializes the re-configuration of the device using the CFM sector indicated by CSEL.          |
+|                |          |                  |The part will take up to 15ms to reconfigure.                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+RSU_PSTAT1
+Remote System Upgrade IP module previous status application 1 (Not valid until Data valid bit set in register RSU_CSR).
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:8]          |-         |-                 |reserved                                                                                        |
+|[7:4]           |R         |-                 |MSM_CS:                                                                                         |
+|                |          |                  |Previous state of the fpga RSU master state machine                                             |
+|[3:0]           |R         |-                 |SRC:                                                                                            |
+|                |          |                  |An active high field that indicates the reconfiguration sources which caused the fpga to        |
+|                |          |                  |reconfigure                                                                                     |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+RSU_PSTAT2
+Remote System Upgrade IP module previous status application 2 (Not valid until Data valid bit set in register RSU_CSR).
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:8]          |-         |-                 |Reserved                                                                                        |
+|[7:4]           |R         |-                 |MSM_CS:                                                                                         |
+|                |          |                  |Previous state of the fpga RSU master state machine                                             |
+|[3:0]           |R         |-                 |SRC:                                                                                            |
+|                |          |                  |An active high field that indicates the reconfiguration sources which caused the fpga to        |
+|                |          |                  |reconfigure                                                                                     |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+UFM_SETUP
+The flash memory is a write once, read many times, erase a couple thousand times memory.  Once a location is written, if there is a need to
+write to the same location again, the entire memory must be erased prior to re-writing that same location.  There are 512, 16-bit locations of
+data available for storage.
+
+When writing to this register, the reading (bit13) writing (bit12) and erasing (bit11) must be done individually or harm may occur to the Flash
+memory.  The busy indicator (bit15) notifies the controller when it is safe to issue a new command. (Another read, write, or erase).  Issuing a
+new command prior to busy being removed could harm the device. (Erase takes approximately 500mS, write approximately 100uS)
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |BUSY: 1: UFM is busy, no new commands allowed                                                   |
+|[14]            |R         |0                 |DV: 1: After issuing a read, bit will be set when data is valid                                 |
+|[13]            |W         |0                 |RD_REQ:                                                                                         |
+|                |          |                  |1: Request to Read from UFM (after bit[14] becomes set by FPGA, data will be available in       |
+|                |          |                  |register 0x046) (self clearing)                                                                 |
+|[12]            |W         |0                 |WR_REQ:                                                                                         |
+|                |          |                  |1: Request to Write to UFM (needs data to be already written in register 0x045, up to 305uS to  |
+|                |          |                  |complete) (self clearing). Note writing to the same address again without a erase before the    |
+|                |          |                  |second write will be ignored.                                                                   |
+|[11]            |W         |0                 |ER_REQ:                                                                                         |
+|                |          |                  |1: Request to Erase entire User space in UFM (up to 350mS to complete) (self clearing). The     |
+|                |          |                  |Flash memory is partitioned into 2 sectors.  Erasing both sectors is required to fully erase the|
+|                |          |                  |flash.  ADDR_ER (bit 9) selects the sector of memory to erase                                   |
+|[10]            |WE        |                  |ADDR_WE: [9:0]                                                                                  |
+|[9]             |RW        |0                 |ADDR_ER: The lower bit of the sector number to erase. See UFM_EXTA for higher bits of the secton|
+|                |          |                  |number to erase.                                                                                |
+|[8:0]           |RW        |0                 |ADDR: The lower 9-bit ufm_address[8:0] to read or write the UFM                                 |
+|                |          |                  |See UFM_EXTA for full access of all 17bit ufm_address.                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_WDAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |D: Lower 16bit Data to Write to UFM during a write cycle                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_RDAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Lower 16bit Data returned from a UFM Read cycle (Not valid until Data valid bit set in       |
+|                |          |                  |register UFM_SETUP)                                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_EXTA
+Bits to allow addressing for the full range of ufm data
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[10]            |WE        |0                 |ADDR_WE: write enable for bits [9:0]                                                            |
+|[9:8]           |RW        |0                 |ADDR_ER: The higher bits of the sector number to erase. Thess higher bits will be concatenated  |
+|                |          |                  |with the lower bit defined ni ADDR_ER field of UFM_SETUP register to make the full 3-bit sector |
+|                |          |                  |number to erase address. 0: sector1; 1: sector2; 2: sector 3; 3 sector 4; 4-7 N/A. Note only    |
+|                |          |                  |sector 1 is for user flash memory that can be used for CAL. Sector 2&3 for CFM1/2 and sector 4  |
+|                |          |                  |is for CFM0 are reserved for RSU only.                                                          |
+|[7:0]           |RW        |0                 |ADDR: The top 8-bit ufm_address[16:9] to read or write the UFM. The top 8-bit address will be   |
+|                |          |                  |concatenated with the lower 9-bit address defined in ADDR field of UFM_SETUP register to make   |
+|                |          |                  |the full 17 bit ufm_address. The largest address for user flash memory is 0xFFF which can be    |
+|                |          |                  |used for CAL. The rest are for configu flash memory which is reserved for RSU only. The largest |
+|                |          |                  |address for config flash memory is 0x127FF (address greater than that is not supported).        |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+UFM_WDAT_EXT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |D: Higher 16bit Data to Write to UFM during a write cycle                                       |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+UFM_RDAT_EXT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Higher 16bit Data returned from a UFM Read cycle (Not valid until Data valid bit set in      |
+|                |          |                  |register UFM_SETUP)                                                                             |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+PXIE12_CSR
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |RC        |0                 |P2_DET:  Reading a one indicates that a PXIE2 marker pulse has been received and latched into   |
+|                |          |                  |the detector. Write this bit with a 1 to clear it.                                              |
+|[14]            |W         |0                 |P2_GENTRG: Write with a 1 to generate a 30ns trigger out the cable. (primarily for debug        |
+|                |          |                  |purposes). This is a self-clearing bit.                                                         |
+|[13]            |WE        |0                 |P2_WE: Write enable for P2_RCV_ENB, P2_DRV_ENB, and P2_SEL, bits[12:8]                          |
+|[12]            |RW        |0                 |P2_RCV_ENB: Set to a 1 to enable receiving Markers from the cable and driving them onto the     |
+|                |          |                  |Backplane's syncbus line selected by bits [10:8].                                               |
+|[11]            |RW        |0                 |P2_DRV_ENB: Set to a 1 to enable driving triggers from the backplane syncbus line selected by   |
+|                |          |                  |bits [10:8] out the cable.                                                                      |
+|[10:8]          |RW        |0                 |P2_SEL: The syncbus selection for PXIE2 trigger / marker port.                                  |
+|[7]             |RC        |0                 |P1_DET:  Reading a 1 indicates that a PXIE1 marker pulse has been received and latched into the |
+|                |          |                  |detector. Write this bit with a 1 to clear it.                                                  |
+|[6]             |W         |0                 |P1_GENTRIG: Write with a 1 to generate a 30ns trigger out the cable. (primarily for debug       |
+|                |          |                  |purposes). This is a self-clearing bit.                                                         |
+|[5]             |WE        |                  |P1_WE: Write enable for P1_RCV_ENB, P1_DRVB_ENB, and P1_SEL, bits[4:0]                          |
+|[4]             |RW        |0                 |P1_RCV_ENB: Set to a 1 to enable receiving Markers from the cable and driving them onto the     |
+|                |          |                  |Backplane's syncbus line selected by bits [2:0].                                                |
+|[3]             |RW        |0                 |P1_DRV_ENB: Set to a 1 to enable driving triggers from the backplane syncbus line selected by   |
+|                |          |                  |bits [2:0] out the cable.                                                                       |
+|[2:0]           |RW        |0                 |P1_SEL:[2:0] The syncbus selection for PXIE1 trigger / marker port.                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+PXIE34_CSR
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |RC        |0                 |P4_DET:  Reading a one indicates that a PXIE4 marker pulse has been received and latched into   |
+|                |          |                  |the detector. Write this bit with a 1 to clear it.                                              |
+|[14]            |W         |0                 |P4_GENTRG: Write with a 1 to generate a 30ns trigger out the cable. (primarily for debug        |
+|                |          |                  |purposes). This is a self-clearing bit.                                                         |
+|[13]            |WE        |0                 |P4_WE: Write enable for P4_RCV_ENB, P4_DRV_ENB, and P4_SEL, bits[12:8]                          |
+|[12]            |RW        |0                 |P4_RCV_ENB: Set to a 1 to enable receiving Markers from the cable and driving them onto the     |
+|                |          |                  |Backplane's syncbus line selected by bits [10:8].                                               |
+|[11]            |RW        |0                 |P4_DRV_ENB: Set to a 1 to enable driving triggers from the backplane syncbus line selected by   |
+|                |          |                  |bits [10:8] out the cable.                                                                      |
+|[10:8]          |RW        |0                 |P4_SEL: The syncbus selection for PXIE4 trigger / marker port.                                  |
+|[7]             |RC        |0                 |P3_DET:  Reading a 1 indicates that a PXIE3 marker pulse has been received and latched into the |
+|                |          |                  |detector. Write this bit with a 1 to clear it.                                                  |
+|[6]             |W         |0                 |P3_GENTRIG: Write with a 1 to generate a 30ns trigger out the cable. (primarily for debug       |
+|                |          |                  |purposes). This is a self-clearing bit.                                                         |
+|[5]             |WE        |                  |P3_WE: Write enable for P3_RCV_ENB, P3_DRVB_ENB, and P3_SEL, bits[4:0]                          |
+|[4]             |RW        |0                 |P3_RCV_ENB: Set to a 1 to enable receiving Markers from the cable and driving them onto the     |
+|                |          |                  |Backplane's syncbus line selected by bits [2:0].                                                |
+|[3]             |RW        |0                 |P3_DRV_ENB: Set to a 1 to enable driving triggers from the backplane syncbus line selected by   |
+|                |          |                  |bits [2:0] out the cable.                                                                       |
+|[2:0]           |RW        |0                 |P3_SEL:[2:0] The syncbus selection for PXIE3 trigger / marker port.                             |
+
+
+</BitField>
+</Register>
+
+
+</Module>
+</Fpga>
+
+
+APPENDIX A
+
+
+SPECIFICATIONS
+
+
+
+1 Detail of spec conditions
+
+
+2 Reliability
+
+Individual pertinent/critical components' reliability
+Overall reliability (typically a calculated MTBF)
+ESD tolerance
+
+
+MISCELLANEOUS
+
+
+1 Calibration
+
+none
+
+2 Test & Diags
+
+LFSR register in MSB for bus smash.
+
+3 EDVT
+
+Basic or advanced Engineering Design Verification Test task list, plan, or reference to separate document.
+
+|ITEM     |DESCRIPTION                      |HOW TESTED                     |EXPECTED RESULTS                |COMMENTS                                |
+|         |                                 |                               |                                |                                        |
+
+
+
+4 Design Tools
+
+The PAT FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive 12.10-s003                                  |                    |
+|Timing Analysis                                              |                                                             |                    |
+|Synthesis, PAR                                               |                                                             |                    |
+
+
+5 Component Issues
+
+The following components of the design are of concern with respect to
+      . Availability
+      . Leadtime
+      . Cost
+      . EOL
+      . Reliability
+
+TBD
+
+HISTORY
+
+
+1 Decision Journal
+
+
+|DATE            |REV        |DESCRIPTION                                                                                                    |
+|8/14/20         |           |The next revision will delete the PORT2 cable interface.                                                       |
+
+
+2 Review Notes
+
+7/30/20:
+   1. This should not be a 'slot expander' i.e. 1:1 slot card to MSB ratio. There is a larg s/w effort in doing otherwise.
+   2. Add dut_site_on and pwr_48v_en to enable the 48v module to the mmWave box.
+
+
+
+3 Revision History
+
+|DATE            |REV        |WHO              |DESCRIPTION                                                                                                  |
+|7/14/20         |0.01       |Alton            |Initial Revision.                                                                                            |
+|7/31/20         |1.0        |Alton            |post 7/30/20 review, first version on web page                                                               |
+|8/6/20          |1.1        |Alton            |added lvds termination requirements                                                                          |
+|8/14/20         |1.2        |Alton            |post msb FS review, cleaned up register description ran through fpga xdb generator                           |
+|10/27/20        |1.3        |XWang            |Updated, BOARD_ID, BOARD_CTRL, RESET, On-chip-flash (UFM) and RSU related registers                          |
+|11/6/20         |1.4        |XWang            |Updated PWR_CTRL register                                                                                    |
+|11/18/20        |1.5        |XWang            |Corretect the typo in BOARD_ID register                                                                      |
+|11/30/20        |1.6        |XWang            |Updated PWR_CTRL and RSU_DBG registers                                                                       |
+|6/17/21         |1.7        |Izzy             |Enhanced to include PXIE crate Triggering Capabilities  (also deleted Port2 from figures)                    |
+|7/26/21         |1.8        |D McConnell      |Changed register names for PXIE1_PXIE2_IF and PXIE3_PXIE4_IF to PXIE12_CSR and PXIE34_CSR.                   |
+|8/24/21         |1.9        |Izzy             |Minor updates to figures 1, 2, 3, and 6.                                                                     |
+
+
+4 Embedded VISIO drawings
+
+The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are "pasted
+special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+Make updates as needed and "Paste-Special".
+When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+Figure 9: Embedded Visio doc with all document drawings
+
+
+
+                                                             -----------------------
+Red Dragon Brick(s)
+
+                                                                      mmWave
+                                                             Slot Support w Triggers
+                                                                   (in Slot 12)
+
+mmWave Apps Plane
+
+                                                                     PAx Apps
+                                                                      Plane
+
+ Application Board
+
+Pogo Board
+
+Ardent Blind Mate RF Connectors
+
+                                                                      mmWave
+                                                                   Mother Board
+
+Riser Board
+
+                                                                  mmWave Vector
+                                                               Module Support Board
+
+                                                              mmW Power Dist. Board
+
+                                                                    R&S Scalar
+
+                                                                    R&S Scalar
+
+                                                                    R&S Scalar
+
+R&S Scalar
+
+                                                                    mmW Vector
+
+                                                                    mmW Vector
+
+                                                                    mmW Vector
+
+                                                                    mmW Vector
+
+                                                                     USB Hub
+
+                                                                       DUT
+
+                                                                        X4
+
+                                                                        X4
+
+                                                                       FPGA
+
+                                                                 48V Rack Mounted
+                                                                   Power Supply
+
+enable
+
+200/240 VAC in
+
+                                                                     KS PXIE
+                                                                      Crate
+                                                                     w AWG(s)
+
+                                                               PXIE Synchronization
+                                                                Markers & Triggers
+
+  Pxie_trig1
+
+                                                                  Pxie_drv_enb1
+
+
+syntrig[1:8]
+
+synclk[1:8]
+
+
+                                                                    Pxie_mark1
+
+
+Syntrig_o[1]
+
+
+                                                                       1:8
+
+
+                                                                  PXIE1_sel[2:0]
+
+
+                                                                  PXIE1_drv_enb
+
+
+S
+
+
+R
+
+
+                                                                  PXIE1_sts_clr
+
+
+                                                                  PXIE1_det_sts
+
+
+m1_st[1:8]
+
+(m1_st[1] | m2_st[1] | m3_st[1] | m4_st[1])
+
+
+Syntrig_o[2]
+
+
+(m1_st[2] | m2_st[2] | m3_st[2] | m4_st[2])
+
+
+Syntrig_o[3]
+
+
+(m1_st[3] | m2_st[3] | m3_st[3] | m4_st[3])
+
+
+Syntrig_o[4]
+
+
+(m1_st[4] | m2_st[4] | m3_st[4] | m4_st[4])
+
+
+Syntrig_o[5]
+
+
+(m1_st[5] | m2_st[5] | m3_st[5] | m4_st[5])
+
+
+Syntrig_o[6]
+
+
+(m1_st[6] | m2_st[6] | m3_st[6] | m4_st[6])
+
+
+Syntrig_o[7]
+
+
+(m1_st[7] | m2_st[7] | m3_st[7] | m4_st[7])
+
+
+Syntrig_o[8]
+
+
+(m1_st[8] | m2_st[8] | m3_st[8] | m4_st[8])
+
+
+Pxie_trig2
+
+
+                                                                  Pxie_drv_enb2
+
+
+                                                                    Pxie_mark2
+
+
+                                                                       1:8
+
+
+                                                                  PXIE2_sel[2:0]
+
+
+                                                                  PXIE2_drv_enb
+
+
+S
+
+
+R
+
+
+                                                                  PXIE2_sts_clr
+
+
+                                                                  PXIE2_det_sts
+
+
+m2_st[1:8]
+
+
+Synclk_o[1:8]
+
+
+33MHz
+
+33MHz
+
+
+                                                                  PXIE2_rcv_enb
+
+
+                                                                  PXIE1_rcv_enb
+
+
+33MHz
+
+
+                                                   PXIE3 and PXIE4 Interfaces similar to above.
+
+
+                                                                  PXIE1_gen_trg
+
+
+                                                                  PXIE2_gen_trg
+
+
+
+
+New Stuff for -01
+
+

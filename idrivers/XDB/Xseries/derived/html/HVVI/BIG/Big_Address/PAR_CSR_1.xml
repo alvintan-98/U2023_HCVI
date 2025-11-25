@@ -1,0 +1,203 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PAR_CSR_1">
+    <segment>
+      BIG
+    </segment>
+    <page>
+      Big_Address
+    </page>
+    <address>
+      0x110
+    </address>
+    <size>
+      16
+    </size>
+    <register_description>
+      Parallel Measure CSR CH1                           
+          This register is used in conjunction with the PAR_NUM_SAMPLES_&lt;N&gt; and PAR_SKIP_&lt;N&gt; to define exactly what this channel's acquisition will
+          capture.
+          The MRANGE field effectively replaces the HVVIX_PVCH41 and HVVIX_PVCH85 registers.  When the MRANGE value for PAR_CSR_1 to PAR_CSR_4 is written,
+          the MRANGE:{ V_I, V100, PG[1:0] } values for all 4 channels are shifted out to the Extender CPLD.  If a subsequent write to the PAR_CSR_1-4
+          register(s) occurs while the FSM is still busy shifting data to the Extender,  additional shifts will occur to ensure the Extender values are
+          current. Same for PAR_CSR_8-5.
+    </register_description>
+    <bit_field name="MEAS_CLR" column="1">
+      <bit_mask>
+        0x8000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        -- Writing a 1 to this bit will abort any measurements underway and flushes out the result FIFO.
+            -- Reading back a value of 1 indicates that the measure FIFO has overflowed.
+      </field_description>
+    </bit_field>
+    <bit_field name="CAP_STATE" column="1">
+      <bit_mask>
+        0x7000
+      </bit_mask>
+      <bitrange>
+        14:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Meaning of read back values.
+            -  0   Idle
+            -  1  MODE1  -- Armed waiting for board level CPU Start Trigger  (can occur when CAP_MODE ==1)
+            -  2  MODE2  -- Armed waiting for first Sync Trigger  (can occur when CAP_MODE ==2 or 3)
+            -  3  MODE3  -- Capture underway but currently blocked waiting for Sync Step Trigger. (CAP_MODE ==3)
+            -  4  ERROR  -- Capture Error
+            -  5  Reserved
+            -  6  CAPTURE [Underway]  ( can occur when using any CAP_MODE)
+            -  7  DONE and FIFO needs emptying  (once FIFO has been emptied returns to "IDLE"
+            Writing a value of:
+            -  0  No impact
+            -  1  MODE1:      Artificially generate the trigger the state machine is waiting for   [debug hook]
+            -  2  MODE2:      Artificially generate the trigger the state machine is waiting for   [debug hook]
+            -  3  MODE3:      Artificially generate the trigger the state machine is waiting for   [debug hook]
+            -  4  reserved
+            -  5  reserved
+            -  6  CAPTURE:   Start the measurement
+            If (CAP_MODE == 0 ) starts CAPTURING right away.
+            if (CAP_MODE ==1)  goes to the MODE1 State waiting for CPU trigger
+            if (CAP_MODE == 2 ) goes to the MODE2 State waiting for 1st Sync trigger
+            if (CAP_MODE==3)    goes to the MODE2 State waiting for 1st Sync trigger
+            -  7  TERMINATE:  Artificially end the capture  but do not clean out the Result FIFO  [debug hook]
+      </field_description>
+    </bit_field>
+    <bit_field name="CAP_MODE_WE" column="1">
+      <bit_mask>
+        0x0800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="CAP_MODE" column="1">
+      <bit_mask>
+        0x0600
+      </bit_mask>
+      <bitrange>
+        10:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        - 0 Mode0 Normal mode capture.  (Also see CAP_STATE field)
+            - 1 Mode1  CPU Trigger Start on Bit [9] of BOARD_CS register
+            - 2 Mode2  Sync Trigger Start of defined acquisition
+            - 3 Mode3  Sync Trigger Step capture one point per trigger
+      </field_description>
+    </bit_field>
+    <bit_field name="MRANGE_WE" column="1">
+      <bit_mask>
+        0x0100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write Enable for the MRANGE field
+      </field_description>
+    </bit_field>
+    <bit_field name="MRANGE" column="1">
+      <bit_mask>
+        0x00F0
+      </bit_mask>
+      <bitrange>
+        7:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        { V_I, V100, PG }
+            Control bits - 1:0
+            -  0xxx   Measure Current
+            -  1000  Measure 10V Range
+            -  1001  Measure 5V Range
+            -  1010  Measure 2.5V Range
+            -  1011  Reserved
+            -  1100  Measure 100V Range
+            -  1101  Measure 50V Range
+            -  1110  Measure 25V Range
+            -  1111  Reserved
+      </field_description>
+    </bit_field>
+    <bit_field name="SYNC_SEL_WE" column="1">
+      <bit_mask>
+        0x0008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write Enable for the SYNC_SEL field
+      </field_description>
+    </bit_field>
+    <bit_field name="SYNC_SEL" column="1">
+      <bit_mask>
+        0x0007
+      </bit_mask>
+      <bitrange>
+        2:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        -  0   Sync_trig_1
+            -  1   Sync_trig_2
+            -  2   Sync_trig_3
+            -  3   Sync_trig_4
+            -  4   Sync_trig_5
+            -  5   Sync_trig_6
+            -  6   Sync_trig_7
+            -  7   Sync_trig_8
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,26 @@
+/*aws800 limits*/
+#define AWS800_A_AMPLITUDE_MAX 2.5
+#define AWS800_A_AMPLITUDE_MIN -2.5
+#define AWS800_B_AMPLITUDE_MAX 1.0
+#define AWS800_B_AMPLITUDE_MIN 0.0
+
+#define AWS800_A_OFFSET_MAX 3.5
+#define AWS800_A_OFFSET_MIN -3.5
+#define AWS800_B_OFFSET_MAX 0 
+#define AWS800_B_OFFSET_MIN 0 
+
+/*aws1000 limits*/
+#define AWS1000_A_AMPLITUDE_MAX 2.5
+#define AWS1000_A_AMPLITUDE_MIN -2.5
+#define AWS1000_B_AMPLITUDE_MAX 1.0
+#define AWS1000_B_AMPLITUDE_MIN 0.0
+
+#define AWS1000_A_OFFSET_MAX 3.5
+#define AWS1000_A_OFFSET_MIN -3.5
+#define AWS1000_B_OFFSET_MAX 0 
+#define AWS1000_B_OFFSET_MIN 0 
+
+/*aws2000 limits*/
+#define AWS2000_HI_BW_MAX_AMP    0.5 /* zero to peak */
+#define AWS2000_RNGD_MAX_AMP     2.0 /* zero to peak */
+/* #define AWS2000_RNGD_MAX_OFFSET      3.5 */

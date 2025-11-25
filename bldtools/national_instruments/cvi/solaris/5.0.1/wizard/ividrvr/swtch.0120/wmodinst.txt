@@ -1,0 +1,95 @@
+ *=======================================================================*
+                                                                             
+    This driver has functions and attributes that are common to most 
+    switches. The functions and attributes have example code with 
+    instructions on how you can modify the code for your specific 
+    switch.  This section provides additional modification 
+    instructions regarding special cases you must address. The instructions 
+    in the example code sections refer to these comments when applicable.
+    
+    
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED:
+       To determine if all connections have debounced, you must implement 
+       this feature in the instrument driver.  This section discusses how 
+       to implement the @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED attribute.
+       
+       This driver has a hidden attribute @REPLACE[MacroPrefix]_ATTR_SETTLING_MOMENT 
+       that you can use when you cannot query the debounced state of the instrument.  
+       Whenever this driver makes a connection, get the current time, add the 
+       settling time for the connection to the current time, and store the result 
+       in this attribute.  The @REPLACE[MacroPrefix]_ATTR_SETTLING_MOMENT attribute 
+       then contains the moment in time when the instrument settles.
+       
+       The read callback for the @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED attribute
+       obtains the value of the @REPLACE[MacroPrefix]_ATTR_SETTLING_MOMENT attribute and
+       compares it with the current time.  If the current time has not
+       reached the settling moment, the read callback returns VI_FALSE.  
+       If the current time is greater than or equal to the value that 
+       represents the settling moment, the read callback returns VI_TRUE.
+       
+       Note that this implementation relies on the operating system
+       timer resolution.  The resolution on Windows is normally 1 
+       millisecond. However, if you set the LabWindows/CVI useDefaultTimer 
+       configuration option to True, the resolution is 55 milliseconds.  
+       The resolution on Sun Solaris is 1 millisecond.
+
+       The default value for the settling moment attribute is zero.  The 
+       @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED attribute returns VI_TRUE when the
+       user obtains its value before making any connections.
+       
+ *=======================================================================*
+    
+    The following sections list groups of attributes and functions that are 
+    optional.  This driver has these functions and attributes, but you do not 
+    have to implement them in the driver for your specific instrument.
+    If you choose to implement one of the attributes or functions listed below, 
+    you must implement all of the attributes and functions that belong to 
+    the same group, unless otherwise noted.
+    
+    - Scanner Switch Group: This group defines additional functions and 
+      attributes for switches that are capable of scanning. The attributes 
+      and functions are:
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_SCAN_LIST
+                   @REPLACE[MacroPrefix]_ATTR_SCAN_MODE
+                   @REPLACE[MacroPrefix]_ATTR_TRIGGER_INPUT
+                   @REPLACE[MacroPrefix]_ATTR_SCAN_ADVANCED_OUTPUT
+                   @REPLACE[MacroPrefix]_ATTR_SCAN_DELAY
+                       
+      Functions:   @REPLACE[Prefix]_ConfigureScanList
+                   @REPLACE[Prefix]_ConfigureScanTrigger
+                   @REPLACE[Prefix]_InitiateScan
+                   @REPLACE[Prefix]_IsScanning
+                   @REPLACE[Prefix]_AbortScan
+      
+    - For the @REPLACE[MacroPrefix]_ATTR_SCAN_MODE attribute, the template 
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_NONE
+                   @REPLACE[MacroPrefix]_VAL_BREAK_BEFORE_MAKE
+                   @REPLACE[MacroPrefix]_VAL_BREAK_AFTER_MAKE
+                   
+      If your instrument does not support all of these values, remove the 
+      non-supported values from this attribute's range table.  If your switch 
+      module supports only one mode, leave only one entry in the range table 
+      and remove its read and write callbacks.  This allows the user to 
+      specify all parameters of the @REPLACE[Prefix]_ConfigureScanList function.
+                   
+    - For the @REPLACE[MacroPrefix]_ATTR_SCAN_DELAY attribute, the template 
+      defines a range of 0.0 to 1.0 seconds. If your switch module 
+      supports this setting, modify the range table to reflect the actual 
+      limits of your instrument. If your switch module does not have a delay 
+      time setting, implement this attribute without read and write callbacks 
+      and with a default value of 0.0 seconds.  Modify this range table to 
+      a discrete range table that contains only a value of 0.0 seconds.  This 
+      allows the user to specify all parameters of the @REPLACE[Prefix]_ConfigureScanTrigger 
+      configuration function.
+      
+      
+    - Miscellaneous Attributes:  These are additional attributes that you 
+      can implement for your switch.  You can implement any of these 
+      attributes without having to implement the others.
+
+
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_NUM_OF_ROWS
+                   @REPLACE[MacroPrefix]_ATTR_NUM_OF_COLUMNS

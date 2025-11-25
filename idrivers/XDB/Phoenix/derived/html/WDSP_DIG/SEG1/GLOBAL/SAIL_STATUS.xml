@@ -1,0 +1,332 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="SAIL_STATUS">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      GLOBAL
+    </page>
+    <address>
+      0x100
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Global status register
+    </register_description>
+    <bit_field name="TRG_SYNC_NEW" column="1">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Set to a logic 1 when this version of the sailboat FPGA supports sync bus triggers forwarded directly by the kayak FPGA rather than older versions of the sailboat FPGA which require source synchronous triggers from the kayak FPGA.
+            Cleared to a logic 0 when this version of the sailboat FPGA supports only source synchronous triggers from the kayak FPGA.
+            Source synchronous triggers are supported only in kayak v2.1.12 and earlier, and sailboat v3.42.6 and earlier.
+      </field_description>
+    </bit_field>
+    <bit_field name="MOD2_CAPTURE_EN" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Reports a logic 1 if the sample capture, power measurement, and UTP averaging engines support modulo-2 samples sizes for real-only samples and modulo-1 sample sizes for complex data.
+            Reports a logic 0 if  capture, power measurement, and UTP averaging engine operations are restricted to modulo-16 sample sizes for complex data and modulo-32 for real-only data.
+      </field_description>
+    </bit_field>
+    <bit_field name="XSEG_UTP_SYNC_BUSY" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the DIG_XSEG_CTL register UTP_SYNC bit is written with a logic 1 and deasserted low when the cross-segment UTP align process is complete.
+            Note that the duration for which XSEG_UTP_SYNC_BUSY bit is asserted high depends on the Block 2 decimation (DIG DSP register FPGA_DSP_DECIM) setting and the ADC converter rate:
+            0 stages ... 275nsec
+            1 stages ... 0.65usec  -  0.35usec
+            2 stages ... 1.30usec  -  0.69usec
+            3 stages ... 2.69usec  -  1.38usec
+            4 stages ... 5.38usec  -  2.75usec
+            5 stages ... 8.75sec  -  5.5usec
+            6 stages ... 17.5usec  -  11usec
+            7 stages ... 35usec  -  22usec
+            8 stages ... 70usec  -  44usec
+            9 stages ... 140usec  -  88usec
+            IMPORTANT NOTE: XSEG_UTP_SYNC_BUSY should be polled only on the same segment that issued the cross-segment alignment command. Although the XSEG_UTP_SYNC_BUSY bit on the other segment will also be asserted there will be a delay of up to 270nsec from when the cross-segment align command is issued on one segment and the XSEG_UTP_SYNC_BUSY bit asserts on the other segment.
+      </field_description>
+    </bit_field>
+    <bit_field name="OVERRANGE_DETECTED" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit is set to a logic 1 if the DIG_DSP register's GAIN_2X_OVF_UNF bit or ADC_MAX_CODE_DETECTED bit is asserted high for any resource, or if the DIG_CONTROL register ADC_OVERRANGE bit is set to a logic 1.
+            Note that GAIN_2X_OVF_UNF and ADC_MAX_CODE_DETECTED are sticky bits and are cleared by writing the corresponding bit with a logic 1. The ADC_OVERRANGE bit is cleared by writing a logic one to the DIG_CONTROL register CLR_OVERRANGE bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="UTP_READ_RDY" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a UTP read-back operation has been started by writing a logic 1 to the UTP_READ_START bit and the read-back pipeline is initialized with UTP-averaged data. Deasserted low when there is no UTP-averaged data available for read-back. Note that during a UTP read-back operation this bit will periodically deassert if the CPU read-back rate is greater than the rate at which UTP-averaged data can be generated.
+            This is a mirror of the DIG_UTP_CSR register UTP_READ_RDY bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="UTP_READ_BUSY" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a UTP-averging read-back operation is initiated by writing the DIG_UTP_CSR register UTP_READ_START bit with a logic 1. Deasserted low when the UTP-averaging process is complete and the UTP-averaging engine has returned to the IDLE state.
+            This bit is a mirror of the DIG_UTP_CSR register UTP_READ_BUSY bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DFA_DMA_BUSY" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when DFA DMA is in progress. Deasserted low when DFA DMA is complete.
+      </field_description>
+    </bit_field>
+    <bit_field name="SWITCH_BUSY" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when either of the two ADC input switches changes state either due to the SAIL_SWITCH_CTL register CONNECT bit changing state or the SAIL_DCV_CTL register DCV_ADC_INPUT bit changing state.
+            This bit is the logical OR of the SAIL_SWITCH_CTL register BUSY bits for both resources.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_CAPTURE_CH2_BUSY" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a digitizer capture is initiated for Channel 2 by the associated DIG_CONTROL register CAPTURE_ARM bit transitioning from a logic 0 to a logic 1. Deasserted low when the data capture is complete, the Power Meter capture is complete, and all capture data has been flushed to capture memory.
+            This bit is a mirror of the DIG_STATUS register CAPTURE_BUSY bit for Channel 2.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_CAPTURE_CH1_BUSY" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a digitizer capture is initiated for Channel 1 by the associated DIG_CONTROL register CAPTURE_ARM bit transitioning from a logic 0 to a logic 1. Deasserted low when the data capture is complete, the Power Meter capture is complete, and all capture data has been flushed to capture memory.
+            This bit is a mirror of the DIG_STATUS register CAPTURE_BUSY bit for Channel 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_JESD_RST_BUSY" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the DIG_JESD_CSR register JESD_RST bit is written with a logic 1. Deasserted low when the reset process is complete.
+            This bit is a mirror of the DIG_JESD_CSR register JESD_RST_BUSY bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_SPI_BUSY" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a DIG SPI operation is in progress or the DIG_SPI_WR FIFO is not empty. Deasserted low when no DIG SPI operation is in progress and the DIG_SPI_WR FIFO is empty. This is a mirror of the DIG_SPI_CSR register BUSY bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_PRBS23_BUSY" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a PRBS23 sequence check operation is initiated. Deasserted low when the operation is complete. Note that this bit is the aggregate of the DIG_PRBS23_CSR register BUSY bits. When the BUSY bit for either of the resource-based DIG_PRBS23_CSR registers is asserted, the DIG_PRBS23_BUSY bit is asserted.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_CAPTURE_BUSY" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a digitizer capture is initiated for either Channel 1 or Channel 2. Deasserted low when the capture is complete for both channels. This bit is the logical OR of the DIG_STATUS register CAPTURE_BUSY bits.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_DDR_INIT_DONE" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        DIG DDR4 memory initialization status. This is a mirror of the DDR4_INIT_DONE bit in the DIG_MEM_CSR register.
+            0  -  Capture DDR4 controller not initialized
+            1  -  Capture DDR4 controller initialized
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_DDR_BIST_BUSY" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the DIG_DDR_BIST_CSR register START bit is written with a logic 1. Deasserted low when the BIST operation is complete.
+      </field_description>
+    </bit_field>
+    <bit_field name="DIG_CLK_FREQ_BUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This is a mirror of the DIG_JESD_CLK_FREQ register BUSY bit.
+      </field_description>
+    </bit_field>
+  </register>

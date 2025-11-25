@@ -1,0 +1,216 @@
+ *=======================================================================*
+                                                                             
+    This driver has functions and attributes that are common to most 
+    function generators.  The functions and attributes have example code 
+    with instructions on how you can modify the code for your specific 
+    function generator.  This section provides additional modification 
+    instructions regarding special situations you might encounter or the 
+    relationships between elements of this driver.  The instructions in
+    the example code sections reference these comments when applicable.
+    
+    - NOTE REGARDING CONFIGURATION STATE
+      The example code in this driver makes the following assumptions:
+      
+      - The function generator can be configured only when in a Configuration
+        state.
+      
+      - The driver must check to be sure it is in the Configuration state
+        before attempting to make changes to the instrument's settings.
+    
+      - The instrument is not configurable while it is generating a signal.
+        The @REPLACE[Prefix]_InitiateGeneration function moves the instrument
+        into a non-configurable state, and the @REPLACE[Prefix]_AbortGeneration
+        function moves it to the Configuration state.
+        
+      - The @REPLACE[Prefix]_VerifyConfigurable utility function 
+        encapsulates the code that checks if the instrument is currently
+        configurable.
+      
+      If you cannot query your instrument directly to determine configurability,
+      do the following:
+    
+      - Remove the @REPLACE[Prefix]AttrConfigurable_ReadCallback and
+        @REPLACE[Prefix]AttrConfigurable_WriteCallback functions.
+      
+      - At every point in the driver that changes the configurability of the
+        instrument, call the Ivi_SetAttributeViBoolean function to change the
+        value of the hidden attribute @REPLACE[MacroPrefix]_ATTR_CONFIGURABLE
+        to reflect the current state of the instrument.
+     
+      If some attributes can be set regardless of your instrument's Configuration
+      state, do the following:
+   
+      - Remove the call to the @REPLACE[Prefix]_VerifyConfigurable utility function
+        from the attribute's callback functions.
+     
+      If you can configure your instrument while it is not in the Configuration
+      state, do the following:
+      
+      - Delete the @REPLACE[MacroPrefix]_ATTR_CONFIGURABLE attribute and the
+        @REPLACE[Prefix]AttrConfigurable_ReadCallback and @REPLACE[Prefix]AttrConfigurable_WriteCallback
+        functions.  Remove the Ivi_AddAttribute function that adds the attribute to the
+        driver.  Delete the @REPLACE[Prefix]_VerifyConfigurable utility function's
+        prototype and definition, and remove any reference to it in the source code.  
+   
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE
+      The example code in this driver makes the following assumptions:
+      
+      - Some of the function generator's attributes can be configured only
+        when the instrument is set to produce a certain kind of output.
+        
+      - The output modes available are Standard Function and Arbitrary Waveform.
+      
+      - The driver must check that it is in the correct output mode before it
+        attempts to read or write some attributes.
+        
+      - The @REPLACE[Prefix]_VerifyOutputMode utility function verifies that
+        the instrument is set to the correct output mode.
+        
+      You should make the following changes throughout your driver:
+      
+      - Remove any calls to @REPLACE[Prefix]_VerifyOutputMode that you
+        do not need
+        
+      - Add any calls to @REPLACE[Prefix]_VerifyOutputMode that your driver
+        requires and that are not already present in the example code.
+        
+      - Change any calls to @REPLACE[Prefix]_VerifyOutputMode that check for an output
+        mode other than the one your instrument requires.
+        
+      If your instrument supports only one output mode, do the following:
+      
+      - Delete the @REPLACE[Prefix]AttrOutputMode_WriteCallback and 
+        @REPLACE[Prefix]AttrOutputMode_ReadCallback functions, and modify the
+        attrOutputModeRangeTable range table so that the only valid value is
+        the output mode your instrument supports.
+      
+      - Pass the value of the output mode your instrument supports as
+        the default value parameter of the Ivi_AddAttribute function that
+        adds the @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE attribute to the
+        driver.
+        
+      - Remove all calls to the @REPLACE[Prefix]_VerifyOutputMode utility
+        function and remove any other references in the driver that check the 
+        @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE attribute.
+      
+      If an attribute can be read or written regardless of the output mode,
+      do the following:
+      
+      - Remove calls to the @REPLACE[Prefix]_VerifyOutputMode utility function
+      from the attribute's Callback functions.
+      
+      If an attribute can be set under more than one output mode, but not all
+      of them, do the following:
+      
+      - Remove calls to the @REPLACE[Prefix]_VerifyOutputMode utility function
+      from the attribute's Callback functions.
+      
+      - Use the Ivi_GetAttributeViInt32 function to read the current output mode
+      from the @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE attribute, and an if-else
+      structure to determine if the instrument is in one of the correct output
+      modes.  If the output mode is not correct, return the
+      @REPLACE[MacroPrefix]_ERROR_INVALID_MODE error.
+      
+      If your instrument supports different output modes than those used
+      in the examples, do the following:
+      
+      - Modify the attrOutputModeRangeTable range table so that it contains
+        valid values for all output modes your instrument supports.
+        
+ *=======================================================================*
+    
+    The following sections list groups of attributes and functions that are 
+    optional.  This driver has these functions and attributes, but you do not 
+    have to implement them in the driver for your specific instrument.
+    If you choose to implement one of the attributes or functions listed below, 
+    you must implement all of the attributes and functions that belong to 
+    the same group, unless otherwise noted.
+    
+    NOTE: You must implement either the Standard Waveform Group or the
+          Arbitrary Waveform Generation Group.  You may implement both
+          of them.
+          
+    - Standard Waveform Generation Group: This group controls function
+      generators capable of producing standard function waveforms.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM   
+                   @REPLACE[MacroPrefix]_ATTR_FUNC_AMPLITUDE  
+                   @REPLACE[MacroPrefix]_ATTR_FUNC_DC_OFFSET  
+                   @REPLACE[MacroPrefix]_ATTR_FUNC_FREQUENCY  
+                   @REPLACE[MacroPrefix]_ATTR_FUNC_START_PHASE
+                   @REPLACE[MacroPrefix]_ATTR_DUTY_CYCLE_HIGH 
+      
+      Functions:   @REPLACE[Prefix]_ConfigureStandardWaveform
+                   @REPLACE[Prefix]_GenerateStandardWaveform
+                    
+    - Arbitrary Waveform Generation Group: This group controls function
+      generators capable of producing user-specified arbitrary waveforms.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_ARB_WAVEFORM_HANDLE
+                   @REPLACE[MacroPrefix]_ATTR_ARB_WAVEFORM_GAIN
+                   @REPLACE[MacroPrefix]_ATTR_ARB_WAVEFORM_OFFSET
+                   @REPLACE[MacroPrefix]_ATTR_ARB_SAMPLE_RATE
+                   @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS     
+                   @REPLACE[MacroPrefix]_ATTR_WAVEFORM_QUANTUM      
+                   @REPLACE[MacroPrefix]_ATTR_MIN_WAVEFORM_SIZE     
+                   @REPLACE[MacroPrefix]_ATTR_MAX_WAVEFORM_SIZE     
+                   
+      Functions:   @REPLACE[Prefix]_CreateArbWaveform
+                   @REPLACE[Prefix]_ClearArbWaveform
+                   @REPLACE[Prefix]_ConfigureArbWaveform
+                   @REPLACE[Prefix]_QueryArbWfmCapabilities
+                   @REPLACE[Prefix]_ConfigureSampleRate
+                   @REPLACE[Prefix]_GenerateArbWaveform
+                   
+    - Arbitrary Sequence Generation Group: This group controls function 
+      generators capable of producing a sequence of arbitrary waveforms.
+      You must implement the Arbitrary Waveform Generation Group in order
+      to implement this group.
+      
+      Attributes : @REPLACE[MacroPrefix]_ATTR_ARB_SEQUENCE_HANDLE
+                   @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES
+                   @REPLACE[MacroPrefix]_ATTR_MIN_SEQUENCE_LENGTH
+                   @REPLACE[MacroPrefix]_ATTR_MAX_SEQUENCE_LENGTH
+                   @REPLACE[MacroPrefix]_ATTR_MAX_LOOP_COUNT
+      
+      Functions:   @REPLACE[Prefix]_CreateArbSequence
+                   @REPLACE[Prefix]_ClearArbSequence
+                   @REPLACE[Prefix]_ClearArbMemory
+                   @REPLACE[Prefix]_ConfigureArbSequence
+                   @REPLACE[Prefix]_QueryArbSeqCapabilities
+                   @REPLACE[Prefix]_GenerateArbSequence
+                   
+    - Triggered Generation Group: This group controls function generators 
+      capable of generating a signal when they receive a trigger.   
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE
+                   @REPLACE[MacroPrefix]_ATTR_CYCLE_COUNT
+                                      
+      Functions:   @REPLACE[Prefix]_ConfigureTrigger
+                   
+    - Amplitude Modulation Generation Group: This group controls function
+      generators capable of applying amplitude modulation to an output signal.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_AM_ENABLED
+                   @REPLACE[MacroPrefix]_ATTR_AM_SOURCE
+                   @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_WAVEFORM
+                   @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_DEPTH
+                   @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_FREQUENCY
+                   
+      Functions:   @REPLACE[Prefix]_EnableAM            
+                   @REPLACE[Prefix]_DisableAM          
+                   @REPLACE[Prefix]_ConfigureAMInternal
+                   
+    - Frequency Modulation Generation Group: This group controls function
+      generators capable of applying frequency modulation to an output signal.
+    
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_FM_ENABLED
+                   @REPLACE[MacroPrefix]_ATTR_FM_SOURCE
+                   @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_WAVEFORM
+                   @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_DEVIATION
+                   @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_FREQUENCY
+                   
+      Functions:   @REPLACE[Prefix]_EnableFM            
+                   @REPLACE[Prefix]_DisableFM          
+                   @REPLACE[Prefix]_ConfigureFMInternal
+                   

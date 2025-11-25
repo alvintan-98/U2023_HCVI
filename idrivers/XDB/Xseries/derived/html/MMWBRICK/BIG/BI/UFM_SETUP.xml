@@ -1,0 +1,169 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="UFM_SETUP">
+    <segment>
+      BIG
+    </segment>
+    <page>
+      BI
+    </page>
+    <address>
+      0xF
+    </address>
+    <size>
+      16
+    </size>
+    <register_description>
+      Flash Memory Setup Register                           
+          The flash memory is a write once, read many times, erase a couple thousand times memory.  Once a location is written, if there is a need to
+          write to the same location again, the entire memory must be erased prior to re-writing that same location.  There are 512, 16-bit locations of
+          data available for storage.
+          When writing to this register, the reading (bit13) writing (bit12) and erasing (bit11) must be done individually or harm may occur to the Flash
+          memory.  The busy indicator (bit15) notifies the controller when it is safe to issue a new command. (Another read, write, or erase).  Issuing a
+          new command prior to busy being removed could harm the device. (Erase takes approximately 500mS, write approximately 100uS)
+    </register_description>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x8000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: UFM is busy, no new commands allowed
+      </field_description>
+    </bit_field>
+    <bit_field name="DV" column="1">
+      <bit_mask>
+        0x4000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: After issuing a read, bit will be set when data is valid
+      </field_description>
+    </bit_field>
+    <bit_field name="RD_REQ" column="1">
+      <bit_mask>
+        0x2000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: Request to Read from UFM (after bit[14] becomes set by FPGA, data will be available in
+            register 0x046) (self clearing)
+      </field_description>
+    </bit_field>
+    <bit_field name="WR_REQ" column="1">
+      <bit_mask>
+        0x1000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: Request to Write to UFM (needs data to be already written in register 0x045, up to 305uS to
+            complete) (self clearing). Note writing to the same address again without a erase before the
+            second write will be ignored.
+      </field_description>
+    </bit_field>
+    <bit_field name="ER_REQ" column="1">
+      <bit_mask>
+        0x0800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: Request to Erase entire User space in UFM (up to 350mS to complete) (self clearing). The
+            Flash memory is partitioned into 2 sectors.  Erasing both sectors is required to fully erase the
+            flash.  ADDR_ER (bit 9) selects the sector of memory to erase
+      </field_description>
+    </bit_field>
+    <bit_field name="ADDR_WE" column="1">
+      <bit_mask>
+        0x0400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="ADDR_ER" column="1">
+      <bit_mask>
+        0x0200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        The lower bit of the sector number to erase. See UFM_EXTA for higher bits of the secton
+            number to erase.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADDR" column="1">
+      <bit_mask>
+        0x01FF
+      </bit_mask>
+      <bitrange>
+        8:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        The lower 9-bit ufm_address to read or write the UFM
+            Control bits - 8:0
+            See UFM_EXTA for full access of all 17bit ufm_address.
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,117 @@
+/** 
+@addtogroup PSM1Diags PSM1 Diagnostics
+
+@par Diagnostics and Checkers
+
+The functional performance of the SCTHx and PSM1 are performed using
+the SMC+ diagnostic interface. The PSM1 will be listed as an instrument
+when the SCTHx is installed in the system. Diagnostics require that
+both the SCTHx and PSM1 are installed. 
+
+Other system diagnostic programs can be performed with the PSM1 in
+place. However, the removal of the PSM1 is expected to perform the
+preventative maintenance calibration, verification, and checker
+precedures, although not required.
+
+The maintenance mainstreet and fingercards can be used with the PSM1
+in place.
+
+@par Removal of the PSM1
+
+Note: The test head power must be turned off before removal or installation of the PSM1.
+
+If the PSM1 is to be removed from the test system the following steps
+must be taken:
+
+-# Turn off the test head power.
+-# Press the Unload/ Load switch in the UNLOAD position to actuate the DUT FIXTURE docking motor.
+-# Set the DUT FIXTURE slidebar to the unlatched position.
+-# Remove the DUT fixture
+-# Unscrew the mounting screws holding the PSM1 to the test head.
+Figure: PSM1 with DUT interface removed.
+
+-# Remove the PSM1 from the test head.
+
+@par Replacement of the PSM1
+-# Place the PSM1 on the test head.
+-# Tighten the mounting screws to the test head.
+-# Mount the microspring interposer and pogo interposer as needed.
+-# Set the DUT FIXTURE slidebar to the latch position.
+-# Press the Unload/Load switch to actuate the DUT FIXTURE docking motor.
+-# Execute restart_tester &lt;tester_name&gt; in a workstation terminal, or from the SMC+.
+
+@par Executing the SCTHx and PSM1 Checkers
+
+Launch the SMC+ by typing launcher in a terminal. In the launcher window
+check the maintenance radio button and click on Launch. This will open
+the SMC+ tool. The SCTHx and PSM1 Checkers can then be selected by
+clicking on Tasks in the SMC+ and selecting the SCTHx and PSM1 from the
+Tasks selection menu.
+
+In order to run checker, calibration, and verification programs using SMC+ on instruments with the PSM1 installed got to 
+Edit->Preferences and select the box "Display Tasks when TopHat is installed".
+
+Refer to the Diamondx maintenance procedures for further information
+about use of SMC+.
+
+@par SCTHx Checker Tests
+
+The PSM1 must be removed before the checker is run for the SCTHx.
+
+- BoardId Chk - 
+This test checks and datalogs the SCTHx board ID information from the ID EEPROM.  
+- Temperature Sensor Chk -
+The temperature sensor check is a common test for all DiamondX instruments. 
+- DS Memory Chk -
+This test performs a check of the CPIn data sequencer memory.  This is the same diagnostic that runs on all DiamondX instruments.  Sequencer functionality is not supported by SCTHx and PSM1.
+- DMA Burst Write/Read Check -
+This is the same diagnostic that runs on all DiamondX instruments.
+- Power Monitor Chk -
+This is a standardized test for CPI-based instruments which tests the on-board power supplies and monitoring circuits. 
+- DC Cal Bus Chk -
+This test requires the SDU finger card attached to the SCTHx to test the switches on the SCTHx cal bus The test uses the THCTL current source to force current through Force High /Sense High/Guard wire and measures the voltage through Force Low/Sense Low/Guard wire using the THCTL volt meter. If the switch is connected, the whole closed circuits will be grounded through 5k Ohms resistor, the THCTL volt meter will read the expected voltages. If the switch is opened, the force line is disconnected, the volt meter readings will be very close to zero volts. 
+- Databus Chk -
+The test will test all the signal lines under either on or off states to verify the signal lines connectivity.  
+- Event Bus Chk -
+This tests the event bus lines in both directions to and from the instrument.
+- Connect Check (DUT IO) -
+The DUT IO test must run with PSM1 removed.  Special circuits on the finger card will allow testing SCTHx connections.  The following sub-sections of the document describe the various sub-tests of the DUT IO test.
+- GPIO Chk -
+The test requires the finger board and covers all 16 GPIO ports. The finger board does a loop back between adjacent ports, such as port 0 loops back to port1, port2 loops back to port3 and so on, for the first 12 ports, the last four ports are all grounded . The test will apply two kinds of test to those two sets of the ports.
+For the port 0 through 11.
+The selected port will set as the output port and force one to the port; the remaining 15 ports are configured as input ports. The test checks the read back for the loop back port. If the read back is high, the port is connected.
+For the port 12 through 15.
+All the ports will be set as output ports and forced low. The selected port will be set to an input port and the port value will be read back. If the reading is low, the port is connected.
+- JTAG Test -
+The JTAG test is checking JTAG port 0 on segment two only. This test covers connectivity checking for TMS, TDI and TCLK. The test will set four possible combinations of TDI and TMS from the JTAG and check the read back register on the SCTHx to confirm the signals are looping back from finger board
+- SPI Bus Chk -
+The FPGA provides the diagnostic mode for SPI bus checking. Once the Force diagnostic mode is enabled the software sets levels on the four wires of the SPI bus. 
+- Cal Bus Chk -
+The SDU finger board connects each of the cal bus lines from the SCTHx to ground through a 4.99k resistor.  The THCTL is used to force a current into each line and the resulting voltage will be measured to determine if they are connected.
+- Segbus Chk -
+This tests the connectivity of all lines on the segbus. It requires the connect_check fingerboard, and the PSM1 must be removed.  
+- Event Bus A/B Chk -
+This tests the connection of the event lines (A and B) on the SCTHx DUT interface.  
+@par PSM1 Checkers
+- DUT IO -
+Testing PSM1 connectivity is accomplished by running the DUT IO test for all instruments (DPIN96, GX1, SDU, etc.) with the PSM1 installed.
+- BoardID -
+This test checks and datalogs the board ID information from the ID EEPROM.  
+- Data Path Test -
+The test performs a test of the data path using the returned spi buses (spi0 for disconnect and spi1 for attenuate). Test the disconnect switches with spi0.
+The test then checks the attenuate switches with spi1.
+- HDVI DUT I/O -
+TThis checker can be run with or without the PSM1 attached.  All HDVI channels can be tested on the connection on the HDVI DUT I/O..
+- DPIN96 DUT I/O - 
+This checker can be run with or without the PSM1 attached. All DPIN96 channels can be tested on the connection on the DPIN96 DUT I/O.
+- GX1 DUT I/O -
+If the PSM1 is installed, the PSM1 limits will be used; otherwise, the no Top Hat limits will be used.  This checker can be run with or without the PSM1 Top Hat attached. All GX1 channels can be tested on the connection on the GX1 DUT I/O.
+- HDVI Disconnect -
+To prove that the PSM1 disconnect function works the PSM1 connection and then PSM1 disconnection is tested by forcing voltage and measuring current across the 10 KOhms resistor on the finger board.
+- GX1 Disconnect -
+To prove the PSM1 disconnect function works the PSM1 connection and then PSM1 disconnection is tested by forcing voltage into the node and measure voltage.
+- GX1 Attenuate Switch Function -
+To prove the PSM1 Attenuate Switch function works the PSM1 connection and then the PSM1 Attenuate Switch function is tested by forcing a small current (with setting voltage clamps) into the node and measure voltage. If the switch is not functional, it will be clamping. Since this test requires accurate measurements, the calibration on GX1 is needed and this test is in the verify task.
+- GX1 Attenuate Accuracy -
+To prove that the PSM1 Attenuate Accuracy function works, the PSM1 connection and then the PSM1 Attenuate Accuracy function is tested by measuring voltage using the GX1 PPMU Volt Meter (VM) mode.  Since this test requires accurate measurements, the calibration on GX1 is needed and this test is in the verify task.
+*/

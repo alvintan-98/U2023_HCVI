@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_CENT_MNTR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICHB
+    </page>
+    <address>
+      0x4001C0
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE Monitor Enable Register
+    </register_description>
+    <bit_field name="PE_MON_OE" column="1">
+      <bit_mask>
+        0x00000003
+      </bit_mask>
+      <bitrange>
+        1:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_MON_OE[0]  enabled  PE MONITOR output
+            MONITOR is an analog voltage output whose voltage
+            source is the measurement unit output (V-mu-0 or V-mu-1)
+            from either channel 0 or 1. There is 1 MONITOR per chip.
+            -------------------------------
+            PE_MON_OE[0]!PE_SEL_MON[0]!MONITOR
+            ------------!-------------!-------
+            0     !       X     ! HiZ
+            1     !       0     ! V_MU_MY
+            1     !       1     ! V_MU_NEXT
+            MONITOR may be placed into a high impedance state by
+            setting Mon-OE = 0. This HiZ feature is useful when
+            connecting multiple MONITOR pins from multiple ICs to
+            one A to D converter, without having to construct an off
+            chip analog multiplexer.
+            When measuring voltage, MONITOR has a 1:1 transfer
+            function with DOUT. When measuring current, MONITOR
+            varies between -1V and +1V for -Imax and +Imax.
+            --------------------
+            Mode!MONITOR! DOUT
+            ----!-------!-------
+            MV  !DOUT   ! DOUT
+            ----!-------!-------
+            MI  !-1V    ! -Imax
+            MI  ! 0V    !  0
+            MI  !+1V    ! +Imax
+            MONITOR Reference
+            When the PPMU is measuring current (MI mode), the
+            voltage present at MONITOR will be referenced to local
+            ground (GND_A). When the PPMU is measuring voltage
+            (MV mode), the voltage present at MONITOR will be
+            referenced to DUT_GND.
+            ----------------------
+            Mode! MONITOR Reference
+            -----!----------------
+            MV  !  DUT_GND
+            MI  !  GND_A
+            PE_CENT_MNTR[1] enables CPU write in PE_CENT_MNTR[0]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_SEL_MON" column="1">
+      <bit_mask>
+        0x0000000C
+      </bit_mask>
+      <bitrange>
+        3:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_SEL_MON[0]  select V_MU_MY or V_MU_NEXT as MONITOR source
+            PE_CENT_MNTR[3] enables CPU write in PE_CENT_MNTR[2]
+      </field_description>
+    </bit_field>
+  </register>

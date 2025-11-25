@@ -1,0 +1,18 @@
+//////////////////////////////////////////////////////////////////////
+//             Copyright 2004, LTX Corporation, Westwood, MA
+//
+// Author: Yufeng Xiong
+// intp_utils.cxx  --  
+// 
+//////////////////////////////////////////////////////////////////////
+
+#include "include/tc_pr.h" //tc_pr.h is a link to pr_libs.hxx
+
+
+
+//
+// Local Variables:
+// c-file-style: "envision"
+// End:
+//
+

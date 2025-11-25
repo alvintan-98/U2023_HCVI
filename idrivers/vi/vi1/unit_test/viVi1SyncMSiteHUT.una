@@ -1,0 +1,200 @@
+Unison:SyntaxRevision1709.1;
+
+__PinType PinTypeResource {
+    __Type = ResourcePin;
+}
+__PinType PinTypeVI {
+    __Type = VIPin;
+}
+__PinType PinTypeVI_gang_by2 {
+    __Type = VIPin;
+    __ControlFlags EnableGanging = __True;
+    Min {
+        PinCurrent = __Expression { __String = "-600mA"; }
+    }
+    Max {
+        PinCurrent = __Expression { __String = "600mA"; }
+    }
+}
+
+__AdapterBoard AdapterBoard2Sites {
+	__Pin { __Name = sysTrigOut12; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeResource; 
+		__Connection[0] { __Instrument { "SYSTRIGOUT" }; __SlotChannel[1] = SYSTRIGOUT_1; __SlotChannel[2] = SYSTRIGOUT_2; }
+	}
+	__Pin { __Name = sysTrigIn12; __XCoord = (0,0); __Shape = 0; __PinType = PinTypeResource; 
+		__Connection[0] { __Instrument { "SYSTRIGIN" }; __SlotChannel[1] = SYSTRIGIN_1; __SlotChannel[2] = SYSTRIGIN_2; }
+	}
+	__Pin { __Name = pin1; __XCoord = (0,0); __Shape = 16; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_3; __SlotChannel[2] = @Slot0.VI_5; }
+	}
+	__Pin { __Name = pin2; __XCoord = (100,0); __Shape = 16; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_12; __SlotChannel[2] = @Slot0.VI_14; }
+	}
+	__Pin { __Name = pin3; __XCoord = (200,0); __Shape = 16; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_11; __SlotChannel[2] = @Slot0.VI_13; }
+	}
+	__Pin { __Name = pin4; __XCoord = (300,0); __Shape = 16; __PinType = PinTypeVI; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_4; __SlotChannel[2] = @Slot0.VI_6; }
+	}
+	__Pin { __Name = pin5; __XCoord = (0,0); __Shape = 16; __PinType = PinTypeVI_gang_by2; 
+		__Connection[0] { __Instrument { "VI1" }; __SlotChannel[1] = @Slot0.VI_1; __SlotChannel[2] = @Slot0.VI_9; }
+	}
+	__MaxSite = 2;
+	__SyncToConfig = __True;
+}
+
+__PinGroup pinGroupOdd1 {
+	__Group = __Expression { __String = "pin1+pin3"; }
+}
+__PinGroup pinGroupEven1 {
+	__Group = __Expression { __String = "pin2+pin4"; }
+}
+__PinGroup pinGroupAll1 {
+	__Group = __Expression { __String = "pin1+pin2+pin3+pin4"; }
+}
+__PinGroup pinGroupGangBy2 {
+	__Group = __Expression { __String = "pin5"; }
+}
+__ExternalRef {
+   __Type = __UnitTestLibrary;
+   __Cache = viVi1SyncMSiteLIB.utso;
+   __Path = "./";
+}
+__Flow Flow1 {
+    OnStart = OnStartSubFlow;
+    OnReset = evDefaultReset;
+    OnInitFlow = OnInitSubFlow;
+    __LoopNotify = __False;
+}
+__SubFlow OnStartSubFlow {
+    __Node FailSync_25 {
+        __XCoord = (71,183);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = FailSync;
+    }
+    __Node PassSync_26 {
+        __XCoord = (223,45);
+        __InputPosition = 275;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = PassSync;
+    }
+    __TestGroup TestGroupSync {
+        __XCoord = (73,27);
+        __Port[0] {
+            __PortPosition = 81;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 277;
+        __TestID = "1000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __Entry[0] = SyncTableDataSeq;
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+            }
+        }
+    }
+    __StartNode = TestGroupSync;
+    __PortConnections {
+        TestGroupSync __Port[0] = PassSync_26;
+        TestGroupSync __Port[1] = FailSync_25;
+    }
+}
+__SubFlow evDefaultReset {
+    __Node evResetBin_45 {
+        __XCoord = (-1,-1);
+        __TestID = "\'33\'";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = evResetBin;
+    }
+    __StartNode = evResetBin_45;
+}
+__SubFlow OnInitSubFlow {
+    __Node OnInitSubFlow_0_11 {
+        __XCoord = (28,615);
+        __TestID = "31";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __PortSelect = "0";
+    }
+    __Node OnInitSubFlow_0_12 {
+        __XCoord = (167,615);
+        __TestID = "6";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __PortSelect = "0";
+    }
+    __StartNode = OnInitSubFlow_0_11;
+}
+__Bin PassSync {
+    __Number = 1;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin FailSync {
+    __Number = 2;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin evResetBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin evDefaultBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__BinMap BinMap1 {
+    __Bin PassSync = 1;
+    __Bin FailSync = 2;
+    __Bin evResetBin = 0;
+    __Bin evDefaultBin = 0;
+}
+__TestProg SyncHUT {
+    __ParamCheck = 1;
+        __AdapterBoard = AdapterBoard2Sites;
+        __Flow = Flow1;
+        __BinMap = BinMap1;
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 5;
+        __CalMethod = __Expression { __String = "CalMethod:Standard"; }
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x80001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "./";
+        }
+}
+__SyncTable SyncTableDataSeq {
+    __SyncRow SyncDataSeq {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "sysTrigOut12"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "pin1+pin2+pin3+pin4+pin5+sysTrigIn12"; __Type = PIN; }
+    }
+}
+__SyncTable SyncTableCpuGen {
+    __SyncRow SyncCpuGen {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "sysTrigOut12"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "pin1+pin2+pin3+pin4+pin5+sysTrigIn12"; __Type = PIN; }
+    }
+}

@@ -1,0 +1,392 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_ADC_CSR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICSys
+    </page>
+    <address>
+      0x20
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      IC ADC Control Status Register                
+          IC_ADC_CSR[31:0]  IC ADC Control Status Register
+          adc_csr -   Contro Status Regiser            address 'h00800020
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          R/W    1098 7654 3210 9876 5432 1098 7654 3210
+          ---    ---------------------------------------  -----------------
+          r/w    .... .... .... .... .... .... .... ...1  convert_start/cal_busy
+          r/w    .... .... .... .... .... .... .... ..1.  start dma read/dma busy
+          r/w    .... .... .... .... .... .... .... .1..  select diagnostic reg
+          w      .... .... .... .... .... .... .... 1...  reset cal operation
+          r      .... .... .... .... .... dddd dddd ....  adc_fifo_status
+          r      .... .... .... .... ...x .... .... ....  adc_fifo_full
+          r      .... .... .... .... ..x. .... .... ....  adc_fifo_empty
+          r      .... .... .... .... .x.. .... .... ....  fifo_overflow
+          r      .... .... .... .... x... .... .... ....  fifo underflow
+          r      .... .... .... xxxx .... .... .... ....  adc convert state machine states   Safe One-Hot
+          r      .... ...x xxxx .... .... .... .... ....  adc DMA state machine states  Safe One-Hot
+          r      ...x .... .... .... .... .... .... ....  adc_busy
+          To Setup a Calibration Run
+          """ Load the Conversion Count Register (adc_cnv_cnt =23'h00_0024) with
+          	the conversion time value; each hex integer of the Conversion Count Register
+          	represents 10nano seconds. The minimum value that can be written is 7F hex,
+          	which is 1.28 microsecond.
+          """ Load the hex number of samples to be stored into the ADC Store Count Register
+          	(adc_storee_cnt =23'h00_0028).  The maximum value is 'h1ff, 512 samples. The Store
+          	Count Register is zero based, so that a value of 0 stores one sample.
+          """ Load the hex value of the number of ADC data samples to be averaged
+          	into the ADC Average Count Register (adc_average_cnt=23'h00_002C). The maximum
+          	number is 'h000, average 1024 samples. To start the calibration operation,
+          	write a one to bit [0], the Convert Start bit of the ADC Control Status Register
+          	adc_csr=23'h00_0020). The Start Bit sets the Calibration Busy Bit that is read
+          	back at bit [0] position.
+          """ Poll ADC Control Status Register (adc_csr=23'h00_0020) to monitor bit [0],
+          	Calibration busy. When the Calibration Busy bit goes low, the calibration
+          	sampling is done and data can be read from the storage FIFO. Retrieving data
+          	from the storage FIFO can be accomplished by either simple I/O reads to the
+          	ADC Storage FIFO (adc_data_fifo=23'h00_0030) or by allowing the ADC DMA
+          	Sequencer to move data from the FIFO to system memory using Master mode
+          	Write. The DMA operation is initiated by writing a one to bit [1] of the
+          	ADC Control Status register.
+          Steps to Initiate DMA Master Mode Write
+          1. Write the address location of where data is to be stored in system memory
+          to the BI Master Mode Physical Address Register.
+          2. Write a1 to bit [0], Master Enable, BI Master Mode CSR0.
+          3. Write the BI PAGE Register to setup access to the IC Registers.
+          4. Write 1 to bit [1], Start DMA/DMA Busy, of the IC ADC Control Status Register.
+          5. Poll bit [1], Start DMA/DMA Busy, of the IC ADC Control Status Register in
+          order to determine when DMA is done. It will be hi after a 1 is written to
+          this location; when DMA is done it will go low.
+          """ After data is removed from the ADC Storage FIFO, clear all the Control Status
+          Register writeable control bits.
+          To Setup Diagnostic Data Operation
+          """  Load the hex number of samples to be stored into the ADC Sample Count Register
+          (adc_sample_cnt =23'h00_0028).  The maximum value is """ff, 256 samples. The
+          Sample Count Register is zero based, so that a value of 0 stores one sample.
+          """  Load the hex value of the number of ADC data samples to be averaged into the
+          ADC Average Count Register (adc_average_cnt=23'h00_002C). The maximum number
+          is """000, average 1024 samples.
+          """  To enable the CPU to write data to the ADC Diagnostic Data port, write a one
+          to bit [2], Select Diagnostic Data, of the ADC Control Status Register
+          (adc_csr=23'h00_0020).
+          """  Write data to the Diagnostic ADC Diagnostic Data port (adc_diag_reg=23'h00_0034).
+          	 On the first write to the ADC Diagnostic Register, Calibration Busy will go hi
+          	 in the ADC Control Status Register. The amount of data to write is based on the
+          	 values programmed into the Average Count Register and the Store Count Register.
+          	 If the Average Count Register is greater than 1, the number of data write operations
+          	 is the (Store Count Register +1) times the (Average Count Register). Calibration
+          	 Busy will be cleared when the last data is written to the Diagnostic Register.
+          	 I/O read or DMA Master Mode Write can retrieve the data from the FIFO. To initiate
+          	 DMA Master Mode Write, see description above under Steps to Initiate DMA Master
+          	 Mode Write.
+          """  After DMA completion, bits [8:7] of the ADC Control  Status Register
+          (adc_csr=23'h00_0020), to generate a ADC Calibration Soft Reset that will clear
+          the Calibration Busy bit[0] of the ADC Control Status Register
+          """  Logic decoding prevents both normal ADC Calibration Operation and Diagnostic
+          Operation from running at the same time.
+    </register_description>
+    <bit_field name="CNV_START_CAL_BUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Convert Start - Write
+            Write a 1 to this bit to initiate ADC conversion and data collection.
+            Writing 1 to this bit sets a SR Flip Flop. Writing 0 has no affect on
+            this bit.  The output of the Flip Flop is Cal Busy
+            Cal Busy - Read
+            When this bit is one ADC calibration and data collection operation is
+            in progress. It is cleared automatically at the completion of the ADC
+            calibration and data collection operation.  Poll this bit to determine
+            when ADC Calibration Data Collection is done.
+      </field_description>
+    </bit_field>
+    <bit_field name="START_DMA_DMA_BUSY" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Start DMA Read - Write
+            Write a 1 to this bit to initiate DMA reading of ADC data FIFO by ADC
+            DMA Sequencer.  Writing 1 to this bit sets a SR Flip Flop. . Writing 0
+            has no affect on this bit.  The output of the Flip Flop is ADC DMA Read.
+            ADC DMA Read - Read
+            When this bit is one ADC DMA is in progress. It is cleared automatically
+            at the completion of the DMA operation by the ADC DMA sequencer. Poll
+            this bit to determine when ADC DMA is done.
+      </field_description>
+    </bit_field>
+    <bit_field name="SELECT_DIAG_DATA" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        When hi this bit enables data written by the CPU to the ADC
+            Diagnostic Data handled  just like ADC conversion data.
+            Read/Write
+      </field_description>
+    </bit_field>
+    <bit_field name="RESET_CAL_OPERATION" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing a one to this bit aborts an ADC Calibration Operation
+            in progress, resets all control and status bits, resets the
+            accumulator, resets the Store And Average Counters and resets
+            ADC FIFO, thus clearing all FIFO status information.
+            Read/Write
+      </field_description>
+    </bit_field>
+    <bit_field name="FIFO_STATUS" column="1">
+      <bit_mask>
+        0x00000FF0
+      </bit_mask>
+      <bitrange>
+        11:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Depth of Data loaded into FIFO.  When FIFO is Full,
+            the depth is zero and the FIFO Full signal is 1.
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="FIFO_FULL" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        FIFO is full. All 256 locations have been written
+            without a read. When FIFO Full, this signal is 1.
+            When FIFO is empty or partially full, this signal is 0.
+            This bit could be viewed as the most significant bit of
+            the 8 bit FIFO_STATUS.
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="FIFO_EMPTY" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        FIFO empty, no valid data in FIFO. 1 empty. 0 not empty
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="FIFO_OVERFLOW" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Data FIFO Overflow. Set to 1 when FIFO written when Full.
+            Cleared by Reset Cal or by writing to ADC Control Status
+            Register.
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="FIFO_UNDERFLOW" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Set to 1 when FIFO read while empty. Cleared by Reset
+            Cal or by writing to ADC Control Status Register.
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="CONV_SEQ_STATES" column="1">
+      <bit_mask>
+        0x000F0000
+      </bit_mask>
+      <bitrange>
+        19:16
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Encoding Type: Safe One-Hot.
+            ----------------------------!
+            States      !19 !18 !17 !16 !
+            ------------!---!---!---!---!
+            Adc_idle    ! 0 ! 0 ! 0 ! 0 !
+            Adc_cnv_tm  ! 0 ! 0 ! 1 ! 1 !
+            Adc_done    ! 0 ! 1 ! 0 ! 1 !
+            ------------!---!---!-------!
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="DMA_SEQ_STATES" column="1">
+      <bit_mask>
+        0x01F00000
+      </bit_mask>
+      <bitrange>
+        24:20
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Encoding Type: Safe One-Hot.
+            --------------------------------!
+            States      !24 ! 23!22 !21 !20 !
+            ------------!---!---!---!---!---!
+            Dma_idle    ! 0 ! 0 ! 0 ! 0 ! 0 !
+            Dma_rd      ! 0 ! 0 ! 0 ! 1 ! 1 !
+            Dma_da_rdy  ! 0 ! 0 ! 1 ! 0 ! 1 !
+            Dma_w_empty ! 0 ! 1 ! 0 ! 0 ! 1 !
+            Dma_delay   ! 1 ! 0 ! 0 ! 0 ! 1 !
+            ------------!---!---!---!---!---!
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CSR_27_25" column="1">
+      <bit_mask>
+        0x0E000000
+      </bit_mask>
+      <bitrange>
+        27:25
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        000
+            Read Only
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_BUSY_ERROR" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        If conversion sequencer sent a conversion pulse
+            when the ADC Busy signal was HI, this is an error
+            condition and this bit set to one. This bit is
+            cleared by writing a 1 to this bit or the Reset
+            Calibration bit in the csr.
+            Read
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_CSR_31_29" column="1">
+      <bit_mask>
+        0xE0000000
+      </bit_mask>
+      <bitrange>
+        31:29
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        000
+            Read Only
+      </field_description>
+    </bit_field>
+  </register>

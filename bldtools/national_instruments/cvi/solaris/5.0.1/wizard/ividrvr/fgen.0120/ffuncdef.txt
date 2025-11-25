@@ -1,0 +1,1439 @@
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureOutputMode
+ * Purpose:  This function configures the output mode of the function
+ *           generator.  The output mode determines how the function
+ *           generator produces waveforms.  For example, you can choose to
+ *           output a standard waveform, an arbitrary waveform, or a sequence
+ *           of arbitrary waveforms.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureOutputMode (ViSession vi, ViInt32 outputMode)
+{
+    ViStatus   error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attribute: */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE,
+                                          0, outputMode), 2, "Output Mode");
+                                          
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureOutputImpedance
+ * Purpose:  This function configures the output impedance for the channel
+ *           you specify.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureOutputImpedance (ViSession vi, ViConstString channelName,
+                                                     ViReal64 outputImpedance)
+{
+    ViStatus   error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attribute: */
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_OUTPUT_IMPEDANCE,
+                                          0, outputImpedance), 3, "Output Impedance");
+                                          
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureRefClockSource
+ * Purpose:  This function configures the function generator's reference
+ *           clock source.  The function generator uses the reference clock
+ *           to derive frequencies and sample rates for signal generation.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureRefClockSource (ViSession vi,
+                                                    ViInt32 refClockSource)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attribute: */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_REF_CLOCK_SOURCE,
+                                          0, refClockSource), 2,
+                                          "Reference Clock Source");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_EnableOutput
+ * Purpose:  This function configures the function generator so that the
+ *           signal the function generator produces appears at the channel's
+ *           output connector.  
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_EnableOutput (ViSession vi, ViConstString channelName)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attribute: */
+    checkErr( Ivi_SetAttributeViBoolean (vi, channelName,
+                                         @REPLACE[MacroPrefix]_ATTR_OUTPUT_ENABLED, 
+                                         0, VI_TRUE));
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_DisableOutput
+ * Purpose:  This function configures the function generator so that the
+ *           signal the function generator produces does not appear at the
+ *           channel's output connector.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_DisableOutput (ViSession vi, ViConstString channelName)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attribute: */
+    checkErr( Ivi_SetAttributeViBoolean (vi, channelName,
+                                         @REPLACE[MacroPrefix]_ATTR_OUTPUT_ENABLED, 
+                                         0, VI_FALSE));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_InitiateGeneration
+ * Purpose:  This function initiates signal generation.  This causes the
+ *           function generator to leave its Configuration state.  You cannot
+ *           configure the instrument until it returns to the Configuration
+ *           state.  Call @REPLACE[Prefix]_AbortGeneration to force the 
+ *           instrument to return to the Configuration state.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_InitiateGeneration (ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        Modify this code to initiate signal generation.  The example
+        code below uses a utility function to determine whether the
+        instrument is in the Configuration state.  After initiating
+        signal generation, the code uses a utility function to record that
+        the function generator is in its Signal Generation state.
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+                                           
+    if (!Ivi_Simulating(vi))                // call only when locked 
+        {
+        ViSession   io = Ivi_IOSession(vi); // call only when locked 
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE)); 
+    
+        // code to initiate signal generation
+        viCheckErr( viPrintf(io, ":OUTP:RUN;"));
+        }
+    
+        // Record that the instrument is generating a signal
+    checkErr( @REPLACE[Prefix]_MarkGenerating(vi));
+    
+     *==========================================================END=CHANGE=*/
+
+    /* 
+        Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  It 
+        is invoked by the high-level driver functions when this function is 
+        used internally.  After the user calls this function, the user can check
+        for errors by calling the @REPLACE[Prefix]_error_query function.
+    */
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_AbortGeneration
+ * Purpose:  This function aborts a previously initiated signal generation.
+ *           After you call this function, the function returns to its
+ *           Configuration state.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_AbortGeneration (ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        Modify this code to abort signal generation.  The example
+        code below uses a utility function to determine whether the
+        instrument is generating a signal.  After terminating signal
+        generation, the code uses a utility function to note that the
+        function generator is in its Configuration state.
+    
+    checkErr( @REPLACE[Prefix]_VerifyGenerating (vi));
+    
+    if (!Ivi_Simulating(vi))                // call only when locked 
+        {
+        ViSession   io = Ivi_IOSession(vi); // call only when locked 
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE)); 
+    
+        // Abort signal generation
+        viCheckErr( viPrintf(io, ":OUTP:STOP;"));
+        }
+    
+    // Record that this instrument is in the Configuration state
+    checkErr( @REPLACE[Prefix]_MarkConfigurable (vi));
+    
+     *==========================================================END=CHANGE=*/
+    
+    /* 
+        Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  
+        After the user calls this function, the user can check 
+        for errors by calling the @REPLACE[Prefix]_error_query function.
+    */
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureStandardWaveform
+ * Purpose:  This function configures the attributes of the function
+ *           generator that affect standard waveform generation.  These
+ *           attributes are the waveform, amplitude, DC offset, frequency,
+ *           and start phase.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureStandardWaveform (ViSession vi,
+                                                      ViConstString channelName,
+                                                      ViInt32 waveform,
+                                                      ViReal64 amplitude,
+                                                      ViReal64 dcOffset,
+                                                      ViReal64 frequency,
+                                                      ViReal64 startPhase)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        NOTE TO THE DEVELOPER: Since the dependency of these attributes 
+        varies between instruments, you might have to rearrange the order
+        in which they are set so as to achieve expected behavior.
+        For example, if the frequency range depends on the waveform type,
+        set the waveform attribute first (as the example shows.)
+     *==========================================================END=CHANGE=*/
+
+        /* Set attributes: */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName,
+                                          @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM, 0,
+                                          waveform), 3, "Standard Waveform");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_FUNC_AMPLITUDE, 0,
+                                           amplitude), 4, "Amplitude");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_FUNC_DC_OFFSET, 0,
+                                           dcOffset), 5, "DC Offset");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_FUNC_FREQUENCY, 0,
+                                           frequency), 6, "Frequency");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_FUNC_START_PHASE, 0,
+                                           startPhase), 7, "Start Phase");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GenerateStandardWaveform
+ * Purpose:  This application function configures the attributes of the 
+ *           function generator that affect standard waveform generation,
+ *           enables an output channel, and initiates signal generation.  This
+ *           behavior is identical to calling the
+ *           @REPLACE[Prefix]_ConfigureStandardWaveform,
+ *           @REPLACE[Prefix]_EnableOutput, and
+ *           @REPLACE[Prefix]_InitiateGeneration functions.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_GenerateStandardWaveform (ViSession vi,
+                                                      ViConstString channelName,
+                                                      ViInt32 waveform,
+                                                      ViReal64 amplitude,
+                                                      ViReal64 dcOffset,
+                                                      ViReal64 frequency,
+                                                      ViReal64 startPhase)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Call functions */
+    checkErr( @REPLACE[Prefix]_ConfigureStandardWaveform (vi, channelName, waveform,
+                                                  amplitude, dcOffset, frequency,
+                                                  startPhase));
+    checkErr( @REPLACE[Prefix]_EnableOutput (vi, channelName));
+    checkErr( @REPLACE[Prefix]_InitiateGeneration (vi));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_QueryArbWfmCapabilities
+ * Purpose:  This function returns the attributes of the function generator
+ *           that are related to creating arbitrary waveforms.  These
+ *           attributes are the maximum number of waveforms, waveform
+ *           quantum, minimum waveform size, and maximum waveform size.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_QueryArbWfmCapabilities (ViSession vi,
+                                                     ViInt32 *maxNumWfms,
+                                                     ViInt32 *wfmQuantum,
+                                                     ViInt32 *minWfmSize,
+                                                     ViInt32 *maxWfmSize) 
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /* Get attributes */
+    if (maxNumWfms)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                              @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                              0, maxNumWfms), 2,
+                                              "Max Number of Waveforms");
+    if (wfmQuantum)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                              @REPLACE[MacroPrefix]_ATTR_WAVEFORM_QUANTUM,
+                                              0, wfmQuantum), 3, "Waveform Quantum");
+    if (minWfmSize)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                              @REPLACE[MacroPrefix]_ATTR_MIN_WAVEFORM_SIZE,
+                                              0, minWfmSize), 4, "Min Waveform Size");
+    if (maxWfmSize)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                              @REPLACE[MacroPrefix]_ATTR_MAX_WAVEFORM_SIZE,
+                                              0, maxWfmSize), 5, "Max Waveform Size");
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CreateArbWaveform
+ * Purpose:  This function creates an arbitrary waveform and returns a handle
+ *           that identifies that waveform.  You use the handles this function
+ *           returns to specify what waveform to generate with the
+ *           @REPLACE[Prefix]_ConfigureArbWaveform function.  You also use the
+ *           handles this function returns to specify a sequence of arbitrary
+ *           waveforms with the @REPLACE[Prefix]_CreateArbSequence function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_CreateArbWaveform (ViSession vi, ViInt32 wfmSize,
+                                              ViReal64 wfmData[],
+                                              ViInt32 *wfmHandle)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  newWfmHandle = VI_NULL;
+    ViChar   newWfmName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+    ViChar  *dataBuffer = VI_NULL;
+        
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        NOTE TO THE DEVELOPER: The process of creating a waveform and
+        downloading it to an instrument can be very complicated.  The example
+        code below makes use of several utility functions that perform
+        important actions in creating a new waveform.  The overall procedure
+        for creating a new waveform is:
+        - Verify that the instrument is in the Configuration state.
+        - Verify that the instrument is in the arbitrary waveform mode.
+        - Verify that the waveform data is valid, the waveform is of valid size,
+          and the instrument has space in memory for the new waveform.
+        - Obtain a new waveform handle for the waveform.
+        - If the instrument driver is not simulating, download the waveform
+        - Update any hidden attributes or data structures in the driver to
+          reflect the creation of the new waveform.
+        - If there are no errors, return the new waveform handle.
+     *==========================================================END=CHANGE=*/
+    // Check that data array and handle pointer are not null.
+    if (!wfmData)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "NULL address for wfmData");
+    if (!wfmHandle)
+        viCheckParm ( IVI_ERROR_INVALID_PARAMETER,
+                      4, "NULL address for wfmHandle");
+                      
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    checkErr( @REPLACE[Prefix]_VerifyWfmCreatable(vi, wfmSize, wfmData)); 
+    checkErr( @REPLACE[Prefix]_GetNewWfmInfo (vi, &newWfmHandle, newWfmName)); 
+       
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+        ViInt32     dataIndex;
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+    /*=CHANGE:=============================================================*
+        Modify this code to download the waveform to the function generator.
+        
+        If you are using NI-VISA 1.2, use the following code:
+        // BEGIN NI-VISA 1.2 EXAMPLE CODE
+        
+        // Build buffer of data points in array wfmData 
+        checkErr( Ivi_Alloc (vi, ((11*sizeof(ViChar)*wfmSize) + 1), (ViAddr *)&dataBuffer));
+        
+        // Fill buffer with array values
+        for (dataIndex = 0; dataIndex < wfmSize; dataIndex++)
+            {
+                sprintf((dataBuffer +  (11*dataIndex)), "%.8Lf,", wfmData[dataIndex]);
+            }
+        dataBuffer[wfmSize*11 - 1] = '\0';
+        
+        viCheckErr( viPrintf (io, "DATA VOLATILE,%s; DATA:COPY %s", dataBuffer,
+                              newWfmName));
+        // END NI-VISA 1.2 EXAMPLE CODE
+        
+        If you are not using NI-VISA 1.2, use the following code:
+        // BEGIN GENERAL EXAMPLE CODE
+        
+        viCheckErr( viPrintf (io, "DATA VOLATILE,%,*Lf; DATA:COPY %s", wfmSize, wfmData,
+                              newWfmName));
+        // END GENERAL EXAMPLE CODE
+                              
+     *==========================================================END=CHANGE=*/
+        }
+        
+    checkErr( @REPLACE[Prefix]_UpdateDriverWfmRecord (vi, newWfmHandle, wfmSize, newWfmName));
+        
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    /* if there is an error, do not return a handle. */
+    if (dataBuffer)
+        Ivi_Free (vi, dataBuffer);
+        
+    if (error < VI_SUCCESS)
+        *wfmHandle = VI_NULL;
+    else
+        *wfmHandle = newWfmHandle;
+    
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureSampleRate
+ * Purpose:  This function configures the sample rate attribute, which
+ *           determines the rate at which the function generator produces
+ *           arbitrary waveforms.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureSampleRate (ViSession vi, ViReal64 sampleRate)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attribute */
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL,
+                                           @REPLACE[MacroPrefix]_ATTR_ARB_SAMPLE_RATE,
+                                           0, sampleRate), 2, "Sample Rate");
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWfmHandleFromName
+ * Purpose:  This function returns the arbitrary waveform handle associated 
+ *           with a waveform name.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetWfmHandleFromName (ViSession vi, ViConstString wfmName,
+                                                 ViInt32 *wfmHandle)
+{
+    ViStatus error;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    if (!wfmName)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 2, "NULL value for wfmName");     
+    if (!wfmHandle)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "NULL value for wfmHandle");
+    
+    return ( @REPLACE[Prefix]_GetWfmHandleFromNameUtil (vi, wfmName, wfmHandle));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWfmNameFromHandle
+ * Purpose:  This function returns the waveform name associated with an 
+ *           arbitrary waveform handle.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetWfmNameFromHandle (ViSession vi, ViInt32 wfmHandle,
+                                                 ViInt32 arraySize, ViChar wfmName[])
+{
+    ViStatus error;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (arraySize < 1)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "Invalid Array Size");
+    if (!wfmName)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 4, "NULL value for wfmName");     
+    
+    return ( @REPLACE[Prefix]_GetWfmNameFromHandleUtil (vi, wfmHandle, arraySize, wfmName));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWfmNames;
+ * Purpose:  This function returns a comma delimited list of the names of all
+ *           arbitrary waveforms in the function generator's memory.  You use 
+ *           the names in this list to query the driver for the handles of
+ *           specific arbitrary waveforms.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetWfmNames (ViSession vi, ViInt32 arraySize,
+                                        ViChar wfmNames[])
+{
+    ViStatus   error;
+    ViInt32    numWfms, maxWfms, buffSize, index, indexScanned;
+    wfmNodePtr wfmRecord;
+    ViString   tmpNames = VI_NULL;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (arraySize < 1)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 2, "Invalid Array Size");
+    if (!wfmNames)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "NULL value for wfmNames");
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)(&wfmRecord)));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxWfms));
+    checkErr( @REPLACE[Prefix]_GetNumDefinedWaveforms (vi, &numWfms));
+    
+    buffSize = ((numWfms * (@REPLACE[MacroPrefix]_VAL_NAME_LENGTH + 1)));
+    checkErr( Ivi_Alloc (vi, buffSize, (ViAddr *)(&tmpNames)));
+    
+    if (arraySize > buffSize)
+        arraySize = buffSize;
+    else if (arraySize < buffSize)
+        error = buffSize;
+    
+    indexScanned = 0;
+    for (index = 0; (index < maxWfms) && (indexScanned < numWfms); index++)
+        {
+        if (wfmRecord[index].wfmSize)
+            {
+            strcat (tmpNames, wfmRecord[index].wfmName);
+            if (indexScanned < numWfms)
+                strcat (tmpNames, ",");
+            indexScanned++;
+            }
+        }
+    strncpy (wfmNames, tmpNames, arraySize);
+    wfmNames[arraySize] = '\0';
+
+Error:
+    if (tmpNames)
+        Ivi_Free (vi, (ViAddr)(tmpNames));
+        
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureArbWaveform
+ * Purpose:  This function configures the attributes of the function
+ *           generator that affect arbitrary waveform generation.  These
+ *           attributes are the arbitrary waveform handle, gain, and offset.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureArbWaveform (ViSession vi,
+                                                  ViConstString channelName,
+                                                  ViInt32 wfmHandle,
+                                                  ViReal64 arbGain,
+                                                  ViReal64 arbOffset)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attributes */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName,
+                                          @REPLACE[MacroPrefix]_ATTR_ARB_WAVEFORM_HANDLE,
+                                          0, wfmHandle), 3, "Waveform Handle");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_ARB_GAIN,
+                                           0, arbGain), 4, "Arbitrary Gain");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName, 
+                                           @REPLACE[MacroPrefix]_ATTR_ARB_OFFSET,
+                                           0, arbOffset), 5, "Arbitrary Offset");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GenerateArbWaveform
+ * Purpose:  This function configures the attributes of the function generator
+ *           that affect arbitrary waveform generation, enables an output
+ *           channel, and initiates signal generation.  This
+ *           behavior is identical to calling the
+ *           @REPLACE[Prefix]_ConfigureArbWaveform,
+ *           @REPLACE[Prefix]_EnableOutput, and
+ *           @REPLACE[Prefix]_InitiateGeneration functions.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_GenerateArbWaveform (ViSession vi,
+                                                 ViConstString channelName,
+                                                 ViInt32 wfmHandle,
+                                                 ViReal64 arbGain,
+                                                 ViReal64 arbOffset)
+{
+    ViStatus error = VI_SUCCESS;
+    ViBoolean outputActive = VI_FALSE;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Call functions */
+    checkErr( @REPLACE[Prefix]_ConfigureArbWaveform (vi, channelName, wfmHandle,
+                                             arbGain, arbOffset));
+    checkErr( @REPLACE[Prefix]_EnableOutput (vi, channelName));
+    checkErr( @REPLACE[Prefix]_InitiateGeneration(vi));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ClearArbWaveform
+ * Purpose:  This function removes a previously created arbitrary waveform
+ *           from the function generator's memory and invalidates the
+ *           waveform's handle.  If the waveform handle is
+ *           @REPLACE[MacroPrefix]_VAL_ALL_WAVEFORMS, this function 
+ *           removes all waveforms from memory.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ClearArbWaveform (ViSession vi, ViInt32 wfmHandle)
+{
+    ViStatus  error = VI_SUCCESS;
+    ViBoolean wfmExists;
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        NOTE TO THE DEVELOPER: The process of removing a waveform from the
+        function generator's memory can be very complicated.  The example
+        code below makes use of several utility functions that perform
+        important actions in clearing a waveform.  The overall procedure
+        for clearing a waveform is:
+        - Verify that the instrument is configurable.
+        - Verify that the instrument is in the arbitrary sequence output mode
+          or the arbitrary waveform output mode.
+        - If removing just one waveform:
+            - Verify that the waveform handle is valid.
+            - Verify that the waveform is not used as part of an existing sequence.
+            - If the instrument driver is not simulating, clear the waveform from
+              the instrument's memory.
+        - If removing all waveforms:
+            - Verify that no sequences exist.  If any sequences exist, you cannot
+              remove all waveforms.
+            - If not simulating, remove all waveforms from the function generator's memory.
+        - Update any hidden attributes or data structures in the driver to
+          reflect the removal of the existing waveform.
+     *==========================================================END=CHANGE=*/
+
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    error = ( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (error == @REPLACE[MacroPrefix]_ERROR_INVALID_MODE)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    else
+        checkErr( error);
+        
+    if (wfmHandle != @REPLACE[MacroPrefix]_VAL_ALL_WAVEFORMS)
+        {
+        checkErr( @REPLACE[Prefix]_WfmExists (vi, wfmHandle, &wfmExists));
+        if (!wfmExists)
+           viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM,
+                           "The waveform does not exist.");
+           
+        checkErr( @REPLACE[Prefix]_WfmInSeq (vi, wfmHandle));
+    
+        if (!Ivi_Simulating(vi))                /* call only when locked */
+            {
+            ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+            ViChar      wfmName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+            
+            checkErr( @REPLACE[Prefix]_GetWfmNameFromHandleUtil (vi, wfmHandle, 
+                                                         @REPLACE[MacroPrefix]_VAL_NAME_LENGTH, wfmName));
+            
+    /*=CHANGE:=============================================================*
+        Modify this code to clear the waveform from the function generator's
+        memory.  
+        
+            viCheckErr( viPrintf (io, "DATA:DEL %s;", wfmName));
+        
+     *==========================================================END=CHANGE=*/
+
+            }
+        }
+    else
+        {
+        ViInt32 seqsExist;
+        
+        checkErr( @REPLACE[Prefix]_GetNumDefinedSequences (vi, &seqsExist));
+        if (seqsExist)
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_WFM_IN_USE,
+                            "Waveforms can not be deleted because some of them are used in existing sequences.");
+
+        
+        if (!Ivi_Simulating(vi))                /* call only when locked */
+            {
+            ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    /*=CHANGE:=============================================================*
+        Modify this code to clear all waveforms from your function generator.
+        
+            viCheckErr( viPrintf (io, ":ARB:DEL:ALL;"));
+        
+     *==========================================================END=CHANGE=*/
+    
+            }
+        }
+    
+    checkErr( @REPLACE[Prefix]_ClearDriverWfmRecord (vi, wfmHandle));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_QueryArbSeqCapabilities
+ * Purpose:  This function returns the attributes of the function generator
+ *           that are related to creating arbitrary sequences.  These
+ *           attributes are the maximum number of sequences, minimum sequence
+ *           length, maximum sequence length, and maximum loop count.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_QueryArbSeqCapabilities (ViSession vi,
+                                                    ViInt32 *maxNumSeqs,
+                                                    ViInt32 *minSeqLength,
+                                                    ViInt32 *maxSeqLength,
+                                                    ViInt32 *maxLoopCount)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /* Get attributes */
+    if (maxNumSeqs)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                             @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                             0, maxNumSeqs), 2,
+                                             "Max Number of Sequences");
+    if (minSeqLength)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                             @REPLACE[MacroPrefix]_ATTR_MIN_SEQUENCE_LENGTH,
+                                             0, minSeqLength), 3, "Min Sequence Length");
+    if (maxSeqLength)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                             @REPLACE[MacroPrefix]_ATTR_MAX_SEQUENCE_LENGTH,
+                                             0, maxSeqLength), 4, "Max Sequence Length");
+    if (maxLoopCount)
+        viCheckParm( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                             @REPLACE[MacroPrefix]_ATTR_MAX_LOOP_COUNT,
+                                             0, maxLoopCount), 5, "MaxLoop Count");
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CreateArbSequence
+ * Purpose:  This function creates a sequence of arbitrary waveforms and
+ *           returns a handle that identifies that sequence.  You pass the
+ *           handle to @REPLACE[Prefix]_ConfigureArbSequence to configure the
+ *           function generator to produce the sequence.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_CreateArbSequence (ViSession vi,
+                                               ViInt32 seqLength,
+                                               ViInt32 wfmHandle[],
+                                               ViInt32 wfmLoopCount[],
+                                               ViInt32 *seqHandle)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  newSeqHandle = VI_NULL;
+    ViChar   newSeqName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+    ViChar     *dataBuffer = VI_NULL;
+    ViChar      wfmName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+        
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        NOTE TO THE DEVELOPER: The process of creating a sequence and
+        downloading it to an instrument can be very complicated.  The example
+        code below makes use of several utility functions that perform 
+        important actions in creating a new sequence.  The overall procedure
+        for creating a new sequence is:
+        - Verify that the instrument is configurable
+        - Verify that the instrument is in the arbitrary sequence output mode
+        - Verify that the sequence handles and loop count are valid,
+          the sequence is of valid length, and the instrument has space in
+          memory for the new sequence.
+        - Obtain a new sequence handle for the sequence.
+        - If the instrument driver is not simulating, download the sequence
+        - Update any hidden attributes or data structures in the driver to
+          reflect the creation of the new sequence.
+        - If there are no errors, return the new sequence handle.
+     *==========================================================END=CHANGE=*/
+
+    // Make sure that waveform Handle, and Loop Count arrays are not Null and
+    // that sequence handle is not Null
+    
+    if (!wfmHandle)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "NULL address for wfmArray.");
+    if (!wfmLoopCount)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 4, "NULL address for wfmLoopCount.");
+    if (!seqHandle)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 5, "NULL address for seqHandle.");
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    checkErr( @REPLACE[Prefix]_VerifySeqCreatable (vi, seqLength, wfmHandle, wfmLoopCount));
+    checkErr( @REPLACE[Prefix]_GetNewSeqInfo (vi, &newSeqHandle, newSeqName));
+    
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+        ViInt32     dataIndex;
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:=============================================================*
+        Modify this code to download the sequence to the function generator.
+        The code below assumes that the instrument requires a sequence name.
+        It names the new sequence "SEQ<handle>", where <handle> is the ASCII
+        representation of the value of the sequence's handle.  For example,
+        if the sequence's handle is 123456, then the code below names the
+        sequence "ARB123456" when it downloads it to the driver.
+        
+           // Build buffer of data points in array wfmData 
+        checkErr( Ivi_Alloc (vi, ((15*sizeof(ViChar)*seqLength) + 1), (ViAddr *)&dataBuffer));
+        
+        // Fill buffer with array values
+        for (dataIndex = 0; dataIndex < seqLength; dataIndex++)
+            {
+            checkErr( @REPLACE[Prefix]_GetWfmNameFromHandleUtil (vi, wfmHandle[dataIndex], 
+                                                         @REPLACE[MacroPrefix]_VAL_NAME_LENGTH, wfmName));
+            sprintf ((dataBuffer + (dataIndex * 15)),"%s,%Ld,", wfmName, wfmLoopCount[dataIndex]);
+            }
+        dataBuffer[seqLength*15 - 1] = '\0';
+        
+        viCheckErr( viPrintf (io, ":SEQ:DEF %s, %s;", newSeqName, dataBuffer));
+        
+     *==========================================================END=CHANGE=*/
+
+        }
+    checkErr( @REPLACE[Prefix]_UpdateDriverSeqRecord (vi, newSeqHandle, seqLength, wfmHandle,
+                                              newSeqName));
+   
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    if (dataBuffer)
+        Ivi_Free (vi, dataBuffer);
+    
+    if (error < VI_SUCCESS)
+        *seqHandle = VI_NULL;
+    else
+        *seqHandle = newSeqHandle;
+        
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetSeqHandleFromName
+ * Purpose:  This function returns the arbitrary sequence handle associated 
+ *           with a sequence name.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetSeqHandleFromName (ViSession vi, ViConstString seqName,
+                                                 ViInt32 *seqHandle)
+{
+    ViStatus error;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!seqName)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 2, "NULL value for seqName");     
+    if (!seqHandle)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "NULL value for seqHandle");
+
+    return ( @REPLACE[Prefix]_GetSeqHandleFromNameUtil (vi, seqName, seqHandle));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetSeqNameFromHandle
+ * Purpose:  This function returns the sequence name associated with an 
+ *           sequence waveform handle.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetSeqNameFromHandle (ViSession vi, ViInt32 seqHandle,
+                                                 ViInt32 arraySize, ViChar seqName[])
+{
+    ViStatus error;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (arraySize < 1)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "Invalid Array Size");
+    if (!seqName)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 4, "NULL value for seqName");     
+
+    return ( @REPLACE[Prefix]_GetSeqNameFromHandleUtil (vi, seqHandle, arraySize, seqName));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetSeqNames;
+ * Purpose:  This function returns a comma delimited list of the names of all
+ *           arbitrary sequence in the function generator's memory.  You use 
+ *           the names in this list to query the driver for the handles of
+ *           specific arbitrary sequences.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetSeqNames (ViSession vi, ViInt32 arraySize,
+                                        ViChar seqNames[])
+{
+    ViStatus   error;
+    ViInt32    numSeqs, maxSeqs, buffSize, index, indexScanned;
+    seqNodePtr seqRecord;
+    ViString   tmpNames = VI_NULL;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (arraySize < 1)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 2, "Invalid Array Size");
+    if (!seqNames)
+        viCheckParm (IVI_ERROR_INVALID_PARAMETER, 3, "NULL value for SeqNames");
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)(&seqRecord)));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxSeqs));
+    checkErr( @REPLACE[Prefix]_GetNumDefinedSequences (vi, &numSeqs));
+    
+    buffSize = ((numSeqs * (@REPLACE[MacroPrefix]_VAL_NAME_LENGTH + 1)));
+    checkErr( Ivi_Alloc (vi, buffSize, (ViAddr *)(&tmpNames)));
+    
+    if (arraySize > buffSize)
+        arraySize = buffSize;
+    else if (arraySize < buffSize)
+        error = buffSize;
+    
+    indexScanned = 0;
+    for (index = 0; (index < maxSeqs) && (indexScanned < numSeqs); index++)
+        {
+        if (seqRecord[index].seqName)
+            {
+            strcat (tmpNames, seqRecord[index].seqName);
+            if (indexScanned < numSeqs)
+                strcat (tmpNames, ",");
+            indexScanned++;
+            }
+        }
+    strncpy (seqNames, tmpNames, arraySize);
+    seqNames[arraySize] = VI_NULL;
+    
+Error:
+    if (tmpNames)
+        Ivi_Free (vi, (ViAddr)(tmpNames));
+        
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureArbSequence
+ * Purpose:  This function configures the attributes of the function
+ *           generator that affect arbitrary sequence generation.  These
+ *           attributes are the arbitrary sequence handle, gain, and offset.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureArbSequence (ViSession vi,
+                                                 ViConstString channelName,
+                                                 ViInt32 seqHandle,
+                                                 ViReal64 arbGain,
+                                                 ViReal64 arbOffset)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attributes */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName,
+                                          @REPLACE[MacroPrefix]_ATTR_ARB_SEQUENCE_HANDLE,
+                                          0, seqHandle), 3, "Sequence Handle");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_ARB_GAIN,
+                                           0, arbGain), 4, "Arbitrary Gain");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channelName, 
+                                           @REPLACE[MacroPrefix]_ATTR_ARB_OFFSET,
+                                           0, arbOffset), 5, "Arbitrary Offset");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GenerateArbSequence
+ * Purpose:  This function configures the attributes of the function generator
+ *           that affect arbitrary sequence generation, enables an output
+ *           channel, and initiates signal generation.  This behavior is 
+ *           identical to calling the
+ *           @REPLACE[Prefix]_EnableOutput, 
+ *           @REPLACE[Prefix]_ConfigureArbSequence, and
+ *           @REPLACE[Prefix]_InitiateGeneration functions.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_GenerateArbSequence (ViSession vi,
+                                                 ViConstString channelName,
+                                                 ViInt32 seqHandle,
+                                                 ViReal64 arbGain,
+                                                 ViReal64 arbOffset)
+{
+    ViStatus error = VI_SUCCESS;
+    ViBoolean outputActive = VI_FALSE;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Call functions */
+    checkErr( @REPLACE[Prefix]_ConfigureArbSequence (vi, channelName, seqHandle,
+                                             arbGain, arbOffset));
+    checkErr( @REPLACE[Prefix]_EnableOutput (vi, channelName));
+    checkErr( @REPLACE[Prefix]_InitiateGeneration(vi));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ClearArbSequence
+ * Purpose:  This function removes a previously created arbitrary sequence
+ *           from the function generator's memory and invalidates the
+ *           sequence's handle.  If the sequence handle is
+ *           @REPLACE[MacroPrefix]_VAL_ALL_SEQUENCES, this function 
+ *           removes all sequences from memory.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ClearArbSequence (ViSession vi, ViInt32 seqHandle) 
+ {
+    ViStatus  error = VI_SUCCESS;
+    ViBoolean seqExists;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        NOTE TO THE DEVELOPER: The process of removing a sequence from the
+        function generator's memory can be very complicated.  The example
+        code below makes use of several utility functions that perform 
+        important actions in clearing a sequence.  The overall procedure
+        for clearing a sequence is:
+        - Verify that the instrument is configurable.
+        - Verify that the instrument is in the arbitrary sequence output mode
+        - If removing just one sequence:
+            - Verify that the sequence handle is valid.
+            - If the instrument driver is not simulating, clear the sequence from
+              the instrument's memory.
+        - If removing all sequences:
+            - If not simulating, remove all sequences from the function 
+              generator's memory.
+        - Update any hidden attributes or data structures in the driver to
+          reflect the removal of the existing sequence.
+     *==========================================================END=CHANGE=*/
+
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    
+    if (seqHandle != @REPLACE[MacroPrefix]_VAL_ALL_SEQUENCES)
+        {
+        checkErr( @REPLACE[Prefix]_SeqExists (vi, seqHandle, &seqExists));
+        if (!seqExists)
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_SEQUENCE,
+                            "The sequence does not exist.");
+            
+        if (!Ivi_Simulating(vi))                /* call only when locked */
+            {
+            ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    /*=CHANGE:=============================================================*
+        Modify this code to clear the sequence from the function generator's
+        memory.  
+    
+            ViChar      seqName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+            
+            checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+            checkErr( @REPLACE[Prefix]_GetSeqNameFromHandleUtil (vi, seqHandle, 
+                                                         @REPLACE[MacroPrefix]_VAL_NAME_LENGTH, seqName));
+            
+        
+            viCheckErr( viPrintf (io, ":ARB:SEQ:DEL %s;", seqName));
+            checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+            
+     *==========================================================END=CHANGE=*/
+            }
+        }
+    else
+        {
+        if (!Ivi_Simulating(vi))                /* call only when locked */
+            {
+            ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    /*=CHANGE:=============================================================*
+        Modify this code to clear all sequences from your function generator.
+        
+            viCheckErr( viPrintf (io, ":ARB:SEQ:DEL:ALL;"));
+        
+     *==========================================================END=CHANGE=*/
+    
+            }
+        }
+    
+    checkErr( @REPLACE[Prefix]_ClearDriverSeqRecord (vi, seqHandle));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}    
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ClearArbMemory
+ * Purpose:  This function removes all previously created arbitrary waveforms
+ *           and sequences from the function generator's memory. It also
+ *           invalidates all waveform and sequence handles.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ClearArbMemory (ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        NOTE TO THE DEVELOPER: The process of removing all arbitrary data
+        from the function generator's memory can be very complicated.  The
+        example code below makes use of several utility functions that perform
+        important actions in clearing arbitrary memory.  The overall
+        procedure for clearing arbitrary memory is:
+        - Verify that the instrument is configurable.
+        - Verify that the instrument is in the arbitrary sequence output mode
+        - If not simulating, remove all sequences and waveforms from the 
+          function generator's memory.
+        - Update any hidden attributes or data structures in the driver to
+          reflect the removal of all arbitrary data.
+     *==========================================================END=CHANGE=*/
+
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    
+    if (!Ivi_Simulating(vi))                /* Call only when locked */
+        {
+        ViSession io = Ivi_IOSession(vi);  /* Call only when locked */
+        
+    /*=CHANGE:=============================================================*
+        Modify this code to clear the function generator's arbitrary data.
+        
+        viCheckErr( viPrintf (io, ":DATA:DEL:ALL"));
+        
+     *==========================================================END=CHANGE=*/
+        }
+        
+    checkErr( @REPLACE[Prefix]_ClearDriverSeqRecord (vi, @REPLACE[MacroPrefix]_VAL_ALL_SEQUENCES));
+    checkErr( @REPLACE[Prefix]_ClearDriverWfmRecord (vi, @REPLACE[MacroPrefix]_VAL_ALL_WAVEFORMS));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_EnableAM
+ * Purpose:  This function configures the function generator to apply
+ *           amplitude modulation to a channel. It also specifies the source
+ *           of the modulating signal the function generator uses for the
+ *           channel.  The driver sets the
+ *           @REPLACE[MacroPrefix]_ATTR_AM_ENABLED attribute to VI_TRUE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_EnableAM (ViSession vi, ViConstString channelName,
+                                     ViInt32 amSource)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Set attributes */
+    checkErr( Ivi_SetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_ENABLED,
+                                         0, VI_TRUE));
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                          0, amSource), 3, "AM Source");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_DisableAM
+ * Purpose:  This function disables amplitude modulation of the output signal
+ *           on the channel.  The driver sets the
+ *           @REPLACE[MacroPrefix]_ATTR_AM_ENABLED attribute to VI_FALSE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_DisableAM (ViSession vi, ViConstString channelName)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Set attribute */
+    checkErr( Ivi_SetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_ENABLED,
+                                         0, VI_FALSE));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                           
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureAMInternal
+ * Purpose:  This function configures the attributes that control the
+ *           function generator's internal amplitude modulation source.
+ *           These attributes are the modulation depth, waveform, and
+ *           frequency.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureAMInternal (ViSession vi, ViReal64 amDepth,
+                                                 ViInt32 amWaveform, ViReal64 amFrequency)
+{
+    /*=CHANGE:===============================================================*
+
+    NOTE TO THE DEVELOPER: Some function generators do not support an internal
+    modulation source.  If this is true for your instrument, delete this function.
+    
+     *============================================================END=CHANGE=*/
+   
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Set attributes */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_WAVEFORM, 0,
+                                          amWaveform), 3, "AM Waveform");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL,
+                                           @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_FREQUENCY, 0,
+                                           amFrequency), 4, "AM Frequency");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_DEPTH, 0,
+                                          amDepth), 2, "AM Depth");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_EnableFM
+ * Purpose:  This function configures the function generator to apply
+ *           frequency modulation to a channel.  It also specifies the source
+ *           of the modulating signal the function generator uses for the
+ *           channel.  The driver sets the @REPLACE[Prefix]_ATTR_FM_ENABLED
+ *           attribute to VI_TRUE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_EnableFM (ViSession vi, ViConstString channelName, 
+                                     ViInt32 fmSource)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attributes */
+    checkErr( Ivi_SetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_ENABLED,
+                                         0, VI_TRUE));
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                          0, fmSource), 3, "FM Source");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}        
+        
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_DisableFM
+ * Purpose:  This function disables frequency modulation of the output signal
+ *           on the channel.  The driver sets the
+ *           @REPLACE[MacroPrefix]_ATTR_FM_ENABLED attribute to VI_FALSE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_DisableFM (ViSession vi, ViConstString channelName)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Set attribute */
+    checkErr( Ivi_SetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_ENABLED,
+                                         0, VI_FALSE));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureFMInternal
+ * Purpose:  This function configures the attributes that control the
+ *           function generator's internal frequency modulation source.
+ *           These attributes are the peak deviation, waveform, and
+ *           frequency.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureFMInternal (ViSession vi, ViReal64 fmDeviance,
+                                                 ViInt32 fmWaveform, ViReal64 fmFrequency)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Set attributes */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_WAVEFORM, 0,
+                                          fmWaveform), 3, "FM Waveform");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL,
+                                           @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_FREQUENCY, 0,
+                                           fmFrequency), 4, "FM Frequency");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_DEVIATION, 0,
+                                          fmDeviance), 2, "FM Peak Deviance");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+} 
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureTrigger
+ * Purpose:  This function configures the common function generator trigger
+ *           attributes.  These attributes are the trigger source and trigger
+ *           cycle count.
+ *****************************************************************************/
+ViStatus _VI_FUNC  @REPLACE[Prefix]_ConfigureTrigger (ViSession vi, ViConstString channelName,
+                                              ViInt32 trigSource, ViInt32 cycleCount)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+        /* Set attributes */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE,
+                                          0, trigSource), 3, "Trigger Source");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_CYCLE_COUNT,
+                                          0, cycleCount), 4, "Cycle Count");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+                                           
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}                                       
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_SendSWTrigger                                                   
+ * Purpose:  Sends a command to trigger the instrument.                      
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SendSWTrigger (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:=============================================================*
+        Insert the code to trigger your instrument.  This function sends a 
+        software command to the device that causes it to generate output.
+        You can do this by using a feature of the I/O interface 
+        (such as GPIB group execute trigger) or by sending an instrument-
+        specific command (such as *TRG).  Example:                        
+                                                             
+        viCheckErr( viWrite (io, "*TRG;", 5, VI_NULL));                     
+     *==========================================================END=CHANGE=*/
+        }
+
+        /* 
+            Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  
+            After the user calls this function, the user can check 
+            for errors by calling the @REPLACE[Prefix]_error_query function.
+        */   
+
+Error:    
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}

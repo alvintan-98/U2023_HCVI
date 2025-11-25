@@ -1,0 +1,385 @@
+Baseline Simulator Test Instructions
+
+- 2010-10-25, tlamson, original TestInstructions_02.txt from SPR130287
+- 2011-08-04, jburley, name/title change, updates per SPR135861, SPR135890
+
+--------------------------------------------------------------
+Create Simulators
+--------------------------------------------------------------
+
+cd <homedir>/synchro_sim/
+mkdir <username>_130287_sim
+cd <username>_130287_sim
+
+Copy folders/file from ClearCase /vobs/auto_sqa/LTX_Credence/Simulator/BaselineTesting to <username>_130287_sim.
+  calfiles 
+  pwrup
+  user_data
+  BaselineTestInstructions.txt
+
+  Note: Use proper ClearCase copy processes when obtaining files from the above VOB.
+	
+--------------------------------------------------------------
+General Directions
+--------------------------------------------------------------
+
+Use a debug target and set a view since the test programs are in /vobs/auto_sqa/LTX/Eng_Testcase and one test requires debugging in totalview.
+
+For each test listed in each test section do the following:
+
+  in <homedir>/synchro_sim/<username>_130287_sim/pwrup do this
+  \rm user_config
+  ln -s user_config_<test> user_config
+  e.g. ln -s user_config_fx1_BL_0_mix0 user_config
+
+  in <testdir> do this:
+  launcher -f -sim 130287
+  load <test program>
+
+  Run the test and verify that you get the expected result as described in the test matrix
+
+  Operator Tool: 
+    Reset if required
+    File: Exit: Kill Simulator before exiting: Exit
+
+--------------------------------------------------------------
+Test Histogram baseline
+--------------------------------------------------------------
+
+Test program = /vobs/auto_sqa/LTX/Eng_Testcase/7_MSDI_VLSI/1_MSDI_RTH/PGM/Histogram_SQA.eva
+Test = "Start" to run the entire program or MainFlow/Parallel_subflow_0/Parallel_test to run/debug a single test 
+
+user_config_<test>        VX_BL expect  contents // comments
+------------------------- ----- ------  ----------------------------------------------------------
+user_config_fx1_BL_0_mix0   0   FAIL1	TH_PECFX 974-1008-00-AA // bad VX_BL and all bad BRD_BL
+
+user_config_fx1_BL_2_mix0   2   FAIL1	TH_PECFX 974-1008-02-AA // all bad BRD_BL
+user_config_fx1_BL_2_mix1   2   PASS	TH_PECFX 974-1008-04-AA // bad VX_BL but all good BRD_BL
+user_config_fx1_BL_2_mix2   2   FAIL1	TH_PECFX 974-1008-02-AA // all bad BRD_BL
+user_config_fx1_BL_2_mix3   2   FAIL2	TH_PECFX 974-1008-04-AA // good BRD_BL but uses unsupported TH_PECFX2
+user_config_fx1_BL_2_mix4   2   FAIL3	TH_PECFX not present    // pass BL test but fail PECFX pesent test
+
+user_config_fx1_BL_3_mix0   3   FAIL1  	TH_PECFX 974-1008-03-AA // all bad BRD_BL
+user_config_fx1_BL_3_mix1   3   PASS   	TH_PECFX 974-1008-04-AA // bad VX_BL but all good BRD_BL
+user_config_fx1_BL_3_mix2   3   FAIL1  	TH_PECFX 974-1008-02-AA // all bad BRD_BL
+user_config_fx1_BL_3_mix3   3   FAIL3  	TH_PECFX // not present
+
+user_config_fx1_BL_4_mix0   4   PASS   	TH_PECFX 974-1008-04-AA // all good BRD_BL
+user_config_fx1_BL_4_mix1   4   FAIL4  	TH_PECFX 974-1008-04-AA TH_PECFX 974-1008-02-AA // 1 bad BRD_BL
+user_config_fx1_BL_4_mix2   4   FAIL5  	TH_PECFX 974-1008-04-AA TH_PECFX 974-1008-03-AA // 1 bad BRD_BL
+user_config_fx1_BL_4_mix3   4   FAIL2  	TH_PECFX 974-1008-04-AA // good BRD_BL but uses unsupported TH_PECFX2
+user_config_fx1_BL_4_mix4   4   FAIL6  	TH_PECFX 974-1008-04-AA // all bad BRD_BL
+user_config_fx1_BL_4_mix5   4   FAIL3  	TH_PECFX // not present
+
+user_config_fx1_BL_5_mix0   5   FAIL1  	TH_PECFX 974-1008-02-AA // VX OK all bad BRD_BL
+user_config_fx1_BL_5_mix1   5   FAIL7  	TH_PECFX 974-1008-02-AA TH_PECFX 974-1008-01-FA // 1 bad VX BRD_BL all bad BRD_BL
+
+user_config_fx1_BL_6_mix0   6   FAIL1	TH_PECFX 974-1008-03-AA // all bad BRD_BL
+
+user_config_fx1_BL_7_mix0   7   PASS	TH_PECFX 974-1008-04-AA // all good BRD_BL
+user_config_fx1_BL_7_mix1   7   FAIL8   TH_PECFX 974-1008-04-AA TH_PECFX 974-1008-02-AA // 1 bad VX BRD_BL all bad BRD_BL
+user_config_fx1_BL_7_mix2   7   FAIL9	TH_PECFX 974-1008-04-AA TH_PECFX 974-1008-03-AA // 1 bad VX BRD_BL all bad BRD_BL
+user_config_fx1_BL_7_mix3   7   FAIL3	TH_PECFX // not present
+
+
+Note: Comments (//) indicate that there are boards in the files that represent bad board/s.
+
+------------------------------------------
+FAIL1
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+FAIL2
+
+Cadence
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+Real Time Histogram is only supported on FX1 digital. Please see
+below for additional information.
+  Pin                          Site   Channel   FX Digital
+----------------------------------------------------------
+  P7                             1        7        FXHD
+  P7                             2      132        FXHD
+  P6                             1        6        FXHD
+  P6                             2      131        FXHD
+  P5                             1        5        FXHD
+  P5                             2      129        FXHD
+  P4                             1        4        FXHD
+  P4                             2      130        FXHD
+  P3                             1        3        FXHD
+  P3                             2      135        FXHD
+  P2                             1        2        FXHD
+  P2                             2      136        FXHD
+  P1                             1        1        FXHD
+  P1                             2      141        FXHD
+  P0                             1        0        FXHD
+  P0                             2      142        FXHD
+
+------------------------------------------
+FAIL3
+
+Cadence
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+Real Time Histogram is only supported on FX1 digital but no PECFX boards are installed.
+
+------------------------------------------
+FAIL4
+
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[64..79].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+FAIL5
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[64..79].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [3] - [A] - [52] - [35].
+
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+FAIL6
+
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[384..399].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[400..415].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[416..431].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[432..447].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[448..463].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[464..479].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[480..495].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[496..511].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+ 
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+FAIL7
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+
+ Actual system hardware baseline level does not match user_config file.                          
+		Tester baseline required = 5.
+		Tester baseline found = 1.
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[80..95].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].                                   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [1] - [F] - [37] - [35].
+
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+FAIL8
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+
+ Actual system hardware baseline level does not match user_config file.                          
+		Tester baseline required = 7.
+		Tester baseline found = 5.
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[16..31].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].    
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [2] - [A] - [41] - [35].
+
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+FAIL9
+Cadence Debugger
+Histogram.tp/Parallel_8bit_check
+    define histogram waveform Hist_waveform on eval_pin_list_expr(Parallel_capture_pins) for N samples parallel mode bit weight B8_map
+Foreground execution terminated -- Syntax not supported with the installed hardware
+
+Dataviewer
+
+ Actual system hardware baseline level does not match user_config file.                          
+		Tester baseline required = 7.
+		Tester baseline found = 6.
+ Incorrect variation/revision/REGCAP FPGA/ BIBB FPGA revision for board[TH_PECFX - 1008] at channels[16..31].                                   
+	 Minimum required variation, revision, REGCAP FPGA, and BIBB FPGA revision is [4] - [A] - [71] - [35].   
+	 But actual hardware variation, revision, REGCAP FPGA, and BIBB FPGA revision is [3] - [A] - [52] - [35]. 
+
+Hardware baseline does not support Real Time Histogram. A hardware
+PECFX board baseline of 4 or greater is required. Please see the transcript for
+additional information.
+
+------------------------------------------
+PASS
+No Advisories or errors.
+
+--------------------------------------------------------------
+Enhanced Capture Tests
+--------------------------------------------------------------
+
+Note: Use a DEBUG BUILD and a DEBUG CLEARCASE VIEW when setting up the test environment!
+
+Test program = /vobs/auto_sqa/LTX/Eng_Testcase/1_MSDtest_ex/4_SprTest/PGM/Spr_test.eva
+totalview& attache to evtc break at EnhancedCaptureSetupOk
+expect = EnhancedCaptureSetupOk returns true, true-2, or false
+
+Note: You must use a ClearCase view that properly accesses debug build elements (e.g. hbbuild_R15.6.X_L26_d, hbbuild_R15.7.X_L26_d.)
+
+user_config_<test>        VX_BL expect  contents // comments
+------------------------- ----- ------  ----------------------------------------------------------
+user_config_fx1_BL_0_mix0   0   false  	TH_PECFX 974-1008-00-AA // bad VX_BL and all bad BRD_BL
+
+user_config_fx1_BL_2_mix0   2   false  	TH_PECFX 974-1008-02-AA // all bad BRD_BL
+user_config_fx1_BL_2_mix1   2   false  	TH_PECFX 974-1008-04-AA // bad VX_BL but all good BRD_BL 
+user_config_fx1_BL_2_mix2   2   false  	TH_PECFX 974-1008-02-AA // all bad BRD_BL
+user_config_fx1_BL_2_mix4   2   false   TH_PECFX // not present
+
+user_config_fx1_BL_3_mix0   3   true   	TH_PECFX 974-1008-03-AA // all good BRD_BL
+user_config_fx1_BL_3_mix1   3   true   	TH_PECFX 974-1008-04-AA // future BRD_BL
+user_config_fx1_BL_3_mix2   3   true-2	TH_PECFX 974-1008-02-AA // all bad BRD_BL 
+
+user_config_fx1_BL_4_mix0   4   true    TH_PECFX 974-1008-04-AA // all good BRD_BL
+
+user_config_fx1_BL_5_mix0   5   false   TH_PECFX 974-1008-02-AA // all bad BRD_BL
+
+user_config_fx1_BL_7_mix1   7   true 	TH_PECFX 974-1008-04-AA TH_PECFX 974-1008-02-AA // 1 bad BRD_BL
+
+Result Definitions:
+true:    Goes through MsdChannelIterator function and then exits the EnhancedCaptureSetup function.
+true-2:  Same as true, but does 'not' exit the EnhancedCaptureSetup function.
+false:   Exits the EnhancedCaptureSetup function and continues to a list of HEX values.
+
+--------------------------------------------------------------
+HFM TESTS
+--------------------------------------------------------------
+Test program = /vobs/auto_sqa/LTX/Eng_Testcase/7_MSDI_VLSI/7_VLSI_HFM_FB_2Seg_Checkout/HFM_FB_2Seg_Checkout.eva
+
+
+user_config_<test>        VX_BL expect  contents // comments
+------------------------- ----- ------  ----------------------------------------------------------
+user_config_hfm_BL_0_mix0   0   FAIL1   TH_PECHS 974-1060-00-AA // bad VX_BL and all bad  BRD_BL
+user_config_hfm_BL_0_mix1   0   FAIL1   TH_PECHS 974-1060-02-AA // bad VX_BL but all good BRD_BL. Fails because PECHS is undefined for VX_BL 0
+
+user_config_hfm_BL_2_mix0   2   FAIL1   TH_PECHS 974-1060-00-AA // all bad BRD_BL
+
+user_config_hfm_BL_4_mix0   4   FAIL1   TH_PECHS 974-1060-01-AA // all bad BRD_BL
+user_config_hfm_BL_4_mix1   4   PASS    TH_PECHS 974-1060-02-BA // bad VX_BL but all good BRD_BL
+
+user_config_hfm_BL_5_mix0   5   PASS    TH_PECHS 974-1060-02-BA
+user_config_hfm_BL_5_mix1   5   FAIL1   TH_PECHS 974-1060-02-BA TH_PECHS 974-1060-01-ZZ // 1 bad BRD_BL
+user_config_hfm_BL_5_mix2   5   FAIL1   TH_PECHS 974-1060-02-BA TH_PECHS 974-1060-02-AZ // 1 bad rev
+user_config_hfm_BL_5_mix3   5   PASS    TH_PECHS 974-1060-02-BA TH_PECHS 974-1060-03-ZZ // 1 future BRD_BL and rev
+user_config_hfm_BL_5_mix4   5   FAIL2   TH_PECHS // not present
+
+user_config_hfm_BL_6_mix0   6   PASS    TH_PECHS 974-1060-02-BA // all good BRD_BL
+
+user_config_hfm_BL_7_mix0   7   PASS    TH_PECHS 974-1060-02-BA // all good BRD_BL
+
+------------------------------------------
+FAIL1
+
+Error Tool:
+
+<< __ADVISORY 1:__________________________________
+
+tlamson_spr130287_05	ca-tlamson	tlamson	evtc-tlamson_130287_sim	Wed Oct 20 14:13:42 2010	 ADVISORY: wfcompiler: GenericWFCompiler.cxx, 374:
+Pin 'P014' of PatternSequence 'PSeq_evX4_DU' uses High Frequency Mode (evX4), which is only supported on FXHS Board baseline 2 or greater.
+...
+<< __ADVISORY 32:_________________________________
+
+tlamson_spr130287_05	ca-tlamson	tlamson	evtc-tlamson_130287_sim	Mon Oct 18 09:07:13 2010	 ADVISORY: wfcompiler: GenericWFCompiler.cxx, 374:
+Pin 'P025' of PatternSequence 'PSeq_evX4_DU' uses High Frequency Mode (evX4), which is only supported on FXHS Board baseline 2 or greater.
+
+
+<< __ERROR 1:_____________________________________
+Waveform compiler has error(s) for PatternSequence 'PSeq_evX4_DU'. Hardware will not be loaded. Check the advisory error message(s) for details of the problem.
+
+------------------------------------------
+FAIL2
+
+Error Tool:
+
+<< __WARNING 1:___________________________________
+
+Adapterboard MainAdapt_SpecialInterconnect_Site1_HS64, site 1 requires more hardware than found in the tester.
+Missing Pins(Resources): 
+P000 (HS64), P001 (HS65), P002 (HS66), P003 (HS67), ...
+Do you want to override configuration?
+
+Yes to All
+
+<< __ADVISORY 1:__________________________________
+
+tlamson_spr130287_05	ca-tlamson	tlamson	evtc-tlamson_130287_sim	Wed Oct 20 16:18:42 2010	 ADVISORY: wfcompiler: GenericWFCompiler.cxx, 374:
+Pin 'P014' of PatternSequence 'PSeq_evX4_DU' uses High Frequency Mode (evX4), which is only supported on FXHS Board baseline 2 or greater.
+...
+<< __ADVISORY 64:_________________________________
+
+tlamson_spr130287_05	ca-tlamson	tlamson	evtc-tlamson_130287_sim	Wed Oct 20 16:18:42 2010	 ADVISORY: wfcompiler: GenericWFCompiler.cxx, 389:
+Pin 'P025' of PatternSequence 'PSeq_evX4_DU' uses High Frequency Mode (evX4), which is only supported on FXHS digital option. Pin 'P025', site 1 is using non FXHS digital pin 113.
+
+
+<< __ERROR 1:_____________________________________
+Waveform compiler has error(s) for PatternSequence 'PSeq_evX4_DU'. Hardware will not be loaded. Check the advisory error message(s) for details of the problem.

@@ -1,0 +1,44 @@
+// 1. Always save / restore the Page register
+active_page = dmdReg.read(0x10) # save the active page
+...
+dmdReg.write(0x10, active_page) # restore the active page
+
+
+// 2. Set the correct page number before read/write register
+//    4   3   2   1   0
+//    ---------  ------
+//    0 - Omni   0 - IC0
+//    1 - IC     1 - IC1
+//    2 - VMC    2 - IC2
+//    7 - BrdCst 3 - BrdCst
+//    
+//    0   0   0   0   0    = 0x0 (Omni-0)
+//    0   0   0   0   1    = 0x1 (Omni-1)
+//    0   0   0   1   1    = 0x3 (Omni-0/1 Broadcast)
+//    0   0   1   0   0    = 0x4 (IC)
+//    0   1   0   0   0    = 0x8 (VMC-0)
+//    0   1   0   0   1    = 0x9 (VMC-1)
+//    0   1   0   1   1    = 0xB (VMC-0/1 Broadcast)
+//    
+dmdReg.write(0x10, 0x8) # vmc0  b 1000
+dmdReg.write(0x10, 0x9) # vmc1  b 1001
+dmdReg.write(0x10, 0xB) # VMC + Broadcast
+dmdReg.write(0x10, 0x0) # force the Page to Omni-0
+dmdReg.write(0x10, 0x1) # force the Page to Omni-1
+dmdReg.write(0x10, 0x3) # Force the Page to Omni-0/1
+dmdReg.write(0x10, 0x4) # IC
+
+// 3. Read / Write appropriate registers
+
+---------------------------------------------------------------------------
+
+Better way would be not to play with Page register at all, since all registers
+are mapped for direct access via non-paged lower 8Meg memory space.
+
+if (os.path.exists("/vobs/idrivers/XDB/DMD/derived/python")):
+    sys.path.append("/vobs/idrivers/XDB/DMD/derived/python")
+
+import DPIN96
+cur_value = dmdReg.read(DPIN96.DMD.DPIN96_IC.PE_DRV_CNTL | (chan << 2)); # PE_DRV_CNTL
+
+---------------------------------------------------------------------------

@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+
+	<!-- Top level Group VS1K.Checker -->
+	<Group Name="RFNH.CHECKER">
+
+		<!-- Tasks are organize in hierarchical groups for display. -->
+		<!-- This is the group name that will appear in the SMC+ GUI. -->
+		<ExtName>RFNH Checker</ExtName>
+		<Description>Diagnostics for RFNH</Description>
+
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+
+		<!-- The top-level group for each instrument must specify "Root" -->
+		<!-- as the parent. -->
+		<Parent>Root</Parent>
+
+		<!-- Display order, relative to all other groups at this level.-->
+		<!-- It should be a unique number, to the best of your ability, -->
+		<!-- in order to guarantee the desired display order for your tasks. -->
+		<Order>455</Order>
+		
+        <Loadboard>NIGHTHAWK_LB</Loadboard>
+
+        <!-- The library where the tests are located -->
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>   
+			<Value>libRFNH_Check</Value>
+		</Parameter>
+
+		<STDF>rfnh_ck</STDF>  <!-- The name of your STDF file -->
+		<HWType>RFNH,RFNHCLK</HWType>  <!-- The registered hardware type name of your physical driver-->
+	</Group>
+
+
+
+	<!-- Individual Tasks/Tests, in running order -->
+
+	<Task Name="RFNH.CHECKER.ALL">
+
+		<!-- This is the task name that will appear in the SMC+ GUI. -->
+		<ExtName>RFNH Chk</ExtName>
+
+		<!-- The description text is viewable from the SMC+ properties window. -->
+		<Description>Checker Tasks</Description>
+	  <!-- Attribute is mandatory, and must be one of: -->
+	  <!-- Calibration, Checker, Verify, Utility -->
+		<Attribute>Check</Attribute>
+
+		<!-- The parent specifies the name of the Group that this task belongs to, -->
+		<!-- elsewhere in the XML file. -->
+		<Parent>RFNH.CHECKER</Parent>
+
+		<!-- This parameter is mandatory.  It tells the dispatcher the name of -->
+		<!-- the C++ class which implements the diagnostic test.  -->
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>RFNH_Check</Value>
+		</Parameter>
+
+        <Parameter Name="DCV_CHAR_PARAM_LIST">                            
+            <Type>String</Type> 
+            <Value>"Extended Memory Check"</Value>
+        </Parameter>
+        <Parameter Name="Extended Memory Check">                            <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Limits Name="NH Baseboard FPGA Internal Revision">
+            <Type>Unsigned</Type>
+            <Expect>65804</Expect>
+            <LowLimit>65804</LowLimit>
+            <HighLimit>0x00FFFFFF</HighLimit>
+        </Limits>
+        <Limits Name="Synth ADC P5V_MSB_MON">
+            <Type>Float</Type>
+            <Expect>5.0</Expect>
+            <LowLimit>4.75</LowLimit>
+            <HighLimit>5.25</HighLimit>
+        </Limits>
+
+
+
+	</Task>
+
+  <Task Name="RFNH.CHECKER.TimeStamp">
+    <ExtName>RFNH Cal Timestamp Chk</ExtName>
+    <Description>Check factory calibration timestamp</Description>
+    <Attribute>Calibration</Attribute>
+    <Parent>RFNH.CHECKER</Parent>
+    <!-- CalInterval = 365 days -->
+    <Parameter Name="CalInterval"><Type>Int</Type><Value>8760</Value></Parameter>
+    <Parameter Name="DCV_TEST_CLASS">
+      <Type>String</Type>
+      <Value>RFNH_Check_Timestamp</Value>
+    </Parameter>
+	</Task>
+
+</TaskDescription>         

@@ -1,0 +1,19 @@
+//////////////////////////////////////////////////////////////////////
+//             Copyright 2005, LTX Corporation, Westwood, MA
+//
+// Author: Yufeng Xiong
+// glb_util.hxx  --  
+// 
+//////////////////////////////////////////////////////////////////////
+#ifndef GLB_UTIL_HXX
+#define GLB_UTIL_HXX
+
+
+
+//
+// Local Variables:
+// c-file-style: "envision"
+// End:
+//
+#endif
+

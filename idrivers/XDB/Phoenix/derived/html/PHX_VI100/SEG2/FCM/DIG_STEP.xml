@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DIG_STEP">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x234
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Digitize step delay
+          Per resource register controlling digitize step delay. This is the delay between samples (see Figure 15) and not the delay between readings when averaging. This delay is used from the first reading of the first sample to the first reading of the next sample. SW is required to ensure that this delay is long enough to accommodate as many averages as specified by the user, since FW will only enforce the minimum distance between starts. For example, an attempt to average 8 MV readings per sample, but specify DLY of 30uS is an error SW should report to the user since at the max sample rate for MV readings it will take 40uS to accumulate all 8.
+          Examples:
+          	EN=2, AVG=0: DLY minimum is 0 (can capture at 500ns sample rate)
+          	EN=1, AVG=1: DLY minimum is 50 (1uS required since two readings required per sample)
+          	EN=4, AVG=0: DLY minimum is 450 (200ksps rate for MVD requires 5uS)
+          	EN=4, AVG=1: DLY minimum is 950 (200ksps rate for MVD requires 10uS)
+          STEP field is used to differentiate between external triggers that are used for start vs step triggering (see Figure 15).
+    </register_description>
+    <bit_field name="STEP_WE" column="1">
+      <bit_mask>
+        0x00800000
+      </bit_mask>
+      <bitrange>
+        23:23
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write enable
+      </field_description>
+    </bit_field>
+    <bit_field name="STEP" column="1">
+      <bit_mask>
+        0x00400000
+      </bit_mask>
+      <bitrange>
+        22:22
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1 means external triggers are used for each step and DLY is ignored.
+            0 means external triggers start the capture of the first sample and all following samples are captured with DLY between them
+      </field_description>
+    </bit_field>
+    <bit_field name="DLY_WE" column="1">
+      <bit_mask>
+        0x00200000
+      </bit_mask>
+      <bitrange>
+        21:21
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write enable
+      </field_description>
+    </bit_field>
+    <bit_field name="DLY" column="1">
+      <bit_mask>
+        0x001FFFFF
+      </bit_mask>
+      <bitrange>
+        20:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Unsigned delay with LSB of 10nS. Fractional DLY is accumulated for the intra reading delays to allow arbitrary frequencies. 0 is the minimum delay of one RTC tick, 50 is 1uS, 125 is 1.75uS, etc.
+      </field_description>
+    </bit_field>
+  </register>

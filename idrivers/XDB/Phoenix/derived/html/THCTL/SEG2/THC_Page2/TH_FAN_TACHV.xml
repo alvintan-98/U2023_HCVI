@@ -1,0 +1,99 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="TH_FAN_TACHV">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      THC_Page2
+    </page>
+    <address>
+      0x218
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Fan Speed Tach Valid                    
+          Fan speed actual tach value from fan and desired calculated value based off of the current fan PWM control signal.
+    </register_description>
+    <bit_field name="EN" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: While the Fan Tach is enabled, the THC FPGA will auto update the lower data bits of this register
+            periodically.
+            0: The Fan Tach will not be enabled when a new PWVAL is used.  It will not be enabled for the time period
+            specified by FAN_DELAY.
+      </field_description>
+    </bit_field>
+    <bit_field name="REQ_RPM_WE" column="1">
+      <bit_mask>
+        0x00080000
+      </bit_mask>
+      <bitrange>
+        19:19
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="REQ_RPM" column="1">
+      <bit_mask>
+        0x00070000
+      </bit_mask>
+      <bitrange>
+        18:16
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x2
+      </param>
+      <field_description>
+        On a write, (write intended for debug only) within approximately 2 seconds, the requested RPM value will
+            be updated and the fan tach servo will update to the new RPM value.  If writes occur back-to-back, some
+            writes may be ignored.
+            On a read, the actual requested RPM value at time of the read is returned.  This read value can be
+            servo'd up or down per thermal sensor readings every SOAK count in addition to writing this register.
+            Default: 2=1850RPM
+            0,1,2:1850RPM, 3:1950RPM, 4:2050RPM, 5:2150RPM, 6:2250RPM, 7:2550RPM
+      </field_description>
+    </bit_field>
+    <bit_field name="DAT" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This is the measured Tach value from the Fan.
+            Measured in 10'S of RPMs.  (Revolutions per 6 seconds) Limited to 227 for backwards compatibility of SW
+            that does not know about REQ_RPM_CODE == 7
+      </field_description>
+    </bit_field>
+  </register>

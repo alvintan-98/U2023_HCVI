@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DSP_SOC">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      STG_PAT_CFG
+    </page>
+    <address>
+      0x590
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DSP Segment order cache                                     
+          .The Digital Send Pattern Segment Order Cache, provides access to the cache which is normally loaded by the prime function. The cache has 128
+          entries which are accessed sequentially starting at 0, by the pattern controllers. This cache provides the start address in the SODImm memory to
+          access the DSP pattern data. The opcode Select will allow a new pointer value to be loaded during pattern execution. This cache is normally
+          loaded in the Prime state of pattern execution, but this can be inhibited for debug.
+          The entry TYPE and NCH/DSPG/DSPC impact the manner in which the DSP pattern must be stored in the main memory
+          Configuration for SCAN patterns:
+          DSPG   :  1   2   3   4   5   6   7   8 : DSP Channels available
+          DSPC 1 :NCH=1 2   3   4   5   6   7   8 : 0
+          2 :  -   -   -   -  10  12  14  16 : 0,4
+          4 :  -   -   -   -  20  24  28  32 : 0,2,4,6
+          8 :  -   -   -   -  40  48  56  64 : 0-7
+          DSP - (DSPG number should match number of sites - when using MSPG)
+          DSPG   :  1   2   3   4   5   6   7   8 : DSP Channels available
+          DSPC 0 :NCH=1 2   3   4   5   6   7   8 : x1: 0
+          1 :  2   4   6   8  10  12  14  16 : x2: 0,4
+          2 :  4   8  12  16  20  24  28  32 : x4: 0,2,4,6
+          3 :  8  16  24  32  40  48  56  64 : x8: 0-7
+    </register_description>
+    <memory depth="512" pointer="DSP_SOC_P" field="ADR" >
+    </memory>
+    <bit_field name="DAT" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        segment order entry, with data defined by the ADR field of DSP_SOC_P
+            Control bits - 1:0
+            0:[31:0] Start Adress
+            Pattern vector start address in SODIMM
+            1:[31:24] Type,
+            5: SCAN, 2 bits per channel
+            2: DSP 1 bit per channel
+            3: MDSP : 1 bit per channel, unique pattern per site
+            if SCAN Type:
+            1: [6:0]  Nchannels
+            Number of channels in the segment. This is used to dynamically .modify the DSPG/DSPC
+            configuration
+            if DSP Type
+            1: [2:0] DSPC:
+            Number of channels per site, maps to
+            0: x1, 1: x2, 2: x4, 3: x8 mode
+            in the DSPG and pattern configuration
+            1:[6:3] DSPG valid 1 through 8
+            Number of DSPG to run the pattern.
+            2:[31:0]  LoopCount
+            If SCAN this should be 1, else this is the number of times to execute the Loop Length, where 1
+            executes once, 2 executes 2 times etc 0xFFFFFFFF is an infinite loop
+            3:[31:0] I LoopLength
+            If SCAN this is the total length of the scan chains, else this is the Loop Length
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,317 @@
+<?xml version="1.0"?>
+<TaskDescription>
+    <Group Name="SDU_ck_TopLevel">
+        <ExtName>SDU Checker</ExtName>
+        <Description>Top level group for SDU checker</Description>
+        <Parent>Root</Parent>
+		<HWType>SDUCBIT</HWType>
+		<Library>libsystem.so</Library>
+		<Class>StandardDiagTask</Class>
+		<InstrumentName>PHX_SDU</InstrumentName>
+		<InstrumentName>SDU</InstrumentName>
+		<InstrumentName>PHX_SDU2</InstrumentName>
+		<TesterType>PHX</TesterType>
+        <Parameter Name="CommonTestForThc">
+		<Type>Int</Type>
+		<Value>0</Value>
+        </Parameter>
+        <Order>50</Order>
+	<STDF>sdu_ck</STDF>
+	<Loadboard>Removed</Loadboard>
+    </Group>
+
+	<Task Name="SDU_ck_TopLevel.Board_ID">
+		<ExtName>Board ID</ExtName>
+		<Description>Displays the board ID</Description>
+		<Parent>SDU_ck_TopLevel</Parent>
+		<Order>10</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+	</Task>
+
+    <Group Name="SDU_ck_TopLevel.CommonTests">
+	<ExtName>SDU Common Instrument Checker</ExtName>
+	<Description>Checker tasks common to all native instruments</Description>
+        <TesterType>PHX</TesterType>
+	<Parent>SDU_ck_TopLevel</Parent>
+	<Order>20</Order>
+	<Attribute>Check</Attribute>
+	<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+	<Task Name="SDU_ck_TopLevel.CommonTests.Cpi_LoadPort_Test">
+		<Parent>SDU_ck_TopLevel.CommonTests</Parent>
+		<Order>30</Order>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+    <Task Name="SDU_ck_TopLevel.CommonTests.Temp_Sensor_Test">
+	<ExtName>Temperature Sensor Chk</ExtName>
+        <Description>Test to verify operation of the on-board temperature sensors</Description>
+	<Parent>SDU_ck_TopLevel.CommonTests</Parent>
+        <Order>40</Order>
+        <Limits Name="TemperatureReadingLimit">
+            <Type>Float</Type>
+            <Expect>35.0</Expect>
+            <LowLimit>15.0</LowLimit>
+            <HighLimit>55.0</HighLimit>
+        </Limits>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="SDU_ck_TopLevel.CommonTests.SDU_Data_Seq_Mem_Test">
+	<ExtName>Data Sequencer Memory Chk</ExtName>
+        <Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+	<Parent>SDU_ck_TopLevel.CommonTests</Parent>
+        <Order>50</Order>
+ 	<Attribute>RegTest</Attribute>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="SDU_ck_TopLevel.CommonTests.SDU_Internal_Event_Bus_Test">
+	<ExtName>Internal Event Bus Chk</ExtName>
+        <Description>Test to verify the event bus connection between the CPI and the instrument FPGA</Description>
+	<Parent>SDU_ck_TopLevel.CommonTests</Parent>
+        <Order>60</Order>
+ 		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Internal_Event_Bus_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="SDU_ck_TopLevel.CommonTests.Dma_Burst_Test">
+	<ExtName>DMA Burst Write/Read Chk</ExtName>
+        <Description>Test to verify DMA burst write and read</Description>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dma_Burst_Test</Value> </Parameter>
+	<Parent>SDU_ck_TopLevel.CommonTests</Parent>
+        <Order>70</Order>
+     <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>AddrSeed,Verbose</Value> 
+    </Parameter>
+    <Parameter Name="AddrSeed">
+        <Type>Int</Type>
+        <Value>-1</Value>
+    </Parameter>
+    <Parameter Name="Verbose">
+        <Type>Int</Type>
+        <Value>0</Value>
+    </Parameter>    
+    </Task>
+
+    <Group Name="SDU_ck_TopLevel.SDU_Checker_Tasks">
+	<ExtName>SDU Instrument Checker</ExtName>
+	<Description>Top level group for SDU checker</Description>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel</Parent>
+        <Order>80</Order>
+ 	<Attribute>Check</Attribute>
+    </Group>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_Register_Check">
+        <ExtName>register R/W Chk</ExtName>
+	<Description>Test to verify that we can write to the various SDU register </Description>
+	<Class>SDU_Register_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>90</Order>
+	<Attribute>RegTest</Attribute>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_Ref_Clock_Check">
+        <ExtName>reference clock status Chk</ExtName>
+	<Description>Test to verify that the SDU is receiving propre reference clocks from the backplane</Description>
+	<Class>SDU_Ref_Clock_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>100</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_CBIT_Check">
+        <ExtName>DUT Board CBIT Functional Chk</ExtName>
+	<Description>Test to verify that the SDU CBITs are functioning properly</Description>
+	<Class>SDU_CBITs_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>110</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_Power_Check">
+        <ExtName>DUT Board Power Supply Chk</ExtName>
+	<Description>Test to verify that the SDU DUT board utility supplies are functioning properly</Description>
+	<Class>SDU_DUT_Utility_PS_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>120</Order>
+	<HWType>SDUP5V</HWType>
+	<HWType>SDUN5V</HWType>
+	<HWType>SDUR5V</HWType>
+	<HWType>SDUP12V</HWType>
+	<HWType>SDUP15V</HWType>
+	<HWType>SDUN15V</HWType>
+	<HWType>SDUP48V</HWType>
+	<Limits Name="SDUP3_3V_LIM">
+	    <Type>Float</Type>
+	    <Expect>3.3</Expect>
+	    <LowLimit>3.25</LowLimit>
+	    <HighLimit>3.35</HighLimit>
+	</Limits>
+	<Limits Name="SDUP5V_LIM">
+	    <Type>Float</Type>
+	    <Expect>5.0</Expect>
+	    <LowLimit>4.0</LowLimit>
+	    <HighLimit>6.0</HighLimit>
+	</Limits>
+	<Limits Name="SDUN5V_LIM">
+	    <Type>Float</Type>
+	    <Expect>-5.0</Expect>
+	    <LowLimit>-6.0</LowLimit>
+	    <HighLimit>-4.0</HighLimit>
+	</Limits>
+	<Limits Name="SDUR5V_LIM">
+	    <Type>Float</Type>
+	    <Expect>5.0</Expect>
+	    <LowLimit>4.0</LowLimit>
+	    <HighLimit>6.0</HighLimit>
+        </Limits>
+	<Limits Name="SDUP12V_LIM">
+	    <Type>Float</Type>
+	    <Expect>12.0</Expect>
+	    <LowLimit>9.6</LowLimit>
+	    <HighLimit>14.4</HighLimit>
+	</Limits>
+	<Limits Name="SDUP15V_LIM">
+	    <Type>Float</Type>
+	    <Expect>15.0</Expect>
+	    <LowLimit>12.0</LowLimit>
+	    <HighLimit>18.0</HighLimit>
+	</Limits>
+	<Limits Name="SDUN15V_LIM">
+	    <Type>Float</Type>
+	    <Expect>-15.0</Expect>
+	    <LowLimit>-18.0</LowLimit>
+	    <HighLimit>-12.0</HighLimit>
+	</Limits>
+	<Limits Name="SDUP48V_LIM">
+	    <Type>Float</Type>
+	    <Expect>48.0</Expect>
+	    <LowLimit>38.4</LowLimit>
+	    <HighLimit>57.6</HighLimit>
+	</Limits>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DC_Bus_Check">
+        <ExtName>DC cal bus Chk</ExtName>
+	<Description>Test to verify the operation of all DC cal bus relays.</Description>
+	<Class>SDU_DC_Bus_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>130</Order>
+	<Limits Name="FORCE_CLOSED">
+	    <Type>Float</Type>
+	    <Expect>0.03</Expect>
+	    <LowLimit>0.01</LowLimit>
+	    <HighLimit>0.08</HighLimit>
+	</Limits>
+	<Limits Name="FORCE_OPEN">
+	    <Type>Float</Type>
+	    <Expect>5.5</Expect>
+	    <LowLimit>4.5</LowLimit>
+	    <HighLimit>6.5</HighLimit>
+	</Limits>
+	<Limits Name="SENSE_CLOSED">
+	    <Type>Float</Type>
+	    <Expect>0.23</Expect>
+	    <LowLimit>0.13</LowLimit>
+	    <HighLimit>0.33</HighLimit>
+	</Limits>
+	<Limits Name="SENSE_OPEN">
+	    <Type>Float</Type>
+	    <Expect>5.5</Expect>
+	    <LowLimit>4.5</LowLimit>
+	    <HighLimit>6.5</HighLimit>
+	</Limits>
+	<Limits Name="GUARD_CLOSED">
+	    <Type>Float</Type>
+	    <Expect>0.0567</Expect>
+	    <LowLimit>0.0196</LowLimit>
+	    <HighLimit>0.0911</HighLimit>
+	</Limits>
+	<Limits Name="GUARD_OPEN">
+	    <Type>Float</Type>
+	    <Expect>1.0</Expect>
+	    <LowLimit>0.9</LowLimit>
+	    <HighLimit>1.1</HighLimit>
+	</Limits>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_Event_Bus_Check">
+        <ExtName>DUT board event bus Chk</ExtName>
+	<Description>Test to verify the functionality of the DUT board event bus.</Description>
+	<Class>SDU_DUT_Event_Bus_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>140</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_Reg_Bus_Check">
+        <ExtName>DUT board register bus Chk</ExtName>
+	<Description>Test to verify the functionality of the DUT board regiser bus. </Description>
+	<Class>SDU_DUT_Reg_Bus_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>150</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_Status_Check">
+        <ExtName>DUT board status signal Chk</ExtName>
+	<Description>Test to verify the functionality of the DUT board status signals.</Description>
+	<Class>SDU_DUT_Status_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>160</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_I2C_Bus_Check">
+        <ExtName>DUT board I2C bus Chk</ExtName>
+	<Description>Test to verify functionality of DUT board I2C Bus outputs</Description>
+	<Class>SDU_DUT_I2C_Bus_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>170</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_Scope_Sync_Check">
+        <ExtName>Scope sync Chk</ExtName>
+	<Description>Test to verify </Description>
+	<Class>SDU_Scope_Sync_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>180</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_SPI_Bus_Check">
+        <ExtName>DUT board SPI Chk</ExtName>
+	<Description>Test to verify </Description>
+	<Class>SDU_DUT_SPI_Bus_Test</Class>
+        <Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>190</Order>
+    </Task>
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.SDU_DUT_IO_Check">
+	<!-- FACTORY -->
+	<ExtName>DUT IO Chk</ExtName> 
+	<Description>Test to verify Connectivity at all pogo pins.  Fingerboard
+	LTXC_FB_SDU, PN 974-1391.</Description>
+	<Class>SDU_DUT_IO_Test</Class>
+	<Library>sdu_ck.so</Library>
+	<Parent>SDU_ck_TopLevel.SDU_Checker_Tasks</Parent>
+        <Order>200</Order>
+	<Attribute>Connect_ck</Attribute>
+	<Loadboard>MAINSTREET</Loadboard>
+    <TesterType>PHX</TesterType>
+    </Task>
+
+    <Task Name="SDU_ck_TopLevel.SDU_Checker_Tasks.Cleanup">
+        <ExtName>Cleanup</ExtName>
+        <Attribute>Calibration</Attribute>
+        <Attribute>Mandatory</Attribute>
+        <Parameter Name="CalInterval"><Type>Int</Type><Value>175200</Value></Parameter> <!-- 20 yrs -->
+        <Description>Misc cleanup, and dlog a Pass for purposes of cal expired checking</Description>
+        <Class>SDU_Cleanup</Class>
+        <Library>sdu_ck.so</Library>
+        <Parent>SDU_ck_TopLevel</Parent>
+        <Order>1000</Order>
+    </Task>
+</TaskDescription>
+
+

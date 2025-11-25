@@ -1,0 +1,98 @@
+#ifndef FCS_OPS_H
+#define FCS_OPS_H
+
+#include "sti.h"
+
+static const char fcsops_sccsid[] = "%Z%\t%M% - %I% - %G%\n";
+
+#ifndef __cplusplus
+
+#define STI_INSTRUMENT_FCS 0
+
+EXTM_TAB extm_tab[] = { 
+  {"fcs", TM_EXTM_10, STI_INSTRUMENT_FCS}};
+
+int extm_tab_size = (sizeof (extm_tab) / sizeof (EXTM_TAB));
+
+#endif
+
+#define FCS_MAX_CHANS (2*8*4)
+
+enum
+{
+  FCS_OP_INIT = FCS_FIRST_OPCODE,
+  FCS_OP_GATE,
+  FCS_OP_CONNECT,
+  FCS_OP_DISCONNECT,
+  FCS_OP_CONNECTMS,
+  FCS_OP_DISCONNECTMS,
+  FCS_OP_SETMEASURE,
+  FCS_OP_SETCURRENT,
+  FCS_OP_MEAS,
+  FCS_OP_MEASAVE,
+  FCS_OP_MEASSETUP,
+  FCS_OP_READMEAS,
+  FCS_OP_READMEASAVE,
+  FCS_OP_READALARMS,
+  FCS_OP_CLEARALARM,
+  FCS_OP_SHUTDOWN_ENABLE,
+  FCS_OP_MEASFIFO,
+  FCS_OP_WAITPULSE,
+  FCS_OP_CHECKCAL,
+  FCS_OP_SETPULSE,
+
+  FCS_LAST_OPCODE
+};
+
+enum
+{
+  FCS_GATE_ON,
+  FCS_GATE_OFF
+};
+
+enum
+{
+  FCS_SET_RANGE     = 0x01,
+  FCS_SET_BANDWIDTH = 0x02,
+  FCS_SET_BANDARRAY = 0x04,
+  FCS_SET_IRANGE    = 0x08,
+  FCS_SET_VRANGE    = 0x10,
+  FCS_SET_AMMETER   = 0x20
+};
+
+enum
+{
+  FCS_MEASURE_SAMPLE    = 0x01,
+  FCS_MEASURE_AVERAGE   = 0x02,
+  FCS_MEASURE_SYNCBUS   = 0x04,
+  FCS_MEASURE_KEEP_FIFO = 0x08,  
+  FCS_MEASURE_DIFF      = 0x10
+};
+
+enum
+{
+  FCS_SHUTDOWN_ON,
+  FCS_SHUTDOWN_OFF
+};
+
+enum
+{
+  FCS_PULSE_CPU,
+  FCS_PULSE_SYNC
+};
+
+enum
+{
+  FCS_GATE_ALARM   = 0x1,
+  FCS_DUTY_ALARM   = 0x2,
+  FCS_BOTH_ALARMS  = 0x3,
+  FCS_POSO_ALARM   = 0x4,
+  FCS_NEGO_ALARM   = 0x8,
+  FCS_OVERDRIVE_ALARMS = 0xC,
+  FCS_ALL_ALARMS   = 0xF,
+  FCS_USE_CHANNELS = 0x10,
+  FCS_UNDERCURRENT_ALARMS = 0x20
+};
+
+#endif
+

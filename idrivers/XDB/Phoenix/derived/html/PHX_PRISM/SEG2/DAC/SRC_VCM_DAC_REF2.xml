@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="SRC_VCM_DAC_REF2">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      DAC
+    </page>
+    <address>
+      0x708
+    </address>
+    <resource_mask>
+      0,4..7
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Common Mode DAC ref zero voltage      
+          Fullscale of DAC is +/- 4.096V: LSB= 8.192 / (2^16-1) = 125e-6V
+    </register_description>
+    <bit_field name="VAL" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="SIGN">
+        16
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        16-bit DAC zero voltage value. Connection of this
+            register will initiate programming of the associated
+            SRC_VCM _DAC if VCM_CON field of register VCM_CONNECT is
+            set to connect GND to VCM for that AWG channel.  The
+            CAL_CSR register SBUSY bit is asserted from when this
+            register is written and deasserted when the settling time
+            for the DAC has elapsed (SRC_DAC_STIME).
+            Note that writing this register initiates a SPI
+            transaction with the DAC device (AD5763) if VCM_CON field
+            of register VCM_CONNECT is set to connect GND to VCM for
+            that AWG channel.  While the SPI transaction is in
+            progress, back pressure on the segbus interface will stall
+            any read or write accesses to registers on the DAC
+            Calibration page until the SPI transaction is complete.
+            Any stalled read or write accesses will complete
+            successful following the SPI transaction. Note that if a
+            multi-resource write of both SRC_VCM_DAC_REF registers is
+            performed this will result in both SPI transactions
+            occurring in parallel, as the SRC_VCM DAC and SRC_VOS DAC
+            share are in the same AD5763 package and share a SPI bus.
+      </field_description>
+      <param name="LSB">
+        125e-6
+      </param>
+    </bit_field>
+  </register>

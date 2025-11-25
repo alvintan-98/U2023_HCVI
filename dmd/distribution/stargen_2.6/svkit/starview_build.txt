@@ -1,0 +1,166 @@
+Building StarView Version 1.2.3 - April 2004
+
+Both the StarView Graphical User Interface (GUI) and the StarView
+Agent are shipped in static executable format for Windows and Linux
+(x86) systems. If you desire another format or wish to make your own 
+changes to StarView, you can rebuild either from the sources provided.
+
+The GUI uses the Qt toolkit from Trolltech which allows an application 
+to target many major operating systems using common source code. It is 
+usually necessary to rebuild Qt before rebuilding StarView. Trolltech 
+provides a free, non-commercial version for open-source applications 
+and a commercial version for proprietary applications. Either is 
+suitable for rebuilding StarView. See www.trolltech.com for complete 
+information on licensing issues for Qt.
+
+The Agent does not use Qt so its build instructions are simpler. If
+you are rebuilding only the Agent, it is not necessary to rebuild Qt.
+
+Note: StarView only supports Qt 2.3 and its revisions. Later versions
+such as 3.0 are not yet supported.
+
+
+Building Qt on Linux
+
+The non-commercial version of Qt is generally available on Linux 
+systems. However, it may not be configured correctly for use with 
+StarView. If you intend to rebuild StarView, it is generally a good
+idea to rebuild Qt as well.
+
+The non-commercial version of Qt 2.3 is available from Trolltech on
+their web site at www.trolltech.com. If you are not able to find
+this kit, contact your Stargen support representative or send e-mail
+to support@stargen.com.
+
+Qt is a complex product with many options which makes specific 
+instructions for rebuilding it outside the scope of this document. 
+Trolltech provides full documentation for Qt which should be 
+referenced. Some general tips to build Qt on Linux follow.
+
+StarView requires Qt thread support. When you configure Qt, be sure to
+specify the "-thread" parameter. For example, to build Qt as a static
+library, run Qt's "configure" script like this:
+
+	./configure -static -thread
+
+For a shareable library, run the "configure" script like this:
+
+	./configure -thread
+
+Note: The Linux version of Qt uses the GNU GCC compiler. It's important
+to build both Qt and StarView with the same version of the GCC compiler.
+StarView has been tested with versions of GCC from 2.95.3 through 3.2.
+
+
+Building Qt on Windows
+
+The non-commercial version of Qt 2.3 is available from Trolltech on
+their web site at www.trolltech.com. If you are not able to find
+this kit, contact your Stargen support representative or send e-mail
+to support@stargen.com.
+
+The kit is installed using the regular Windows InstallShield Wizard. 
+Generally you can just follow the installation and configuration
+directions given. See the Qt documentation for complete details
+on installing Qt.
+
+The non-commercial version of Qt for Windows comes pre-built and does 
+not include sources so rebuilding Qt itself is not an issue. The 
+non-commercial version also excludes static libraries. This feature 
+is only available in the commercial version.
+
+The commercial version of Qt includes sources and must be built using
+Microsoft Visual C++. Qt is a complex product with many options which
+makes specific instructions for rebuilding it outside the scope of this 
+document. Trolltech provides full documentation for Qt which should be 
+referenced. 
+
+Note that StarView requires Qt thread support. When installing Qt, 
+choose either a static or dynamic version which includes threads.
+
+
+Building StarView on Linux
+
+The following make files are available for building StarView on Linux:
+
+   Makefile.linux.mk		- builds the StarView GUI (starview)
+   Makefile.linux.agent.mk	- builds the StarView Agent (svagent)
+
+Set the environment variable FPLDIR to the directory in which you have
+installed the Fabric Primitives Library (FPL). Several header files in
+this directory are required by StarView.
+
+Use the -f flag for the make command and specify the appropriate make 
+file. For example, issue the following command to build the StarView GUI:
+	
+	# make -f Makefile.linux.mk
+
+When building the GUI, Makefile.linux.mk allows the Linux linker to
+determine whether to link the files to the dynamic version of the Qt
+libraries (i.e. the shareable object version) or to the static version
+(i.e. the archive library version). Generally, it will link with the 
+dynamic version, if it is available. Otherwise it will link with the 
+static version.
+
+Makefile.linux.mk also includes all other Linux libraries that Qt could 
+possibly require, depending on how Qt was configured and built. If your 
+Linux system does not contain one or more of these libraries, the 
+missing library can usually be safely removed from the definition of the
+"LIBS" variable in Makefile.linux.mk. For example, if the make complains
+that it cannot find libmng.a, remove "-lmng" from the "LIBS" definition 
+and try the make again.
+
+A completely static version of the StarView GUI can be linked by adding
+the flag -static to the definition of "LFLAGS" in Makefile.linux. If the
+linker is unable to find all the required static libraries, the make 
+will fail even if the shareable objects are available.
+
+Note: The Linux version of Qt uses the GNU GCC compiler. It's important
+to build both Qt and the StarView GUI with the same version of the 
+compiler. StarView has been tested with versions of GCC from 2.95.3 
+through 3.2.
+
+
+
+Building StarView on Windows 2000
+
+StarView is built using the command line interface to Microsoft Visual
+C++. Set up the environment using VCVARS32.BAT which is usually located 
+in a folder like c:\Program Files\Microsoft Visual Studio\VC98\bin.
+
+Build StarView using the nmake utility. The following make files are 
+available:
+
+   Makefile.win.mk	  	- builds the GUI (starview.exe)
+   Makefile.win.agent.mk  	- builds the StarView Agent (svagent.exe)
+
+Set the environment variable FPLDIR to the directory in which you have
+installed the Fabric Primitives Library (FPL). Several header files in
+this directory are required by StarView.
+
+Use the -f flag for the nmake command and specify the appropriate make
+file. For example, issue the following command to build the StarView GUI:
+	
+	# nmake -f Makefile.win.mk
+
+Makefile.win.mk is configured by default to build StarView using 
+the dynamic Qt libraries since this is the only option available with
+the non-commercial version of Qt. If you wish to build StarView with 
+static Qt libraries, you must obtain the commercial version of Qt from
+Trolltech, build it as a static library and modify the StarView make
+files. The modification involves changing the definition of "QTLIB"
+from "QTLIBD" to "QTLIBS" and the definition of "QTDLL" from "QTDLLD"
+to "QTDLLS."
+
+
+
+Building StarView on Windows 98 and Windows NT V4
+
+A change to the Makefile.win.mk is necessary to build the StarView GUI
+for Windows 98 and Windows NT V4. Since these operating systems do not 
+have a supported StarFabric bus driver, it's only possible to use them
+to access a remote fabric using the StarView Agent. Change the definition
+of the variable WINDEF from WIN2KDEF to WIN98NTDEF and rebuild StarView.
+It is also possible to run the remote-only version of the GUI on Windows
+2000.
+

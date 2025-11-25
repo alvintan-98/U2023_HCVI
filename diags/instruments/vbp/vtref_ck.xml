@@ -1,0 +1,185 @@
+<?xml version="1.0"?>
+<TaskDescription>
+    <Group Name="VTRefChecker">
+		<Attribute>Check</Attribute>
+        <ExtName>VTREF Checker</ExtName>
+        <Description>Task data for diag SUTs</Description>
+        <Parent>Root</Parent>
+		<Class>StandardDiagTask</Class>
+		<Library>libsystem.so</Library>
+        <Order>17</Order>
+        <HWType>PHX_VTREF</HWType>
+        <STDF>vtref_ck</STDF>
+		<Loadboard>Removed</Loadboard>
+    </Group>
+
+	<Task Name="VTRefChecker.Board_ID">
+		<ExtName>Board ID</ExtName>
+		<Description>Displays the board ID</Description>
+		<Parent>VTRefChecker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+	</Task>
+
+    <Group Name="VTRefChecker.CommonTests">
+	<ExtName>VTRef Common Instrument Checker</ExtName>
+	<Description>Checker tasks common to all instruments</Description>
+	<Parent>VTRefChecker</Parent>
+    <Parameter Name="CommonTestForThc">
+       <Type>Int</Type>
+       <Value>1</Value>
+    </Parameter>
+	<Order>1</Order>
+	<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+    <Task Name="VTRefChecker.CommonTests.Temp_Sensor_Test">
+	<ExtName>Temperature Sensor Chk</ExtName>
+        <Description>Test to verify operation of the on-board temperature sensors</Description>
+	<Parent>VTRefChecker.CommonTests</Parent>
+	<Order>20</Order>
+        <Limits Name="TemperatureReadingLimit">
+            <Type>Float</Type>
+            <Expect>35.0</Expect>
+            <LowLimit>15.0</LowLimit>
+            <HighLimit>55.0</HighLimit>
+        </Limits>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+    </Task>
+
+  <Group Name="VTRefChecker.VTRef_Checker_Tasks">
+	<ExtName>VTREF Instrument Checker</ExtName>
+	<Description>Top level group for VTREF checker</Description> 
+        <Library>vbp_DCV.so</Library>
+	<Parent>VTRefChecker</Parent>
+	<Order>2</Order>
+    </Group>
+
+	<Task Name="VTRefChecker.VTRef_Checker_Tasks.PowerMonitorTest">
+		<ExtName>Power Monitor Chk</ExtName>
+		<Description>Test to verify operation of the power monitor circuit</Description>
+    <Class>VTHCTL_PowerMonitor</Class>
+    <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+		<Order>10</Order>
+		<Limits Name="P3V3">  <Type>Float</Type> <Expect>3.30</Expect> <LowLimit>2.97</LowLimit> <HighLimit>3.63</HighLimit> </Limits>
+		<Limits Name="P1V2">  <Type>Float</Type> <Expect>1.20</Expect> <LowLimit>1.08</LowLimit> <HighLimit>1.32</HighLimit> </Limits>
+		<Limits Name="P5V">   <Type>Float</Type> <Expect>5.00</Expect> <LowLimit>4.50</LowLimit> <HighLimit>5.50</HighLimit> </Limits>
+		<Limits Name="P0V9">  <Type>Float</Type> <Expect>0.90</Expect> <LowLimit>0.81</LowLimit> <HighLimit>0.99</HighLimit> </Limits>
+		<Limits Name="P2V5">  <Type>Float</Type> <Expect>2.50</Expect> <LowLimit>2.25</LowLimit> <HighLimit>2.75</HighLimit> </Limits>
+		<Limits Name="P1V8">  <Type>Float</Type> <Expect>1.80</Expect> <LowLimit>1.62</LowLimit> <HighLimit>1.98</HighLimit> </Limits>
+		<Limits Name="P1V5">  <Type>Float</Type> <Expect>1.50</Expect> <LowLimit>1.35</LowLimit> <HighLimit>1.65</HighLimit> </Limits>
+		<Limits Name="P1V1">  <Type>Float</Type> <Expect>1.10</Expect> <LowLimit>0.99</LowLimit> <HighLimit>1.21</HighLimit> </Limits>
+	</Task>
+
+    <Task Name="VTRefChecker.VTRef_Checker_Tasks.RegiterTestTask">
+        <ExtName>Register Chk</ExtName>
+        <Description>This test ehceck the ability to read and write all board registers.</Description>
+        <Class>ThRegTestTask</Class>
+        <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+        <Order>20</Order>
+        <Attribute>RegTest</Attribute>
+    </Task>
+
+    <Task Name="VTRefChecker.VTRef_Checker_Tasks.DDSRegisterTask">
+        <ExtName>DDS Register Chk</ExtName>
+        <Description>This test checks the ability to read and write instructions to the DDS clock.</Description>
+        <Class>VTHCTL_DDS_Register_Test</Class>
+        <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+        <Order>30</Order>
+        <Attribute>DDSRegTest</Attribute>
+    </Task>
+
+    <Task Name="VTRefChecker.VTRef_Checker_Tasks.CalBusRelayTask">
+        <ExtName>Cal Bus Relay Chk</ExtName>
+        <Description>This test is used to check cal bus connectivity.</Description>
+        <Class>ThCalBusRelayTask</Class>
+        <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+        <Order>70</Order>
+    </Task>
+    <Task Name="VTRefChecker.VTRef_Checker_Tasks.InterImaCalBusTask">
+        <ExtName>Inter-IMA Cal Bus Chk</ExtName>
+        <Description>This test is used to check the ABus connection between IMA units.</Description>
+        <Class>ThImaCalAnalogBusTask</Class>
+        <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+        <Order>80</Order>
+	<Limits Name="FORCE_CLOSED">
+	    <Type>Float</Type>
+	    <Expect>0.03</Expect>
+	    <LowLimit>0.01</LowLimit>
+	    <HighLimit>0.08</HighLimit>
+	</Limits>
+	<Limits Name="FORCE_OPEN">
+	    <Type>Float</Type>
+	    <Expect>5.5</Expect>
+	    <LowLimit>4.5</LowLimit>
+	    <HighLimit>6.5</HighLimit>
+	</Limits>
+	<Limits Name="SENSE_CLOSED">
+	    <Type>Float</Type>
+	    <Expect>0.290</Expect>
+	    <LowLimit>0.190</LowLimit>
+	    <HighLimit>0.390</HighLimit>
+	</Limits>
+	<Limits Name="SENSE_OPEN">
+	    <Type>Float</Type>
+	    <Expect>5.5</Expect>
+	    <LowLimit>4.5</LowLimit>
+	    <HighLimit>6.5</HighLimit>
+	</Limits>
+	<Limits Name="GUARD_CLOSED">
+	    <Type>Float</Type>
+	    <Expect>0.0567</Expect>
+	    <LowLimit>0.0196</LowLimit>
+	    <HighLimit>0.0911</HighLimit>
+	</Limits>
+	<Limits Name="GUARD_OPEN">
+	    <Type>Float</Type>
+	    <Expect>1.0</Expect>
+	    <LowLimit>0.9</LowLimit>
+	    <HighLimit>1.1</HighLimit>
+	</Limits>
+    </Task>
+    <Task Name="VTRefChecker.VTRef_Checker_Tasks.ForceVoltageChkTask">
+        <ExtName>DC Force Voltage Chk</ExtName>
+        <Description>This test is used to check the PMU level of force voltage.</Description>
+        <Class>ThForceVoltageChkTask</Class>
+        <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+        <Order>90</Order>
+        <Attribute>dmm</Attribute>
+		<!-- The limits are per centage of the max force -->
+        <Limits Name="ForceVoltageChkLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.001</LowLimit>
+            <HighLimit>0.001</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="VTRefChecker.VTRef_Checker_Tasks.ForceCurrentChkTask">
+        <ExtName>DC Force Current Chk</ExtName>
+        <Description>This test is used to check the PMU level of force current.</Description>
+        <Class>ThForceCurrentChkTask</Class>
+        <Parent>VTRefChecker.VTRef_Checker_Tasks</Parent>
+        <Order>100</Order>
+        <Attribute>dmm</Attribute>
+		<!-- The limits are per centage of the max force -->
+        <Limits Name="ForceCurrentChkLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.01</LowLimit>
+            <HighLimit>0.01</HighLimit>
+        </Limits>
+    </Task>
+
+    <Task Name="VTRefChecker.VTRef_Cleanup_Task">
+        <ExtName>Cleanup</ExtName>
+        <Description></Description>
+        <Class>ThCleanUpTask</Class>
+        <Parent>VTRefChecker</Parent>
+        <Library>vbp_DCV.so</Library>
+		<Attribute>Mandatory</Attribute>
+        <Order>3</Order>
+    </Task>
+
+</TaskDescription>

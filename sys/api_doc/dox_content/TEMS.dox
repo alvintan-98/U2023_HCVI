@@ -1,0 +1,191 @@
+/**
+@brief Defines @ref TEMSIntro */
+/** @defgroup TEMSIntro TEMS Introduction
+@{
+@par Tester Event Messaging for Semiconductors (TEMS) Introduction
+    
+TEMS is a subset of the SEMI Collaborative Alliance for Semiconductor Test (CAST) committee along with Rich 
+Interactive Database (RITdb). TEMS is designed to be a semiconductor test standard messaging system that is 
+compatible with RITdb. TEMS utilizes standard protocols for communcation such as Hypertext Transfer Protocol 
+(HTTP) Representational State Transfer (REST) API and JavaScript Object Notation (JSON) messages.
+
+TEMS is intended to be a standard connection between a Test Cell and a Manufacturing Execution System (MES) where
+events and status can be shared. The MES system provides a server called a Data Application Server (DAS) which is
+connected to one or multiple Test Cell Systems (TCS) but each TCS can have only a single Primary DAS in control. 
+The Primary DAS feature is provided for future capabilities such as Adaptive Test control in which there can
+be only one controller of those features. Each Test Cell provides a TCS that is enabled by identifying a DAS 
+in a configuration file located on each Test Cell controller.
+
+Each TCS is designed to push event data out to the configured DAS servers in near runtime. The event data is sent
+via standardized TEMS messages implemented using JSON protocol. Each TEMS message that is sent to a DAS expects a
+reply where the DAS can update the TCS to alter what ensuing information is pushed out. The TEMS specification has
+a well defined state machine that explains this operation, the content of the TEMS messages, and the content of the
+TEMS reply messages from the DAS modules.
+
+For more information on TEMS operation please look up the SEMI CAST specification for TEMS.
+
+See also @ref UnisonRITdbAPIs "RITdb Overview"\n
+See also @ref TCIdentityIntro
+
+@par Unison Test Cell System (TCS)
+
+Unison currently supports revision 0.94 of the TEMS specification. This revision supports standard event messages
+along with data messages that can be used as an alternative method for datalog of test results. Future TEMS 
+specification is intended to support adaptive control of testing but that is not available in revision 0.94.
+Unison TEMS messages supply all mandatory fields that are applicable and effort was applied to supply as many
+of the optional fields that were applicable. The Maintenance and Maintenance Data messages are light on content
+waiting for the RITdb P009 specification to be ratified. The Unison TCS fully supports the TEMS features such 
+as the Hearbeat feature, lossless data handling, primary DAS, and timeout control.
+
+Currently the Unison TCS is implemented inside of the Unison tester session. What this means is that currently
+the TCS will exit upon an exist of the tester session and start back up upon the start of the next tester session.
+Future versions of Unison will support a Unsion TCS that runs from boot up of the Test Cell controller until the
+host is stopped.
+
+@par TEMS Configuration
+
+To connect a DAS to a specific TCS, that DAS must be registered in the TCS configuration file. 
+
+The configuration file is configured as an INI file and is called tcs_config.ini. This file can be located in one 
+of two locations and the first one found (in order) will be used:
+
+In the tester NIC directory: /opt/ltx_nic/pwrup/tcs_config.ini on a Unison based tester. For simulate mode this
+directory is found at $HOME/synchro_sim/(simulator name)/pwrup/tcs_config.ini.
+
+If the configuration file is not found in the NIC directory, the software will search for the file in:
+/opt/ltx/site/tcs_config.ini
+
+
+The configuration file has one section to configure the TCS and one section for each DAS. The valid syntax 
+for this INI file is:  Keyword=Value
+
+The configuration variables for the TCS are identified by the section name: "[TCS]"
+
+    @starttable
+      @startrow
+         @header{ [TCS] Keyword }
+         @header{ Data Type }
+         @header{ Valid Values }
+         @header{ Default }
+         @header{ Description }
+     @endrow
+      @startrow
+         @cell{ PrimaryDasName }
+         @cell{ String }
+         @cell{ Must resolve to one of the defined DAS names }
+         @cell{ }
+         @cell{ The name of the Primary or controlling DAS }
+      @endrow
+      @startrow
+         @cell{ ControllableHalt }
+         @cell{ Bool }
+         @cell{ Yes or No }
+         @cell{ No }
+         @cell{ If set to Yes allows a DAS to issue a Halt command }
+      @endrow
+      @startrow
+         @cell{ SynchronousAllowed }
+         @cell{ Bool }
+         @cell{ Yes or No }
+         @cell{ No }
+         @cell{ If set to Yes TCS will wait for DAS response at end of test }
+      @endrow
+      @startrow
+         @cell{ ReadConfigFileSeconds }
+         @cell{ Integer }
+         @cell{ Integer value greater than zero }
+         @cell{ 600 }
+         @cell{ Interval in seconds between the check for configuration file changing }
+      @endrow
+    @endtable
+
+The configuration variables for the DAS are identified by the section name: "[DAS]"
+
+    @starttable
+      @startrow
+         @header{ [DAS] Keyword }
+         @header{ Data Type }
+         @header{ Valid Values }
+         @header{ Default }
+         @header{ Description }
+      @endrow
+      @startrow
+         @cell{ URL }
+         @cell{ String }
+         @cell{ Valid URL }
+         @cell{ }
+         @cell{ The IP and port number of DAS }
+      @endrow
+      @startrow
+         @cell{ Name }
+         @cell{ String }
+         @cell{ Unique DAS name }
+         @cell{ }
+         @cell{ The name of the DAS to be configured for this TCS }
+      @endrow
+      @startrow
+         @cell{ MaxQueuedMessages }
+         @cell{ Integer }
+         @cell{ Value equal to or greater than zero } 
+         @cell{ 1000 }
+         @cell{ The maximum number of messages to cache as needed for this DAS  }
+      @endrow
+      @startrow
+         @cell{ Lossless }
+         @cell{ Bool }
+         @cell{ Yes or No }
+         @cell{ No }
+         @cell{ If Yes, will insure all data is preserved upon a communication issue }
+      @endrow
+      @startrow
+         @cell{ RetryFrequencySeconds }
+         @cell{ Integer }
+         @cell{ Value greater than zero }
+         @cell{ 1 }
+         @cell{ Interval for message retry upon a communication issue }
+      @endrow
+      @startrow
+         @cell{ RetryDurationSeconds }
+         @cell{ Integer }
+         @cell{ Value greater than zero }
+         @cell{ 600 }
+         @cell{ Timeout for message retry upon a communication issue }
+      @endrow
+      @startrow
+         @cell{ HeartbeatSeconds }
+         @cell{ Integer }
+         @cell{ Value greater than zero }
+         @cell{ 10 }
+         @cell{ Interval that insures status or initialization is sent to DAS }
+      @endrow
+      @startrow
+         @cell{ ConnectionTimeout }
+         @cell{ Integer }
+         @cell{ Value greater than zero }
+         @cell{ 45 }
+         @cell{ Controls the timeout of HTTP connection }
+      @endrow
+      @startrow
+         @cell{ TransactionTimeout }
+         @cell{ Integer }
+         @cell{ Value greater than zero }
+         @cell{ 60 }
+         @cell{ Controls the timeout of each HTTP message }
+      @endrow
+    @endtable
+
+    @par tcs_config.ini Example
+    @code
+[TCS]
+ControllableHalt=Yes
+
+[DAS]
+URL=http://127.0.0.1:56322
+Name=DefaultDAS
+MaxQueuedMessages=200
+Lossless=Yes
+    @endcode
+     
+
+@} */
+

@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PMU_CAL">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      XPAT_ADC_PgA
+    </page>
+    <address>
+      0xA2C
+    </address>
+    <resource_mask>
+      0-83
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PMU Levels Calibration co-efficient 
+          This register contains the 16-bit coefficients for linearizing the PMU DACs in the pin electronics. Each level has 4 coefficients which are
+          applied c0 +c1*Ref + c2*REF^2 + c3*REF^3
+          The PMU supports 5 current ranges
+          IRANGE - IR0 , Rsense - 100 Kohms, Imax: +/- 4.096 uA
+          IRANGE - IR1 , Rsense - 10 Kohms, Imax: +/- 40.96 uA
+          IRANGE - IR2 , Rsense - 1 Kohms, Imax: +/- 409.6 uA
+          IRANGE - IR3 , Rsense - 100 ohms, Imax: +/- 4.096 mA
+          IRANGE - IR4 , Rsense - 10 ohms, Imax: +/- 40.96 mA
+          C0 : LSB is 183.1uV.
+          0x7FFF: +6V - LSB
+          0x0000: 0V
+          0x8000: -6.0V
+          C1 : LSB is 1/ 2^(15)
+          0x0000 = gain 0
+          0x4000 = gain 0.5
+          0x8000 = gain 1.0
+          0xFFFF = gain 2.0 - LSB
+          C2 : LSB is 1 / 2^(30)
+          0x7FFF = gain is +32767*(1/2^30)
+          0x0000 = gain is 0
+          0x8000 = gain is -32768*(1/2^30)
+          C3 : LSB is 1 / 2^(45)
+          0x7FFF = gain is +32767*(1/2^45)
+          0x0000 = gain is 0
+          0x8000 = gain is -32768*(1/2^45)
+          The calibration formula for PMU_FV and PMU_FI is as follows, Note the reference is twos complement
+          x1 = reference
+          Vcal= c0 + ((c1*x1)&gt;&gt;15)  +  ((c2*x1*X1)&gt;&gt;30) + ((c3*x1*x1*x1)&gt;&gt;45)
+          The calibration formula for PMU_IC is as follows, Note the reference is straight binary
+          x1 = reference[7:0] // straight binary 0 to 0xff
+          c0[7:0] : 2's cmplimentary , bit[7] is sign bit
+          c1[15:0] : LSB is 1/ 2^(15), 0x8000 = gain 1
+          c2[15:0] : LSB is 1 / 2^(30)
+          c3[15:0] : LSB is 1 / 2^(45)
+          Vcal= c0 + ((c1*x1)&gt;&gt;15)  +  ((c2*x1*X1)&gt;&gt;30) + ((c3*x1*x1*x1)&gt;&gt;45)
+          The calibration formula for PMU_VC is as follows, Note the reference is twos complement
+          x1 = reference[8:0] , bit[8] os sign bit
+          c0[7:0] : 2's cmplimentary , bit[7] is sign bit
+          c1[15:0] : LSB is 1/ 2^(15), 0x8000 = gain 1
+          c2[7:0] : 2's complimentary, bit[7] is sign bit
+          c3[15:0] : LSB is 1/ 2^(15), 0x8000 = gain 1
+          if (reference &gt;= 1V):
+          Vcal= (((reference - 1V) * c0) + c1) * (7.96875/5.11)  //
+          else : // less than 1V
+          Vcal = (((1V - reference) * c2) + c3) * (7.96875/5.11)
+    </register_description>
+    <memory depth="48" pointer="PMU_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="CALDAT" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Calibration Coefficient
+            0-3: apply to FV (c0, c1, c2, c3)
+            4-7: apply to FI IR0 Src (c0, c1, c2, c3)
+            8-11: apply to FI IR1 Src (c0, c1, c2, c3)
+            12-15: apply to FI IR2 Src (c0, c1, c2, c3)
+            16-19: apply to FI IR3 Src(c0, c1, c2, c3)
+            20-23: apply to FI IR4 Src (c0, c1, c2, c3)
+            24-27: apply to FI IR0 Sink (c0, c1, c2, c3)
+            28-31: apply to FI IR1 Sink (c0, c1, c2, c3)
+            32-35: apply to FI IR2 Sink (c0, c1, c2, c3)
+            36-39: apply to FI IR3 Sink (c0, c1, c2, c3)
+            40-43: apply to FI IR4 Sink (c0, c1, c2, c3)
+            44-47: apply to V Clamp (c0, c1, c2, c3)
+            48-51: apply to I Clamp IR0 (c0, c1, c2, c3)
+            52-55: apply to I Clamp IR1 (c0, c1, c2, c3)
+            56-59: apply to I Clamp IR2 (c0, c1, c2, c3)
+            60-63: apply to I Clamp IR3 (c0, c1, c2, c3)
+            64-67: apply to I Clamp IR4 (c0, c1, c2, c3)
+      </field_description>
+      <param name="RANGE">
+        FV_C0_6V
+            FI_IR0_C0_4.096uA
+            FI_IR1_C0_40.96uA
+            FI_IR2_C0_409.6uA
+            FI_IR3_C0_4.096mA
+            FI_IR4_C0_40.96mA
+            VC_C0_4V
+            IC_IR0_C0_4.096uA
+            IC_IR1_C0_40.96uA
+            IC_IR2_C0_409.6uA
+            IC_IR3_C0_4.096mA
+            IC_IR4_C0_40.96mA
+            C1_2.0
+            C2_30.5166u
+            C3_931.294p
+      </param>
+      <param name="LSB">
+        183.1e-6
+            0.125e-9
+            1.25e-9
+            12.5e-9
+            0.125e-6
+            1.25e-6
+            15.65e-3
+            16e-9
+            160e-9
+            1.6e-6
+            16e-6
+            160e-6
+            30.517578e-6
+            2.3283064e-10
+            3.5527136e-15
+      </param>
+    </bit_field>
+  </register>

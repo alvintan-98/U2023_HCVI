@@ -1,0 +1,159 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_OMNI_URAM_INIT_CSR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICSys
+    </page>
+    <address>
+      0x500
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      OMNI uRAM initialization control/status       
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          [R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+          -----   ---------------------------------------   --------------------
+          r/w    .... .... .... .... .... .... .... ...e   omni uram init enable [2]
+          w    .... .... .... .... .... .... w... ....   write-enable for d6..d0 [3]
+          w    .... .... .... .... .... ...i .... ....   initialize omni uram [4]
+          r      .... .... .... .... .... ..b. .... ....   busy[5]
+          R      0000 0000 0000 0000 0000 00.0 0000 000.   unused / reserved
+          ---    ---------------------------------------   --------------------
+          Notes:
+          1. This register controls a circuit in the IC that implements a hardware-assist
+          for OMNI uRAM initialization (runs approximately 30x faster than SW).
+          2. ENABLE - If set to "1", the hardware-assist can be used.  If set to "0",
+          the hardware-assist circuit is disabled.
+          3. WRITE-ENABLE - This bit must be set to "1" to update d6..d0
+          4. INITIALIZE - If enabled (d0==1), then writing this bit will initiate
+          the hardware-assist to read the OMNI uRAMs.
+          5. BUSY - Indicates the process is running (busy).  The busy should remain
+          active until the process is complete (approx. 7us).
+          6. To abort the process, disable the circuit (d0==0) (should not be necessary)
+          The recommended method for controlling this circuit is:
+          set_page_ic;
+          for (dpin=first, dpin&amp;lt;=last, dpin++) {
+          write 0x0081	## enable
+          write 0x0100	## start
+          }
+          ## on ONLY the last dpin
+          while (busy) wait;
+          ## disable circuit
+          for (dpin=first, dpin&amp;lt;=last, dpin++) {
+          write 0x0080	## disable
+          }
+          This entire process should take &amp;lt;=10us for ALL boards combined.
+          The hardware-assist performs the following in order:
+          RL 0x8040000 (uram0 /Omni0)
+          RL 0x8044000 (uram1 /Omni0)
+          RL 0x8048000 (uram2 /Omni0)
+          RL 0x804c000 (uram3 /Omni0)
+          RL 0x8050000 (uram4 /Omni0)
+          RL 0x8054000 (uram5 /Omni0)
+          RL 0x8058000 (uram6 /Omni0)
+          RL 0x805c000 (uram7 /Omni0)
+          RL 0x8060000 (uram8 /Omni0)
+          RL 0x8064000 (uram9 /Omni0)
+          RL 0x8068000 (uram10/Omni0)
+          RL 0x806c000 (uram11/Omni0)
+          RL 0x8070000 (uram12/Omni0)
+          RL 0x8074000 (uram13/Omni0)
+          RL 0x8040000 (uram0 /Omni1)
+          RL 0x8044000 (uram1 /Omni1)
+          RL 0x8048000 (uram2 /Omni1)
+          RL 0x804c000 (uram3 /Omni1)
+          RL 0x8050000 (uram4 /Omni1)
+          RL 0x8054000 (uram5 /Omni1)
+          RL 0x8058000 (uram6 /Omni1)
+          RL 0x805c000 (uram7 /Omni1)
+          RL 0x8060000 (uram8 /Omni1)
+          RL 0x8064000 (uram9 /Omni1)
+          RL 0x8068000 (uram10/Omni1)
+          RL 0x806c000 (uram11/Omni1)
+          RL 0x8070000 (uram12/Omni1)
+          RL 0x8074000 (uram13/Omni1)
+    </register_description>
+    <bit_field name="IC_OMNI_URAM_INIT_CSR" column="1">
+      <bit_mask>
+        0x000003FF
+      </bit_mask>
+      <bitrange>
+        9:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            [R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+            -----   ---------------------------------------   --------------------
+            r/w    .... .... .... .... .... .... .... ...e   omni uram init enable [2]
+            w    .... .... .... .... .... .... w... ....   write-enable for d6..d0 [3]
+            w    .... .... .... .... .... ...i .... ....   initialize omni uram [4]
+            r      .... .... .... .... .... ..b. .... ....   busy[5]
+            R      0000 0000 0000 0000 0000 00.0 0000 000.   unused / reserved
+            ---    ---------------------------------------   --------------------
+            Notes:
+            1. This register controls a circuit in the IC that implements a hardware-assist
+            for OMNI uRAM initialization (runs approximately 30x faster than SW).
+            2. ENABLE - If set to "1", the hardware-assist can be used.  If set to "0",
+            the hardware-assist circuit is disabled.
+            3. WRITE-ENABLE - This bit must be set to "1" to update d6..d0
+            4. INITIALIZE - If enabled (d0==1), then writing this bit will initiate
+            the hardware-assist to read the OMNI uRAMs.
+            5. BUSY - Indicates the process is running (busy).  The busy should remain
+            active until the process is complete (approx. 7us).
+            6. To abort the process, disable the circuit (d0==0) (should not be necessary)
+            The recommended method for controlling this circuit is:
+            set_page_ic;
+            for (dpin=first, dpin&amp;lt;=last, dpin++) {
+            write 0x0081	## enable
+            write 0x0100	## start
+            ## on ONLY the last dpin
+            while (busy) wait;
+            ## disable circuit
+            for (dpin=first, dpin&amp;lt;=last, dpin++) {
+            write 0x0080	## disable
+            This entire process should take &amp;lt;=10us for ALL boards combined.
+            The hardware-assist performs the following in order:
+            RL 0x8040000 (uram0 /Omni0)
+            RL 0x8044000 (uram1 /Omni0)
+            RL 0x8048000 (uram2 /Omni0)
+            RL 0x804c000 (uram3 /Omni0)
+            RL 0x8050000 (uram4 /Omni0)
+            RL 0x8054000 (uram5 /Omni0)
+            RL 0x8058000 (uram6 /Omni0)
+            RL 0x805c000 (uram7 /Omni0)
+            RL 0x8060000 (uram8 /Omni0)
+            RL 0x8064000 (uram9 /Omni0)
+            RL 0x8068000 (uram10/Omni0)
+            RL 0x806c000 (uram11/Omni0)
+            RL 0x8070000 (uram12/Omni0)
+            RL 0x8074000 (uram13/Omni0)
+            RL 0x8040000 (uram0 /Omni1)
+            RL 0x8044000 (uram1 /Omni1)
+            RL 0x8048000 (uram2 /Omni1)
+            RL 0x804c000 (uram3 /Omni1)
+            RL 0x8050000 (uram4 /Omni1)
+            RL 0x8054000 (uram5 /Omni1)
+            RL 0x8058000 (uram6 /Omni1)
+            RL 0x805c000 (uram7 /Omni1)
+            RL 0x8060000 (uram8 /Omni1)
+            RL 0x8064000 (uram9 /Omni1)
+            RL 0x8068000 (uram10/Omni1)
+            RL 0x806c000 (uram11/Omni1)
+            RL 0x8070000 (uram12/Omni1)
+            RL 0x8074000 (uram13/Omni1)
+      </field_description>
+    </bit_field>
+  </register>

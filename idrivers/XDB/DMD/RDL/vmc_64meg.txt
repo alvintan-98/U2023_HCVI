@@ -1,0 +1,1077 @@
+<Fpga name=VMC_64MEG>
+
+
+<Module name=VMC_SEQ_64Meg, prefix=VMC_SEQ_64Meg, kind=generic>
+Table: VMC_SEQ_64Meg Control registers
+
+|Address  |Name               |Function                                  |
+|0x2010   |VMC_PVC_RUN_PTR    |VMC Parallel Vector Run Pointer           |
+|0x2014   |VMC_PVC_RUN_BASE   |VMC Parallel Vector Run Base Offset       |
+|0x201C   |VMC_SEQ_CURR_IPTR  |VMC Sequencer Current Instruction Pointer |
+|0x2050   |VMC_SEQ_GOTO_PTR_4 |VMC Jump Target Cache Goto Pointer #4     |
+|0x2054   |VMC_SEQ_GOTO_PTR_5 |VMC Jump Target Cache Goto Pointer #5     |
+|0x2058   |VMC_SEQ_GOTO_PTR_6 |VMC Jump Target Cache Goto Pointer #6     |
+|0x205C   |VMC_SEQ_GOTO_PTR_7 |VMC Jump Target Cache Goto Pointer #7     |
+
+  <Register size=32>
+  
+  1:  VMC_PVC_RUN_PTR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R/W    .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Parallel Vector Run Pointer
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    This register is the paralel vector run pointer.
+    The value in this register defines the starting vector address for paralel vectors.
+    It is also used in conjuction with VMC_VGEN_CSR to preload JTC
+    To run a pattern, set this register to the desired vector address, then
+        perform an "init_seq" using VMC_VGEN_CSR (after loading JTCs).
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|RW| 0 |VMC_PVC_RUN_PTR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R/W    .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Parallel Vector Run Pointer |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     This register is the paralel vector run pointer. |
+    | | | |     The value in this register defines the starting vector address for paralel vectors. |
+    | | | |     It is also used in conjuction with VMC_VGEN_CSR to preload JTC |
+    | | | |     To run a pattern, set this register to the desired vector address, then |
+    | | | |         perform an "init_seq" using VMC_VGEN_CSR (after loading JTCs). |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  2:  VMC_PVC_RUN_BASE
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R/W    .... ..vv vvvv vvvv vvvv vvvv vv.. ....   Parallel Vector Run Pointer
+ R      0000 00.. .... .... .... .... ..00 0000   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    This register is the paralel vector run base offset.
+    It allows vectors to be compiled as though they were loaded at
+        address 0x0, but then loaded anywhere in memory.
+    If this feature is used, vector patterns must be loaded on an even
+        boundary of 64 vectors.
+    If this feature is not used, the register should be loaded to 0x0.
+    This register is reset to 0x0.
+
+The VMC_PVC_RUN_BASE register is used to mark the "base" address of parallel
+vectors to be executed.  The physical vector address is as the sum of the
+Run Pointer and the Base Pointer
+vector_addr = VMC_PVC_RUN_PTR + VMC_PVC_RUN_BASE
+This allows the compiler to generate each pattern separately as though they
+were loaded at vector address 0x0.  Then when the loader loads each pattern
+into vector memory, it remembers the offset for that pattern segment.  When
+that pattern is ready to be executed, the offset for that pattern is loaded
+into this register, the sequence is primed (see VMC_VGEN_CSR) and the
+pattern is executed.
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:6]|RW| 0 |VMC_PVC_RUN_BASE: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R/W    .... ..vv vvvv vvvv vvvv vvvv vv.. ....   Parallel Vector Run Pointer |
+    | | | |  R      0000 00.. .... .... .... .... ..00 0000   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     This register is the paralel vector run base offset. |
+    | | | |     It allows vectors to be compiled as though they were loaded at |
+    | | | |         address 0x0, but then loaded anywhere in memory. |
+    | | | |     If this feature is used, vector patterns must be loaded on an even |
+    | | | |         boundary of 64 vectors. |
+    | | | |     If this feature is not used, the register should be loaded to 0x0. |
+    | | | |     This register is reset to 0x0. |
+    | | | |  |
+    | | | | The VMC_PVC_RUN_BASE register is used to mark the "base" address of parallel |
+    | | | | vectors to be executed.  The physical vector address is as the sum of the |
+    | | | | Run Pointer and the Base Pointer |
+    | | | | vector_addr = VMC_PVC_RUN_PTR + VMC_PVC_RUN_BASE |
+    | | | | This allows the compiler to generate each pattern separately as though they |
+    | | | | were loaded at vector address 0x0.  Then when the loader loads each pattern |
+    | | | | into vector memory, it remembers the offset for that pattern segment.  When |
+    | | | | that pattern is ready to be executed, the offset for that pattern is loaded |
+    | | | | into this register, the sequence is primed (see VMC_VGEN_CSR) and the |
+    | | | | pattern is executed. |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  3:  VMC_SEQ_CURR_IPTR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..pp pppp pppp pppp pppp pppp pppp
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    This register is read-only.
+
+This register returns the current value of the VMC Sequencer Instruction Pointer.
+After a pattern burst, it will contain the last executed parallel vector.
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[31:0]|RW| 0 |VMC_SEQ_CURR_IPTR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..pp pppp pppp pppp pppp pppp pppp |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     This register is read-only. |
+    | | | |  |
+    | | | | This register returns the current value of the VMC Sequencer Instruction Pointer. |
+    | | | | After a pattern burst, it will contain the last executed parallel vector. |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  4:  VMC_SEQ_GOTO_PTR_4
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 4
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+	This is a read-only register for debug purposes.
+	A read to this register returns the current value for the goto pointer
+	for Jump Target Cache 4
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_SEQ_GOTO_PTR_4: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 4 |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | | 	This is a read-only register for debug purposes. |
+    | | | | 	A read to this register returns the current value for the goto pointer |
+    | | | | 	for Jump Target Cache 4 |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  5:  VMC_SEQ_GOTO_PTR_5
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 5
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+	This is a read-only register for debug purposes.
+	A read to this register returns the current value for the goto pointer
+	for Jump Target Cache 5
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_SEQ_GOTO_PTR_5: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 5 |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | | 	This is a read-only register for debug purposes. |
+    | | | | 	A read to this register returns the current value for the goto pointer |
+    | | | | 	for Jump Target Cache 5 |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  6:  VMC_SEQ_GOTO_PTR_6
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 6
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+	This is a read-only register for debug purposes.
+	A read to this register returns the current value for the goto pointer
+	for Jump Target Cache 6
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_SEQ_GOTO_PTR_6: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 6 |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | | 	This is a read-only register for debug purposes. |
+    | | | | 	A read to this register returns the current value for the goto pointer |
+    | | | | 	for Jump Target Cache 6 |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  7:  VMC_SEQ_GOTO_PTR_7
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 7
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+	This is a read-only register for debug purposes.
+	A read to this register returns the current value for the goto pointer
+	for Jump Target Cache 7
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_SEQ_GOTO_PTR_7: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   Goto Pointer 7 |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | | 	This is a read-only register for debug purposes. |
+    | | | | 	A read to this register returns the current value for the goto pointer |
+    | | | | 	for Jump Target Cache 7 |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+
+</Module>
+
+<Module name=VMC_SCAN_64Meg, prefix=VMC_SCAN_64Meg, kind=generic>
+Table: VMC_SCAN_64Meg Control registers
+
+|Address  |Name             |Function                    |
+|0x3110   |VMC_SCAN_RUN_PTR |VMC SCAN Vector Run Pointer |
+
+  <Register size=32>
+  
+  1:  VMC_SCAN_RUN_PTR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R/W    .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   SCAN Vector Run Pointer
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    This register is the scan major vector run start pointer.
+    Used to indicate where the first major scan vector (row of 72 minor)
+        to begin execution from is located in vector memory
+    Writes to this register cause the scan control system to reload/prime
+        (must be done at some point before scan is run)
+    Writes to this register cause the VMC_SCAN_RUN_OFFSET to reset to 0
+    Readback of this register only indicates the value that was written,
+        not where the pointer is during/after execution.
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|RW| 0 |VMC_SCAN_RUN_PTR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R/W    .... ..vv vvvv vvvv vvvv vvvv vvvv vvvv   SCAN Vector Run Pointer |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     This register is the scan major vector run start pointer. |
+    | | | |     Used to indicate where the first major scan vector (row of 72 minor) |
+    | | | |         to begin execution from is located in vector memory |
+    | | | |     Writes to this register cause the scan control system to reload/prime |
+    | | | |         (must be done at some point before scan is run) |
+    | | | |     Writes to this register cause the VMC_SCAN_RUN_OFFSET to reset to 0 |
+    | | | |     Readback of this register only indicates the value that was written, |
+    | | | |         not where the pointer is during/after execution. |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+
+</Module>
+
+<Module name=VMC_VLOAD_64Meg, prefix=VMC_VLOAD_64Meg, kind=generic>
+Table: VMC_VLOAD_64Meg Control registers
+
+|Address  |Name                      |Function                                    |
+|0x4010   |VMC_VLD_PTR               |VMC Vector Load Pointer                     |
+|0x4018   |VMC_VLD_COUNT_EXPECT      |VMC Vector Load Expected Vector Block Count |
+|0x401C   |VMC_VLD_COUNT_ACTUAL      |VMC Vector Load Actual Vector Block Count   |
+|0x4020   |VMC_VLD_BAD_HDR_COUNT     |VMC Vector Load Bad Header Count            |
+|0x4024   |VMC_VLD_BAD_CRC16_COUNT   |VMC Vector Load Bad CRC16 Count             |
+|0x4028   |VMC_VLD_BAD_HDR_1ST_ERR   |VMC Vector Load Bad Header 1st Error        |
+|0x402C   |VMC_VLD_BAD_CRC16_1ST_ERR |VMC Vector Load Bad CRC16 1st Error         |
+|0x4080   |VMC_VLC_CSR               |VMC Vector Load Control/Status Register     |
+
+  <Register size=32>
+  
+  1:  VMC_VLD_PTR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R/W    .... ..dd dddd dddd dddd dddd dddd dddd   Vector Load Pointer
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    This register is the vector load pointer.
+    The value in this register is the current vector address.
+    This register works together with settings in VMC_VLC_CSR 
+    This register should be written with the starting vector address.
+        The vector pointer is automatically incremented at the appropriate times
+        when writing to either VMC_PVL_STREAM or VMC_SVL_STREAM when using the
+        PVS or SVS binary format(s).  It is also incremented using the
+        "incr_ptr" function in the VMC_VLC_CSR register.
+    A write to this register will clear all "valid" and "dirty" bits in the
+        VMC_VLC_CSR and a fetch from DRAM of the necessary cache blocks will occur
+        if  "auto_fetch" is enabled.
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|RW| 0 |VMC_VLD_PTR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R/W    .... ..dd dddd dddd dddd dddd dddd dddd   Vector Load Pointer |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     This register is the vector load pointer. |
+    | | | |     The value in this register is the current vector address. |
+    | | | |     This register works together with settings in VMC_VLC_CSR |
+    | | | |     This register should be written with the starting vector address. |
+    | | | |         The vector pointer is automatically incremented at the appropriate times |
+    | | | |         when writing to either VMC_PVL_STREAM or VMC_SVL_STREAM when using the |
+    | | | |         PVS or SVS binary format(s).  It is also incremented using the |
+    | | | |         "incr_ptr" function in the VMC_VLC_CSR register. |
+    | | | |     A write to this register will clear all "valid" and "dirty" bits in the |
+    | | | |         VMC_VLC_CSR and a fetch from DRAM of the necessary cache blocks will occur |
+    | | | |         if  "auto_fetch" is enabled. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  2:  VMC_VLD_COUNT_EXPECT
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..dd dddd dddd dddd dddd dddd dddd   Expected VB Count
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    The number of expected vector blocks, 0 based (i.e. 0 is one VB). 
+        Value comes directly from PVB_COUNT or SVB_COUNT, 2nd word in the binary file.
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VLD_COUNT_EXPECT: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..dd dddd dddd dddd dddd dddd dddd   Expected VB Count |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     The number of expected vector blocks, 0 based (i.e. 0 is one VB). |
+    | | | |         Value comes directly from PVB_COUNT or SVB_COUNT, 2nd word in the binary file. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  3:  VMC_VLD_COUNT_ACTUAL
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..dd dddd dddd dddd dddd dddd dddd   Actual VB Count
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    The number of actual vector blocks recieved as determined by the number of PVB/SVB
+        blocks found between the Start-of-PVS/Start-of-SVS and End-of-PVS/End-of-SVS headers.
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VLD_COUNT_ACTUAL: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..dd dddd dddd dddd dddd dddd dddd   Actual VB Count |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     The number of actual vector blocks recieved as determined by the number of PVB/SVB |
+    | | | |         blocks found between the Start-of-PVS/Start-of-SVS and End-of-PVS/End-of-SVS headers. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  4:  VMC_VLD_BAD_HDR_COUNT
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..dd dddd dddd dddd dddd dddd dddd   Bad Header Count
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    The number of bad headers found starting with the Start-of-PVS/Start-of-SVS
+        and ending with End-of-PVS/End-of-SVS header.
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VLD_BAD_HDR_COUNT: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..dd dddd dddd dddd dddd dddd dddd   Bad Header Count |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     The number of bad headers found starting with the Start-of-PVS/Start-of-SVS |
+    | | | |         and ending with End-of-PVS/End-of-SVS header. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  5:  VMC_VLD_BAD_HDR_1ST_ERR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..dd dddd dddd dddd dddd dddd dddd   VB of 1st Error
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    Vector block number (0-based) of the 1st bad header found.
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VLD_BAD_HDR_1ST_ERR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..dd dddd dddd dddd dddd dddd dddd   VB of 1st Error |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     Vector block number (0-based) of the 1st bad header found. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  6:  VMC_VLD_BAD_CRC16_COUNT
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..dd dddd dddd dddd dddd dddd dddd   Bad CRC16 count
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    The number of bad CRC16 errors found starting with the Start-of-PVS/Start-of-SVS and
+        ending with End-of-PVS/End-of-SVS header.
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VLD_BAD_CRC16_COUNT: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..dd dddd dddd dddd dddd dddd dddd   Bad CRC16 count |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     The number of bad CRC16 errors found starting with the Start-of-PVS/Start-of-SVS and |
+    | | | |         ending with End-of-PVS/End-of-SVS header. |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  7:  VMC_VLD_BAD_CRC16_1ST_ERR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+ R      .... ..dd dddd dddd dddd dddd dddd dddd   VB of 1st Error
+ R      0000 00.. .... .... .... .... .... ....   unused / reserved
+ ---    ---------------------------------------   -------------------
+
+Notes:
+
+    Vector block number (0-based) of the 1st bad CRC16 found.
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VLD_BAD_CRC16_1ST_ERR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |  R      .... ..dd dddd dddd dddd dddd dddd dddd   VB of 1st Error |
+    | | | |  R      0000 00.. .... .... .... .... .... ....   unused / reserved |
+    | | | |  ---    ---------------------------------------   ------------------- |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     Vector block number (0-based) of the 1st bad CRC16 found. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  8:  VMC_VLC_CSR
+  
+
+        dddd dddd dddd dddd dddd dddd dddd dddd
+        3322 2222 2222 1111 1111 1100 0000 0000
+[R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+-----   ---------------------------------------   -------------------
+   w    .... .... .... .... .... .... e... ....  write-enable [2]
+ r/w    .... .... .... .... .... .... 1... ...x  auto_fetch [3]
+ r/w    .... .... .... .... .... .... 1... ..x.  auto_flush [4]
+   w    .... .... .... .... .... ...x .... ....  fetch_now [5]
+   w    .... .... .... .... .... ..x. .... ....  flush_now [6]
+   w    .... .... .... .... .... .x.. .... ....  incr_ptr [7]
+   r    .... .... .... .... .m.. .... .... ....  vlc_da_mask_active [8]
+   w    .... .... .... .... .1.. .... .... ....  vlc_da_mask_reset [9]
+   w    .... .... .... .... r... .... .... ....  vlc_reset [10]
+ r      .... .... .... vvvv .... .... .... ....  valid [11]
+ r      .... .... dddd .... .... .... .... ....  dirty [12]
+ r      .... ..ss .... .... .... .... .... ....  vlctl_sm [13]
+ r      ...1 .... .... .... .... .... .... ....  vld_ptr overflow [14]
+   w    .e.. .... .... .... .... .... .... ....  write-enable  [15]
+ r      .d.. .... .... .... .... .... .... ....  64MV pin  [16]
+ r/w    ..m. .... .... .... .... .... .... ....  vector depth [17]
+ r      t... .... .... .... .... .... .... ....  ram type [18]
+        .... 00.. .... .... ..00 0... .000 00..  &lt;reserved&gt;
+
+Notes:
+
+    This register controls the vector load cache and its status.
+    Write-enable for d[6:0] bits.  If 0, d[6:0] does not change.
+    Auto-fetch, if "1" causes prefetch of next cache block before it is needed.
+    Auto-flush, if "1" causes flush of "dirty" cache when required.
+    fetch_now; writing a "1" forces a fetch of the VLC from DRAM based on the
+        current value of VMC_VLD_PTR
+    flush_now; writing a "1" forces a flush from the VLC to DRAM based on the
+        current value of VMC_VLD_PTR
+    Increments VMC_VLD_PTR by 1.  If auto_fetch and/or auto_flush are enabled,
+        fetches and flushes occur at the appropriate cache boundaries, and cache
+        coherency is maintained.
+    VLC Mask Active; read-only; It is set by writing to VMC_VLC_DA_MASK, and indicates
+        that the mask will be applied on the next write to any of the VMC_VLC_DIRECT_ACCESS
+        registers (including the alt versions).
+    VLC Mask Reset; Write-only; Writing a "1" to this bit clears the Mask-Active
+        sticky-flag and cancels the pending usage of the mask register.
+    VLC reset; resets all control and status for VLC
+    "valid" bits for the 4 VLC blocks; a "1" means the cache block has valid
+        data, a "0" means the block does not contain valid data
+    "dirty" bits for the 4 VLC blocks; a "1" means the cache block has been written
+        with new data that has not yet been flushed to DRAM, a "0" means a flush of
+        this cache block is not required.
+    For debug only; value of the vector-load-control state machine
+    This bit is set when the VLD_PTR is incremented beyond the available vector memory
+	and is reset only by a "vlc_reset". Pattern load is inhibited by overflow.
+    This bit is write enable for mm field
+    This bit is 1 when the pin mem64n is pulled low allowing 64MV operation
+    This field sets the pattern loading depth before the overflow flag is set. 
+        0: 32M; 1:64M only allowed if mem64n pin is pulled low
+    This field indicates the type ram installed on the board. 
+        0: 1Gb; 1:2Gb
+
+
+
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[31:0]|RW| 0 |VMC_VLC_CSR: |
+    | | | |  |
+    | | | |  |
+    | | | |         dddd dddd dddd dddd dddd dddd dddd dddd |
+    | | | |         3322 2222 2222 1111 1111 1100 0000 0000 |
+    | | | | [R/W]   1098 7654 3210 9876 5432 1098 7654 3210 |
+    | | | | -----   ---------------------------------------   ------------------- |
+    | | | |    w    .... .... .... .... .... .... e... ....  write-enable [2] |
+    | | | |  r/w    .... .... .... .... .... .... 1... ...x  auto_fetch [3] |
+    | | | |  r/w    .... .... .... .... .... .... 1... ..x.  auto_flush [4] |
+    | | | |    w    .... .... .... .... .... ...x .... ....  fetch_now [5] |
+    | | | |    w    .... .... .... .... .... ..x. .... ....  flush_now [6] |
+    | | | |    w    .... .... .... .... .... .x.. .... ....  incr_ptr [7] |
+    | | | |    r    .... .... .... .... .m.. .... .... ....  vlc_da_mask_active [8] |
+    | | | |    w    .... .... .... .... .1.. .... .... ....  vlc_da_mask_reset [9] |
+    | | | |    w    .... .... .... .... r... .... .... ....  vlc_reset [10] |
+    | | | |  r      .... .... .... vvvv .... .... .... ....  valid [11] |
+    | | | |  r      .... .... dddd .... .... .... .... ....  dirty [12] |
+    | | | |  r      .... ..ss .... .... .... .... .... ....  vlctl_sm [13] |
+    | | | |  r      ...1 .... .... .... .... .... .... ....  vld_ptr overflow [14] |
+    | | | |    w    .e.. .... .... .... .... .... .... ....  write-enable  [15] |
+    | | | |  r      .d.. .... .... .... .... .... .... ....  64MV pin  [16] |
+    | | | |  r/w    ..m. .... .... .... .... .... .... ....  vector depth [17] |
+    | | | |  r      t... .... .... .... .... .... .... ....  ram type [18] |
+    | | | |         .... 00.. .... .... ..00 0... .000 00..  &lt;reserved&gt; |
+    | | | |  |
+    | | | | Notes: |
+    | | | |  |
+    | | | |     This register controls the vector load cache and its status. |
+    | | | |     Write-enable for d[6:0] bits.  If 0, d[6:0] does not change. |
+    | | | |     Auto-fetch, if "1" causes prefetch of next cache block before it is needed. |
+    | | | |     Auto-flush, if "1" causes flush of "dirty" cache when required. |
+    | | | |     fetch_now; writing a "1" forces a fetch of the VLC from DRAM based on the |
+    | | | |         current value of VMC_VLD_PTR |
+    | | | |     flush_now; writing a "1" forces a flush from the VLC to DRAM based on the |
+    | | | |         current value of VMC_VLD_PTR |
+    | | | |     Increments VMC_VLD_PTR by 1.  If auto_fetch and/or auto_flush are enabled, |
+    | | | |         fetches and flushes occur at the appropriate cache boundaries, and cache |
+    | | | |         coherency is maintained. |
+    | | | |     VLC Mask Active; read-only; It is set by writing to VMC_VLC_DA_MASK, and indicates |
+    | | | |         that the mask will be applied on the next write to any of the VMC_VLC_DIRECT_ACCESS |
+    | | | |         registers (including the alt versions). |
+    | | | |     VLC Mask Reset; Write-only; Writing a "1" to this bit clears the Mask-Active |
+    | | | |         sticky-flag and cancels the pending usage of the mask register. |
+    | | | |     VLC reset; resets all control and status for VLC |
+    | | | |     "valid" bits for the 4 VLC blocks; a "1" means the cache block has valid |
+    | | | |         data, a "0" means the block does not contain valid data |
+    | | | |     "dirty" bits for the 4 VLC blocks; a "1" means the cache block has been written |
+    | | | |         with new data that has not yet been flushed to DRAM, a "0" means a flush of |
+    | | | |         this cache block is not required. |
+    | | | |     For debug only; value of the vector-load-control state machine |
+    | | | |     This bit is set when the VLD_PTR is incremented beyond the available vector memory |
+    | | | | 	and is reset only by a "vlc_reset". Pattern load is inhibited by overflow. |
+    | | | |     This bit is write enable for mm field |
+    | | | |     This bit is 1 when the pin mem64n is pulled low allowing 64MV operation |
+    | | | |     This field sets the pattern loading depth before the overflow flag is set. |
+    | | | |         0: 32M; 1:64M only allowed if mem64n pin is pulled low |
+    | | | |     This field indicates the type ram installed on the board. |
+    | | | |         0: 1Gb; 1:2Gb |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+
+</Module>
+
+<Module name=VMC_VMM_64Meg, prefix=VMC_VMM_64Meg, kind=generic>
+Table: VMC_VMM_64Meg Control registers
+
+|Address  |Name                |Function                                                  |
+|0x4F54   |VMC_VMM_START_PTR   |VMC Vector Data Memory Manipulator Start Pointer Register |
+|0x4F58   |VMC_VMM_STOP_PTR    |VMC Vector Data Memory Manipulator Stop Pointer Register  |
+|0x4F60   |VMC_VMM_MEM_ERR_CNT |VMC Vector Data Memory Manipulator Error Count Register   |
+|0x4F64   |VMC_VMM_ERR_ADDR    |VMC Vector Data Memory Manipulator Error Count Register   |
+
+  <Register size=32>
+  
+  1:  VMC_VMM_START_PTR
+                                                                                                                           
+                                                                                                                              
+The VMC_VMM_START_PTR Register contains the address of the first memory word to be operated                                   
+on by a FILL memory, Read Modify Write (RMW) memory, Vector Memory Insert, or a Vector Memory                                 
+Delete operation. These operations proceed on cosecutive memory locations up-to and includeing                                
+the VMC_VMM_STOP_PTR Register memory address location.                                                                        
+ 
+* For Insert Vector and Delete Vector Operations the VMC_VMM_STOP_PTR must be greater than
+or equal to the VMC_VMM_START_PTR + 1
+
+* For Fill Memory and Read Modify Write Operations VMC_VMM_STOP_PTR must be greater than
+or equal to the VMC_VMM_START_PTR
+                                                                                                                                                                                                                                                         
+DD10963 only register 
+
+                                                                                                                        
+                                                                                                                              
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|RW| 0 |VMC_VMM_START_PTR: |
+    | | | |  |
+    | | | |  |
+    | | | | The VMC_VMM_START_PTR Register contains the address of the first memory word to be operated |
+    | | | | on by a FILL memory, Read Modify Write (RMW) memory, Vector Memory Insert, or a Vector Memory |
+    | | | | Delete operation. These operations proceed on cosecutive memory locations up-to and includeing |
+    | | | | the VMC_VMM_STOP_PTR Register memory address location. |
+    | | | |  |
+    | | | | * For Insert Vector and Delete Vector Operations the VMC_VMM_STOP_PTR must be greater than |
+    | | | | or equal to the VMC_VMM_START_PTR + 1 |
+    | | | |  |
+    | | | | * For Fill Memory and Read Modify Write Operations VMC_VMM_STOP_PTR must be greater than |
+    | | | | or equal to the VMC_VMM_START_PTR |
+    | | | |  |
+    | | | | DD10963 only register |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  2:  VMC_VMM_STOP_PTR
+                                                                                                                           
+                                                                                                                              
+The VMC_VMM_STOP_PTR Register contains the address of the last memory word to be operated                                     
+on by a FILL memory, Read Modify Write (RMW) memory, Vector Memory Insert, or a Vector Memory                                 
+Delete operation.                                                                                                             
+
+* For Insert Vector and Delete Vector Operations the VMC_VMM_STOP_PTR must be greater than
+or equal to the VMC_VMM_START_PTR + 1
+
+* For Fill Memory and Read Modify Write Operations VMC_VMM_STOP_PTR must be greater than
+or equal to the VMC_VMM_START_PTR                                                                                   
+
+DD10963 only register 
+
+                                                                                                                        
+                                                                                                                              
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|RW| 0 |VMC_VMM_STOP_PTR: |
+    | | | |  |
+    | | | |  |
+    | | | | The VMC_VMM_STOP_PTR Register contains the address of the last memory word to be operated |
+    | | | | on by a FILL memory, Read Modify Write (RMW) memory, Vector Memory Insert, or a Vector Memory |
+    | | | | Delete operation. |
+    | | | |  |
+    | | | | * For Insert Vector and Delete Vector Operations the VMC_VMM_STOP_PTR must be greater than |
+    | | | | or equal to the VMC_VMM_START_PTR + 1 |
+    | | | |  |
+    | | | | * For Fill Memory and Read Modify Write Operations VMC_VMM_STOP_PTR must be greater than |
+    | | | | or equal to the VMC_VMM_START_PTR |
+    | | | |  |
+    | | | | DD10963 only register |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  3:  VMC_VMM_MEM_ERR_CNT
+                                                                                                                           
+                                                                                                                              
+The VMC VMM Error Count Registers records the number of data miscompares during a Read Modify Write                           
+Operation up to 64Meg errors. The counter will not roll over and stops counting when it reaches 0x3ff_ffff.                 
+                                                                                                                              
+Everytime there is a miscompare between the VMC_VMM_EXP and the data read from memory, the                                    
+VMC_VMM_MEM_ERR_CNT increases by one.                                                                                         
+                                                                                                                              
+This register is writeable and readable. Write zeros to this register to clear it. It is also cleared by
+by system reset and by vmm_reset generated by writing to bit[7] of the VMC_VMM_CSR. 
+                                                                                                                              
+                                                                                                                              
+                                                                                                                        
+                                                                                                                              
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|RW| 0 |VMC_VMM_MEM_ERR_CNT: |
+    | | | |  |
+    | | | |  |
+    | | | | The VMC VMM Error Count Registers records the number of data miscompares during a Read Modify Write |
+    | | | | Operation up to 64Meg errors. The counter will not roll over and stops counting when it reaches 0x3ff_ffff. |
+    | | | |  |
+    | | | | Everytime there is a miscompare between the VMC_VMM_EXP and the data read from memory, the |
+    | | | | VMC_VMM_MEM_ERR_CNT increases by one. |
+    | | | |  |
+    | | | | This register is writeable and readable. Write zeros to this register to clear it. It is also cleared by |
+    | | | | by system reset and by vmm_reset generated by writing to bit[7] of the VMC_VMM_CSR. |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+  <Register size=32>
+  
+  4:  VMC_VMM_ERR_ADDR
+                                                                                                                           
+                                                                                                                              
+During a Read Modify Write Operation, the first miscompare between the VMC_VMM_EXP                                            
+and the data read from memory causes the memory address to be latched in this register.                                       
+                                                                                                                              
+DD10963 only register 
+
+                                                                                                                        
+                                                                                                                              
+
+  <BitField>
+  |BIT FIELD |R/W |RESET |DESCRIPTION |
+    |[25:0]|R| 0 |VMC_VMM_ERR_ADDR: |
+    | | | |  |
+    | | | |  |
+    | | | | During a Read Modify Write Operation, the first miscompare between the VMC_VMM_EXP |
+    | | | | and the data read from memory causes the memory address to be latched in this register. |
+    | | | |  |
+    | | | | DD10963 only register |
+    | | | |  |
+    | | | |  |
+    | | | |  |
+  </BitField>
+  
+  </Register>
+  
+
+</Module>
+
+
+</Fpga>

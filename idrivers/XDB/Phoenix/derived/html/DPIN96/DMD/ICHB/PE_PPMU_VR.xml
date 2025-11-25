@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_PPMU_VR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICHB
+    </page>
+    <address>
+      0x400190
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE PPMU Select Voltage Range Register                        
+          The DC levels are combined into 4 distinct groups, each
+          with its own range selection. There are 4 voltage ranges
+          within each group.
+          The realizable voltage range is restricted by the power
+          supply levels and headroom limitations, especially in VR2.
+          If a level is programmed beyond the recommended operating
+          conditions, saturation will occur and the actual DC level will
+          not match the desired programmed level.
+          Offset and Gain
+          Each individual DC level has an independent offset and gain
+          correction. These correction values allow the desired output
+          level to be loaded simultaneously across multiple pins
+          without having to correct for per pin errors.
+          --------------------------------------------------
+          Offset Code!Offset Value! Gain Code!Gain Value
+          -----------!------------!----------!-----------
+          0000H      ! +5.4% of FS! 0000H    ! 0.875
+          7FFFH      !      0     ! 7FFFH    ! 1.0
+          FFFFH      ! -5.4% of FS! FFFFH    ! 1.125
+          FS = Full scale of the selected range.
+          Device Under Test Ground
+          The actual ground reference level at the DUT may be
+          different than that used by the DAC reference. Therefore,
+          DUT_GND_0 and DUT_GND_1 provide a means of
+          tracking the destination ground, and making an additional
+          offset to the programmed level so the programmed level is
+          correct with respect to the DUT.
+    </register_description>
+    <bit_field name="VR_DRV" column="1">
+      <bit_mask>
+        0x00000007
+      </bit_mask>
+      <bitrange>
+        2:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_PPMU_VR[1:0] control the driver level ranging. There are
+            three useful ranges.
+            -------------------
+            VR_DRV[1:0]! Range
+            -----------!-------
+            00      ! VR0 Not Supported
+            01      ! VR1 Limited to &amp;lt; 6.5 volts by hardware
+            10      ! VR2 Not Supported
+            11      ! Not Used
+            -----------------------------------------------------------------------
+            VR_DRV[1,0]!Chart/Range/Resol  ! PE_LVL_DVH[15:0]  ! Prog Level  !  Vmid
+            -----------!-------------------!-------------------!-------------!------
+            00       !  VR0/4V/61uV      ! 0000H:FFFFH       !-0.5V:+3.5V  ! +1.5V
+            01       !  VR1/8V/122uV     ! 0000H:FFFFH       !-1.0V:+7V    ! +3.0V
+            10       !  VR2/16V/244uV    ! 0000H:FFFFH       !-2.0V:+14V   ! +6.0V
+            PE_PPMU_VR[2] enables CPU write in PE_PPMU_VR[1:0] and must be written
+            true to change the register.
+      </field_description>
+    </bit_field>
+    <bit_field name="VR_COMP" column="1">
+      <bit_mask>
+        0x00000038
+      </bit_mask>
+      <bitrange>
+        5:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_PPMU_VR[4:3] control the compare level ranging. There are
+            three useful ranges.
+            --------------------
+            VR_COMP[1:0]! Range
+            ------------!-------
+            00       ! VR0 Not Supported
+            01       ! VR1 Limited to &amp;lt; 6.5 volts by hardware
+            10       ! VR2 Not Supported
+            11       ! Not Used
+            -----------------------------------------------------------------------
+            VR_COMP[1,0]!Chart/Range/Resol  ! PE_LVL_DVH[15:0]  !   Level     !  Vmid
+            ------------!-------------------!-------------------!-------------!------
+            00        !  VR0/4V/61uV      ! 0000H:FFFFH       !-0.5V:+3.5V  ! +1.5V
+            01        !  VR1/8V/122uV     ! 0000H:FFFFH       !-1.0V:+7V    ! +3.0V
+            10        !  VR2/16V/244uV    ! 0000H:FFFFH       !-2.0V:+14V   ! +6.0V
+            PE_PPMU_VR[5] enables CPU write in PE_PPMU_VR[4:3]
+      </field_description>
+    </bit_field>
+    <bit_field name="VR_FV" column="1">
+      <bit_mask>
+        0x000001C0
+      </bit_mask>
+      <bitrange>
+        8:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_PPMU_VR[7:6] are used to control forced voltage ranging of
+            the PMU. There are three useful ranges. In forced current mode
+            this register has no effect.
+            --------------------
+            VR_DRV[1:0] ! Range
+            ------------!-------
+            00       ! VR0 Not Supported
+            01       ! VR1
+            10       ! VR2 Limited to &amp;lt; +12V volts by hardware
+            11       ! Not Used
+            -----------------------------------------------------------------------
+            VR_DRV[1,0]!Chart/Range/Resol  ! PE_LVL_DVH[15:0]  !   Level     !  Vmid
+            -----------!-------------------!-------------------!-------------!------
+            00       !  VR0/4V/61uV      ! 0000H:FFFFH       !-0.5V:+3.5V  ! +1.5V
+            01       !  VR1/8V/122uV     ! 0000H:FFFFH       !-1.0V:+7V    ! +3.0V
+            10       !  VR2/16V/244uV    ! 0000H:FFFFH       !-2.0V:+14V   ! +6.0V
+            PE_PPMU_VR[8] enables CPU write in PE_PPMU_VR[7:6]
+      </field_description>
+    </bit_field>
+    <bit_field name="VR_PPMU" column="1">
+      <bit_mask>
+        0x00000E00
+      </bit_mask>
+      <bitrange>
+        11:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_PPMU_VR[10:9] control ranging of the DACs associated with
+            the PPMU Comparator Thresholds. There are four useful ranges.
+            --------------------
+            VR_COMP[1:0]! Range
+            ------------!-------
+            00       ! VR0 Not Supported
+            01       ! VR1
+            10       ! VR2 Limited to &amp;lt; +12V volts by hardware
+            11       ! VIR
+            Comparators CVA-PPMU and CVB-PPMU should only use the VIR
+            range when measuring current (MI / ~MV = 1), and only use
+            VR0, VR1, or VR2 when measuring a voltage.
+            -----------------------------------------------------------------------
+            VR_COMP[1,0]!Chart/Range/Resol  ! PE_LVL_DVH[15:0]  !   Level     !  Vmid
+            ------------!-------------------!-------------------!-------------!------
+            00        !  VR0/4V/61uV      ! 0000H:FFFFH       !-0.5V:+3.5V  ! +1.5V
+            01        !  VR1/8V/122uV     ! 0000H:FFFFH       !-1.0V:+7V    ! +3.0V
+            10        !  VR2/16V/244uV    ! 0000H:FFFFH       !-2.0V:+14V   ! +6.0V
+            11        ! VIR/2V/30.5uV     ! 0000H:FFFFH       !-1.0V(Imin)
+            !+1V(IMax)    !+0.0V
+            PE_PPMU_VR[11] enables CPU write in PE_PPMU_VR[10:9]
+      </field_description>
+    </bit_field>
+  </register>

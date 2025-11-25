@@ -1,0 +1,928 @@
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_VerifyConfigurable
+ * Purpose:  This utility function verifies that the instrument is currently
+ *           in its Configuration state.  If the instrument is not in its 
+ *           Configuration state, the function returns the
+ *           @REPLACE[MacroPrefix]_ERROR_NOT_CONFIGURABLE error.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyConfigurable(ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    ViBoolean configurable = VI_TRUE;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this code to check that your instrument is configurable.  For 
+        more information on this function, see the NOTE REGARDING 
+        CONFIGURATION STATE at the top of this file.  The example code uses a
+        hidden attribute to see if the instrument is configurable.
+        
+        checkErr( Ivi_GetAttributeViBoolean(vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_CONFIGURABLE,
+                                            0, &configurable));
+        if (!configurable)
+            {
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_NOT_CONFIGURABLE,
+                            "Instrument is not in its Configuration State.");
+            }
+            
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_VerifyGenerating
+ * Purpose:  This utility function verifies that the instrument is currently
+ *           generating a signal.  If the instrument is in its Configuration
+ *           state, the function returns the @REPLACE[MacroPrefix]_ERROR_NOT_GENERATING 
+ *           error.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyGenerating(ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    ViBoolean configurable = VI_FALSE;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this code to check that your instrument is not currently 
+        configurable.  For more information on this function, see the NOTE REGARDING 
+        CONFIGURATION STATE at the top of this file.  The example code examines a
+        hidden attribute to see if the instrument is configurable.
+        
+        checkErr( Ivi_GetAttributeViBoolean(vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_CONFIGURABLE,
+                                            0, &configurable));
+        if (configurable)
+            {
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_NOT_GENERATING,
+                            "The Instrument is not generating a signal.");
+            }
+            
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_MarkConfigurable
+ * Purpose:  This utility function updates the instrument driver to indicate 
+ *           that the function generator is currently in its Configuration state.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkConfigurable(ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this code to record that the instrument is in its 
+        Configuration state.  For more information on this function, see the
+        NOTE REGARDING CONFIGURATION STATE at the top of this file.  The
+        example code examines updates a hidden attribute to indicate that the
+        instrument is configurable.
+        
+        checkErr( Ivi_SetAttributeViBoolean(vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_CONFIGURABLE,
+                                            0, VI_TRUE));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_MarkGenerating
+ * Purpose:  This utility function updates the instrument driver to indicate 
+ *           that the function generator has left the Configuration state and
+ *           is generating a signal.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkGenerating(ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this code to record that the that the function generator has
+        left the Configuration state and is generating a signal. For more
+        information on this function, see the NOTE REGARDING CONFIGURATION STATE
+        at the top of this file.  The example code updates a hidden
+        attribute to indicate that the instrument is not currently configurable.
+        
+        checkErr( Ivi_SetAttributeViBoolean(vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_CONFIGURABLE,
+                                            0, VI_FALSE));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_VerifyOutputMode
+ * Purpose:  This utility function verifies that the instrument is currently
+ *           in a specific output mode.  If the instrument is not in the
+ *           correct output mode, the function returns the
+ *           @REPLACE[MacroPrefix]_ERROR_INVALID_MODE error.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyOutputMode(ViSession vi, ViInt32 outputMode)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this code to check that your instrument is in the correct output
+        mode.  For more information on this function, see the NOTE REGARDING 
+        @REPLACE[MacroPrefix]_ATTR_OUTPUT MODE at the top of this file.  The example code
+        examines the @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE attribute to verify that the 
+        output mode is correct.
+        
+        ViInt32  actualMode, actualElab;
+        ViChar   errElab[BUFFER_SIZE];
+        ViString errMode[3] = {"Standard Waveform","Arbitrary Waveform",
+                               "Arbitrary Sequence"};
+        
+        switch (outputMode)
+            {
+            case @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC:
+                actualElab = 0;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB:
+                actualElab = 1;
+                break;
+            case @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ:
+                actualElab = 2;
+                break;
+            }
+        
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE,
+                                           0, &actualMode));
+        
+        sprintf(errElab, "The instrument must be in the %s mode.", errMode[actualElab]);
+        
+        if (outputMode != actualMode)
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_MODE, errElab);
+             
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CreateDriverWfmRecord
+ * Purpose:  This utility function creates a new array of waveform structures
+ *           and assigns a pointer to the array to the hidden attribute
+ *           @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE.  This function is
+ *           called from the @REPLACE[Prefix]_InitAttributes function as
+ *           part of the initialization of the driver.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_CreateDriverWfmRecord (ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32 maxNumWfms;
+    wfmNodePtr newWfmStruct;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxNumWfms));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)&newWfmStruct));
+    if (!newWfmStruct)
+        {
+        checkErr( Ivi_Alloc (vi, sizeof(wfmNode)*maxNumWfms,  (ViAddr *)(&newWfmStruct)));
+        checkErr( Ivi_SetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                          0, (ViAddr)newWfmStruct));
+        }
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetNumDefinedWaveforms
+ * Purpose:  This utility function returns the number of arbitrary waveforms
+ *           the user has created.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetNumDefinedWaveforms (ViSession vi, ViInt32 *numWfms)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  maxNumWfms, tmpNumWfms = 0;
+    ViInt16  i;
+    
+    wfmNodePtr wfmStruct = VI_NULL;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)(&wfmStruct)));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxNumWfms));
+                                       
+    /* Determine the current number of defined waveforms */
+    for (i = 0; i < maxNumWfms; i++)
+        {
+        if (wfmStruct[i].wfmSize)
+            tmpNumWfms++;
+        }
+Error:
+    if (error < VI_SUCCESS)
+        *numWfms = 0;
+    else
+        *numWfms = tmpNumWfms;    
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_VerifyWfmCreatable
+ * Purpose:  This utility function verifies that a user-specified waveform is
+ *           of valid size, that the data in the waveform is valid, and that
+ *           there is memory available for the new waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyWfmCreatable (ViSession vi, ViInt32 wfmSize,
+                                             ViReal64 wfmData[])
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32 maxWfms, currentWfms, wfmQuantum, minWfmSize, maxWfmSize, i;
+    ViChar  errElab[BUFFER_SIZE];
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxWfms));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WAVEFORM_QUANTUM,
+                                       0, &wfmQuantum));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MIN_WAVEFORM_SIZE,
+                                       0, &minWfmSize));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_WAVEFORM_SIZE,
+                                       0, &maxWfmSize));
+    checkErr( @REPLACE[Prefix]_GetNumDefinedWaveforms (vi, &currentWfms));
+    
+    if (currentWfms >= maxWfms)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_NO_WFMS_AVAILABLE,
+                        "There is not enough memory available to create a new waveform.");
+        
+    if ((wfmSize < minWfmSize) || (wfmSize > maxWfmSize) || (wfmSize % wfmQuantum))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WFM_LENGTH);
+       
+    for (i = 0; i < wfmSize; i++)
+        if ((fabs(wfmData[i])) > 1.0)
+            {
+            sprintf(errElab, "Element %d of the waveform is invalid.", i);
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_WFM_ELEMENT, errElab);
+            }
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetNewWfmInfo
+ * Purpose:  This utility function determines the handle for a new waveform
+ *           from the number of current user-defined waveforms.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetNewWfmInfo (ViSession vi, ViInt32 *wfmHandle,
+                                        ViChar wfmName[])
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    tmpHandle, maxWfms, i;
+    ViChar     tmpName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+    wfmNodePtr wfmRecord;
+   
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to determine a new waveform handle and name.
+        The example code uses the macro @REPLACE[MacroPrefix]_WFM_HANDLE_FROM_INDEX
+        to determine the next waveform handle, and the utility function
+        @REPLACE[MacroPrefix]_GetNewWfmName to determine a new waveform name.
+    
+     *============================================================END=CHANGE=*/
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)&wfmRecord));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxWfms));
+                                       
+    for (i = 0; i < maxWfms; i++)
+        {
+        if (!(wfmRecord[i].wfmSize))
+            {
+            tmpHandle = i;
+            break;
+            }
+        }
+
+    tmpHandle = @REPLACE[MacroPrefix]_WFM_HANDLE_FROM_INDEX(tmpHandle);
+    checkErr( @REPLACE[Prefix]_GetNewWfmName (vi, wfmRecord, maxWfms, tmpHandle, tmpName));
+    
+Error:
+    if (error < VI_SUCCESS)
+        {
+        *wfmHandle = VI_NULL;
+        wfmName = "\0";
+        }
+    else
+        {
+        *wfmHandle = tmpHandle;
+        strcpy (wfmName, tmpName);
+        }
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetNewWfmName
+ * Purpose:  This utilitiy function determines a name for a new arbitrary waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetNewWfmName (ViSession vi, wfmNodePtr wfmRecord,  
+                                        ViInt32 numWfms, ViInt32 wfmHandle,
+                                        ViChar wfmName[])
+{
+    ViInt32   i;
+    ViChar   tmpName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+    ViBoolean nameExists = VI_TRUE;
+    
+    /*=CHANGE:=============================================================*
+        Modify the code below to determine a name for the new waveform.  The
+        code attempts to name the waveform "ARB<handle>", where <handle> is
+        the ASCII representation of the value of the waveform handle.  If an
+        existing waveform already uses this name, the function attempts to name
+        the new waveform "ARB<handle + 1>".  The function continues to search
+        for a new name by incrementing the handle until it finds a name that
+        is not in use by an existing waveform.
+     *==========================================================END=CHANGE=*/
+
+    while (nameExists)
+        {
+        nameExists = VI_FALSE;
+        sprintf (tmpName, "ARB%d", wfmHandle);
+        for (i = 0; i < numWfms; i++)
+            {
+            if (!strncmp (tmpName, wfmRecord[i].wfmName, (@REPLACE[MacroPrefix]_VAL_NAME_LENGTH - 1)))
+                {
+                nameExists = VI_TRUE;
+                wfmHandle++;
+                break;
+                }
+            }
+        
+        if (!nameExists)
+            strcpy (wfmName, tmpName);
+        }
+    return VI_SUCCESS;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_UpdateDriverWfmRecord
+ * Purpose:  This utility function updates an element of an existing waveform
+ *           data structure to reflect a newly created waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_UpdateDriverWfmRecord (ViSession vi, 
+                                                ViInt32 wfmHandle, ViInt32 wfmSize,
+                                                ViChar wfmName[])
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index;
+    wfmNodePtr wfmRecord;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)&wfmRecord));
+    index = @REPLACE[MacroPrefix]_WFM_INDEX_FROM_HANDLE(wfmHandle);
+    wfmRecord[index].wfmSize = wfmSize;
+    strcpy (wfmRecord[index].wfmName, wfmName);
+    
+Error:                     
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_WfmExists
+ * Purpose:  This utilitiy function checks whether a waveform exists.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_WfmExists (ViSession vi, ViInt32 wfmHandle, ViBoolean *wfmExists)
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index, maxWfms;
+    wfmNodePtr wfmRecord;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)&wfmRecord));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxWfms));
+    
+    if ((wfmHandle >= (@REPLACE[MacroPrefix]_VAL_FIRST_WAVEFORM_HANDLE + maxWfms)) ||
+        (wfmHandle < (@REPLACE[MacroPrefix]_VAL_FIRST_WAVEFORM_HANDLE)))
+        *wfmExists = VI_FALSE;
+    else
+        {
+        index =  @REPLACE[MacroPrefix]_WFM_INDEX_FROM_HANDLE(wfmHandle);
+        *wfmExists = (!!(wfmRecord[index].wfmSize));
+        }
+
+Error:
+    if (error < VI_SUCCESS)
+        *wfmExists = VI_FALSE;
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_WfmInSeq
+ * Purpose:  This utilitiy function checks whether a waveform is used 
+ *           in any sequences.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_WfmInSeq (ViSession vi, ViInt32 wfmHandle)
+{
+    ViStatus   error = VI_SUCCESS;
+    seqNodePtr seqStructPtr;
+    ViInt32    maxNumSeqs, seqIndex, wfmIndex;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)&seqStructPtr));  
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxNumSeqs));
+    for (seqIndex = 0; seqIndex < maxNumSeqs; seqIndex++)
+        {
+        if (seqStructPtr[seqIndex].seqLength)
+            {
+            for (wfmIndex = 0; wfmIndex < seqStructPtr[seqIndex].seqLength; wfmIndex++)
+                {
+                if (seqStructPtr[seqIndex].wfmHandles[wfmIndex] == wfmHandle)
+                    {
+                    viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_WFM_IN_USE, 
+                                    "The waveform is used in an existing sequence.");
+                    }
+                }
+            }
+        }
+        
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWfmNameFromHandleUtil
+ * Purpose:  This utilitiy function returns the name of a waveform by locating
+ *           it in memory from its handle.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetWfmNameFromHandleUtil (ViSession vi, ViInt32 wfmHandle,
+                                                   ViInt32 arraySize, ViChar wfmName[])
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index;
+    ViBoolean  wfmExists;
+    wfmNodePtr wfmRecord;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)(&wfmRecord)));
+    index = @REPLACE[MacroPrefix]_WFM_INDEX_FROM_HANDLE(wfmHandle);
+    
+    checkErr( @REPLACE[Prefix]_WfmExists (vi, wfmHandle, &wfmExists));
+    if (!wfmExists)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM,
+                    "The waveform does not exist.");
+        
+    if (arraySize > @REPLACE[MacroPrefix]_VAL_NAME_LENGTH)
+        arraySize = @REPLACE[MacroPrefix]_VAL_NAME_LENGTH;
+    else if (arraySize < @REPLACE[MacroPrefix]_VAL_NAME_LENGTH)
+        error = @REPLACE[MacroPrefix]_VAL_NAME_LENGTH;
+        
+    strncpy (wfmName, wfmRecord[index].wfmName, arraySize);
+    wfmName[arraySize] = VI_NULL;
+    
+Error:
+    return error;
+}
+
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWfmHandleFromNameUtil
+ * Purpose:  This utilitiy function returns the handle of a waveform by locating
+ *           it in memory from its name.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetWfmHandleFromNameUtil (ViSession vi, ViConstString wfmName,
+                                                   ViInt32 *wfmHandle)
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    i, maxWfms;
+    ViBoolean  wfmExists;
+    wfmNodePtr wfmRecord;
+        
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)(&wfmRecord)));
+    
+    for (i = 0; i < maxWfms; i++)
+        {
+        if (!strncmp (wfmName, wfmRecord[i].wfmName, @REPLACE[MacroPrefix]_VAL_NAME_LENGTH))
+            {
+            wfmExists = VI_TRUE;
+            break;
+            }
+        }
+    if (wfmExists)
+        *wfmHandle = @REPLACE[MacroPrefix]_WFM_HANDLE_FROM_INDEX(i - 1);
+    else
+        {                              
+        *wfmHandle = VI_NULL;
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM,
+                        "The waveform name you specified was not found.");
+        }
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ClearDriverWfmRecord
+ * Purpose:  This utility function clears the data in an existing waveform
+ *           data structure.  If the waveform's handle parameter is
+ *           @REPLACE[MacroPrefix]_VAL_ALL_WAVEFORMS, the function clears the
+ *           data in all waveform data structures for the session.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ClearDriverWfmRecord (ViSession vi, ViInt32 wfmHandle)
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index, maxWfms;
+    wfmNodePtr wfmRecord;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxWfms));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)&wfmRecord));
+    
+    if (wfmHandle == @REPLACE[MacroPrefix]_VAL_ALL_WAVEFORMS)
+        {
+        memset (wfmRecord, 0, (sizeof(wfmNode)*maxWfms));
+        }
+    else
+        {
+        index = @REPLACE[MacroPrefix]_WFM_INDEX_FROM_HANDLE(wfmHandle);
+        wfmRecord[index].wfmSize = 0;
+        wfmRecord[index].wfmName[0] = '\0';
+        }
+       
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CreateDriverSeqRecord
+ * Purpose:  This utilitiy function creates a new array of sequence structures
+ *           and assigns a pointer to the array to the hidden attribute
+ *           @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE.  This function is
+ *           called as from the @REPLACE[Prefix]_InitAttributes function as
+ *           part of the initialization of the driver.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_CreateDriverSeqRecord (ViSession vi)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32 maxNumSeqs;
+    seqNodePtr newSeqStruct;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxNumSeqs));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)&newSeqStruct));
+    if (!newSeqStruct)
+        {
+        checkErr( Ivi_Alloc (vi, sizeof(seqNode)*maxNumSeqs,  (ViAddr *)(&newSeqStruct)));
+        checkErr( Ivi_SetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr)newSeqStruct));
+        }
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_VerifySeqCreatable
+ * Purpose:  This utility function verifies that a user-specified sequence is
+ *           of valid length, that the waveform handles and loop counts are
+ *           valid, and that there is memory available for the new sequence.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifySeqCreatable (ViSession vi, ViInt32 seqLength,
+                                             ViInt32 wfmHandle[],
+                                             ViInt32 wfmLoopCount[])
+{
+    ViStatus  error = VI_SUCCESS;
+    ViInt32   maxSeqs, maxLoopCount, minSeqLength, maxSeqLength, currentSeqs, i;
+    ViChar    errElab[BUFFER_SIZE];
+    ViBoolean wfmExists;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxSeqs));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_LOOP_COUNT,
+                                       0, &maxLoopCount));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MIN_SEQUENCE_LENGTH,
+                                       0, &minSeqLength));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_SEQUENCE_LENGTH,
+                                       0, &maxSeqLength));
+    checkErr( @REPLACE[Prefix]_GetNumDefinedSequences (vi, &currentSeqs));
+    
+    if (currentSeqs >= maxSeqs)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_NO_SEQS_AVAILABLE,
+                        "There is not enough memory available to create a new sequence.");
+        
+    if ((seqLength < minSeqLength) || (seqLength > maxSeqLength))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SEQ_LENGTH);
+       
+    for (i = 0; i < seqLength; i++)
+        {
+        checkErr( @REPLACE[Prefix]_WfmExists (vi, wfmHandle[i], &wfmExists));
+        if (!wfmExists)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+        if (wfmLoopCount[i] > maxLoopCount)
+            {
+            sprintf (errElab, "Element %d of the loop count array is invalid.", i);
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_LOOP_COUNT, errElab);
+            }
+        }
+        
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetNewSeqInfo
+ * Purpose:  This utility function determines the handle and name for a new
+ *           sequence from the number of current user-defined sequences.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetNewSeqInfo (ViSession vi, ViInt32 *seqHandle,
+                                        ViChar seqName[])
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    tmpHandle, maxSeqs, i;
+    ViChar     tmpName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+    seqNodePtr seqRecord;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to determine a new sequence handle.  The example
+        code uses the utility function @REPLACE[Prefix]_GetNumDefinedSequences
+        and the macro @REPLACE[MacroPrefix]_SEQ_HANDLE_FROM_INDEX to determine
+        the next sequence handle.
+    
+     *============================================================END=CHANGE=*/
+
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)&seqRecord));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxSeqs));
+                                       
+    for (i = 0; i < maxSeqs; i++)
+        {
+        if (!(seqRecord[i].seqLength))
+            {
+            tmpHandle = i;
+            break;
+            }
+        }
+
+    tmpHandle = @REPLACE[MacroPrefix]_SEQ_HANDLE_FROM_INDEX(tmpHandle);
+    checkErr( @REPLACE[Prefix]_GetNewSeqName (vi, seqRecord, maxSeqs, tmpHandle, tmpName));
+ 
+Error:
+    if (error < VI_SUCCESS)
+        {
+        *seqHandle = VI_NULL;
+        seqName = "\0";
+        }
+    else
+        {
+        *seqHandle = tmpHandle;
+        strcpy (seqName, tmpName);
+        }
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetNewSeqName
+ * Purpose:  This utility function determines a name for a new arbitrary waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetNewSeqName (ViSession vi, seqNodePtr seqRecord,  
+                                        ViInt32 maxSeqs, ViInt32 seqHandle,
+                                        ViChar seqName[])
+{
+    ViInt32   i;
+    ViChar   tmpName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+    ViBoolean nameExists = VI_TRUE;
+    
+    /*=CHANGE:=============================================================*
+        Modify the code below to determine a name for the new sequence.  The
+        code attempts to name the sequence "SQ<handle>", where <handle> is
+        the ASCII representation of the value of the sequence handle.  If an
+        existing sequence already uses this name, the function attempts to name
+        the new sequence "SQ<handle + 1>".  The function continues to search
+        for a new name by incrementing the handle until it finds a name that
+        is not in use by an existing sequence.
+     *==========================================================END=CHANGE=*/
+
+    while (!nameExists)
+        {
+        nameExists = VI_FALSE;
+        sprintf (tmpName, "SQ%d", seqHandle);
+        for (i = 0; i < maxSeqs; i++)
+            {
+            if (!strncmp (tmpName, seqRecord[i].seqName, @REPLACE[MacroPrefix]_VAL_NAME_LENGTH))
+                {
+                nameExists = VI_TRUE;
+                seqHandle++;
+                break;
+                }
+            }
+        if (!nameExists)
+            strcpy (seqName, tmpName);
+        }
+        
+    return VI_SUCCESS;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetNumDefinedSequences
+ * Purpose:  This utility function returns the number of arbitrary sequences
+ *           the user has created.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetNumDefinedSequences (ViSession vi, ViInt32 *numSeqs)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  maxNumSeqs, tmpNumSeqs = 0;
+    ViInt16  i;
+    
+    seqNodePtr seqStruct = VI_NULL;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WFM_STRUCTURE,
+                                      0, (ViAddr *)&seqStruct));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVEFORMS,
+                                       0, &maxNumSeqs));
+                                       
+    /* Determine the current number of defined waveforms */
+    for (i = 0; i < maxNumSeqs; i++)
+        {
+        if (seqStruct[i].seqLength)
+            tmpNumSeqs++;
+        }
+Error:
+    if (error < VI_SUCCESS)
+        *numSeqs = 0;
+    else
+        *numSeqs = tmpNumSeqs;    
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_UpdateDriverSeqRecord
+ * Purpose:  This utility function updates an element of an existing sequence
+ *           data structure to reflect a newly created sequence.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_UpdateDriverSeqRecord (ViSession vi, 
+                                                ViInt32 seqHandle,
+                                                ViInt32 seqLength,
+                                                ViInt32 wfmHandle[],
+                                                ViChar  seqName[])
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index;
+    seqNodePtr seqRecord;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)&seqRecord));
+    index = @REPLACE[MacroPrefix]_SEQ_INDEX_FROM_HANDLE(seqHandle);
+    
+    seqRecord[index].seqLength = seqLength;
+    checkErr( Ivi_Alloc (vi, sizeof(ViInt32)*seqLength, (ViAddr *)(&(seqRecord[index].wfmHandles))));
+    memcpy (seqRecord[index].wfmHandles, wfmHandle, (sizeof(ViInt32)*seqLength));
+    strcpy (seqRecord[index].seqName, seqName);
+    
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_SeqExists
+ * Purpose:  This utility function checks whether a particular sequence exists.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_SeqExists (ViSession vi, ViInt32 seqHandle, ViBoolean *seqExists)
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index, maxSeqs;
+    seqNodePtr seqRecord;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)(&seqRecord)));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxSeqs));
+    index = @REPLACE[MacroPrefix]_SEQ_INDEX_FROM_HANDLE(seqHandle);
+    
+    if ((seqHandle >= (@REPLACE[MacroPrefix]_VAL_FIRST_SEQUENCE_HANDLE + maxSeqs)) ||
+        (seqHandle < (@REPLACE[MacroPrefix]_VAL_FIRST_SEQUENCE_HANDLE)))
+        *seqExists = VI_FALSE;
+    else
+        {
+        index =  @REPLACE[MacroPrefix]_SEQ_INDEX_FROM_HANDLE(seqHandle);
+        *seqExists = (!!(seqRecord[index].seqLength));
+        }
+
+Error:
+    if (error < VI_SUCCESS)
+        *seqExists = VI_FALSE;
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetSeqNameFromHandleUtil
+ * Purpose:  This utility function returns the name of a sequence by locating
+ *           it in memory from its handle.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetSeqNameFromHandleUtil (ViSession vi, ViInt32 seqHandle, 
+                                                   ViInt32 arraySize, ViChar seqName[])
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index;
+    ViBoolean  seqExists;
+    seqNodePtr seqRecord;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)(&seqRecord)));
+    index = @REPLACE[MacroPrefix]_SEQ_INDEX_FROM_HANDLE(seqHandle);
+    
+    checkErr( @REPLACE[Prefix]_SeqExists (vi, seqHandle, &seqExists));
+    if (!seqExists)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_SEQUENCE,
+                        "The sequence handle you specified was not found.");
+    
+    if (arraySize > @REPLACE[MacroPrefix]_VAL_NAME_LENGTH)
+        arraySize = @REPLACE[MacroPrefix]_VAL_NAME_LENGTH;
+    else if (arraySize < @REPLACE[MacroPrefix]_VAL_NAME_LENGTH)
+        error = @REPLACE[MacroPrefix]_VAL_NAME_LENGTH;
+   
+    strncpy (seqName, seqRecord[index].seqName, arraySize);
+    seqName[arraySize] = VI_NULL;
+    
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetSeqHandleFromNameUtil
+ * Purpose:  This utility function returns the handle of a sequence by locating
+ *           it in memory from its name.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetSeqHandleFromNameUtil (ViSession vi, ViConstString seqName,
+                                                   ViInt32 *seqHandle)
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    i, maxSeqs;
+    ViBoolean  seqExists;
+    seqNodePtr seqRecord;
+        
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)(&seqRecord)));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                       0, &maxSeqs));
+                                       
+    for (i = 0; i < maxSeqs; i++)
+        {
+        if (!strncmp (seqName, seqRecord[i].seqName, @REPLACE[MacroPrefix]_VAL_NAME_LENGTH))
+            {
+            seqExists = VI_TRUE;
+            break;
+            }
+        }
+    if (seqExists)
+        *seqHandle = @REPLACE[MacroPrefix]_SEQ_HANDLE_FROM_INDEX(i);
+    else
+        {
+        *seqHandle = VI_NULL;
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_INVALID_SEQUENCE,
+                        "The sequence name you specified was not found.");
+        }
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ClearDriverSeqRecord
+ * Purpose:  This utility function clears the data in an existing sequence
+ *           data structure.  If the sequence handle parameter is
+ *           @REPLACE[MacroPrefix]_VAL_ALL_SEQUENCES, the function clears the
+ *           data in all sequence data structures for the session.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ClearDriverSeqRecord (ViSession vi, ViInt32 seqHandle)
+{
+    ViStatus   error = VI_SUCCESS;
+    ViInt32    index, maxSeqs;
+    seqNodePtr seqRecord;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES,
+                                           0, &maxSeqs));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SEQ_STRUCTURE,
+                                      0, (ViAddr *)&seqRecord));
+    
+    if (seqHandle == @REPLACE[MacroPrefix]_VAL_ALL_SEQUENCES)
+        {
+        for (index = 0; index < maxSeqs; index++)
+            {
+            checkErr( Ivi_Free (vi, seqRecord[index].wfmHandles));
+            }
+        memset (seqRecord, 0, sizeof(seqNode)*maxSeqs);
+        }
+    else
+        {
+        index = @REPLACE[MacroPrefix]_SEQ_INDEX_FROM_HANDLE(seqHandle);
+        checkErr( Ivi_Free (vi, seqRecord[index].wfmHandles));
+        seqRecord[index].seqLength = 0;
+        seqRecord[index].seqName[0] = '\0';
+        }
+       
+Error:
+    return error;
+}
+

@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="ADC_DATA">
+    <segment>
+      BIG
+    </segment>
+    <page>
+      MSB
+    </page>
+    <address>
+      0x41
+    </address>
+    <size>
+      16
+    </size>
+    <register_description>
+      MSB ADC Data Sample Register                                
+          This register resides in the MSB FPGA.
+          A write to this register will request a sample from the ADC then if bit 13 of MSB_ADC_CONFIG_REG is 1, the update to the ADC will occur.
+          When reading from this register, the data is only valid if bits 15 + 14 are at a logic high state.
+          Note there's also a gain/scale and offset applied to all 8 channels of ADCs with each channel has its unique gain and offset. The measure
+          voltage is computed as (ADC code*LSB + Offset) * Gain Below table shows the gain and offset of all 8 channels.
+          |ADC       |Name                  |Nom. ADC             |LSB                    |Offset                 |Gain                |Measured Voltage      |
+          |Chan      |                      |Code (dec)           |Volts/code             |                       |                    |                      |
+          |0         |P3.3V                 |13,199               |4.096V/0x3FFF          |0V                     |1                   |3.3V                  |
+          |          |                      |                     |=0.000250015           |                       |                    |                      |
+          |1         |P2.5V                 |9,999                |0.000250015            |0V                     |1                   |2.5V                  |
+          |2         |P1.2V                 |4,800                |0.000250015            |0V                     |1                   |1.25V                 |
+          |3         |P6V                   |11,999               |0.000250015            |0V                     |2                   |6V                    |
+          |4         |N7.5V_M1              |8,461                |0.000250015            |[-5V*10K/13K]          |[13K/3K]            |-7.5V                 |
+          |          |                      |                     |                       |-3.846154              |4.333               |                      |
+          |5         |N7.5V_M1              |8,461                |0.000250015            |-3.846154              |4.333               |-7.5V                 |
+          |6         |N7.5V_M1              |8,461                |0.000250015            |-3.846154              |4.333               |-7.5V                 |
+          |7         |N7.5V_M1              |8,461                |0.000250015            |-3.846154              |4.333               |-7.5V                 |
+    </register_description>
+    <bit_field name="MSB_ADC_SOFTINIT_DONE" column="1">
+      <bit_mask>
+        0x8000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1: Software Initialization complete
+            0: need to write to register 0x40 then 0x41 twice each for a proper initialization as specified
+            in the ad7949 spec.  When writing to this register, need to wait for DV (bit[14])
+      </field_description>
+    </bit_field>
+    <bit_field name="MSB_ADC_DATVAL" column="1">
+      <bit_mask>
+        0x4000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1 : Data is valid for current sample
+            0: Data is not yet valid for current sample
+      </field_description>
+    </bit_field>
+    <bit_field name="MSB_ADC_DATA" column="1">
+      <bit_mask>
+        0x3FFF
+      </bit_mask>
+      <bitrange>
+        13:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ADC Data returned when DV is asserted. LSB is 0.000250015.
+      </field_description>
+    </bit_field>
+  </register>

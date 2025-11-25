@@ -1,0 +1,62 @@
+
+#
+# Copyright (c) 1996,1997, by Sun Microsystems, Inc.
+# All Rights Reserved
+#
+#ident	"@(#)Makefile.driver	1.13	97/04/04 SMI"
+#
+
+#
+# Build Rules
+#
+CPPFLAGS += -I.
+CFLAGS += $(K_CFLAGS)
+
+INS=/usr/sbin/install
+DIRMODE=777
+
+ARCH_OBJS= $(OBJS:%=$(INST)/%)
+ARCH_MOD = $(MOD:%=$(INST)/$(MOD))
+
+MOD_SH= add.sh remove.sh
+
+$(MOD): $(ARCH_MOD)
+
+$(ARCH_MOD): $(ARCH_OBJS)
+	ld -r -o $(ARCH_MOD) $(ARCH_OBJS)
+
+$(INST)/%.o: %.c
+	$(INS) -s -d -m $(DIRMODE) $(INST)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+
+#
+# Lint rules
+#
+LINT_OBJ= $(OBJS:%.o=%.ln)
+# LINT_UNIX= llib-lunix.ln
+LINTFLAGS += $(K_CFLAGS) -D$(REL)
+
+lint: ${LINT_OBJ}
+
+$(LINT_OBJ): $(@:%.ln=%.c)
+	@($(LHEAD) $(LINT) $(LINTARGS) $(LINTFLAGS) $(@:%.ln=%.c) $(LTAIL))
+	@(echo "\n$@ (linting against unix)"; $(LINT) -umsn $@ $(LINT_UNIX) | grep $(@:%.ln=%)) | egrep -v "(_init|_fini|_info)"
+
+#
+# DDICT Rules
+#
+DDICT_FILES= ${OBJS:%.o=%.ddict}
+DDICTFLAGS += -q $(K_CFLAGS) -r2.6 -p $(INST)
+
+ddict: $(DDICT_FILES)
+
+${DDICT_FILES}:
+	@($(LHEAD) $(DDICT) $(DDICTFLAGS) $(@:%.ddict=%.c)))
+
+#
+# Clean Rules
+#
+clean:
+	\rm -f $(INST)/$(MOD) $(ARCH_OBJS)
+

@@ -1,0 +1,349 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PG_URAM12">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      OMNIL
+    </page>
+    <address>
+      0x70000
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Uram 12                                                                      
+          Decode LSW information
+          UR_LD_DAT0[12:0] = vp channel selection
+          UR_LD_DAT0[13]  = Switch ASIC Mux0 select line value
+          UR_LD_DAT0[14]  = Switch ASIC Mux1 select line value
+          The Mux0 and Mux1 signals will have a 64ns setup time before clock.
+          The Mux0 and Mux1 signals will remain at current state after clock.
+          The control Mux0 and Mux1 setup and clock pulse width
+          are controled by the DB_DECODE_sw_asci_timing_config_reg.
+          Decode LCOM information
+          The Omni ASIC has a communication RAM to store counter values in a stack like
+          register file during a patgen burst.  This information is later readback
+          through the databus.  The Communication RAM is 1K deep and 40 bits wide.
+          The UR_LD_DAT0 bits are defined as follows:
+          UR_LD_DAT0[15:0]   = Address to communication RAM (Only 10 bits are connected to real hw)
+          UR_LD_DAT0[16]     = 0=use UR_LD_DAT0[9:0] as address, 1=use last address plus one
+          UR_LD_DAT0[21:17]  = source of data to store
+          0_0000 Store counter group "a"
+          0_0001 Store counter group "b"
+          0_0010 Store counter group "c"
+          0_0011 Store counter group "d"
+          0_0100 Store counter group "e"
+          0_0101 Store counter group "f"
+          0_0110 Store loop counter 0
+          0_0111 Store loop counter 1
+          0_1000 Store loop counter 2
+          0_1001 Store loop counter 3
+          0_1010 Store PG_URAM_ADD
+          0_1011 Store cycle counter
+          0_1100 Store repeat counter
+          0_1101 Store refresh counter
+          0_1110 Store subroutine stack address
+          0_1111 Store lvm start address
+          1_0000 Store lvm cycle counter
+          1_0001 Store match counter
+          1_0010 Store flag register
+          1_0011 Store dut fail register and/or dead dut register (Note: see PG_URAM5 for more info)
+          Each Omni ASIC only needs to contain 10-bits of the communication RAM.
+          See DB_DECODE_communication_ram_mux_sel to configur each Omni ASIC.
+          Decode LANC information
+          The UR_LD_DAT0 bits are defined as folows:
+          UR_LD_DAT0[20:0]                    = Address to PAC &amp;amp; SAC
+          UR_LD_DAT1[4:0] + UR_LD_DAT0[31:21] = Data to PAC &amp;amp; SAC
+          UR_LD_DAT1[5]                       = 1=Write, 0=Read
+    </register_description>
+    <bit_field name="UR_MAT" column="1">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This field is a dedicated match count.
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_CG" column="1">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Branch on counter group S0 equal S1.
+            See PG_URAM0 for S0 and S1 selections.
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_LD_OPC" column="1">
+      <bit_mask>
+        0x003E0000
+      </bit_mask>
+      <bitrange>
+        21:17
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        LCE
+            load Data[39:0] into counter group Enable Register always at EOC
+            LCP
+            load Data[39:0] into counter group Preset Register always at EOC
+            LCI
+            load Data[39:0] into counter group Index Register always at EOC
+            LCC
+            load Data[39:0] into counter group Compare Register always at EOC
+            LC
+            load Data[39:0] into counter group Counter at BOC by default
+            LRP
+            load Data[31:0] into Repeat Counter at BOC by default
+            LLC
+            load Data[31:0] into Loop Counter at BOC by default
+            LRR
+            load Data[31:0] into Refresh Preset Register &amp;amp; Refresh
+            Counter always at BOC
+            LIA
+            load Data[15:0] into Refresh Interupt Address always at BOC
+            LCYC
+            load Data[31:0] into Cycle Counter always at BOC
+            LCYCC
+            load Data[31:0] into Cycle Counter Compare at BOC by default
+            LCOM
+            load Data[39:0] into Communication RAM always at BOC
+            LSF
+            load Data[39:0] into Set Flag Register always at BOC
+            LCF
+            load Data[39:0] into Clear Flag Register always at BOC
+            LFE
+            load Data[39:0] into Flag Enable Register
+            (for branch on flag) at BOC by default
+            LSW
+            load Data[14:0] into Switch ASIC mux control at BOC by default.
+            Refer to notes.
+            LANC
+            1.launch omni-anc db operation
+            2.Provide data for omni-anc db operation:
+            	Field[20:00] - anc address
+            	Field[36:21] - anc data
+            	Bit[37]      - anc wr/rd(low) operation
+            3. Always at BOC
+            LBBR
+            load Data[5:0] to control writing data into
+            PG_BAD_BLK_RAM0 and PG_BAD_BLK_RAM1 at BOC by default.
+            Decode 6-bit: bit[5:0]
+            bit[5]:   PG_BAD_BLK_RAM1 write enable.
+            bit[4:3]: PG_BAD_BLK_RAM1 op-decode.
+            bit[2]:   PG_BAD_BLK_RAM0 write enable.
+            bit[1:0]: PG_BAD_BLK_RAM0 op-decode.
+            bit[4:3]   OPERATION
+            0     0  write "0" to corresponding RAM1.
+            0     1  write "1" to corresponding RAM1.
+            1     0  write "Live Fail" ONLY to RAM1.
+            1     1  write output of flex gate to RAM1.
+            bit[1:0]   OPERATION
+            0     0  write "0" to corresponding RAM0.
+            0     1  write "1" to corresponding RAM0.
+            1     0  write "Live Fail" ONLY to RAM0.
+            1     1  write output of flex gate to RAM0.
+            LDRAM
+            Load Data[31:0] into DRAM_Start_Addr register.
+            Generate DRAM enable and direct DRAM address from URAM6 to EMU address bus.
+            LMDR
+            use along with bit[8] and bit[17] of load Data
+            to enable direct load of load Data[7:0] to
+            PG_MD_FDUT and/or load Data[16:9] to PG_MD_DDUT,
+            at EOC.
+            It bypasses the mux controlled by SETs that
+            also allow a data load to the fail dut and dead
+            dut registers. The reason to use the direct data
+            load is that one doesn't have to bother with setting
+            values to SETs before one can load both registers.
+            Decode 18-bit: bit[17:0]
+            bit[17]:   PG_MD_DDUT enable direct load.
+            bit[16:9]: PG_MD_DDUT load data.
+            bit[8]:    PG_MD_FDUT enable direct load.
+            bit[7:0]:  PG_MD_FDUT load data.
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_EM_CFG_SEL" column="1">
+      <bit_mask>
+        0x00C00000
+      </bit_mask>
+      <bitrange>
+        23:22
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Select one of four configuration depend emu fifo control registers.
+            These registers are:
+            PG_EM_FF_DAT_MX0(1,2,3)
+            PG_EM_FF_ES_MX0(1,2,3)
+            PG_EM_ACT0(1,2,3)
+            Allow swith on the fly between one of four posible configuration
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_DRAM_BZ" column="1">
+      <bit_mask>
+        0x01000000
+      </bit_mask>
+      <bitrange>
+        24:24
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable branch condition when PG_BRA_DRAM_BZ
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_NO_DRAM_BZ" column="1">
+      <bit_mask>
+        0x02000000
+      </bit_mask>
+      <bitrange>
+        25:25
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable branch condition when PG_BRA_NO_DRAM_BZ
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_REF_LD_EN" column="1">
+      <bit_mask>
+        0x04000000
+      </bit_mask>
+      <bitrange>
+        26:26
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable refresh_counter load from PG_REF_PRE
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_REF_CNT_EN" column="1">
+      <bit_mask>
+        0x08000000
+      </bit_mask>
+      <bitrange>
+        27:27
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable refresh down count
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_EM0_ECR" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable branch on PG_BRA_EM0_ECR
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_NO_EM0_ECR" column="1">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable branch on not PG_BRA_EM0_ECR
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_EM1_ECR" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable branch on PG_BRA_EM1_ECR
+      </field_description>
+    </bit_field>
+    <bit_field name="UR_BRA_NO_EM1_ECR" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Enable branch on UR_BRA_NO_EM1_ECR
+      </field_description>
+    </bit_field>
+  </register>

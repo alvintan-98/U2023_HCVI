@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="AUX_MEM_DAT0">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MPAT_SEQ_CFG_Pg16
+    </page>
+    <address>
+      0x1670
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Auxiliary Vector Memory data0      
+          This Auxiliary vector memory is provided as an alternate vector memory source for diagnostic purpose. It provides 72 bits of Drive/Compare
+          vector data and 14 PE Drive enables (2 enable bits per PE) per vector.
+          The memory has 512 quad-vector locations (2K vectors total) of vector memory with a simple INC opcode only. At the end of the Auxiliary memory
+          length the pattern can be set to loopback to the start or HALT based on the AUX_MEM_LB setting in VGEN_CSR register.
+          CPU has access to read/write 1 vector at a time.
+          Notes:
+          1. Each PE has 12 data signals and 2 shared central enable signals. PE Central-En controls data channels 0-9, and PE Alt-Central-En controls
+          data channels 10-11.
+          2. Support for Compare Mask is not provided for Auxiliary memory.
+          3. The AUX_MEM_P PTR field will auto increment on writes to AUX_MEM_DAT0 register.
+    </register_description>
+    <memory depth="6144" pointer="AUX_MEM_P" field="PTR" >
+    </memory>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        It requires 3 address locations to store each AUX_MEM entry in the memory. It is defined
+            as follows.
+            0:  Vec_data[15:0], 2'b00, PE[6:0][Alt-Central-En, Central-En]
+            1:  Vec_data[47:16]
+            2:  5'h00, ALIG2DAT, DCON, FCON, Vec_data[71:48]
+            A "1" in the Alt-Central-En field will enable the driver for PE[n] DUT pin channels 10-11
+            A "1" in the Central-En field will enable the driver for PE[n] DUT pin channels 0-9
+            Each bit of the Vec_data[71:0] represents the corresponding memory channel Drive/Compare data.
+            A "0" in the bit field indicates Drive Low or Compare Low. A "1" indicates Drive High or Compare
+            High on that memory channel. Note the Vec_data field is defined in terms of Memory Channel and
+            not DUT pin channel.
+            A "1" in the FCON field will enable Fail Capture. This is valid only on an octal vector boundary
+            even though it is programmed per vector. DCON and FCON bits are mutually exclusive.
+            A "1" in the DCON field will enable Data Capture. This is valid only on an octal vector boundary
+            even though it is programmed per vector. DCON and FCON bits are mutually exclusive.
+            A "1" in the ALIG2DAT field will generate a request for Match Align. This is valid only on an
+            octal vector boundary even though it is programmed per vector.
+      </field_description>
+    </bit_field>
+  </register>

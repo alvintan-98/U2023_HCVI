@@ -1,0 +1,27 @@
+//
+// Copyright (C) Trillium A Division of LTX 2012
+//               ALL RIGHTS RESERVED
+//
+// Module: gx_upc_digital.h
+// Created: Dec 17, 2012
+// Description:
+//
+//      This file contains definition of the class used by PatternCompile when UTLModelInterace
+//      calls are made.  The Compiler will call these methods for each digital type.
+//      during the pattern compile.
+//
+#ifndef __GX_UPC_DIGITAL_H
+#define __GX_UPC_DIGITAL_H
+#include "SACDigital.h"
+
+class gx_upc_digital : public SACDigital
+{
+    public:
+        gx_upc_digital();
+        ~gx_upc_digital();
+
+        int SAC_SetupTranslation(unsigned int pid);
+        int SAC_Translate(unsigned int pid);
+        void SAC_DestructPattern(unsigned int pid);
+};
+#endif // __GX_UPC_DIGITAL_H

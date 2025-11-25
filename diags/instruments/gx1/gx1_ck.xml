@@ -1,0 +1,819 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+	<Group Name="GX1Checker">
+		<Attribute>Check</Attribute>
+		<ExtName>GX1 Checker</ExtName>
+		<Description>Task data for GX1 checker</Description>
+		<Parent>Root</Parent>
+		<Order>392</Order>
+
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>gx1_DCV</Value> </Parameter>
+
+		<STDF>gx1_ck</STDF>
+		<HWType>GX1_SPEARLET,GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<TesterType>PHX</TesterType>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+ 	<Task Name="GX1Checker.DisableDutSafeMode">
+		<Attribute>Check,Mandatory</Attribute>    
+		<ExtName>Disable DUT safe mode</ExtName>
+        	<Description>This task disables the DUT safe mode.</Description>
+		<Parent>GX1Checker</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>GX1_DisableDutSafeMode</Value>
+		</Parameter>
+	</Task>
+ 	<Task Name="GX1Checker.EnableDutSafeMode">
+		<Attribute>Check,Mandatory</Attribute>    
+		<ExtName>Enable DUT safe mode</ExtName>
+        	<Description>This task enables the DUT safe mode.</Description>
+		<Parent>GX1Checker</Parent>
+		<Order>989</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>GX1_EnableDutSafeMode</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.Board_ID">
+		<ExtName>Board ID Chk</ExtName>
+		<Description>Displays the board ID</Description>
+		<Parent>GX1Checker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.Stable_Temp">
+		<ExtName>Stabilize Temperature</ExtName>
+		<Description>Waing task until the temperature is stable.</Description>
+		<Parent>GX1Checker</Parent>
+		<Attribute>Mandatory</Attribute>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Skip,Verbose</Value> </Parameter>
+		<Parameter Name="Skip"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Order>3</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_StableTemperature</Value> </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.Cleanup">
+		<ExtName>Clean Up</ExtName>
+		<Description>Resets the hardware after a reset or abort</Description>
+		<Parent>GX1Checker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Order>990</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>ChkCleanup</Value> </Parameter>
+	</Task>
+
+ 	<Task Name="GX1Checker.LoadDefaultCal">
+		<Attribute>Mandatory</Attribute>    
+		<ExtName>LoadDefaultCal</ExtName>
+        	<Description>This task loads default calfactors to hardware</Description>
+		<Parent>GX1Checker</Parent>
+		<Order>5</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>GX1_LoadDefaultCal</Value>
+		</Parameter>
+	</Task>
+
+
+	<Group Name="GX1Checker.CommonTests">
+		<ExtName>Common Instrument Checker</ExtName>
+		<Description>Checker tasks common to all instruments</Description>
+		<Parent>GX1Checker</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+	</Group>
+
+	<Task Name="GX1Checker.CommonTests.Cpi_LoadPort_Test">
+		<Parent>GX1Checker.CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.CommonTests.Temp_Sensor_Test">
+		<ExtName>Temperature Sensor Chk</ExtName>
+		<Description>Test to verify operation of the on-board temperature sensors</Description>
+		<Parent>GX1Checker.CommonTests</Parent>
+		<Order>20</Order>
+		<Limits Name="INLET_LIM">  <Type>Float</Type> <Expect>35.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>55.0</HighLimit> </Limits>
+		<Limits Name="OUTLET_LIM"> <Type>Float</Type> <Expect>35.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>65.0</HighLimit> </Limits>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.CommonTests.Data_Seq_Mem_Test">
+		<Parent>GX1Checker.CommonTests</Parent>
+		<ExtName>Data Sequencer Memory Chk</ExtName>
+		<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+	</Task>
+
+	<Group Name="GX1Checker.GX1_Checker_Tasks">
+		<ExtName>GX1 Instrument Checker</ExtName>
+		<Description>Checker tasks for GX1</Description> 
+		<Parent>GX1Checker</Parent>
+		<Order>21</Order>
+	</Group>
+
+    <!-- Task Name="GX1Checker.GX1_Checker_Tasks.Initialize">
+		<Attribute>Check,Mandatory</Attribute>
+        <ExtName>Setup</ExtName>
+        <Description>This is the initialization test and it must happen at the beginning of every flow</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+        <Order>1</Order>
+
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_Initialize</Value> </Parameter>
+
+    </Task -->
+
+	<Task Name="GX1Checker.Power_Monitor_Test">
+		<ExtName>Power Monitor Chk</ExtName>
+		<Description>Test the onboard power spplies and monitor circuit</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>PowerMonitorTest</Value> </Parameter>
+		<Limits Name="LimitP0V9">  <Type>Float</Type> <Expect>0.90</Expect> <LowLimit>0.81</LowLimit> <HighLimit>0.99</HighLimit> </Limits>
+		<Limits Name="LimitP1V5">  <Type>Float</Type> <Expect>1.50</Expect> <LowLimit>1.35</LowLimit> <HighLimit>1.65</HighLimit> </Limits>
+		<Limits Name="LimitP2V5">  <Type>Float</Type> <Expect>2.50</Expect> <LowLimit>2.25</LowLimit> <HighLimit>2.75</HighLimit> </Limits>
+		<Limits Name="LimitP1V8">  <Type>Float</Type> <Expect>1.80</Expect> <LowLimit>1.62</LowLimit> <HighLimit>1.98</HighLimit> </Limits>
+		<Limits Name="LimitP17V">  <Type>Float</Type> <Expect>2.161</Expect> <LowLimit>1.945</LowLimit> <HighLimit>2.377</HighLimit> </Limits>
+		<Limits Name="LimitN2V0">  <Type>Float</Type> <Expect>0.35</Expect> <LowLimit>0.15</LowLimit> <HighLimit>0.55</HighLimit> </Limits>
+		<Limits Name="LimitP1V35"> <Type>Float</Type> <Expect>1.35</Expect> <LowLimit>1.22</LowLimit> <HighLimit>1.65</HighLimit> </Limits>
+		<Limits Name="LimitP1V0">  <Type>Float</Type> <Expect>1.00</Expect> <LowLimit>0.90</LowLimit> <HighLimit>1.10</HighLimit> </Limits>
+		<Limits Name="LimitP7V0">  <Type>Float</Type> <Expect>3.416</Expect> <LowLimit>3.074</LowLimit> <HighLimit>3.758</HighLimit> </Limits>
+		<Limits Name="LimitP3V3">  <Type>Float</Type> <Expect>3.30</Expect> <LowLimit>2.97</LowLimit> <HighLimit>3.63</HighLimit> </Limits>
+		<Limits Name="LimitP5V">   <Type>Float</Type> <Expect>5.00</Expect> <LowLimit>4.50</LowLimit> <HighLimit>5.50</HighLimit> </Limits>
+		<Limits Name="LimitP2V0">  <Type>Float</Type> <Expect>2.00</Expect> <LowLimit>1.80</LowLimit> <HighLimit>2.20</HighLimit> </Limits>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+
+	<Task Name="GX1Checker.Spearlet_Power_Monitor_Test">
+		<ExtName>Spearlet Power Monitor Chk</ExtName>
+		<Description>Test the onboard power spplies and monitor circuit</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>11</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>PowerMonitorTest</Value> </Parameter>
+		<Limits Name="LimitP0V9">  <Type>Float</Type> <Expect>0.90</Expect> <LowLimit>0.81</LowLimit> <HighLimit>0.99</HighLimit> </Limits>
+		<Limits Name="LimitP1V5">  <Type>Float</Type> <Expect>1.50</Expect> <LowLimit>1.35</LowLimit> <HighLimit>1.65</HighLimit> </Limits>
+		<Limits Name="LimitP2V5">  <Type>Float</Type> <Expect>2.50</Expect> <LowLimit>2.25</LowLimit> <HighLimit>2.75</HighLimit> </Limits>
+		<Limits Name="LimitP1V8">  <Type>Float</Type> <Expect>1.80</Expect> <LowLimit>1.62</LowLimit> <HighLimit>1.98</HighLimit> </Limits>
+		<Limits Name="LimitP1V1">  <Type>Float</Type> <Expect>1.10</Expect> <LowLimit>0.99</LowLimit> <HighLimit>1.21</HighLimit> </Limits>
+		<Limits Name="LimitN2V0">  <Type>Float</Type> <Expect>0.35</Expect> <LowLimit>0.15</LowLimit> <HighLimit>0.55</HighLimit> </Limits>
+		<Limits Name="LimitP1V35"> <Type>Float</Type> <Expect>1.35</Expect> <LowLimit>1.22</LowLimit> <HighLimit>1.48</HighLimit> </Limits>
+		<Limits Name="LimitP1V0">  <Type>Float</Type> <Expect>1.00</Expect> <LowLimit>0.90</LowLimit> <HighLimit>1.10</HighLimit> </Limits>
+		<Limits Name="LimitP6V7">  <Type>Float</Type> <Expect>3.35</Expect> <LowLimit>3.02</LowLimit> <HighLimit>3.67</HighLimit> </Limits>
+		<Limits Name="LimitP3V3">  <Type>Float</Type> <Expect>3.30</Expect> <LowLimit>2.97</LowLimit> <HighLimit>3.63</HighLimit> </Limits>
+		<Limits Name="LimitP5V">   <Type>Float</Type> <Expect>5.00</Expect> <LowLimit>4.50</LowLimit> <HighLimit>5.50</HighLimit> </Limits>
+		<Limits Name="LimitP2V0">  <Type>Float</Type> <Expect>2.00</Expect> <LowLimit>1.80</LowLimit> <HighLimit>2.20</HighLimit> </Limits>
+		<HWType>GX1_SPEARLET</HWType>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.Spearlet_BistTest">
+		<ExtName>Spearlet VMC and CM BIST Chk</ExtName>
+		<Description>Runs the VMC and CM memory BIST</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>26</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Spearlet_BistTest</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>VMC_enable,CM_enable,Verbose</Value> </Parameter>
+		<Parameter Name="VMC_enable"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="CM_enable"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<HWType>GX1_SPEARLET</HWType>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.GX1_BistTest">
+		<ExtName>VMC and CM BIST Chk</ExtName>
+		<Description>Runs the VMC and CM memory BIST</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_BistTest</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>VMC_enable,CM_enable,Verbose</Value> </Parameter>
+		<Parameter Name="VMC_enable"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="CM_enable"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+
+	<!--Task Name="GX1Checker.GX1_Checker_Tasks.CaptureMemoryTest">
+		<ExtName>CM Memory Read/Write Chk</ExtName>
+		<Description>Tests CPU I/O to the capture memory</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>CaptureMemoryTest</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Depth,Verbose</Value> </Parameter>
+		<Parameter Name="Depth"> <Type>Int</Type> <Value>65536</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task-->
+
+	<!--Task Name="GX1Checker.GX1_Checker_Tasks.VmcMemoryTest">
+		<ExtName>VMC Memory Read/Write Chk</ExtName>
+		<Description>Tests CPU I/O to the Vector memory SoDIMM</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>40</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>VmcMemoryTest</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Depth,Verbose</Value> </Parameter>
+		<Parameter Name="Depth"> <Type>Int</Type> <Value>65536</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task-->
+
+
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.Spearlet_AdcTest">
+		<ExtName>Spearlet ADC Chk</ExtName>
+		<Description>Tests the Chan 0 ADC by measuring Vref (2.5V) and ground, all other channels measure 1V and ground</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>126</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Spearlet_AdcTest</Value> </Parameter>
+		<HWType>GX1_SPEARLET</HWType>
+		<Limits Name="Vref"> <Type>Float</Type> <Expect>2.5</Expect> <LowLimit>2.375</LowLimit>  <HighLimit>2.625</HighLimit> </Limits>
+		<Limits Name="GND">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.125</LowLimit> <HighLimit>0.125</HighLimit> </Limits>
+	</Task>
+
+<!--
+	Commented out 20131104 because the GX1 version of the task does not exist yet (Spearlet listed above)
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.GX1_AdcTest">
+		<ExtName>ADC Chk</ExtName>
+		<Description>Tests the odd/even ADC inputs by measuring Vref (2.5V) and ground</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>120</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_AdcTest</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Limits Name="Vref"> <Type>Float</Type> <Expect>2.5</Expect> <LowLimit>2.375</LowLimit>  <HighLimit>2.625</HighLimit> </Limits>
+		<Limits Name="GND">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.125</LowLimit> <HighLimit>0.125</HighLimit> </Limits>
+	</Task>
+-->
+
+<!-- Commented out 20131105 because this task is commented out in the TaskFactory registry in GX1_DCV_Lib.cpp
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.GX1_CalResistorTest">
+		<ExtName>GX1 Cal Resistor Chk</ExtName>
+		<Description>Measures the Cal resistors using FI from an even PPMU, MV with an odd PPMU</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>130</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_CalResistorTest</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Limits Name="33.33 Ohm"> <Type>Float</Type> <Expect>33.333333</Expect> <LowLimit>31.666666</LowLimit> <HighLimit>35.000000</HighLimit> </Limits>
+		<Limits Name="125 Ohm">   <Type>Float</Type> <Expect>125.00000</Expect> <LowLimit>118.75000</LowLimit> <HighLimit>131.25000</HighLimit> </Limits>
+		<Limits Name="500 Ohm">   <Type>Float</Type> <Expect>500.00000</Expect> <LowLimit>475.00000</LowLimit> <HighLimit>525.00000</HighLimit> </Limits>
+		<Limits Name="2K Ohm">    <Type>Float</Type> <Expect>2000.0000</Expect> <LowLimit>1900.0000</LowLimit> <HighLimit>2100.0000</HighLimit> </Limits>
+		<Limits Name="8060 Ohm">  <Type>Float</Type> <Expect>8060.0000</Expect> <LowLimit>7540.0000</LowLimit> <HighLimit>8360.0000</HighLimit> </Limits>
+		<Limits Name="32.4K Ohm"> <Type>Float</Type> <Expect>32400.000</Expect> <LowLimit>30000.000</LowLimit> <HighLimit>34000.000</HighLimit> </Limits>
+		<Limits Name="124K Ohm">  <Type>Float</Type> <Expect>124000.00</Expect> <LowLimit>117750.00</LowLimit> <HighLimit>130250.00</HighLimit> </Limits>
+		<Limits Name="499K Ohm">  <Type>Float</Type> <Expect>499000.00</Expect> <LowLimit>474000.00</LowLimit> <HighLimit>524000.00</HighLimit> </Limits>
+	</Task>
+-->
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.TemperatureTestTask">
+		<ExtName>GX1 Temperature Chk</ExtName>
+		<Description>Check Temperature at input/output, and PE monitor points</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>141</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_TemperatureTest</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Limits Name="TempSensor"> <Type>Float</Type> <Expect>33.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>55.0</HighLimit> </Limits>
+		<Limits Name="TempDelta">  <Type>Float</Type>  <Expect>0.0</Expect> <LowLimit>-2.0</LowLimit> <HighLimit>10.0</HighLimit> </Limits>
+		<Limits Name="SpearLimit"> <Type>Float</Type> <Expect>33.0</Expect> <LowLimit>22.0</LowLimit> <HighLimit>60.0</HighLimit> </Limits>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DeltaTemperatureTask">
+		<ExtName>GX1 Delta Temperature Chk</ExtName>
+		<Description>Check the contact condition of PE and heat sink</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>142</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DeltaTemperature</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Attribute>Factory</Attribute>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DataPathTestTask">
+		<ExtName>GX1 Data Path Chk</ExtName>
+		<Description>Check the connectivity of the data bus between PE and FPGA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>145</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DataPathTest</Value> </Parameter>
+		<HWType>GX1_SPEARLET,GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">  <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose">              <Type>Int</Type>    <Value>0</Value>       </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DgsTestTask">
+		<ExtName>GX1 DGS Chk</ExtName>
+		<Description>Check DGS</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>147</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DgsTest</Value> </Parameter>
+		<Limits Name="NOMINAL_LIM"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.025</LowLimit>  <HighLimit>0.025</HighLimit> </Limits>
+		<Limits Name="SHIFT_LIM"> <Type>Float</Type> <Expect>0.163</Expect> <LowLimit>0.113</LowLimit>  <HighLimit>0.213</HighLimit> </Limits>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">  <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose">              <Type>Int</Type>    <Value>0</Value>       </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.EventBusTask">
+		<ExtName>Event Bus Chk</ExtName>
+		<Description>Test CPIQ FPGA and GX1 FPGA event bus communication.</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>160</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_EventBus</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">  <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose">              <Type>Int</Type>    <Value>0</Value>       </Parameter>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.CurrentLeakageTask">
+		<ExtName>Current Leakage Chk</ExtName>
+		<Description>Current Leakage Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_CurrentLeakageChk</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Attribute>Factory</Attribute>
+		<Order>290</Order>
+	</Task>
+
+	<!--
+	<Task Name="GX1Checker.GX1_Checker_Tasks.HeatSinkTask">
+		<ExtName>HeatSink Chk</ExtName>
+		<Description>Check heat sink mechanical connection by comparing PE temperatures</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>200</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HeatSinkTest</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Limits Name="SpearLimit"> <Type>Float</Type> <Expect>33.0</Expect> <LowLimit>22.0</LowLimit> <HighLimit>60.0</HighLimit> </Limits>
+		<Limits Name="TempDelta">  <Type>Float</Type>  <Expect>0.0</Expect> <LowLimit>-2.0</LowLimit>  <HighLimit>2.0</HighLimit> </Limits>
+	</Task>
+	-->
+
+	<!--
+	<Task Name="GX1Checker.GX1_Checker_Tasks.Spearlet_DutIo">
+		<ExtName>Spearlet DUT IO Chk</ExtName>
+		<Description></Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Order>156</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Spearlet_DutIo</Value> </Parameter>
+		<HWType>GX1_SPEARLET</HWType>
+		<Limits Name="DriveHigh"> <Type>Float</Type> <Expect>1.33</Expect> <LowLimit>1.30</LowLimit>  <HighLimit>1.35</HighLimit> </Limits>
+		<Loadboard>MAINSTREET</Loadboard>
+	</Task>
+	-->
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.MeasureVoltageChkTask">
+		<ExtName>Measure Voltage Chk</ExtName>
+		<Description>Measure Voltage Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_MeasureVoltageCal</Value> </Parameter>
+		<Limits Name="MV_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.05</LowLimit>  <HighLimit>0.05</HighLimit> </Limits>
+		<Limits Name="MV_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.00</LowLimit>  <HighLimit>0.00</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Board_type</Value>
+		</Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Order>300</Order>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.ForceVoltageChkTask">
+		<ExtName>Force Voltage Chk</ExtName>
+		<Description>Force Voltage Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_ForceVoltageCal</Value> </Parameter>
+		<Limits Name="FV_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.65</LowLimit>  <HighLimit>0.65</HighLimit> </Limits>
+		<Limits Name="FV_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>0.00</LowLimit>  <HighLimit>0.00</HighLimit> </Limits>
+		<Order>310</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.ForceCurrentChk_200uA_Task">
+		<ExtName>Force Current Chk (Range 200uA)</ExtName>
+		<Description>Force Current Chk for 200uA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_ForceCurrentCal</Value> </Parameter>
+		<Limits Name="FI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0002</LowLimit>  <HighLimit>0.0002</HighLimit> </Limits>
+		<Limits Name="FI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-3.5</LowLimit>  <HighLimit>3.5</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value> I_Range</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Order>320</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.ForceCurrentChk_2mA_Task">
+		<ExtName>Force Current Chk (Range 2mA)</ExtName>
+		<Description>Force Current Chk for 2mA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_ForceCurrentCal</Value> </Parameter>
+		<Limits Name="FI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.002</LowLimit>  <HighLimit>0.002</HighLimit> </Limits>
+		<Limits Name="FI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.5</LowLimit>  <HighLimit>1.5</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value> I_Range</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Order>322</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.ForceCurrentChk_50mA_Task">
+		<ExtName>Force Current Chk (Range 50mA)</ExtName>
+		<Description>Force Current Chk for 50mA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_ForceCurrentCal</Value> </Parameter>
+		<Limits Name="FI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.022</LowLimit>  <HighLimit>0.022</HighLimit> </Limits>
+		<Limits Name="FI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.5</LowLimit>  <HighLimit>1.5</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value> I_Range</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Order>324</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.MeasureCurrentChk_2uA_Task">
+		<ExtName>Measure Current Chk (Range 2uA)</ExtName>
+		<Description>Measure Current Chk for range 2uA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_MeasureCurrentCal</Value> </Parameter>
+		<Limits Name="MI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0000012</LowLimit>  <HighLimit>0.0000012</HighLimit> </Limits>
+		<Limits Name="MI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.3</LowLimit>  <HighLimit>0.3</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>I_Range
+			</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Order>330</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.MeasureCurrentChk_20uA_Task">
+		<ExtName>Measure Current Chk (Range 20uA)</ExtName>
+		<Description>Measure Current Chk for range 20uA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_MeasureCurrentCal</Value> </Parameter>
+		<Limits Name="MI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.000014</LowLimit>  <HighLimit>0.000014</HighLimit> </Limits>
+		<Limits Name="MI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.3</LowLimit>  <HighLimit>0.3</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>I_Range
+			</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Order>332</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.MeasureCurrentChk_200uA_Task">
+		<ExtName>Measure Current Chk (Range 200uA)</ExtName>
+		<Description>Measure Current Chk for range 200uA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_MeasureCurrentCal</Value> </Parameter>
+		<Limits Name="MI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.00008</LowLimit>  <HighLimit>0.00008</HighLimit> </Limits>
+		<Limits Name="MI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.3</LowLimit>  <HighLimit>0.3</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>I_Range
+			</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Order>334</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.MeasureCurrentChk_2mA_Task">
+		<ExtName>Measure Current Chk (Range 2mA)</ExtName>
+		<Description>Measure Current Chk for range 2mA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_MeasureCurrentCal</Value> </Parameter>
+		<Limits Name="MI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.00080</LowLimit>  <HighLimit>0.00080</HighLimit> </Limits>
+		<Limits Name="MI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.3</LowLimit>  <HighLimit>0.3</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>I_Range
+			</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>3</Value>
+		</Parameter>
+		<Order>336</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.MeasureCurrentChk_50mA_Task">
+		<ExtName>Measure Current Chk (Range 50mA)</ExtName>
+		<Description>Measure Current Chk for range 50mA</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_MeasureCurrentCal</Value> </Parameter>
+		<Limits Name="MI_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.040</LowLimit>  <HighLimit>0.040</HighLimit> </Limits>
+		<Limits Name="MI_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.3</LowLimit>  <HighLimit>0.3</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>I_Range
+			</Value>
+		</Parameter>
+		<Parameter Name="I_Range">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Order>338</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveHighHvChkTask">
+		<ExtName>Drive High Chk (HV)</ExtName>
+		<Description>Drive Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriveLevelCal</Value> </Parameter>
+		<Limits Name="MEAS_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.50</LowLimit>  <HighLimit>1.50</HighLimit> </Limits>
+		<Limits Name="MEAS_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0</LowLimit>  <HighLimit>0.0</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Task_Type,Driver_Type,Driver_Mode</Value>
+		</Parameter>
+		<!-- Task_Type: 0 for check; 1 for cal; 2 for verify -->
+		<Parameter Name="Task_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Type: 0 for VIH; 1 for VIL; 2 for VTT -->
+		<Parameter Name="Driver_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Mode: 0 for High voltage;  1 for High speed -->
+		<Parameter Name="Driver_Mode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Order>350</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveHighHsChkTask">
+		<ExtName>Drive High Chk (HS)</ExtName>
+		<Description>Drive Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriveLevelCal</Value> </Parameter>
+		<Limits Name="MEAS_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.50</LowLimit>  <HighLimit>1.50</HighLimit> </Limits>
+		<Limits Name="MEAS_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0</LowLimit>  <HighLimit>0.0</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Task_Type,Driver_Type,Driver_Mode</Value>
+		</Parameter>
+		<!-- Task_Type: 0 for check; 1 for cal; 2 for verify -->
+		<Parameter Name="Task_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Type: 0 for VIH; 1 for VIL; 2 for VTT -->
+		<Parameter Name="Driver_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Mode: 0 for High voltage;  1 for High speed -->
+		<Parameter Name="Driver_Mode">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Order>351</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveLowHvChkTask">
+		<ExtName>Drive Low Chk (HV)</ExtName>
+		<Description>Drive Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriveLevelCal</Value> </Parameter>
+		<Limits Name="MEAS_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.50</LowLimit>  <HighLimit>1.50</HighLimit> </Limits>
+		<Limits Name="MEAS_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0</LowLimit>  <HighLimit>0.0</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Task_Type,Driver_Type,Driver_Mode</Value>
+		</Parameter>
+		<!-- Task_Type: 0 for check; 1 for cal; 2 for verify -->
+		<Parameter Name="Task_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Type: 0 for VIH; 1 for VIL; 2 for VTT -->
+		<Parameter Name="Driver_Type">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<!-- Driver_Mode: 0 for High voltage;  1 for High speed -->
+		<Parameter Name="Driver_Mode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Order>352</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveLowHsChkTask">
+		<ExtName>Drive Low Chk (HS)</ExtName>
+		<Description>Drive Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriveLevelCal</Value> </Parameter>
+		<Limits Name="MEAS_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.50</LowLimit>  <HighLimit>1.50</HighLimit> </Limits>
+		<Limits Name="MEAS_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0</LowLimit>  <HighLimit>0.0</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Task_Type,Driver_Type,Driver_Mode</Value>
+		</Parameter>
+		<!-- Task_Type: 0 for check; 1 for cal; 2 for verify -->
+		<Parameter Name="Task_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Type: 0 for VIH; 1 for VIL; 2 for VTT -->
+		<Parameter Name="Driver_Type">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<!-- Driver_Mode: 0 for High voltage;  1 for High speed -->
+		<Parameter Name="Driver_Mode">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Order>353</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveVttHvChkTask">
+		<ExtName>Drive Term Chk (HV)</ExtName>
+		<Description>Drive Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriveLevelCal</Value> </Parameter>
+		<Limits Name="MEAS_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.50</LowLimit>  <HighLimit>1.50</HighLimit> </Limits>
+		<Limits Name="MEAS_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0</LowLimit>  <HighLimit>0.0</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Task_Type,Driver_Type,Driver_Mode</Value>
+		</Parameter>
+		<!-- Task_Type: 0 for check; 1 for cal; 2 for verify -->
+		<Parameter Name="Task_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Type: 0 for VIH; 1 for VIL; 2 for VTT -->
+		<Parameter Name="Driver_Type">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<!-- Driver_Mode: 0 for High voltage;  1 for High speed -->
+		<Parameter Name="Driver_Mode">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Order>354</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveVttHsChkTask">
+		<ExtName>Drive Term Chk (HS)</ExtName>
+		<Description>Drive Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriveLevelCal</Value> </Parameter>
+		<Limits Name="MEAS_OFFSET"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-1.50</LowLimit>  <HighLimit>1.50</HighLimit> </Limits>
+		<Limits Name="MEAS_PERCENT"> <Type>Float</Type> <Expect>0.00</Expect> <LowLimit>-0.0</LowLimit>  <HighLimit>0.0</HighLimit> </Limits>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Task_Type,Driver_Type,Driver_Mode</Value>
+		</Parameter>
+		<!-- Task_Type: 0 for check; 1 for cal; 2 for verify -->
+		<Parameter Name="Task_Type">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<!-- Driver_Type: 0 for VIH; 1 for VIL; 2 for VTT -->
+		<Parameter Name="Driver_Type">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<!-- Driver_Mode: 0 for High voltage;  1 for High speed -->
+		<Parameter Name="Driver_Mode">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Order>355</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Checker.GX1_Checker_Tasks.DriveImpedanceChkTask">
+		<ExtName>Driver Impedance Chk</ExtName>
+		<Description>Driver I/O Impedance Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DriverImpedanceCal</Value> </Parameter>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Meas_Error_Rate,Debug_Enable</Value>
+		</Parameter>
+		<Parameter Name="Meas_Error_Rate">
+			<Type>Float</Type>
+			<Value>0.05</Value>
+		</Parameter>
+		<Parameter Name="Debug_Enable">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+		<Order>360</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+	<Task Name="GX1Verify.GX1_Checker_Tasks.ComparatorLevelChkTask">
+		<ExtName>Comparator Level Chk</ExtName>
+		<Description>Comparator Level Chk</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_ComparatorLevelCal</Value> </Parameter>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value>
+		</Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Order>370</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+	</Task>
+
+	<Task Name="GX1Verify.GX1_Checker_Tasks.VernierFIFOTest">
+		<ExtName>Vernier FIFO screen </ExtName>
+		<Description> Vernier FIFO screen test</Description>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_VernierFIFOTest</Value> </Parameter>
+	    <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>Verbose</Value>
+		</Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Order>373</Order>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Attribute>Factory</Attribute>
+	</Task>
+
+	<Task Name="GX1Checker.GX1_Checker_Tasks.GX1_DutIo">
+		<ExtName>DUT IO Chk</ExtName>
+		<Description>Test to verify Connectivity at all pogo pins.  Fingerboard
+	LTXC_FB_GX1, PN 974-1577.</Description>
+		<Attribute>Connect_ck</Attribute>
+		<Parent>GX1Checker.GX1_Checker_Tasks</Parent>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>GX1_DutIo</Value> </Parameter>
+		<HWType>GX1</HWType>
+		<HWType>GX1_256</HWType>
+		<Limits Name="LIMITS"> <Type>Float</Type> <Expect>0.06</Expect> <LowLimit>0.02</LowLimit>  <HighLimit>0.150</HighLimit> </Limits>
+		<Limits Name="UCST_LIMITS"> <Type>Float</Type> <Expect>0.06</Expect> <LowLimit>0.02</LowLimit>  <HighLimit>0.210</HighLimit> </Limits>
+		<Limits Name="PSM1_LIMITS_GROUPA"> <Type>Float</Type> <Expect>0.210</Expect> <LowLimit>0.02</LowLimit>  <HighLimit>0.400</HighLimit> </Limits>
+		<Limits Name="PSM1_LIMITS_GROUPB"> <Type>Float</Type> <Expect>0.120</Expect> <LowLimit>0.02</LowLimit>  <HighLimit>0.220</HighLimit> </Limits>
+		<Loadboard>MAINSTREET</Loadboard>
+		<Order>375</Order>
+	</Task>
+
+</TaskDescription>

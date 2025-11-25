@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PTP_LOG_RDAT">
+    <segment>
+      SEG0
+    </segment>
+    <page>
+      CPI_Seg0_Debug
+    </page>
+    <address>
+      0x330
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PTP Transaction Log Read Data (SegZero only)     
+          The PTP log captures 4 32-bit words per PCI transaction.  A completion stamp (a log entry indicating the termination of the last log capture
+          phase) is also 4 32-bit words in length.
+          PCI MWr log entry format:
+          1st 32-bit word:  {8'h01, CPU memory address[23:2], 2'h0}                  // the upper 8 bits are the PCI length
+          2nd 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h7}  // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          // 0x7 = write command
+          3rd 32-bit word:  write_data[31:0]
+          4th 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'hB} // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          // 0xB = write data
+          PCI MRd log entry format:
+          1st 32-bit word:  {8'h01, CPU memory address[23:2], 2'h0}                  // the upper 8 bits are the PCI length
+          2nd 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h6}  // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          // 0x6 = read  command
+          3rd 32-bit word:  32'h0                                                                           //  null data
+          4th 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h0} // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          Completion stamp log entry format:
+          1st 32-bit word:  {24'h0, TPD status[7:0]}                                // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          3'h0,
+          sg0_err_stat[2:0]}
+          2nd 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], 6'h0}  // cmpln = 1 for a completion stamp
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          3rd 32-bit word:  32'h0
+          4th 32-bit word:  32'h0
+    </register_description>
+    <bit_field name="DAT" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        TLP log readback data (see description above)
+      </field_description>
+    </bit_field>
+  </register>

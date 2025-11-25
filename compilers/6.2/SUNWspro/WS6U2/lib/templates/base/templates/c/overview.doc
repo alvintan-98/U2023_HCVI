@@ -1,0 +1,150 @@
+<html>
+<head>
+	<title>Smart Code. A Roadmap</title>
+</head>
+<body bgcolor='#ffffff'>
+#include "logo.html"
+<p>
+
+
+#def ParseCallbackData(X)
+#       ifndef USER_NEEDS_SGML
+#               if Matches(1,D_needsSGML)
+#                       define USER_NEEDS_SGML
+#               endif
+#       endif
+#       ifndef USER_NEEDS_CS
+#               if Matches(http,X.D_ClientServer)
+#                       define USER_NEEDS_CS
+#               endif
+#       endif
+#enddef
+
+#ifdef SERVERTABLE
+#       for X in SERVERTABLE
+ParseCallbackData(X)
+#       endfor
+#endif
+
+<h2>Smart Code Roadmap</h2>
+<table border=1 cellpadding=5>
+	<tr><th colspan=2>Files/Directories</th></tr>
+	<tr><th>Makefile</th>
+		<td>Includes all the build requirements for the smart code</td>
+		</tr>
+	<tr><th>sc_groups_`BINDING.h</th>
+		<td>Standard header file for the groups</td>
+		</tr>
+	<tr><th>callouts_`BINDING</th>
+		<td>Directory containing the
+#ifdef USER_NEEDS_CS
+(client-side)
+#endif
+files you should edit</td>
+		</tr>
+#ifdef USER_NEEDS_CS
+	<tr><th>server_c</th>
+		<td>Directory containing all the code necessary to run your callback
+		    in a CGI program on a remote server. The file(s) to edit have
+		    the same names as your callbacks.<br>
+		    Build this CGI program with
+		    <pre>
+$ make server
+</pre>
+at the top level, and then copy/link the program to your server's cgi-bin area
+			</td>
+		</tr>
+#endif
+	<tr><th>groups_`BINDING</th>
+		<td>Directory containing the group wrappers and data structures<br>
+		    <b>Do not edit these files</b>
+			</td>
+		</tr>
+	<tr><th>TOOLKIT`_`BINDING</th>
+		<td>Directory containing the motif wrappers and data structures<br>
+		    <b>Do not edit these files</b> - however you will find
+		    useful how-to code examples in these files
+			</td>
+		</tr>
+#ifdef USER_NEEDS_CS
+	<tr><th>http_`BINDING</th>
+		<td>Directory containing the web-connectivity software,
+		    including the
+		    InputStream/OutputStream and URL interfaces<br>
+		    <b>Do not edit these files</b>
+			</td>
+		</tr>
+#endif
+</table>
+
+<h2>Files/Callbacks you can edit</h2>
+Although you can edit smart code directly in your generated stubs file, we have
+generated <b>user</b> stubs for each of your smart code callbacks in the directory
+callouts_`BINDING<p>
+
+#ifdef SERVERTABLE
+<center>
+<table border=1 cellpadding=3>
+<tr><th colspan=4 align=center>Callbacks</th></tr>
+<tr><th>Name</th><th>Type</th><th>File</th><th>Explanation</th></tr>
+#       for X in SERVERTABLE
+#               undef CALLBACK_NEEDS_CS
+#               ifdef USER_NEEDS_CS
+#                       if Matches(http,X.D_ClientServer)
+#                               define CALLBACK_NEEDS_CS
+#                       endif
+#               endif
+#               ifdef CALLBACK_NEEDS_CS
+<tr><td rowspan=2 valign=center align=center>X</td>
+    <td valign=center><a href="docs/ConditionsProc.html">pre/post conditions</a></td>
+    <td valign=center>callouts_`BINDING/X`_cs.BINDING</td>
+    <td>Stubs for checking whether the user input is sufficient to be
+    sent to ther server (preconditions), and whether the returned updates
+    should show on the interface (postconditions).
+    </td>
+</tr>
+<tr>
+    <td valign=center><a href="docs/ServerCallbackProc.html">callback (in server)</a></td>
+    <td valign=center>server_`BINDING/X`.BINDING</td>
+    <td>Stub for processing the callback. It accesses user data through the
+    group object, and is free of all interface API calls.
+    </td>
+</tr>
+#               else
+<tr><td>X</td>
+    <td><a href="docs/UserCallbackProc.html">callback with getters/setters</a></td>
+    <td>callouts_`BINDING/X`_user.BINDING</td>
+    <td>Simple callback stubs that can make use of the group object and its
+    getters and setters.
+    </td>
+#               endif
+#       endfor
+</table>
+</center>
+#endif
+
+<hr>
+
+<h2>Other files (Not intended for user modification)</h2>
+#ifdef IFGROUPLIST
+<h3>Group Files</h3>
+Code for <a href="docs/GROUPNAME.html">groups</a> has been generated in <b>groups_`BINDING</b>.
+<menu>
+#       for X in IFGROUPLIST
+#               define GFILE groups_`BINDING/X.html
+	<li><a href="GFILE">X</a>
+#       endfor
+</menu>
+#endif
+<h3>TOOLKIT dependent Code Files</h3>
+Getters and Setters for the controls used by your groups have been generated into
+TOOLKIT`_`BINDING<p>
+
+<h2>For More Information</h2>
+<menu>
+	<li>The <a href="docs/index.html">On-Line Smart Code Reference</a> Documentation
+	<li>Using the <a href="docs/URL.html">URL</a> and <a href="docs/URLstreams.html">Stream</a> software
+	<li>Using the <a href="docs/sgmlparser.html">HTML/SGML</a> parsing software
+</menu>
+</body>
+</html>

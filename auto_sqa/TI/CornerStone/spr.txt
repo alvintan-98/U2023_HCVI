@@ -1,0 +1,166 @@
+Evos -> /db/cornerstone/pgm/A0/Evos/
+Epfs -> /db/cornerstone/pgm/A0/Epfs/
+( at tester - 7 hours
+at simulator( wambundu ) - 25 hours )
+
+cornerstone test program runs out of shared memory
+
+cornerstone test program runs out of shared memory after
+running for approx. 7 hours at tester(sun blade -2500).
+There is a possibility of memory leak on each run causing
+it to run out of shared memory. Please also refer to attached
+file for outputs of various commands which were ran when
+test program ran out of memory.
+
+TestCase will be sent at commx in SPRS/SPR# directory.
+
+Recompile the custom methods in Custom directory.
+
+Load CORNERSTONE_1.0.eva on VX4 simulator using tpfusion:
+( takes 15 mins to load )
+
+tpfusion inputs:
+
+             TIOperatorName       1
+                    TIFELot       5341858
+                TISMS370Lot       0724001
+                      TIUTT       1
+               TIWorkCenter       1
+            TISMSDeviceName       1988
+                      TILot       EngineeringLot
+                  TIFabSite       KFAB
+              TIHandlerType       HandTest
+                 TITestSite       TS_HTF
+                 TITestArea       PreBurnIn_2
+           TITestAreaString       PreBurnIn_2
+                 TITestTemp       TEMP_0_DEG
+               TIDeviceType       CORNERSTONE10
+                 TITestType       PRE_HI
+            TITestTempValue       0
+                 TWPROGNAME       cornerstone
+
+Run the test program in automatic loop from optool.
+
+It will run out of memory as shown below:
+
+<< __FATAL 1:_____________________________________
+In evtc-mdua_R142_hf_vx4_sim (shmptr), ShmSegmentManager.cxx, line 181, at Sat Aug 12 14:21:48 2006
+
+Flow_: PREHI, SubFlowInstance: MAIN_0, SubFlowInstance: SRAM_flow_1,
+FlowNodeInstance ID: 38000000, ETest: L2tagWay2, Thread: l2tag_way2_6n_thrd
+
+The shared memory manager Allocate function is unable to map shared memory segment
+33759!(system key: 0, system error: Not enough space)
+1) May be out of swap space. Try the Unix command: 'swap -s' before acknowledging this error.
+2) May have exceeded the number of shared memory segments allowed by the Unix
+   kernel. 'ipcs | grep ^m | wc -l' tells how many segments currently exist.
+3) Kernel may not support the size of shared memory segment required (12582912 bytes).
+
+
+STACK:
+=====
+
+14054:  evtc-mdua_R142_hf_vx4_sim -ltx_path /opt/ltx/releases/R14.2.6/DNT -set
+-----------------  lwp# 1 / thread# 1  --------------------
+ fa61bc00 lwp_wait (2, ffbeddbc)
+ fa6bd9d0 lwp_wait (fa6d75a8, fa6d75a8, ffbeddbc, 2, 1, ffbeddbc) + 5c
+ fa6b9728 _thrp_join (2, 0, ffbede24, 1, fa6d6000, 2) + 40
+ fa7baae0 __1cNstart_threads6F_v_ (9cf68, 0, 29b6c, fa4f8000, 9, 655358) + f0
+ 00021e4c __1cIltx_main6Fippc_i_ (7, fb298570, 0, 158, fa7d1968, 0) + 278
+ 000237f4 main     (7, 9630f, 69, b2f88, 0, 0) + 5d4
+ 0001fee0 _start   (0, 0, 0, 0, 0, 0) + 108
+-----------------  lwp# 2 / thread# 2  --------------------
+ fa619ec0 poll     (fa3ff4d8, 4, ffffffff)
+ fa5ccca4 select   (2d, 0, 0, fa3ff4f8, fa63b1c4, fa3ff4d8) + 348
+ fa6be9ac select   (2d, fa470000, 0, fa3ff790, 0, 0) + 68
+ fb5b3974 __1cJEV_SELECT6FipnGfd_set_11pnHtimeval__i_ (2d, fa3ff810, 0, fa3ff790, 0, fa3ff811) + 1c
+ feeaff50 __1cVMTP_Server_ServerLoopQStart_ServerLoop6MrnHIPC_MSG_rnDSTS_H_v_ (ea358, feec9f78, fa3ff91c, 1000, 2d, fef06080) + 380
+ fa7b8140 main_thread (0, 20, 0, fa7cf4dc, 0, 0) + 464
+ fa6c4934 _lwp_start (0, 0, 0, 0, 0, 0)
+-----------------  lwp# 3 / thread# 3  --------------------
+ fa6187d0 sigtimedwait (f93fbda8, 0, 0)
+ fa6bec98 sigwait  (f93fbf90, fa470200, ffdd4107, fa63beb8, fa7d14fe, b) + 7c
+ fa613568 __posix_sigwait (0, 0, f93fbf8c, f93fbf90, f8, c8) + 20
+ fa7b9b14 async_signal_handler (1fff, fa7d32f0, 0, 0, 0, 0) + 120
+ fa6c4934 _lwp_start (0, 0, 0, 0, 0, 0)
+-----------------  lwp# 6 / thread# 6  --------------------
+ fa61b144 read     (11, c824900, 14)
+ fa6bdad4 read     (11, fa470400, 14, c824900, 11, 266a8) + 5c
+ fb5b04cc __1cISOCK_IPCCrd6MpvlrnDSTS__l_ (b82e8, c824900, 14, f8fdf9b0, 1be3c, fb5b094c) + a8
+ fb5b0634 __1cISOCK_IPCEread6MrnDSTS__pnHDSP_MSG__ (b82e8, f8fdf9b0, fb5cf7c8, 0, 400, ea955) + 7c
+ fb5a60cc __1cHIPC_MSGIread_msg6MpnDIPC_rnHDSP_HDR_rnDSTS__v_ (fd84f88c, fb5b05b8, f8fdf99c, f8fdf9b0, 400, 750) + 50
+ fc40a290 __1cMret_response6FnISeverity__i_ (8, 1, ddf4, fccd8c48, 25870, fccd8c48) + 11c
+ fc40c330 __1cTtr_error_handler_va6FnISeverity_nMstatement_id_nIerr_type_pkci4ipv_i_ (8, f077468, 3, 1, fbbb534b, b82e8) + 6d8
+ fc40bc3c __1cQtr_error_handler6FnISeverity_nMstatement_id_nIerr_type_pkci4iE_i_ (8, c, 3, fb9cbf85, 0, fb9cbf99) + 34
+ fb84a788 __1cOShmSegmentDataIAllocate6MrI_pv_ (f77d0000, f8fe7e5c, 0, 1, 11000000, fb84b0f4) + 130
+ fb84acd8 __1cRShmSegmentManagerIAllocate6M_pnLShmFreeNode__ (c831678, 0, 565c, fb9d5698, fda21ccc, 0) + c
+ fb847d74 __1cRShmMasterFreeListZGetBlockFromMasterSegment6MI_pnLShmFreeNode__ (c831eac, 88, 5400, 565c, fda21ccc, 0) + e4
+ fb8485c0 __1cOShmFreeManagerNAllocateBlock6MrnGshmptr_irknPev_ShmDebugInfo__pv_ (fb847e74, 11bfff94, 0, c831ebc, c831eac, fb98ef5c) + 94
+ fcae8f2c __1cOPrimitiveArray4Ci_GResize6Mi_v_ (11bfff90, 1f, 200, 65c9d080, 65c9d081, 80) + 30c
+ fcaec754 __1cOPrimitiveArray4Ci_2G6Mrk0_r0_ (11bfff90, c5b27a88, 200, 65c9d080, 80, fb9fd994) + 234
+ fcaea2a4 __1cOPrimitiveArray4Ci_2t5B6Mrk0rknPev_ShmDebugInfo__v_ (11bfff90, c5b27a88, fb9cbbb4, c831680, fb9cbbb4, 11bfff94) + 104
+ fcadb3cc __1cQPrimitive2dArray4Ci_2G6Mrk0_r0_ (c4569afc, 11bfff90, 280, fb9cbbb4, c4584834, 0) + 214
+ fc7da9e0 __1cXVirtualSegmentAllocatorRComputePidAddress6M_v_ (c5959b10, 2c6, fba1b02c, fba1b430, 7fffffa3, c5959b94) + 1354
+ fc6eb178 __1cOPatternManagerbAComputeAndNotifyPidAddress6M_v_ (f1c64a58, 1, 64a58, c831680, f1c00000, 26844) + 34
+ fc24781c __1cKEVO_ThreadVCheckPatternEvaluated6Fi_v_ (0, 22804800, 1000, 0, fba1b430, 8) + 110
+ fc247c20 __1cKEVO_ThreadMLoadPatterns6Mi_v_ (ed73ff00, 0, 9dbc, 2, 26800, fccd8c48) + a0
+ fc2481d4 __1cKEVO_ThreadNExecPrep__vtl6M_i_ (ed73ff00, e5193d8, 1, 1980, fccd8c48, a9bf0) + 1fc
+ fc6f8de8 __1cKEVO_ThreadHExecute6MnUev_RTLS_patt_control_pnWEVe_TestPatternsStruct__i_ (ed73ff00, 0, f8fe915c, 25754, 65c1a9fa, fa) + 114
+ fc50ed3c __1cWparam_search_exec_step6FirnKev_ArrayId_1_i_ (f, f8fe93e8, f8fe93ec, 11be0778, 12, 10001) + c8
+ f91f5be4 read_digital_pin_fails_fp_s (0, 2600, 11be0878, 12, f8fe9410, 12) + 3c4
+ f922124c wrapper_read_digital_pin_fails_fp (9185, f924f824, f928dc00, f924f7b4, fbb9a800, f92827f0) + 1070
+ f924e6ec digital_apdisp (1396, 0, 7e02d00f, 7e02d00c, 0, f928e000) + 1fc4
+ fb0d4540 __1cEextm6FpHpnHdev_ent__v_ (e287ddc, ef0c0, 8000, 8000, 0, 20000) + c0
+ fb24b640 __1cQFG_CadenceEngineIxmit_sap6MhpHpnHdev_ent__v_ (2482e8, 2, e287ddc, ef0c0, fb5d6c5c, f92cb370) + 518
+ fb246738 __1cQFG_CadenceEngineDsap6M_v_ (2398, 1800, e287ddc, 0, 1b9c, fb298d8c) + c0
+ fb22ee38 __1cQFG_CadenceEngineIdispatch6MnPPROGRAM_COUNTER_pH_v_ (2482e8, f8fe98a8, 443c374, c8ebe88, 1400, 0) + e4
+ fb22efd0 __1cQFG_CadenceEngineEintp6M_v_ (2482e8, 1800, 1b04, 443c37c, 0, c8a8f68) + 100
+ fb22fc24 __1cQFG_CadenceEngineNmtp_proc_call6MrnPMTP_PROC_CALL_T_pkcr4_i_ (2482e8, 1400, fb290ddc, eb05170, fb22eed0, fb293f3c) + 478
+ fb1d2da0 __1cUmtp_direct_proc_call6FrnPMTP_PROC_CALL_T_pkcr3_i_ (f8fe9f54, eb063b8, eb05170, 12, 1, 0) + 88
+ fc076eac __1cHICadStkKsend_stack6MnKMethodName_i_i_ (eb05130, 74b4, 13, f8fea9f5, 4000, 25400) + 138
+ fc076ae0 __1cHICadStkHexecute6MrknPevm_ReturnValue_nKMethodName_i_1_ (f8fea6c0, eb05130, eb04de0, 0, 13, fbf67c8c) + dc
+ fbfccb1c __1cKEVET_BlockHExecute6MpnSevm_BaseTestMethod__i_ (dd880cf8, eb04dc8, f8feabd4, 2, 1, 1) + 2c
+ fbfcc3e0 __1cKEVET_BlockHExecute6MpnMEVO_FlowNode_rnLev_SiteInfo_rnOev_multi_int32__v_ (dd880cf8, 25a04, 4, 0, f8feaa58, eb04dc8) + 5e0
+ fbfd0948 __1cJEVO_ETestMExecute__vtl6M_i_ (ec258310, dd88f4f8, ec258920, 574, fda21c90, 2) + 270
+ fc60bef4 __1cMEVO_FlowNodeMExecute__vtl6M_i_ (da9c71a0, 1, fd8d3688, fda21c7c, ec258310, fd8f633e) + dd8
+ fc130bec __1cLEVO_SubFlowMExecute__vtl6M_i_ (da9a8020, 65bdadc3, da9a8508, 6e28, 0, 1) + 5b8
+ fc60c0e0 __1cMEVO_FlowNodeMExecute__vtl6M_i_ (da9a4f80, 2a, 17c, fda21c7c, da9a8020, fc130634) + fc4
+ fc130bec __1cLEVO_SubFlowMExecute__vtl6M_i_ (ec4f4850, 65360af9, ec4f4d38, 6e28, 0, 1) + 5b8
+ fc12fca8 __1cIEVO_FlowMExecuteEvent6MnUevo_flow_entry_point_i_i_ (ec4f0160, 0, da, 368, ec4f4850, 25800) + 300
+ fc130140 __1cIEVO_FlowMExecute__vtl6M_i_ (ec4f0160, e5193d8, fce1a150, 26000, ffffffff, fbb9aa64) + 1dc
+ fc574290 __1cRghost_exec_object6FpnKBaseSymbol_nJev_action_nUevo_flow_entry_point__i_ (ec4f0160, 89, 1, fcdb5ab4, fbb9aa64, 0) + 1024
+ fc580f74 __1cWghostExecutionOfObject6FrknJmsgstruct_pnKBaseSymbol_nJev_action_b_v_ (f8fff0f8, 0, 25400, 25578, fda21c7c, 6800) + 120
+ fc579e00 __1cQEV_GhostDispatch6FrnHIPC_MSG__i_ (f8fff9d0, 0, 26c00, fb9f5e30, 1000, fce2deb4) + 824
+ feeca020 __1cODspMsgDispatchIDispatch6kMrnHIPC_MSG_irirnGfd_set_3rnDSTS__nMDispatchStat__ (c8bb978, f8fff9d0, 0, f8fff300, c8a521c, c8a529c) + a8
+ feeb0028 __1cVMTP_Server_ServerLoopQStart_ServerLoop6MrnHIPC_MSG_rnDSTS_H_v_ (c8a5218, feec9f78, f8fff8c4, 2d, 2e, fef06080) + 458
+ fc57fda8 __1cKServerLoop6F_v_ (fda21c90, c8a5218, 1800, fce2e880, fd8dabd3, fd8dab9a) + 2ec
+ fc5804d4 __1cNEV_ServerMain6Fi_i_ (f77e0000, fba1b02c, fb9fd994, 0, eb8d4, fba1b430) + 574
+ fa7b8674 exec_thread_real (1, fa7d330c, f8ffffa0, f8ffff90, ffffffff, 0) + 19c
+ fa7b87e8 exec_thread (0, 0, 0, 0, 0, 0) + 110
+ fa6c4934 _lwp_start (0, 0, 0, 0, 0, 0)
+-----------------  lwp# 7 / thread# 7  --------------------
+ fa6c4a74 lwp_park (0, 0, 0)
+ fa6c2448 cond_wait_queue (1, fb2d7f50, 0, fa48ce80, 0, fa6d6000) + cc
+ fa6c2bcc cond_wait (fb2d7f68, fb2d7f50, fb2d7f68, fa48ca00, fb2d7f50, 0) + 10
+ fa6c2c08 pthread_cond_wait (fb2d7f68, fb2d7f50, 300, fae87960, 0, 1b0) + 8
+ fa7bc728 __1cIBEThreadKThreadLoop6M_v_ (1a8, fb2d7f28, fa7d2673, fa7d26d0, fa7ce4f8, fb2d7f68) + a8
+ fa7bcb80 BEThreadStart (b81e8, fa470600, 0, 0, 0, 0) + 40
+ fa6c4934 _lwp_start (0, 0, 0, 0, 0, 0)
+-----------------  lwp# 8 / thread# 8  --------------------
+ fa6c4a74 lwp_park (0, 0, 0)
+ fa6c2448 cond_wait_queue (1, fb2d7f50, 0, fa48ce80, 0, fa6d6000) + cc
+ fa6c2bcc cond_wait (fb2d7f68, fb2d7f50, fb2d7f68, fa48ca00, fb2d7f50, 0) + 10
+ fa6c2c08 pthread_cond_wait (fb2d7f68, fb2d7f50, 300, fae87960, 0, 1) + 8
+ fa7bc728 __1cIBEThreadKThreadLoop6M_v_ (1a8, fb2d7f28, fa7d2673, fa7d26d0, fa7ce4f8, fb2d7f68) + a8
+ fa7bcb80 BEThreadStart (b81d8, fa470a00, 0, 0, 0, 0) + 40
+ fa6c4934 _lwp_start (0, 0, 0, 0, 0, 0)
+-----------------  lwp# 9 / thread# 9  --------------------
+ fa6c4a74 lwp_park (0, 0, 0)
+ fa6c2448 cond_wait_queue (1, fb2d7fe0, 0, fa48ca00, 0, fa6d6000) + cc
+ fa6c2bcc cond_wait (fb2d7ff8, fb2d7fe0, fb2d7ff8, fa6d6000, 12, 0) + 10
+ fa6c2c08 pthread_cond_wait (fb2d7ff8, fb2d7fe0, 300, fae87960, 0, 0) + 8
+ fa7bd0a0 __1cODlogServerLoop6Fi_v_ (1, 114fc, fb2d7fa8, fa7ce4f8, fa7d2b40, 308) + a8
+ fa7bd368 __1cODlogServerMain6Fi_i_ (1, fba1b430, 264, fa7d2d6b, fb9fd994, fa7ce4f8) + c8
+ fa7bd4a0 __1cQdlog_thread_real6Fpv_v_ (1, 0, 2c0, fa7d3320, 0, 1116c) + 118
+ fa7bd508 dlog_thread (1, fa470c00, 0, 0, 0, 0) + 40
+ fa6c4934 _lwp_start (0, 0, 0, 0, 0, 0)

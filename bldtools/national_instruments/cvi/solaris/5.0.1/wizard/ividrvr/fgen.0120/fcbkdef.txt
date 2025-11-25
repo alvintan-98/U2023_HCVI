@@ -1,0 +1,3207 @@
+/*- @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE -*/
+
+    /*=CHANGE:===============================================================*
+
+        NOTE TO THE DEVELOPER: Your function generator might not support an
+        output mode command even though it produces both standard function
+        and arbitrary waveform output.  In this case, this attribute is used
+        internally by the instrument driver and does not make changes to the
+        actual state of the instrument.  If this is true for your instrument,
+        do the following:
+        
+        - Delete the @REPLACE[Prefix]AttrOutputMode_ReadCallback, 
+          @REPLACE[Prefix]AttrOutputMode_WriteCallback, and
+          @REPLACE[Prefix]AttrOutputMode_CheckCallback function prototypes
+          and definitions.
+     
+        Some function generators do not support multiple output modes.  For
+        example, your instrument might support standard function generation,
+        but not arbitrary waveform generation or arbitrary sequence generation.
+        If this is true for your instrument, do the following:
+        
+        - Delete the @REPLACE[Prefix]AttrOutputMode_ReadCallback, 
+          @REPLACE[Prefix]AttrOutputMode_WriteCallback, and
+          @REPLACE[Prefix]AttrOutputMode_CheckCallback function prototypes
+          and definitions.
+        
+        - Pass the instrument's fixed value as the default value 
+          parameter of the Ivi_AddAttribute function that creates this attribute.
+  
+        - Modify the attrOutputModeRangeTable range table so that the only valid
+          value is the output mode your instrument supports.
+        
+        For more information on the usage of this attribute, see the
+        NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_OUTPUT_MODE at the top of
+        this file.
+        
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrOutputModeRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC, 0,  0,  "FUNC", 0},
+        {@REPLACE[MacroPrefix]_VAL_OUTPUT_ARB,  0,  0,  "ARB",  0},
+        {@REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ,  0,  0,  "SEQ",  0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrOutputModeRangeTable =
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrOutputModeRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputMode_WriteCallback (ViSession vi,
+                                                               ViSession io,
+                                                               ViConstString channelName,
+                                                               ViAttr attributeId, 
+                                                               ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the output mode.  The 
+        following example shows how to use a range table to look up the 
+        correct command.
+
+    ViString cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrOutputModeRangeTable, VI_NULL,
+                                            VI_NULL, VI_NULL, VI_NULL, &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":OUTP:MOD %s;", cmd));                                                                                              
+
+     *============================================================END=CHANGE=*/
+
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputMode_ReadCallback (ViSession vi,
+                                                              ViSession io,
+                                                              ViConstString channelName,
+                                                              ViAttr attributeId, 
+                                                              ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the output mode.  The following
+        example shows how to send a query to the instrument, read a response,
+        and look up the correct value via a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, "OUTP:MOD?;"));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrOutputModeRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputMode_CheckCallback (ViSession vi,
+                                                               ViConstString channelName,
+                                                               ViAttr attributeId,
+                                                               ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable(vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId, value));
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_REF_CLOCK_SOURCE -*/
+
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: On many function generators, the reference clock
+        is fixed by the instrument and is not readable or writable.  If this is
+        true for your instrument, do the following:
+        
+        - Modify the attrRefClockSourceRangeTable range table so that it
+          contains only the value FOR the reference clock source that your
+          instrument supports (typically @REPLACE[MacroPrefix]_VAL_INTERNAL).
+        
+        - Pass the instrument's fixed value as the default value 
+          parameter of the Ivi_AddAttribute function that creates this attribute.
+          
+        - Delete the @REPLACE[Prefix]AttrRefClockSource_ReadCallback,
+          @REPLACE[MacroPrefix]AttrRefClockSource_WriteCallback, and
+          @REPLACE[MacroPrefix]AttrRefClockSource_CheckCallback function
+          prototypes and definitions.
+          
+     *============================================================END=CHANGE=*/
+               
+static IviRangeTableEntry attrRefClockSourceRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_INTERNAL,    0,  0,  "INT", 0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL,    0,  0,  "EXT", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrRefClockSourceRangeTable =
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrRefClockSourceRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRefClockSource_WriteCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the reference clock source.  The 
+        following example shows how to use a range table to look up the 
+        correct command.
+
+    ViString cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrRefClockSourceRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":CLOCK:SOUR %s;", cmd));                                                                                              
+
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRefClockSource_ReadCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the reference clock source.  The 
+        following example shows how to send a query to the instrument, read 
+        a response, and look up the correct value via a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, ":CLOCK:SOUR?;"));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrRefClockSourceRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRefClockSource_CheckCallback (ViSession vi,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable(vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId, value));
+                                               
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_OUTPUT_ENABLED -*/
+
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: For some function generators, the output
+        is constantly enabled and is not readable or writable.  If this is
+        true for your instrument, do the following:
+        
+        - Pass VI_TRUE as the default value parameter of the Ivi_AddAttribute
+          function that creates this attribute.
+          
+        - Delete the @REPLACE[Prefix]AttrOutputEnabled_ReadCallback and
+          @REPLACE[MacroPrefix]AttrOutputEnabled_WriteCallback function
+          prototypes and definitions.
+        
+        - Create a CheckCallback function for this attribute that verifies
+          that the value the user specifies is VI_TRUE.
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputEnabled_WriteCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+     
+        Modify this example code to enable or disable the output.  The following 
+        example shows how to use a ViBoolean value to determine the correct
+        command.
+        
+    viCheckErr( viPrintf (io, "OUTP:CH%s:ST %s", channelName, (value? "ON" : "OFF")));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputEnabled_ReadCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read whether the output is enabled.  The 
+        following example shows how to send a query to the instrument, read 
+        a response, and determine the correct value.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, ":OUTP:CH%s:ST?;", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    *value = ((!(strncmp ("ON", rdBuffer, rdBufferSize))) ? VI_TRUE : VI_FALSE);
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_OUTPUT_IMPEDANCE -*/
+    
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: For many function generators, the output
+        impedance is fixed and is not readable or writable.  If this is
+        true for your instrument, do the following:
+        
+        - Modify the attrOutputImpedanceRangeTable range table so that it 
+          contains only the instrument's fixed value.
+       
+        - Pass the instrument's fixed value as the default value 
+          parameter of the Ivi_AddAttribute function that creates this attribute.
+          
+        - Delete the @REPLACE[Prefix]AttrOutputImpedance_ReadCallback and 
+          @REPLACE[MacroPrefix]AttrOutputImpedance_WriteCallback function
+          prototypes and definitions.
+          
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrOutputImpedanceRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_50_OHMS,     0,  0,  VI_NULL, 0},
+        {@REPLACE[MacroPrefix]_VAL_75_OHMS,      0,  0,  VI_NULL, 0},
+        {@REPLACE[MacroPrefix]_VAL_1_MEGA_OHM,  0,  0,  VI_NULL, 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}  
+    };
+static IviRangeTable attrOutputImpedanceRangeTable = 
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrOutputImpedanceRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputImpedance_WriteCallback (ViSession vi,
+                                                                     ViSession io,
+                                                                     ViConstString channelName,
+                                                                     ViAttr attributeId,
+                                                                     ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the output impedance.  
+
+    viCheckErr (viPrintf (io, "OUTPUT:CH%s:IMP %Lf;", channelName, value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOutputImpedance_ReadCallback (ViSession vi,
+                                                                    ViSession io,
+                                                                    ViConstString channelName,
+                                                                    ViAttr attributeId,
+                                                                    ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the output impedance.
+
+    viCheckErr (viPrintf (io, ":OUTP:CH%s:IMP?", channelName));   
+    viCheckErr (viScanf (io, "%Lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM -*/
+
+static IviRangeTableEntry attrFuncWaveformRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_WFM_SINE,        0,  0,  "SIN", 0},
+        {@REPLACE[MacroPrefix]_VAL_WFM_SQUARE,      0,  0,  "SQU", 0},   
+        {@REPLACE[MacroPrefix]_VAL_WFM_TRIANGLE,    0,  0,  "TRI", 0}, 
+        {@REPLACE[MacroPrefix]_VAL_WFM_RAMP_UP,     0,  0,  "RUP", 0},  
+        {@REPLACE[MacroPrefix]_VAL_WFM_RAMP_DOWN,   0,  0,  "RDN", 0},
+        {@REPLACE[MacroPrefix]_VAL_WFM_DC,          0,  0,  "DC",  0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFuncWaveformRangeTable =
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrFuncWaveformRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncWaveform_WriteCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to configure the waveform.  The following 
+        example shows how to use a range table to look up the correct command.
+        This attribute invalidates the @REPLACE[MacroPrefix]_ATTR_FUN_FREQUENCY
+        attribute.
+        
+    ViString cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrFuncWaveformRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":FG:CH%s:SHAP %s;", channelName, cmd));
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncWaveform_ReadCallback (ViSession vi,
+                                                                ViSession io,
+                                                                ViConstString channelName,
+                                                                ViAttr attributeId,
+                                                                ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the standard waveform.  The following
+        example shows how to send a query to the instrument, read a response,
+        and look up the correct value via a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    checkErr (@REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    
+    viCheckErr( viPrintf (io, ":FG:CH%s:SHAP?;", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrFunctionRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncWaveform_CheckCallback (ViSession vi,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable(vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId, value));
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FUNC_AMPLITUDE -*/
+
+static IviRangeTableEntry attrFuncAmplitudeRangeTableEntries[] =
+    {
+        {0, 10.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY},
+    };
+static IviRangeTable attrFuncAmplitudeRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFuncAmplitudeRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncAmplitude_WriteCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the standard waveform amplitude.  
+
+    viCheckErr (viPrintf (io, ":FG:CH%s:AMP %Lf;", channelName, value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncAmplitude_ReadCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr (@REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the standard waveform amplitude.
+        This attribute invalidates the @REPLACE[MacroPrefix]_ATTR_FUNC_DC_OFFSET
+        attribute.
+        
+    viCheckErr (viPrintf (io, "FG:CH%s:AMP?;", channelName));   
+    viCheckErr (viScanf (io, "%Lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncAmplitude_CheckCallback (ViSession vi,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+                                                
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FUNC_DC_OFFSET -*/
+
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: On many function generators, the range of valid
+        DC offset values depends on the current value of the amplitude.  This
+        attribute's range table is implemented so that it reflects the valid
+        DC offset range when the @REPLACE[MacroPrefix]_ATTR_FUNC_AMPLITUDE
+        attribute is set to 0.00.  This attribute's checkCallback uses this
+        range table and the current amplitude value to determine if the new
+        DC offset value is valid.
+
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFuncDCOffsetRangeTableEntries[] =
+    {
+        {-5.0, 5.0, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFuncDCOffsetRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFuncDCOffsetRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncDCOffset_WriteCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the standard waveform DC Offset.  
+
+    viCheckErr (viPrintf (io, ":FG:CH%s:OFFS %Lf;", channelName, value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncDCOffset_ReadCallback (ViSession vi,
+                                                                ViSession io,
+                                                                ViConstString channelName,
+                                                                ViAttr attributeId,
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the AC minimum frequency.
+
+    viCheckErr (viPrintf (io, ":FC:CH%s:OFFS?;"));   
+    viCheckErr (viScanf (io, "%Lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncDCOffset_CheckCallback (ViSession vi,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+
+        NOTE TO THE DEVELOPER: This example code assumes that the current
+        amplitude value determines the possible range of values for this attribute.
+        If your instrument's DC offset range does not depend on the current
+        amplitude value, delete the code in this comment.
+
+    ViReal64 amplitude, absMin, absMax;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+                                                
+    // Get the maximum and minimum valid output values
+    checkErr( Ivi_GetAttrMinMaxViReal64(vi, channelName, attributeId, &absMin,
+                                        &absMax, VI_NULL, VI_NULL));
+    
+    // Get the current amplitude value
+    checkErr( Ivi_GetAttributeViReal64 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FUNC_AMPLITUDE,
+                                        0, &amplitude));
+    
+    // Check if the current DC Offset and new amplitude values are valid together
+    if (((amplitude/2.0 + value ) > absMax) || ((value - amplitude/2.0) < absMin))
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Combination of amplitude and DC offset exceeds output limits.");
+     *============================================================END=CHANGE=*/
+        
+Error:
+    return error;
+}
+
+
+/*- @REPLACE[MacroPrefix]_ATTR_FUNC_FREQUENCY -*/
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO DEVELOPER: This example code assumes that the frequency range
+        depends on the current value of the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM
+        attribute.  The example range tables below assumes that the Sine
+        waveform supports a different frequency range from the other standard
+        waveforms.  If your instrument supports the same frequency range for
+        all standard waveforms, do the following:
+        
+        - Replace all the range tables for this attribute with one range table
+          that reflects the valid frequency range of your instrument.
+        
+        - Delete the @REPLACE[Prefix]AttrFuncFrequency_RangeTableCallback 
+          function prototype and definition.
+        
+        - Pass the pointer to the range table for this attribute as the 
+          range table parameter of the IviAddAttribute call that adds this
+          attribute.
+          
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFuncSineFrequencyRangeTableEntries[] = 
+    {
+        {1000.00, 1000000.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFuncSineFrequencyRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFuncSineFrequencyRangeTableEntries,
+    };
+
+static IviRangeTableEntry attrFuncDfltFrequencyRangeTableEntries[] =
+    {
+        {1000.00, 100000.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFuncDfltFrequencyRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFuncDfltFrequencyRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncFrequency_WriteCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the standard waveform frequency.  
+
+    viCheckErr (viPrintf (io, ":FG:CH%s:FREQ %Lf;", channelName, value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncFrequency_ReadCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the standard waveform frequency.
+
+    viCheckErr (viPrintf (io, "FG:CH%s:FREQ?;", channelName));   
+    viCheckErr (viScanf (io, "%Lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncFrequency_CheckCallback (ViSession vi,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncFrequency_RangeTableCallback (ViSession vi,
+                                                               ViConstString channelName,
+                                                               ViAttr attributeId,
+                                                               IviRangeTablePtr *rangeTablePtr)    
+{
+    ViStatus         error = VI_SUCCESS;
+    IviRangeTablePtr tblPtr = VI_NULL;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to select the correct range table.  The 
+        example shows how to select the range table based on the current value
+        of the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM attribute.  To use 
+        this example, you must do the following:
+        
+        -  Create a static range table for each different frequency range waveform type.
+
+        -  Add a case statement for each value of the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM 
+           attribute that requires a different range table.  The default case should
+           select the range table for those waveforms that do not require a different
+           frequency range.
+        
+    ViInt32          waveform;
+    
+    // Get the current waveform
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM,
+                                       0, &waveform));
+                                       
+    switch (waveform) // Select a frequency range based on the current waveform
+        {
+        case @REPLACE[MacroPrefix]_VAL_WFM_SINE:
+            tblPtr = &attrFuncSineFrequencyRangeTable;
+            break;
+        default:
+            tblPtr = &attrFuncDfltFrequencyRangeTable;
+            break;
+        }
+    
+     *============================================================END=CHANGE=*/
+     
+Error:
+    *rangeTablePtr = tblPtr;
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FUNC_START_PHASE -*/
+
+/*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: For many function generators, the start
+        phase is fixed and is not readable or writable.  If this is
+        true for your instrument, do the following:
+        
+        - Modify the attrFuncStartPhaseRangeTable range table so that it 
+          contains only your instrument's fixed value.
+       
+        - Pass the instrument's fixed value as the default value 
+          parameter of the Ivi_AddAttribute call that creates this attribute.
+          
+        - Delete the @REPLACE[Prefix]AttrFuncStartPhase_ReadCallback, 
+          @REPLACE[MacroPrefix]AttrFuncStartPhase_WriteCallback, and
+          @REPLACE[MacroPrefix]AttrFuncStartPhase_CheckCallback function
+          prototypes and definitions.
+          
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFuncStartPhaseRangeTableEntries[] =
+    {
+        {-180.00, 180.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFuncStartPhaseRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFuncStartPhaseRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncStartPhase_WriteCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the standard waveform start phase.  
+
+    viCheckErr (viPrintf (io, ":FG:CH%s:PHAS %Lf;", channelName, value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncStartPhase_ReadCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the start phase.
+
+    viCheckErr (viPrintf (io, ":FG:CH%s:PHAS?;", channelName));   
+    viCheckErr (viScanf (io, "%Lf", value));   
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncStartPhase_CheckCallback (ViSession vi,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FUNC_DUTY_CYCLE_HIGH -*/ 
+
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: On some function generators, the duty cycle is
+        fixed by the instrument and is not readable or writable.  If this is
+        true for your instrument, do the following:
+        
+        - Modify the attrFuncDutyCycleHighRangeTable range table so that it 
+          contains only the instrument's fixed value.
+        
+        - Pass the instrument's fixed value as the default value 
+          parameter of the Ivi_AddAttribute call that creates this attribute.
+        
+        - Delete the @REPLACE[Prefix]AttrFuncDutyCycleHigh_ReadCallback,
+          @REPLACE[Prefix]AttrFuncDutyCycleHigh_WriteCallback, and 
+          @REPLACE[Prefix]AttrFuncDutyCycleHigh_CheckCallback function prototypes
+          and definitions.
+
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFuncDutyCycleHighRangeTableEntries[] =
+    {
+        {10.00, 90.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFuncDutyCycleHighRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFuncDutyCycleHighRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncDutyCycleHigh_WriteCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to set the duty cycle.  
+
+    viCheckErr (viPrintf (io, ":FG:CH%s:PULS:DCYCLE %Lf;", channelName, value));   
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncDutyCycleHigh_ReadCallback (ViSession vi,
+                                                                     ViSession io,
+                                                                     ViConstString channelName,
+                                                                     ViAttr attributeId,
+                                                                     ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the function generator cannot read the
+        duty cycle unless the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM attribute
+        is set to @REPLACE[MacroPrefix]_VAL_WFM_SQUARE.  If your instrument
+        can read the duty cycle when the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM
+        attribute is not set to @REPLACE[MacroPrefix]_VAL_WFM_SQUARE, remove the
+        code in this comment.
+    
+    ViInt32 waveform;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM,
+                                       0, &waveform));
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WFM_SQUARE)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Duty Cycle is only readable for square waves.");
+     
+    *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+        
+        Modify this example code to read the duty cycle.
+    
+    viCheckErr (viPrintf (io, ":FG:CH%s:PULS:DCYCLE?;", channelName));   
+    viCheckErr (viScanf (io, "%Lf", value));   
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFuncDutyCycleHigh_CheckCallback (ViSession vi,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the function generator cannot set the
+        duty cycle unless the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM attribute
+        is set to @REPLACE[MacroPrefix]_VAL_WFM_SQUARE.  If your instrument
+        can configure the duty cycle when the @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM
+        attribute is not set to @REPLACE[MacroPrefix]_VAL_WFM_SQUARE, remove
+        the code in this comment.
+    
+    ViInt32 waveform;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_FUNC));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId, value));
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FUNC_WAVEFORM,
+                                       0, &waveform));
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WFM_SQUARE)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION, 
+                        "Duty Cycle is only configurable for square waves.");
+     
+    *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ARB_WAVEFORM_HANDLE -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbWaveformHandle_WriteCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+    
+        Modify this example code to set the arbitrary waveform handle.  
+        
+    viCheckErr( viPrintf (io, ":ARB:CH%s:WFM ARB%d", channelName, value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbWaveformHandle_ReadCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the arbitrary waveform handle.
+
+    viCheckErr( viPrintf (io, ":ARB:CH%s:WFM?;", channelName));
+    viCheckErr( viScanf (io, "%d", value));
+
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbWaveformHandle_CheckCallback (ViSession vi,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to check that the arbitrary waveform handle
+        value is valid.  The example code uses a utility function to check
+        that the waveform handle is valid.
+
+    checkErr( @REPLACE[Prefix]_VerifyWaveformHandle (vi, value));
+    
+
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ARB_GAIN -*/
+
+static IviRangeTableEntry attrArbGainRangeTableEntries[] =
+    {
+        {0.00, 5.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrArbGainRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrArbGainRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbGain_WriteCallback (ViSession vi,
+                                                            ViSession io,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViReal64 value)
+{   
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the arbitrary waveform gain.  
+        This attribute invalidates the @REPLACE[MacroPrefix]_ATTR_ARB_OFFSET
+        attribute.
+        
+    viCheckErr( viPrintf (io, ":ARB:CH%s:GAIN %Lf;", channelName, value));                                                                                              
+
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbGain_ReadCallback (ViSession vi,
+                                                           ViSession io,
+                                                           ViConstString channelName,
+                                                           ViAttr attributeId,
+                                                           ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (!error)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+        
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the arbitrary waveform gain.
+
+    viCheckErr( viPrintf (io, ":ARB:CH%s:GAIN?;", channelName));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbGain_CheckCallback (ViSession vi,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    error = ( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (!error)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+    
+ Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ARB_OFFSET -*/
+
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER: On many function generators, the range of valid
+        waveform offset values depends on the current value of the waveform gain.
+        This range table reflects the valid amplitude range when the 
+        @REPLACE[MacroPrefix]_ATTR_FUNC_ARB_WAVEFORM_GAIN attribute is set to 0.00.
+        This attribute's checkCallback uses this range table and the current 
+        waveform gain value to determine if the new offset value is valid.
+
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrArbOffsetRangeTableEntries[] = 
+    {
+        {-5.00, 5.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrArbOffsetRangeTable = 
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrArbOffsetRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbOffset_WriteCallback (ViSession vi,
+                                                              ViSession io,
+                                                              ViConstString channelName,
+                                                              ViAttr attributeId,
+                                                              ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the arbitrary waveform offset.  
+
+    viCheckErr( viPrintf (io, ":WFM:CH%s:OFFS %Lf;", channelName, value));                                                                                              
+
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbOffset_ReadCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (!error)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the arbitrary waveform gain.
+
+    viCheckErr( viPrintf (io, ":WFM:CH%s:OFFS?;", channelName));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbOffset_CheckCallback (ViSession vi,
+                                                              ViConstString channelName,
+                                                              ViAttr attributeId,
+                                                              ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        NOTE TO THE DEVELOPER: This example function assumes that the current
+        arbitrary waveform gain value determines the possible range of values
+        for this attribute.  The example below uses this attribute's range table
+        and the current arbitrary waveform gain value to determine if the new 
+        offset value is valid.  If your instrument's arbitrary waveform offset
+        range does not depend on its current waveform gain value, delete the
+        code in this comment.
+        
+    ViReal64 arbGain, absMax;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (!error)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+    
+    checkErr( Ivi_GetAttrMinMaxViReal64(vi, channelName, attributeId, VI_NULL,
+                                        &absMax, VI_NULL, VI_NULL));
+    checkErr( Ivi_GetAttributeViReal64 (vi, channelName,
+                                        @REPLACE[MacroPrefix]_ATTR_ARB_GAIN,
+                                        0, &arbGain));
+    
+    // Check if the current DC Offset and new amplitude values are valid together
+    if (((arbGain + fabs(value)) > absMax))
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Combination of arb offset and arb gain exceeds output limits.");
+     *============================================================END=CHANGE=*/
+
+ Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ARB_SAMPLE_RATE -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: Most function generators derive their sample
+     rate by dividing the update rate of a fixed reference clock.  This
+     attribute is implemented under the assumption that the sample rate is
+     determined in this way.  If your instrument supports a continuous range
+     of sample rates, do the following:
+     
+     - Remove the @REPLACE[Prefix]AttrArbSampleRate_CoerceCallback
+       function's prototype and definition.
+     
+     Some function generators support only a fixed range of sample rates for
+     arbitrary waveform generation.  If this is true for your instrument, do
+     the following:
+     
+     - Change the range table's type to IVI_VAL_DISCRETE.  Modify the
+       attrArbSampleRateRangeTable range table so that it contains all the
+       sample rates your instrument supports.  
+       
+     - Remove the @REPLACE[Prefix]AttrArbSampleRate_CoerceCallback
+       function's prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrArbSampleRateRangeTableEntries[] =
+    {
+        {1000.00, 20000000.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrArbSampleRateRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrArbSampleRateRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSampleRate_WriteCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the sample rate.
+
+    viCheckErr( viPrintf (io, ":ARB:RATE %Lf;", value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSampleRate_ReadCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    error = ( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (!error)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+        
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the arbitrary waveform gain.
+
+    viCheckErr( viPrintf (io, ":CLK:RATE?;", channelName));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSampleRate_CoerceCallback (ViSession vi,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViReal64 value,
+                                                                   ViReal64 *coercedValue)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+    Modify this code to coerce the value to a valid sample rate.
+    
+    ViReal64 divisor; 
+    ViReal64 refClockRate = 20e+6; // Change this value to the rate of your
+                                   // instrument's reference clock.
+                                   
+    divisor = floor(refClockRate / value); // get the divide-down value
+    // If your instrument rounds up, use the ceil function instead of floor.
+    *coercedValue = refClockRate / divisor;
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}    
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSampleRate_CheckCallback (ViSession vi,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_ARB));
+    if (!error)
+        checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId, value));
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MAX_NUM_WAVFORMS -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the maximum number of
+     waveforms is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMaxNumWaveforms_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMaxNumWaveforms_ReadCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the maximum number of waveforms.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:WFMS?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_WAVEFORM_QUANTUM -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the waveform quantum
+     is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrWaveformQuantum_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWaveformQuantum_ReadCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the waveform quantum.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:QUANT?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MIN_WAVEFORM_SIZE -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the minimum waveform
+     size is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMinWaveformSize_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMinWaveformSize_ReadCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the minimum waveform size.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:WFM:MIN?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MAX_WAVEFORM_SIZE -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the maximum waveform
+     size is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMaxWaveformSize_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMaxWaveformSize_ReadCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the maximum waveform size.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:WFM:MAX?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ARB_SEQUENCE_HANDLE -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSequenceHandle_WriteCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+    
+        Modify this example code to set the arbitrary sequence handle.  
+        
+    viCheckErr( viPrintf (io, ":ARB:CH%s:SEQ %d", channelName, value));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSequenceHandle_ReadCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the arbitrary sequence handle.
+
+    viCheckErr( viPrintf (io, ":ARB:CH%s:SEQ?;", channelName));
+    viCheckErr( viScanf (io, "%d", value));
+
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrArbSequenceHandle_CheckCallback (ViSession vi,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( @REPLACE[Prefix]_VerifyOutputMode (vi, @REPLACE[MacroPrefix]_VAL_OUTPUT_SEQ));
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to check that the arbitrary sequence handle
+        value is valid.  The example code uses a utility function to check
+        that the sequence handle is valid.
+
+    checkErr( @REPLACE[Prefix]_VerifySequenceHandle (vi, value));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MAX_NUM_SEQUENCES -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the maximum number of
+     sequences is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMaxNumSequences_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMaxNumSequences_ReadCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the maximum number of waveforms.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:SEQ:NUM?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MIN_SEQUENCE_LENGTH -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the minimum sequence
+     length is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMinSequenceLength_ReadCallback.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMinSequenceLength_ReadCallback (ViSession vi,
+                                                                     ViSession io,
+                                                                     ViConstString channelName,
+                                                                     ViAttr attributeId,
+                                                                     ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the minimum sequence length.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:SEQ:MIN?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MAX_SEQUENCE_LENGTH -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the maximum sequence
+     length is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMaxSequenceLength_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMaxSequenceLength_ReadCallback (ViSession vi,
+                                                                     ViSession io,
+                                                                     ViConstString channelName,
+                                                                     ViAttr attributeId,
+                                                                     ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the maximum sequence length.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:SEQ:MAX?;"));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MAX_LOOP_COUNT -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: On most function generators, the maximum loop count
+     is fixed.  If this is true for your instrument, do the following:
+     
+     - Pass your instrument's fixed value as the default parameter value of 
+       the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrMaxLoopCount_ReadCallback function
+       prototype and definition.
+       
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMaxLoopCount_ReadCallback (ViSession vi,
+                                                                ViSession io,
+                                                                ViConstString channelName,
+                                                                ViAttr attributeId,
+                                                                ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the maximum loop count.
+
+    viCheckErr( viPrintf (io, ":ARB:QUERY:LOOP:MAX?;", channelName));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_CYCLE_COUNT -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: Some function generators allow only for continuous
+     signal generation, and the cycle count is not readable or writable.  If
+     this is true for your instrument, do the following:
+     
+     - Modify the attrCycleCountRangeTable so that the only valid value is
+       @REPLACE[MacroPrefix]_VAL_GENERATE_CONTINUOUS.
+       
+     - Pass the value @REPLACE[MacroPrefix]_VAL_GENERATE_CONTINUOUS as the default value
+       parameter of the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrCycleCount_WriteCallback,
+       @REPLACE[Prefix]AttrCycleCount_ReadCallback, and
+       @REPLACE[Prefix]AttrCycleCount_CheckCallback function prototypes and
+       definitions.
+                                          
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrCycleCountRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_GENERATE_CONTINUOUS, @REPLACE[MacroPrefix]_VAL_GENERATE_CONTINUOUS, 0, "", 0}, 
+        {1,                       65535,                   0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrCycleCountRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrCycleCountRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrCycleCount_WriteCallback (ViSession vi,
+                                                               ViSession io,
+                                                               ViConstString channelName,
+                                                               ViAttr attributeId,
+                                                               ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the triggered cycle count.
+        This example shows how to use the constant value
+        @REPLACE[MacroPrefix]_ATTR_GENERATE_CONTINUOUS to configure
+        the instrument to generate continuously.
+    
+    if (value != @REPLACE[MacroPrefix]_VAL_GENERATE_CONTINUOUS)
+        viCheckErr( viPrintf (io, ":TRIG:CH%s:CNT %Ld", channelName, value));
+    else
+        viCheckErr( viPrintf (io, ":TRIG:CH%s:CNT CONT", channelName));
+        
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrCycleCount_ReadCallback (ViSession vi,
+                                                              ViSession io,
+                                                              ViConstString channelName,
+                                                              ViAttr attributeId,
+                                                              ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the triggered cycle count.
+    
+    viCheckErr( viPrintf (io, ":TRIG:CH%S:CNT?", channelName));
+    viCheckErr( viScanf (io, "%Ld", value));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrCycleCount_CheckCallback (ViSession vi,
+                                                               ViConstString channelName,
+                                                               ViAttr attributeId,
+                                                               ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId,
+                                               value));
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: For some function generators, the trigger source
+     is fixed and not writable or readable.  If this is true for your
+     instrument, do the following:
+     
+     - Modify the attrTriggerSourceRangeTable so that the only valid value is
+       the fixed value your instrument supports.
+       
+     - Pass the fixed value your instrument supports as the default value
+       parameter of the Ivi_AddAttribute function that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrTriggerSource_WriteCallback,
+       @REPLACE[Prefix]AttrTriggerSource_ReadCallback, and
+       @REPLACE[Prefix]AttrTriggerSource_CheckCallback function prototypes and
+       definitions.
+                                          
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrTriggerSourceRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_IMMEDIATE,     0, 0, "INT", 0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL,     0, 0, "EXT", 0},
+        {@REPLACE[MacroPrefix]_VAL_SW_TRIG_FUNC, 0, 0, "BUS", 0},
+        {@REPLACE[MacroPrefix]_VAL_GPIB_GET,     0, 0, "GET", 0}, 
+        {@REPLACE[MacroPrefix]_VAL_TTL0,         0, 0, "TTL0", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL1,         0, 0, "TTL1", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL2,         0, 0, "TTL2", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL3,         0, 0, "TTL3", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL4,         0, 0, "TTL4", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL5,         0, 0, "TTL5", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL6,         0, 0, "TTL6", 0},        
+        {@REPLACE[MacroPrefix]_VAL_TTL7,         0, 0, "TTL7", 0},        
+        {@REPLACE[MacroPrefix]_VAL_ECL0,         0, 0, "ECL0", 0},        
+        {@REPLACE[MacroPrefix]_VAL_ECL1,         0, 0, "ECL1", 0},        
+        {@REPLACE[MacroPrefix]_VAL_PXI_STAR,     0, 0, "STAR", 0},    
+        {@REPLACE[MacroPrefix]_VAL_RTSI_0,       0, 0, "RTSI0", 0},    
+        {@REPLACE[MacroPrefix]_VAL_RTSI_1,       0, 0, "RTSI1", 0},      
+        {@REPLACE[MacroPrefix]_VAL_RTSI_2,       0, 0, "RTSI2", 0},      
+        {@REPLACE[MacroPrefix]_VAL_RTSI_3,       0, 0, "RTSI3", 0},      
+        {@REPLACE[MacroPrefix]_VAL_RTSI_4,       0, 0, "RTSI4", 0},      
+        {@REPLACE[MacroPrefix]_VAL_RTSI_5,       0, 0, "RTSI5", 0},      
+        {@REPLACE[MacroPrefix]_VAL_RTSI_6,       0, 0, "RTSI6", 0},      
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrTriggerSourceRangeTable =
+    {
+        IVI_VAL_DISCRETE,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrTriggerSourceRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_WriteCallback (ViSession vi,
+                                                                  ViSession io,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the trigger source.  The following
+        example shows how to use a range table to look up the correct command.
+    
+    ViString cmd;
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTriggerSourceRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":TRIG:CH%s:SOUR %s", channelName, cmd));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_ReadCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+   /*=CHANGE:===============================================================*
+
+       Modify this example code to read the trigger source.  The following
+       example shows how to send a query to the instrument, read a response,
+       and look up the correct value via a range table.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, ":TRIG:CH%s:SOUR?;"));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerSourceRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_CheckCallback (ViSession vi,
+                                                                  ViConstString channelName,
+                                                                  ViAttr attributeId,
+                                                                  ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable(vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId,
+                                               value));
+                                               
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_AM_ENABLED -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMEnabled_WriteCallback (ViSession vi,
+                                                              ViSession io,
+                                                              ViConstString channelName,
+                                                              ViAttr attributeId,
+                                                              ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to enable or disable amplitude modulation.
+        The following example shows how to use the ViBoolean value to determine
+        the correct command.
+
+    viCheckErr( viPrintf (io, ":AM:CH%s:ST %s;", channelName, (value ? "ON" : "OFF")));
+    
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMEnabled_ReadCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read whether amplitude modulation is
+        enabled.  The following example shows how to send a query to the
+        instrument, read a response, and determine the correct value.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, ":AM:CH%s:ST?;", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    *value = ((!(strncmp ("ON", rdBuffer, rdBufferSize))) ? VI_TRUE : VI_FALSE);
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMEnabled_CheckCallback (ViSession vi,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_AM_SOURCE -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: Some function generators support only one source
+     for the amplitude modulation signal.  If this is true for your instrument,
+     do the following:
+     
+     - Modify the attrAmSourceRangeTable range table to contain only the
+       amplitude modulation source your instrument supports.
+     
+     - Pass the fixed value your instrument supports as the default value 
+       parameter of the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrAMSource_WriteCallback,
+       @REPLACE[Prefix]AttrAMSource_ReadCallback, and
+       @REPLACE[Prefix]AttrAMSource_CheckCallback function prototypes and
+       definitions.
+       
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrAmSourceRangeTableEntries[] = 
+    {
+        {@REPLACE[MacroPrefix]_VAL_INTERNAL, 0, 0, "INT", 0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL, 0, 0, "EXT", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrAmSourceRangeTable = 
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrAmSourceRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMSource_WriteCallback (ViSession vi,
+                                                        ViSession io,
+                                                        ViConstString channelName,
+                                                        ViAttr attributeId,
+                                                        ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the amplitude modulation source.
+        The following example shows how to use a range table to look up the
+        correct command.
+    ViString cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrAmSourceRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":AM:CH%s:SOUR %s;", channelName, cmd));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMSource_ReadCallback (ViSession vi,
+                                                            ViSession io,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        This example code assumes that the instrument driver cannot read
+        the modulation source unless amplitude modulation is enabled.  If your
+        instrument can query the modulation source without amplitude modulation
+        enabled, remove the code in this comment.
+    
+    ViBoolean AMEnabled;
+        
+    checkErr( Ivi_GetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_ENABLED,
+                                         0, &AMEnabled));
+    if (!AMEnabled)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Cannot read amplitude source unles AM is enabled.");
+    
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the amplitude modulation source.  The 
+        following example shows how to send a query to the instrument, read 
+        a response, and look up the correct value via a range table.
+
+    {
+        ViChar   rdBuffer[BUFFER_SIZE];
+        ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+        viCheckErr( viPrintf (io, ":AM:CH%s:SOUR?;", channelName));
+        viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+        viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrAmSourceRangeTable, 
+                                                   value, VI_NULL, VI_NULL, VI_NULL, 
+                                                   VI_NULL));
+     }
+     
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMSource_CheckCallback (ViSession vi,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId,
+                                               value));
+                                               
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the modulation source unless amplitude modulation is enabled.  If your
+        instrument can set the modulation source without amplitude modulation
+        enabled, remove the code in this comment.
+    
+    {
+        ViBoolean AMEnabled;
+        
+        checkErr( Ivi_GetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_ENABLED,
+                                             0, &AMEnabled));
+        if (!AMEnabled)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set amplitude source unless AM is enabled."));
+     }
+     
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_DEPTH -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: Some function generators do not support an internal
+     modulation source.  If this is true for your instrument, do the following:
+   
+     - Remove the @REPLACE[Prefix]AttrAMInternalDepth_WriteCallback,
+       @REPLACE[Prefix]AttrAMInternalDepth_ReadCallback, and
+       @REPLACE[Prefix]AttrAMInternalDepth_CheckCallback function prototypes
+       and definitions.
+     
+     - Remove the Ivi_AddAttribute call that creates this attribute.
+
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrAmInternalDepthRangeTableEntries[] =
+    {
+        {0.00, 100.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrAmInternalDepthRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrAmInternalDepthRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalDepth_WriteCallback (ViSession vi,
+                                                                    ViSession io,
+                                                                    ViConstString channelName,
+                                                                    ViAttr attributeId,
+                                                                    ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the internal amplitude modulation
+        depth.
+        
+    viCheckErr( viPrintf (io, ":AM:INT:DEPTH %Lf", value));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalDepth_ReadCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        This example code assumes that the instrument driver cannot read
+        the internal modulation depth unless the internal modulation source is
+        enabled.  If your instrument can query the modulation depth without 
+        enabling internal modulation, remove the code in this comment.
+    
+     {
+        ViInt32 AMSource;
+        
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                           0, &AMSource));
+        if (AMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot read AM internal depth unless AM source is set to Internal.");
+     }
+     
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the internal amplitude modulation
+        depth.
+        
+    viCheckErr( viPrintf (io, ":AM:INT:DEPTH?"));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalDepth_CheckCallback (ViSession vi,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId,
+                                               value));
+    
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the internal modulation depth unless the internal modulation source is
+        enabled.  If your instrument can set the modulation depth without 
+        enabling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 AMSource;
+    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                           0, &AMSource));
+        if (AMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set AM internal depth unless AM source is set to Internal.");
+     }
+     
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_WAVEFORM -*/
+
+    /*=CHANGE:===============================================================*
+
+    NOTE TO THE DEVELOPER: Some function generators do not support an internal
+    modulation source.  If this is true for your instrument, do the following:
+    
+    - Remove the @REPLACE[Prefix]AttrAMInternalWaveform_WriteCallback,
+      @REPLACE[Prefix]AttrAMInternalWaveform_ReadCallback, and
+      @REPLACE[Prefix]AttrAMInternalWaveform_CheckCallback function prototypes
+      and definitions.
+    
+    - Remove the Ivi_AddAttribute call that creates this attribute.
+    
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrAmInternalWaveformRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_WFM_SINE,        0,  0,  "SIN", 0},
+        {@REPLACE[MacroPrefix]_VAL_WFM_SQUARE,      0,  0,  "SQU", 0},   
+        {@REPLACE[MacroPrefix]_VAL_WFM_TRIANGLE,    0,  0,  "TRI", 0}, 
+        {@REPLACE[MacroPrefix]_VAL_WFM_RAMP_UP,     0,  0,  "RUP", 0},  
+        {@REPLACE[MacroPrefix]_VAL_WFM_RAMP_DOWN,   0,  0,  "RDN", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrAmInternalWaveformRangeTable =
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrAmInternalWaveformRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalWaveform_WriteCallback (ViSession vi,
+                                                                       ViSession io,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the internal amplitude modulation
+        waveform.  The following example shows how to use a range table to look
+        up the correct command.
+    
+    ViString cmd;
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrAmInternalWaveformRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":AM:INT:WFM %s", cmd));
+    
+     *============================================================END=CHANGE=*/
+        
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalWaveform_ReadCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32  *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot read
+        the internal modulation waveform unless the internal modulation source is
+        enabled.  If your instrument can read the modulation waveform without 
+        enbling internal modulation, remove the code in this comment.
+    
+    ViInt32 AMSource;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                         0, &AMSource));
+    if (AMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Cannot read AM internal waveform unless AM source is set to Internal.");
+    
+     *============================================================END=CHANGE=*/
+    
+    /*=CHANGE:===============================================================*
+
+       Modify this example code to read the internal amplitude modulation
+       waveform.  The following example shows how to send a query to the 
+       instrument, read a response, and look up the correct value via a range
+       table.
+
+    {
+        ViChar   rdBuffer[BUFFER_SIZE];
+        ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+        viCheckErr( viPrintf (io, ":AM:INT:WFM?;"));
+        viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+        viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrAmInternalWaveformRangeTable, 
+                                                   value, VI_NULL, VI_NULL, VI_NULL, 
+                                                   VI_NULL));
+    }
+     
+     *============================================================END=CHANGE=*/
+
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalWaveform_CheckCallback (ViSession vi,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId,
+                                               value));
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the internal modulation waveform unless the internal modulation source is
+        enabled.  If your instrument can set the modulation waveform without 
+        enbling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 AMSource;
+    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                           0, &AMSource));
+        if (AMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set AM internal waveform unless AM source is set to Internal.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_AM_INTERNAL_FREQUENCY -*/
+
+    /*=CHANGE:===============================================================*
+
+    NOTE TO THE DEVELOPER: Some function generators do not support an internal
+    modulation source.  If this is true for your instrument, do the following:
+    
+    - Remove the @REPLACE[Prefix]AttrAMInternalFrequency_WriteCallback,
+      @REPLACE[Prefix]AttrAMInternalFrequency_ReadCallback, and
+      @REPLACE[Prefix]AttrAMInternalFrequency_CheckCallback function prototypes
+      and definitions.
+
+    - Remove the Ivi_AddAttribute call that creates this attribute.
+
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrAmInternalFrequencyRangeTableEntries[] =
+    {
+        {1000.00, 1000000.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrAmInternalFrequencyRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrAmInternalFrequencyRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalFrequency_WriteCallback (ViSession vi,
+                                                                        ViSession io,
+                                                                        ViConstString channelName,
+                                                                        ViAttr attributeId,
+                                                                        ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the internal amplitude modulation
+        frequency.
+        
+    viCheckErr( viPrintf (io, ":AM:INT:FREQ %Lf", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalFrequency_ReadCallback (ViSession vi,
+                                                                       ViSession io,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        This example code assumes that the instrument driver cannot read
+        the internal modulation frequency unless the internal modulation source
+        is enabled.  If your instrument can query the modulation frequency
+        without enabling internal modulation, remove the code in this comment.
+    
+    ViInt32 AMSource;
+        
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                       0, &AMSource));
+    if (AMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Cannot read AM internal frequency unless AM source is set to Internal.");
+    
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the internal amplitude modulation
+        frequency.
+        
+    viCheckErr( viPrintf (io, ":AM:INT:FREQ?"));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAMInternalFrequency_CheckCallback (ViSession vi,
+                                                                        ViConstString channelName,
+                                                                        ViAttr attributeId,
+                                                                        ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId,
+                                               value));
+    
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the internal modulation frequency unless the internal modulation source
+        is enabled.  If your instrument can set the modulation frequency
+        without enbling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 AMSource;
+    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_AM_SOURCE,
+                                             0, &AMSource));
+        if (AMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set AM internal frequency unless AM source is set to Internal.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FM_ENABLED -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMEnabled_WriteCallback (ViSession vi,
+                                                              ViSession io,
+                                                              ViConstString channelName,
+                                                              ViAttr attributeId,
+                                                              ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to enable or disable frequency modulation.
+        The following example shows how to use the ViBoolean value to determine
+        the correct command.
+
+    viCheckErr( viPrintf (io, ":FM:CH%s:ST %s;", channelName, (value ? "ON" : "OFF")));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMEnabled_ReadCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read whether frequency modulation is
+        enabled.  The following example shows how to send a query to the
+        instrument, read a response, and determine the correct value.
+
+    ViChar   rdBuffer[BUFFER_SIZE];
+    ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, ":FM:CH%s:ST?;", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    if (!strncmp ("ON", rdBuffer, rdBufferSize))
+        *value = VI_TRUE;
+    else
+        *value = VI_FALSE;
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMEnabled_CheckCallback (ViSession vi,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FM_SOURCE -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: Some function generators support only one source
+     for frequency modulation.  If this is true for your instrument, do the
+     following:
+     
+     - Modify the attrFmSourceRangeTable range table to contain only the
+       frequency modulation source your instrument supports.
+     
+     - Pass the fixed value your instrument supports as the default value 
+       parameter of the Ivi_AddAttribute call that creates this attribute.
+       
+     - Remove the @REPLACE[Prefix]AttrFMSource_WriteCallback,
+       @REPLACE[Prefix]AttrFMSource_ReadCallback, and
+       @REPLACE[Prefix]AttrFMSource_CheckCallback function prototypes and
+       definitions.
+       
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFmSourceRangeTableEntries[] = 
+    {
+        {@REPLACE[MacroPrefix]_VAL_INTERNAL, 0, 0, "INT", 0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL, 0, 0, "EXT", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFmSourceRangeTable = 
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrFmSourceRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMSource_WriteCallback (ViSession vi,
+                                                        ViSession io,
+                                                        ViConstString channelName,
+                                                        ViAttr attributeId,
+                                                        ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the frequency modulation source.
+        The following example shows how to use a range table to look up the
+        correct command.
+    ViString cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrFmSourceRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":FM:CH%s:SOUR %s;", channelName, cmd));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMSource_ReadCallback (ViSession vi,
+                                                            ViSession io,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        This example code assumes that the instrument driver cannot read
+        the modulation source unless frequency modulation is enabled.  If your
+        instrument can query the modulation source without frequency modulation
+        enabled, remove the code in this comment.
+    
+    ViBoolean FMEnabled;
+        
+    checkErr( Ivi_GetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_ENABLED,
+                                         0, &FMEnabled));
+    if (!FMEnabled)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                       "Cannot read FM source unless FM is enabled.");
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMSource_CheckCallback (ViSession vi,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId,
+                                               value));
+                                               
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the modulation source unless frequency modulation is enabled.  If your
+        instrument can set the modulation source without frequency modulation
+        enabled, remove the code in this comment.
+    
+    {
+        ViBoolean FMEnabled;
+        
+        checkErr( Ivi_GetAttributeViBoolean (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_ENABLED,
+                                         0, &FMEnabled));
+        if (!FMEnabled)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set FM source unless FM is enabled.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_DEVIATION -*/
+
+    /*=CHANGE:===============================================================*
+
+     NOTE TO THE DEVELOPER: Some function generators do not support an internal
+     modulation source.  If this is true for your instrument, do the following:
+   
+     - Remove the @REPLACE[Prefix]AttrFMInternalDevitation_WriteCallback,
+       @REPLACE[Prefix]AttrFMInternalDevitation_ReadCallback, and
+       @REPLACE[Prefix]AttrFMInternalDevitation_CheckCallback function prototypes
+       and definitions.
+     
+     - Remove the Ivi_AddAttribute call that creates this attribute.
+
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFmInternalDeviationRangeTableEntries[] =
+    {
+        {1000.00, 100000.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFmInternalDeviationRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFmInternalDeviationRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalDeviation_WriteCallback (ViSession vi,
+                                                                         ViSession io,
+                                                                         ViConstString channelName,
+                                                                         ViAttr attributeId,
+                                                                         ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the internal frequency modulation
+        peak deviation.
+        
+    viCheckErr( viPrintf (io, ":FM:INT:DEV %Lf", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalDeviation_ReadCallback (ViSession vi,
+                                                                         ViSession io,
+                                                                         ViConstString channelName,
+                                                                         ViAttr attributeId,
+                                                                         ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        This example code assumes that the instrument driver cannot read
+        the internal modulation deviation unless the internal modulation source is
+        enabled.  If your instrument can query the modulation deviation without 
+        enabling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 FMSource;
+        
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                           0, &FMSource));
+        if (FMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot read FM internal deviation unless FM source is set to Internal.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the internal frequency modulation
+        deviation.
+        
+    viCheckErr( viPrintf (io, ":FM:INT:DEV?"));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalDeviation_CheckCallback (ViSession vi,
+                                                                        ViConstString channelName,
+                                                                        ViAttr attributeId,
+                                                                        ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId,
+                                               value));
+    
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the internal modulation deviation unless the internal modulation source is
+        enabled.  If your instrument can set the modulation deviation without 
+        enabling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 FMSource;
+    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                           0, &FMSource));
+        if (FMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set FM internal deviation unless FM source is set to Internal.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_WAVEFORM -*/
+
+    /*=CHANGE:===============================================================*
+
+    NOTE TO THE DEVELOPER: Some function generators do not support an internal
+    modulation source.  If this is true for your instrument, do the following:
+    
+    - Remove the @REPLACE[Prefix]AttrFMInternalWaveform_WriteCallback,
+      @REPLACE[Prefix]AttrFMInternalWaveform_ReadCallback, and
+      @REPLACE[Prefix]AttrFMInternalWaveform_CheckCallback function prototypes
+      and definitions.
+    
+    - Remove the Ivi_AddAttribute call that creates this attribute.
+  
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFmInternalWaveformRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_WFM_SINE,        0,  0,  "SIN", 0},
+        {@REPLACE[MacroPrefix]_VAL_WFM_SQUARE,      0,  0,  "SQU", 0},   
+        {@REPLACE[MacroPrefix]_VAL_WFM_TRIANGLE,    0,  0,  "TRI", 0}, 
+        {@REPLACE[MacroPrefix]_VAL_WFM_RAMP_UP,     0,  0,  "RUP", 0},  
+        {@REPLACE[MacroPrefix]_VAL_WFM_RAMP_DOWN,   0,  0,  "RDN", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFmInternalWaveformRangeTable =
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrFmInternalWaveformRangeTableEntries,
+    };
+    
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalWaveform_WriteCallback (ViSession vi,
+                                                                       ViSession io,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the internal frequency modulation
+        waveform.  The following example shows how to use a range table to look
+        up the correct command.
+    
+    ViString cmd;
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrFmInternalWaveformRangeTable,
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));         
+    viCheckErr( viPrintf (io, ":FM:INT:WFM %s", cmd));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalWaveform_ReadCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+   /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot read
+        the internal modulation waveform unless the internal modulation source is
+        enabled.  If your instrument can read the modulation waveform without 
+        enbling internal modulation, remove the code in this comment.
+    
+    ViInt32 FMSource;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                       0, &FMSource));
+    if (FMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Cannot read FM internal waveform unless FM source is set to Internal.");
+    
+     *============================================================END=CHANGE=*/
+    
+    /*=CHANGE:===============================================================*
+
+       Modify this example code to read the internal frequency modulation
+       waveform.  The following example shows how to send a query to the 
+       instrument, read a response, and look up the correct value via a range
+       table.
+
+    {
+        ViChar   rdBuffer[BUFFER_SIZE];
+        ViInt32  rdBufferSize = sizeof(rdBuffer);
+
+        viCheckErr( viPrintf (io, ":FM:INT:WFM?;"));
+        viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+        viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrFmInternalWaveformRangeTable, 
+                                                   value, VI_NULL, VI_NULL, VI_NULL, 
+                                                   VI_NULL));
+    }
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalWaveform_CheckCallback (ViSession vi,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channelName, attributeId,
+                                               value));
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the internal modulation waveform unless the internal modulation source is
+        enabled.  If your instrument can set the modulation waveform without 
+        enbling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 FMSource;
+    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                           0, &FMSource));
+        if (FMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set FM internal waveform unless FM source is set to Internal.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_FM_INTERNAL_FREQUENCY -*/
+
+    /*=CHANGE:===============================================================*
+
+    NOTE TO THE DEVELOPER: Some function generators do not support an internal
+    modulation source.  If this is true for your instrument, do the following:
+    
+    - Remove the @REPLACE[Prefix]AttrFMInternalFrequency_WriteCallback,
+      @REPLACE[Prefix]AttrFMInternalFrequency_ReadCallback, and
+      @REPLACE[Prefix]AttrFMInternalFrequency_CheckCallback function prototypes
+      and definitions.
+
+    - Remove the Ivi_AddAttribute call that creates this attribute.
+      
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrFmInternalFrequencyRangeTableEntries[] =
+    {
+        {1000.00, 1000000.00, 0, "", 0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable attrFmInternalFrequencyRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrFmInternalFrequencyRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalFrequency_WriteCallback (ViSession vi,
+                                                                        ViSession io,
+                                                                        ViConstString channelName,
+                                                                        ViAttr attributeId,
+                                                                        ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to set the internal frequency modulation
+        frequency.
+        
+    viCheckErr( viPrintf (io, ":FM:INT:FREQ %Lf", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalFrequency_ReadCallback (ViSession vi,
+                                                                       ViSession io,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        This example code assumes that the instrument driver cannot read
+        the internal modulation frequency unless the internal modulation source
+        is enabled.  If your instrument can query the modulation frequency
+        without enabling internal modulation, remove the code in this comment.
+    
+    ViInt32 FMSource;
+        
+    checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                       0, &FMSource));
+    if (FMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+        viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                        "Cannot read FM internal frequency unless FM source is set to Internal.");
+    
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+
+        Modify this example code to read the internal amplitude modulation
+        frequency.
+        
+    viCheckErr( viPrintf (io, ":FM:INT:FREQ?"));
+    viCheckErr( viScanf (io, "%Lf", value));
+    
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrFMInternalFrequency_CheckCallback (ViSession vi,
+                                                                        ViConstString channelName,
+                                                                        ViAttr attributeId,
+                                                                        ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    
+    checkErr( @REPLACE[Prefix]_VerifyConfigurable (vi));
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, attributeId,
+                                                value));
+    
+    /*=CHANGE:===============================================================*
+        
+        This example code assumes that the instrument driver cannot set
+        the internal modulation frequency unless the internal modulation source
+        is enabled.  If your instrument can set the modulation frequency without 
+        enbling internal modulation, remove the code in this comment.
+    
+    {
+        ViInt32 FMSource;
+    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName, @REPLACE[MacroPrefix]_ATTR_FM_SOURCE,
+                                             0, &FMSource));
+        if (FMSource != @REPLACE[MacroPrefix]_VAL_INTERNAL)
+            viCheckErrElab( IVI_ERROR_INVALID_CONFIGURATION,
+                            "Cannot set FM internal frequency unless FM source is set to External.");
+    }
+    
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}

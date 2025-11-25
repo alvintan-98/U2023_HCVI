@@ -1,0 +1,1 @@
+#define WM_CIM_GET_SKIP_FILE      (WM_USER + 2000)

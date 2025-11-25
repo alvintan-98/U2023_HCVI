@@ -1,0 +1,76 @@
+#define WAVEFORM_PATH SYS.GetProgramPath() + "/WAVEFORMS/"
+#define ZIGBEE_WAVEFORM "ZIGBEE_WAVEFORM"
+#define WLAN_WAVEFORM "WLAN_WAVEFORM"
+#define WLAN    VSA.DOT11.A
+
+
+TMResultM SourceSignalTest()
+{  
+static BoolS firstRun = true; 
+    TMResultM testResult  = TM_PASS;
+    firstRun = true;
+    if(firstRun)
+    {  
+        VSA.Library.ClearLibPathsFirstRun();
+        VSA.Library.AddLibPath(SYS.GetProgramPath()+"../DSP_LIBS");
+        VSA.WAVE.LoadWaveformFile(ZIGBEE_WAVEFORM, WAVEFORM_PATH + "ZigBeeOqpsk.urf");
+        VSA.WAVE.PlotRfWaveform(ZIGBEE_WAVEFORM);    
+        
+          
+        VSA.WAVE.LoadWaveformFile(WLAN_WAVEFORM, WAVEFORM_PATH + "Dot11_54Mbps.urf");
+        VSA.WAVE.PlotRfWaveform(WLAN_WAVEFORM);   
+         
+    }
+      //VSA.HW.SourceCw("RF_SOURCE", -10.0, 6GHz); 
+  
+ 
+    //FloatS sampleRate = VSA.DOT11.A.GetBasebandSampleRate(WLAN_WAVEFORM);
+    //sampleRate.Print();
+    FloatS RfFreq = 2.4GHz;
+    FloatM RfLevelDbm =-0.0;    
+    ZigbeeEvmData results;
+    
+  //  VSA.HW.SourceCw("RF_SOURCE", RfLevelDbm, RfFreq); 
+ 
+    VSA.ZIGBEE.SourceWaveform("RF_SOURCE", ZIGBEE_WAVEFORM,  RfFreq, RfLevelDbm, firstRun);
+    VSA.ZIGBEE.EvmMeasureSetup("RF_MEASURE", RfLevelDbm, RfFreq, VSA.WAVE.GetBasebandPeriod(ZIGBEE_WAVEFORM)*2);
+    
+    
+    
+    VSA.ZIGBEE.Measure();
+    
+     
+    VSA.ZIGBEE.GetEvm(ZIGBEE_FREQ_CORR_ON, results, true);
+    FloatM autoChannelPower = VSA.ZIGBEE.GetChannelPower(RfFreq, true);
+    
+   
+    
+    RfEnvelope myEnvelope = VSA.ZIGBEE.GetMeasureEnvelope();
+    FloatM avgEnvelopePower = myEnvelope.GetAveragePower();
+    
+    
+    
+    myEnvelope.Plot("testplot");
+    
+    
+    printf("auto channel power = ");
+    autoChannelPower.Print();
+    avgEnvelopePower.Print();
+    
+     RfPowerSpectrum spectrum = VSA.ZIGBEE.GetMeasurePowerSpectrum(10KHz);
+     FloatM channelPower = spectrum.GetBandPower(RfFreq, 2.44MHz);
+  
+     
+ 
+     spectrum.Plot();
+    DLOG.Value(UTL_VOID, channelPower, FloatM(-2.0), FloatM(1.0), "dBm", "Source Power");
+   
+ 
+  spectrum.Plot();
+  
+  
+    if(firstRun)    
+        firstRun = false;
+        
+    return(testResult);
+}

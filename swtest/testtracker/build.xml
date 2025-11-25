@@ -1,0 +1,234 @@
+<!--  This file is used to build and deploy Test Tracker from the vob     -->
+<!--  to the web server directory. This file uses an open source          -->
+<!--  application named 'ant'.  Ant is a java based build tool that is    -->
+<!--  like 'make', the difference is that ant is easier to work with      -->
+<!--  and is platform independant. This file is the xml based 'buildfile' -->
+<!--  that ant requires. It contains single 'project' with multiple       -->
+<!--  'targets'. Each target contains 'tasks' to be executed. A complete  -->
+<!--  discussion of ant can be found in the ant directory or at           -->
+<!--  http://jakarta.apache.org/ant/                                      -->
+<!--                                                                      -->
+<!--  Here is how to build Test Tracker from its vob location:            -->
+<!--                                                                      -->
+<!--  1. Make sure that your java environment is set up correctly.        -->
+<!--     You should be able to run and compile simple java programs.      -->
+<!--     Test Tracker requires jdk1.2 or above.                           -->
+<!--                                                                      -->
+<!--  2. Check this file and make sure that each of the properties        -->
+<!--     defined below is correct for your environment!!!                 -->
+<!--                                                                      -->
+<!--  3. Check that you have write priviliges for the deploy direcotry.   -->
+<!--                                                                      -->
+<!--  4. Execute these commands:                                          -->
+<!--                                                                      -->
+<!--     % cd /vobs/swtest/testtracker                                    -->
+<!--                                                                      -->
+<!--     % ./ant/bin/ant -buildfile build.xml                             -->
+<!--                                                                      -->
+<!--     Ant will print out status information as it executes. The        -->
+<!--     final status should be 'BUILD SUCCESSFUL'                        -->
+<!--                                                                      -->
+
+
+<project name="Test Tracker" default="javadoc" basedir=".">
+
+
+  <!-- ======================================================= -->
+  <!--        GLOBAL PROPERTIES                                -->
+  <!-- ======================================================= -->
+
+  <!-- set required directory locations  -->
+  <property  name="tomcat.home"      value="/usr/local/tomcat" />
+
+  <property  name="src.dir"	     value="/vobs/swtest/testtracker" />
+  <property  name="deploy.dir"       value="${tomcat.home}/webapps/tracker" />
+
+  <!-- set global properties for this build -->
+  <property  name="servlet.jar"      value="${tomcat.home}/lib/servlet.jar" />
+  <property  name="xml.jar"	     value="${src.dir}/WEB-INF/lib/xerces.jar" />
+
+  <property  name="classpath"
+            value=".:${servlet.jar}:${xml.jar}" />
+
+
+
+
+  <!-- ======================================================= -->
+  <!--        PREPARE DEPLOYMENT AREA                          -->
+  <!-- ======================================================= -->
+  <target name="prepare">
+
+     <!-- Delete the current deployment area    -->
+     <delete  includeEmptyDirs="true" >
+          <fileset dir="${deploy.dir}/" />
+     </delete>
+
+
+     <!-- Create the deploy directory structure -->
+     <mkdir dir="${deploy.dir}" />
+     <mkdir dir="${deploy.dir}/WEB-INF" />
+     <mkdir dir="${deploy.dir}/WEB-INF/lib" />
+     <mkdir dir="${deploy.dir}/src" />
+     <mkdir dir="${deploy.dir}/doc" />
+
+  </target>
+
+
+
+
+  <!-- ======================================================= -->
+  <!--        COMPILE JAVA SOURCES TO BUILD AREA               -->
+  <!-- ======================================================= -->
+  <target name="compile"   depends="prepare">
+     <!-- Compile the java sources into a  directory in the src tree -->
+     <javac   srcdir="${src.dir}/src" 
+             destdir="${src.dir}/WEB-INF/classes"
+           classpath="${classpath}"  />
+  </target>
+
+
+
+
+  <!-- ======================================================= -->
+  <!--        COPY ALL FILES TO DEPLOYMENT AREA                -->
+  <!-- ======================================================= -->
+  <target name="deploy" depends="compile">
+
+     <!-- Copy the jsp files to deployment directory -->
+     <copy todir="${deploy.dir}/jsp">
+          <fileset dir="${src.dir}/jsp"/>
+     </copy>
+
+     <!-- Copy the class files to deployment directory -->
+     <copy todir="${deploy.dir}/WEB-INF/classes">
+          <fileset dir="${src.dir}/WEB-INF/classes"/>
+     </copy>
+
+     <!-- Copy the jar files to deployment directory -->
+     <copy todir="${deploy.dir}/WEB-INF/lib">
+          <fileset dir="${src.dir}/WEB-INF/lib"/>
+     </copy>
+
+      <!-- Copy the doc files to deployment directory -->
+      <copy todir="${deploy.dir}/doc/">
+           <fileset dir="${src.dir}/doc" >
+        	 <exclude name="**.*.bak" />
+        	 <exclude name="**.*~" />
+           </fileset>
+      </copy>
+
+     <!-- Copy misc files to deployment directory -->
+     <copy   file="${src.dir}/WEB-INF/web.xml"  tofile="${deploy.dir}/WEB-INF/web.xml" />
+     <copy   file="${src.dir}/src/src.readme"   tofile="${deploy.dir}/src/src.readme" />
+     <copy   file="${src.dir}/index.jsp"        tofile="${deploy.dir}/index.jsp" />
+
+  </target>
+
+
+
+
+  <!-- ======================================================= -->
+  <!--        CLEAN UP THE BUILD AREA                          -->
+  <!-- ======================================================= -->
+  <target name="cleanup"   depends="deploy">
+
+      <!-- Delete the current build area    -->
+      <delete  includeEmptyDirs="true" >
+          <fileset dir="${src.dir}/WEB-INF/classes/" />
+      </delete>
+
+  </target>
+
+
+
+
+  <!-- ======================================================= -->
+  <!--        COPY HELP AND JAVADOC TO DEPLOYMENT AREA         -->
+  <!-- ======================================================= -->
+  <target name="javadoc"  depends="cleanup">
+
+      <!-- Compile the javadoc pages into a directory in the src tree -->
+      <javadoc  packagenames="admin.*, exceptions.*, logs.*, reports.*, planner.*, testmap.*, util.*"
+                  sourcepath="${src.dir}/src" 
+                     destdir="${src.dir}/doc/javadoc"
+                   classpath="${classpath}" 
+                    doctitle="Test Tracker API"
+                      bottom="Copyright &#169; 2001 LTX Corp. All Rights Reserved.">
+      </javadoc>
+
+      <!-- Copy the doc files to deployment directory -->
+      <copy todir="${deploy.dir}/doc/">
+           <fileset dir="${src.dir}/doc/javadoc" >
+        	 <exclude name="**.*.bak" />
+        	 <exclude name="**.*~" />
+           </fileset>
+      </copy>
+
+  </target>
+
+
+
+
+  <!-- ======================================================= -->
+  <!--         OPTIONAL TARGET: RUN JUNIT TESTS                -->
+  <!-- ======================================================= -->
+
+  <!-- This section (target) needs some work...                -->
+
+  <target name="runtests" depends="javadoc">
+
+       <copy   file="${src.dir}/junit/lib/junit.jar"  
+             tofile="${deploy.dir}/WEB-INF/lib/junit.jar" />
+
+       <copy   file="${src.dir}/junit/lib/j2eeunit.jar"  
+             tofile="${deploy.dir}/WEB-INF/lib/j2eeunit.jar" />
+
+
+       <javac    srcdir="${src.dir}" 
+                destdir="${src.dir}/WEB-INF/classes"
+               includes="${src.dir}/junit/**"
+               excludes="${src.dir}/src/**"
+              classpath="${classpath}"
+        />
+
+
+       <junit printsummary="yes" haltonfailure="no">
+           <formatter type="plain"/>
+           <classpath>
+                <pathelement path="${classpath}" />
+                <pathelement location="${deploy.dir}/WEB-INF/classes" />
+                <pathelement location="${deploy.dir}/WEB-INF/lib/j2eeunit.jar" />
+                <pathelement location="${deploy.dir}/WEB-INF/lib/junit.jar" />
+           </classpath>
+
+           <batchtest>
+                <fileset dir="${deploy.dir}/WEB-INF/classes">
+                    <include name="**/junit/*/*Test.class"/>
+                    <exclude name="**/junit/*/All*.class"/>
+                </fileset>
+           </batchtest>
+       </junit>
+
+
+
+  </target>
+
+
+</project>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

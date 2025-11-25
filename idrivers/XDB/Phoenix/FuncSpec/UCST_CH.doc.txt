@@ -1,0 +1,1367 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|Tailor                                                                                                                                               |
+|UCST-Channel                                                                                                                                         |
+|FPGA                                                                                                                                                 |
+|FS                                                                                                                                                   |
+|xxx-xxxx-00 Rev.0.16                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 31-Mar-2022 08:46                                                                                                                           |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1.    INTRODUCTION     4
+      1.1   Main Features    4
+      1.2   Overview   4
+2.    REFERENCE  6
+      2.1   Terminology      6
+      2.2   Reference Documents    6
+3.    DESIGN DETAIL    8
+      3.1   UCST TopHat      8
+      3.2   UCST-C Relay Control   8
+      3.3   UCST-C Top 10
+      3.4   Clock/Reset      11
+      3.5   SPI Slave IP module    12
+           3.5.1 SPI Transactions 12
+           3.5.2 Stinger Channel configuration (HV Mode Enable)     13
+           3.5.3 Disconnect Channel configuration  13
+      3.6   HV Mode Control  13
+      3.7   Disconnect Mode Control     14
+4.    DEBUG AND ANALYSIS     16
+      4.1   FPGA Debug 16
+5.    DEVICE DETAILS   17
+      5.1   Initialization   17
+           5.1.1 UCST-C Initialization process     17
+           5.1.2 UCST-C loading   17
+      5.2   Device specifics 17
+           5.2.1 Preliminary  DC Specification     18
+           5.2.2 IO Pin Table     18
+6.    REGISTER INTERFACE     19
+      6.1   UCST-C Register Map    19
+           6.1.1 SpiIP Registers  19
+      6.2   UCST-C Registers 21
+7.    SPECIFICATIONS   32
+      7.1   Detail of spec conditions   32
+      7.2   Reliability      32
+8.    MISCELLANEOUS    33
+      8.1   Calibration      33
+      8.2   Test & Diags     33
+      8.3   EDVT  33
+      8.4   Design Tools     33
+      8.5   Component Issues 33
+9.    HISTORY    34
+      9.1   Revision History 34
+      9.2   Decision Journal 34
+      9.3   Included History 34
+      9.4   Review Notes     34
+10.   APPENDIX   36
+      10.1  Embedded VISIO drawings     36
+      10.2  IO Pin Table     37
+
+
+
+
+
+
+                                                                 Table of Figures
+
+Figure 1: Tailor block diagram    4
+Figure 2: UCST TopHat diagram     7
+Figure 3: UCST-C Relay Control    9
+Figure 4: UCST-C Toplevel    10
+Figure 5: UCST-C CLKRST Block     11
+Figure 6 : SPI Transaction Format 11
+Figure 7: SPI  Write   11
+Figure 8: SPI Read     12
+Figure 9: Relay Node Data Format  12
+Figure 10: Stinger/HV control     13
+Figure 11 : ST/HV Switch Control  13
+Figure 12: Embedded Visio doc with all document drawings 31
+
+
+
+                                                                 Table of Tables
+
+Table 1: Terminology   5
+Table 2: Reference Documents 6
+Table 3 : UCST-C Operating modes  8
+Table 5: Xilinx XC6SLX16 Resources/Est. Usage      15
+Table 6: DC Voltage/Current requirement 16
+Table 7: HD Specifications table  27
+Table 8: Design Tools  28
+Table 9: Revision History table   29
+Table 10: Decision Journal table  29
+Table 11 UCST-C signal names and IO STDs     32
+
+
+
+
+      INTRODUCTION
+
+   This document describes the functionality of the Tophat UCST-Channel FPGA, hereafter referred to as the UCST-C FPGA.
+
+1 Main Features
+
+   The UCST-C resides on UCST TopHat and is responsible for controlling 384 Relay switches (per Stinger Channel).
+   The FPGA will include:
+      . SPI Slave Interface
+      . Stinger/High Voltage Control inputs
+      . Disconnect control
+      . Switch Control Outputs (192)
+
+2 Overview
+
+   The UCST-C is one of 2 programmable logic devices on the USCT TopHat.  The UCST-Base FPGA
+   receives SegBus commands, converts them to Local bus register accesses, and   communicates to the UCST Channel FPGA (via a SPI interface). SW
+   communication over the SPI interface is done using the common SPI registers defined in CPIn SPI Master IP block.
+   A top-level block diagram of the Tailor customization set is shown below to see where UCST-C fits in the overall system:
+
+
+   [pic]
+
+                                                          Figure 1: Tailor block diagram
+
+
+      REFERENCE
+
+
+   1.
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document. Also see next section on Document Conventions.
+
+
+                                                               Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|TH                             |TopHat                                                                                                               |
+|COBT                           |Clip-on Bow Tie                                                                                                      |
+|UCST-B                         |MicroChip/Stinger Base FPGA                                                                                          |
+|UCST-C                         |MicroChip/Stinger Channel FPGA                                                                                       |
+|DCM                            |A Xilinx Digital Clock Manager, similar to a PLL                                                                     |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments                                                      |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 or 4 wire component interconnect                                              |
+|I2C                            |Inter-Integrated Circuit), - Multi-master, multi-slave single-ended communications bus                               |
+
+
+
+   2 Reference Documents
+
+   The following documents or files are pertinent to this Specification.
+|DESCRIPTION                                     |DOCUMENT                                |Location/URL etc.                                                        |
+|Clip-On BowTie (COBT) FS                        |Tailor_cobt_fs.doc                      |http://pdeng.ltx.com/projects/Tailor./Phase_2_-_Planning/FW_documents/Tai|
+|                                                |                                        |lor_cobt_fs.doc.doc                                                      |
+|UCST-Base FPGA FS                               |Tailor_ucst_base_fs.doc                 |http://pdeng.ltx.com/projects/Tailor./Phase_2_-_Planning/FW_documents/Tai|
+|                                                |                                        |lor_ucst_base_fs.doc                                                     |
+|Phoenix FPGA loading definition.doc             |                                        |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering/Tech|
+|                                                |                                        |nical_Spec__Documents_-_Approved/                                        |
+|Phoenix native instrument CPI FPGA              |Phx_CPIn_FPGA.doc                       |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/                                                                    |
+|IS CPIn segment                                 |Phx_IS_CPIn_segment.doc                 |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/                                                                    |
+|CPIn Segbus slave interface IS                  |IS_CPIn_segbus_slave_interface          |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/IS_CPIn_segbus_interface.doc                                        |
+|Segbus Interface User Specification             |User_spec_segbus_interface.doc          |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/User_Spec_segbus_interface.doc                                      |
+|CPIn Event Control                              |IS_CPIn_Event_Control                   |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/IS_CPIn_event_ctl.doc                                               |
+|System DUT Utility (SDU) FPGA                   |SDU_FS.doc                              |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |SDU_IC/Phx_SDU_FS.doc                                                    |
+|XPAT Segbus Master IS                           |mpt_IS_xpat_segbus_master.doc           |http://pdeng.ltx.com/projects/mpt/Phase3_design/Engineering/FPGA/Pattern/|
+|                                                |                                        |xpat_segbus_master_IS.doc                                                |
+|Tailor & uChip Strip Checker SW                 |Tailor_Checker_Specification_Document.do|http://pdeng.ltx.com/projects/Tailor./Phase_2_-_Planning/DCV_Documents/Ta|
+|Design Spec.                                    |cx                                      |ilor_Checker_Specification_Document_1.3.docx                             |
+|IS_CPIN_Serial_I/F_doc                          |CPIn Master SPI  IS                     |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/FPGA/|
+|                                                |                                        |CPIn/Phx_IS_CPIn_Serial_IF.doc                                           |
+|SPI Bus Slave IP                                |SPIBus_Slave_IS.doc                     |http://pdeng.ltx.com/projects/Osprey/Phase_3_-_Design/IS_SPIBus_Slave_ip.|
+|                                                |                                        |doc                                                                      |
+
+
+
+                                                           Table 2: Reference Documents
+
+
+      DESIGN DETAIL
+
+   The UCST TopHat will support 10 Stingers per TestHead with each Stinger providing 192 channels.  The UCST-C must provide logic to control 2
+   relay switches per Stinger channel (total 384 control outputs per Stinger).In order to keep the design simple, and low cost, 2 UCST-C FPGA's
+   will be used to provide the necessary I/O needed to control the Relay Switches for each Stinger. Each SPI bus will connect to both UCST-C
+   FPGA's for the respective Stinger Channel.  The SPI master provides ChipSelects so SPI bus routing per channel will be minimized.
+
+   2.
+
+1 UCST TopHat
+
+
+
+   The Figure 2 shows the SPI connections between UCST-B & UCST-C:
+
+
+    [pic]
+
+                                                          Figure 2: UCST TopHat diagram
+
+
+2 UCST-C Relay Control
+
+   During normal operation, the UCST-C provides switching from normal Stinger operation to a HV stress mode. (See Figure 3). When UCST-C is not
+   configured, a pullup will provide +4.5V to the Stinger SW control so Stinger SW will be normally open. When configured, UCST-C default control
+   output for Stinger SW  will be logic "0" (STINGER_SW=Closed). HV_SW control will be pulled low when the device is not configured (NO).  A
+   summary of the ST/HV Switch operating modes is shown in Table 3.
+
+
+   |Stinger Operation                              |STINGER_SW            |HV_SW                  |
+|Device un-configured                           |Open                  |Open                   |
+|Normal (Stinger) Operation                     |Closed                |Open                   |
+|HV Bypass                                      |Open                  |Closed                 |
+
+
+                                                         Table 3 : UCST-C Operating modes
+
+   Control of the Stinger/HV switches will be grouped together by 8, and will be referred to as a Stinger Control Node. Each node controls 16
+   switches ( 8 Stinger Channels).  Figure 3 shows 1/8 of a Stinger control Node.
+
+
+
+
+   [pic]
+
+                                                          Figure 3: UCST-C Relay Control
+
+
+3 UCST-C Top
+
+   The SPI Slave IP module will be used in the UCST-C.  .
+
+
+   Figure 4 shows the design hierarchy of the UCST-C:
+
+
+                                                                      [pic]
+
+                                                            Figure 4: UCST-C Toplevel
+
+
+
+4 Clock/Reset
+
+An external 12.5MHz clock will be sourced to each UCST-C. The clock/reset strategy will be similar to COBT/UCST-B.  See Figure 5.
+[pic]
+
+                                                          Figure 5: UCST-C CLKRST Block
+
+
+5 SPI Slave IP module
+
+   All UCST-C registers will be addressed by Function only.
+
+1 SPI Transactions
+
+      The default shift chain size in the SpiSlave_ip is 16b. Transactions across the bus are formatted as shown in
+                                                                      [pic]
+
+                                                        Figure 6 : SPI Transaction Format
+
+Note: CPIn SPI master byte swaps High/Low byte, so SPI transactions below will show R/W located in bit 7.
+The SpiSlave_ip default is to compensate for the byte swap.
+
+1 SPI Write
+
+                                                                      [pic]
+
+                                                               Figure 7: SPI  Write
+
+
+2 SPI Reads
+
+                                                                      [pic]
+
+                                                                Figure 8: SPI Read
+
+      For additional information on Hydrant accesses and Status shift, refer to the SPIBus_Slave_IS.doc
+      Refer to Tailor_cobt_fs.doc for SPI timing requirements.
+
+2 Stinger Channel configuration (HV Mode Enable)
+
+A Stinger Channel may be configured for High Voltage (HV) mode by writing a '1' to the bit position in the Node corresponding to a Stinger
+channel. The writing a '1' to a Node bit requires a corresponding '1' in the Mask field.  The format is shown in Figure 9.
+See UCST-C HV_MODE_nn  registers for Stinger channel mapping
+
+                                                                      [pic]
+
+                                                         Figure 9: Relay Node Data Format
+
+
+3 Disconnect Channel configuration
+
+    Channels may also be configured for disconnect using the DISC_0-DISC_11 registers. Channels may appear in both the HV Enable & Disconnect
+    groups, but Disconnect supersedes normal ST/HV switch operation.  In disconnect mode both the ST & HV switches for the specified channel
+    will both be OPEN.
+.
+
+6 HV Mode Control
+
+   The relay nodes for all Stinger channels for each Stinger slot supported on the testhead are configured sequentially by SW through the
+   register files on each UCST-C. The sequencing of the ST/HV switches is controlled by UCST-B on ST_CTRL/HV_CTRL inputs.  No action will be
+   taken on external ST/HV_SW lines until ST_CTRL/HV_CTRL lines go active. Parameters for ST_SW/HV_SW On/Off settling times are programmed into
+   the UCST-B, and when a SegBus Event is detected, the switches are sequenced similar to what is shown in Figure 10.  The following steps will
+   occur:
+
+
+1) UCST-C node will be configured for HV mode (i.e. Write '1' to respective Node bit for ST/HV channel)
+2) SegBus Event (UCST-B) goes High (to begin HV mode)
+3) ST_CTRL goes high; ST_SW OPENS.
+4) After ST_SW settling time (OFF) is met,  HV_CTRL goes high; HV_SW Closes
+5) SegBus Event (UCST-B) goes low (to end HV mode).
+6) HV_Ctrl goes low; HV_SW Opens
+7) After HV_SW settling time (OFF) is met, ST_CTRL goes low; ST_SW Closes
+
+
+
+
+   [pic]
+
+                                                          Figure 10: Stinger/HV control
+
+
+
+
+
+
+ The logic in UCST-C is very simple. Once nodes are programmed for HV mode, ST/HV switch sequencing may be done via the ST/HV_Ctrl inputs
+(Generated from UCST-B).  The sequencing ensures that
+   a) HV_SW cannot be closed unless the ST_SW is open.
+   b) ST_SW cannot be closed unless HV_SW is open
+
+
+7 Disconnect Mode Control
+
+   The disconnect mode allows for both the ST/HV switches to be opened.  Like normal ST/HV sequencing,  DISC channel enables allow for selecting
+   channel pins to be disconnected. When the Disconnect control pin from the UCST-B (to respective UCST-C fpga) is asserted, then all enabled
+   channels (DISC_0-DISC_11) will have both the ST & HV switches opened.  Disconnect overrides any configuration in the HV_NODE_XX registers.
+   Disconnect operation is activated by:
+
+1) UCST-C node will be configured for disconnect mode (i.e. Write '1' to respective Node bit for DISC_XX channel)
+2) Write to UCST-B Disconnect register enabling disconnect for the proper UCST-C instance pair.
+3) Selected UCST-C channels will have both ST/HV switches open.
+4) Disconnect for select channels will resume to Normal state (i.e. ST-Closed, HV-Open) if:
+a. UCST-B Disconnect register for respective UCST-C instance pair is cleared.
+b. UCST-C DISC_XX enables are cleared for respective channel switches.
+
+
+
+
+
+
+
+
+
+                                                                       [pic]
+
+                                                         Figure 11 : ST/HV Switch Control
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      DEBUG AND ANALYSIS
+
+
+   3.
+
+1 FPGA Debug
+
+      UCST-C debug will be done using an embedded logic analyzer that may be conditionally compiled into the design. Selected signals may be
+      added as inputs to the analyzer instance.  Access to the analyzer "capture" data is done via the JTAG port using vendor supplied SW tools.
+      Sufficient FPGA resources will be reserved to allow inclusion of the analyzer core as required.
+      .
+
+
+      DEVICE DETAILS
+
+
+   4.
+
+1 Initialization
+
+
+1 UCST-C Initialization process
+
+      Initialization is defined as a multi step flow.
+   1. PCI configuration in CPIn, by Bios system level setup
+   2. FPGA code loaded by the SW via the CPIn.
+   3. FPGA self-initialization, built into FPGA logic.
+   4. Instrument configuration, by Unison Instrument driver SW.
+
+
+      As shown the FPGA itself is responsible for step 3 in the process. The system level initialization process picks up the Instrument level
+      configuration.
+
+2 UCST-C loading
+
+      The FPGA loading is done via JTAG by the CPIn during the SW bring up sequence. The external JTAG header can also be used with the FPGA
+      vendor supplied tools.
+
+
+      Upon the proper loading from the CPIn, the FPGA starts its internal initialization process.
+
+
+
+      2 Device specifics
+
+      The UCST-C will target an Xilinx XC6SLX16-2CSG324C device. Two parts will be required per Stinger channel to provide the necessary I/O.
+
+
+      |Max                   |XC6SLX16                   |Est. Usage              |
+|Total Pins            |324                        |-                       |
+|User IO               |232                        |207                     |
+|Block-Ram (18 Kbits)  |32                         |0                       |
+|Flip-Flops            |18,224                     |542                     |
+|LUT                   |9,112                      |824                     |
+|Size                  |15x15 mm                   |                        |
+|Std Cost              |$23                        |-                       |
+
+
+                                                  Table 5: Xilinx XC6SLX16 Resources/Est. Usage
+
+
+
+
+
+
+
+
+
+
+
+
+
+1 Preliminary  DC Specification
+
+        The UCST-C  power requirement is targeted to be less than 0.6W total, based on an ambient temperature of 25 C, no heat sink, and an
+        airflow of 200 lfm (1.0m/s).
+
+|Supply             |Voltage (V)                          |Typical Current (mA)                 |Maximum Current (A)                  |
+|Vccint             |1.2                                  |13.03                                |                                     |
+|Vcco               |3.3                                  |12.97                                |                                     |
+|Vcco               |2.5                                  |0                                    |                                     |
+|Vcco               |1.8                                  |0                                    |                                     |
+|Vccaux             |2.5                                  |8.15                                 |                                     |
+
+
+                                                     Table 6: DC Voltage/Current requirement
+
+
+
+
+
+        2 IO Pin Table
+
+      See appendix.
+
+      REGISTER INTERFACE
+
+
+   5.
+
+1 UCST-C Register Map
+
+<Fpga name=UCST_C>
+      Section 1 = SpiIP registers  (with overall status)
+      Section 2 = UCST-Chan functional registers
+
+1 SpiIP Registers
+
+<Module name=SpiIP>
+   These register are part of the generic SpiRegBus IP module.  The status register content is specialized for the SMTX status interface.
+
+
+|Address       |Name                    |Function                                                          |Do Not Test        |
+|0x0000        |STATUS                  |Module status register                                            |Skip               |
+|0x0004        |FPGA_REV                |FPGA Revision                                                     |                   |
+|0x0008        |SPI_LFSR                |Spi LFSR test register                                            |Skip               |
+|0x000C        |FPGA_DIAG               |FieldNames: B0, B1, B2, B3                                        |                   |
+|0x0010        |RSRC_MSK                |Resource Mask hydrant                                             |Skip               |
+|0x0014        |RSRC_MSK_P              |Resource Mask Hydrant pointer                                     |Skip               |
+
+
+   <Register size=16>
+
+
+
+1: STATUS
+   This is dedicated 16bit status register for the module.  The contents are shifted out on the Address/Resource cycle of every transaction.  For
+   a quick 8bit status check, the upper 8 bits may be shifted out.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:14]     |R         |0           |Reserved                                                                                        |
+|[13]        |R         |0           |ST_CTRL:  Value on ST_CTRL input  ('1' or '0')                                                  |
+|[12]        |R         |0           |HV_CTRL:  Value on HV_CTRL input ('1' or '0')                                                   |
+|[11:10]     |R         |0           |Reserved                                                                                        |
+|[9]         |R         |0           |FRC_DIAG_MODE: Indicates that Diagnostic Force Mode is Enabled                                  |
+|[8]         |R         |0           |HV_CFG :  0 - No HV_MODE registers  configured for HV                                           |
+|            |          |            |1 -  If any Node is  set for HV mode                                                            |
+|[7:1]       |R         |0           |Reserved                                                                                        |
+|[0]         |R         |0           |DCM_LOCKED:  25MHz DCM locked                                                                   |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+2: FPGA_REV
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:12]     |R         |-           |MAJOR: Major version number                                                                     |
+|[11:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+3: SPI_LFSR
+   This register is intended for SpiBus data robustness testing with the BusSmash mechanism.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |SEED: Current value for the 16-bit LFSR represented by the polynomial 2**(16) + 2**(15) +       |
+|            |          |            |2**(13) + 2**(4) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next |
+|            |          |            |number in the sequence. Writing to this register updates the SEED and generates an error if the |
+|            |          |            |write value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error |
+|            |          |            |bit.                                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+4: FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+5: RSRC_MSK
+   <Memory depth=64, pointer=RSRC_MSK_P, field=ADR />
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |DATA: ResourceMask value, hydrant interface.  Each adjacent write then accesses the next 16 bit |
+|            |          |            |value. One bit enables one resource when this access mode is selected. This register has N      |
+|            |          |            |locations depending on the number of total resources (MAXR) specified.                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:13]     |R         |0           |MAXR : Max Resource Number set by module strapping (design hardwire).                           |
+|            |          |            |0= no resources, 1=12, 2=28, 3=60, 4=124, ... 7= 1020                                           |
+|[12:10]     |R         |0           |Unused:                                                                                         |
+|[9]         |RC        |0           |SPI_LFSR_ERR: This error is asserted when the value being written to SPI_LFSR does not match the|
+|            |          |            |LFSR value produced using the current value of SPI_LFSR.                                        |
+|[8]         |W         |0           |CLR: resets the RSRC_MSK to 0 in all bits                                                       |
+|[7]         |WE        |0           |ADR_WE:                                                                                         |
+|[6:0]       |RW        |0           |ADR: Pointer to next 16bit section to access from ResourceHydrData register.  Auto-incs on each |
+|            |          |            |access to RSRC_MSK                                                                              |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+2 UCST-C Registers
+
+<Module name=UCST_C>
+|Address       |Name                             |Function                                                                              |
+|0x0020        |RST                              |Software Reset Control                                                                |
+|0x0024        |HV_MODE_0                        |ST/HV Node Control register 0                                                         |
+|0x0028        |HV_MODE_1                        |ST/HV Node Control register 1                                                         |
+|0x002C        |HV_MODE_2                        |ST/HV Node Control register 2                                                         |
+|0x0030        |HV_MODE_3                        |ST/HV Node Control register 3                                                         |
+|0x0034        |HV_MODE_4                        |ST/HV Node Control register 4                                                         |
+|0x0038        |HV_MODE_5                        |ST/HV Node Control register 5                                                         |
+|0x003C        |HV_MODE_6                        |ST/HV Node Control register 6                                                         |
+|0x0040        |HV_MODE_7                        |ST/HV Node Control register 7                                                         |
+|0x0044        |HV_MODE_8                        |ST/HV Node Control register 8                                                         |
+|0x0048        |HV_MODE_9                        |ST/HV Node Control register 9                                                         |
+|0x004C        |HV_MODE_10                       |ST/HV Node Control register 10                                                        |
+|0x0050        |HV_MODE_11                       |ST/HV Node Control register 11                                                        |
+|0X0054        |NODE_0_SW                        |ST/HV SW State  Node 0                                                                |
+|0x0058        |NODE_1_SW                        |ST/HV SW State  Node 1                                                                |
+|0x005C        |NODE_2_SW                        |ST/HV SW State  Node 2                                                                |
+|0x0060        |NODE_3_SW                        |ST/HV SW State  Node 3                                                                |
+|0x0064        |NODE_4_SW                        |ST/HV SW State  Node 4                                                                |
+|0x0068        |NODE_5_SW                        |ST/HV SW State  Node 5                                                                |
+|0x006C        |NODE_6_SW                        |ST/HV SW State  Node 6                                                                |
+|0x0070        |NODE_7_SW                        |ST/HV SW State  Node 7                                                                |
+|0x0074        |NODE_8_SW                        |ST/HV SW State  Node 8                                                                |
+|0x0078        |NODE_9_SW                        |ST/HV SW State  Node 9                                                                |
+|0x007C        |NODE_10_SW                       |ST/HV SW State  Node 10                                                               |
+|0x0080        |NODE_11_SW                       |ST/HV SW State  Node 11                                                               |
+|0x0084        |DISC_0                           |Disconnect Node Control register 0                                                    |
+|0x0088        |DISC_1                           |Disconnect Node Control register 1                                                    |
+|0x008C        |DISC_2                           |Disconnect Node Control register 2                                                    |
+|0x0090        |DISC_3                           |Disconnect Node Control register 3                                                    |
+|0x0094        |DISC_4                           |Disconnect Node Control register 4                                                    |
+|0x0098        |DISC_5                           |Disconnect Node Control register 5                                                    |
+|0x009C        |DISC_6                           |Disconnect Node Control register 6                                                    |
+|0x00A0        |DISC_7                           |Disconnect Node Control register 7                                                    |
+|0x00A4        |DISC_8                           |Disconnect Node Control register 8                                                    |
+|0x00A8        |DISC_9                           |Disconnect Node Control register 9                                                    |
+|0x00AC        |DISC_10                          |Disconnect Node Control register 10                                                   |
+|0x00B0        |DISC_11                          |Disconnect Node Control register 11                                                   |
+
+
+   <Register size=16>
+
+
+
+
+
+
+
+7: RST
+   Software Reset
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:1]      |R         |-           |Reserved                                                                                        |
+|[0]         |W         |0           |RST:  FPGA software reset; used to put all registers and interfaces back into a powered up      |
+|            |          |            |state. This will not affect any DCMs in the device. Write a one to reset; this bit is self      |
+|            |          |            |clearing.                                                                                       |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+8: HV_MODE_0
+   The following registers control which Stinger Channels are configured for HV Mode.
+   Control of ST/HV Switches (Channel A :  [7:0], Channel B: [103:96] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[0][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+9: HV_MODE_1
+   Control of ST/HV Switches (Channel A :  [15:8], Channel B: [111:104] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[1][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+10: HV_MODE_2
+   Control of ST/HV Switches (Channel A :  [23:16], Channel B: [119:112] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[2][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+11: HV_MODE_3
+   Control of ST/HV Switches (Channel A :  [31:24], Channel B: [127:120] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[3][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+12: HV_MODE_4
+   Control of ST/HV Switches (Channel A :  [39:32], Channel B: [135:128] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[4][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+13: HV_MODE_5
+   Control of ST/HV Switches (Channel A :  [47:40], Channel B: [143:136] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[5][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+14: HV_MODE_6
+   Control of ST/HV Switches (Channel A :  [55:48], Channel B: [151:144] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[6][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+15: HV_MODE_7
+   Control of ST/HV Switches (Channel A :  [63:56], Channel B: [159:152] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[7][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+16: HV_MODE_8
+   Control of ST/HV Switches (Channel A :  [71:64], Channel B: [167:160] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[8][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+17: HV_MODE_9
+   Control of ST/HV Switches (Channel A :  [79:72], Channel B: [175:168] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[9][7:0]                                                                  |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+18: HV_MODE_10
+   Control of ST/HV Switches (Channel A :  [87:80], Channel B: [183:176] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[10][7:0]                                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+19: HV_MODE_11
+   Control of ST/HV Switches (Channel A :  [95:88], Channel B: [191:184 )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: relay value Node[11][7:0]                                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+
+
+
+
+
+
+
+
+
+
+20: NODE_0_SW
+   Output value for NODE_0 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+21: NODE_1_SW
+   Output value for NODE_1 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+22: NODE_2_SW
+   Output value for NODE_2 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+23: NODE_3_SW
+   Output value for NODE_3 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+24: NODE_4_SW
+   Output value for NODE_4 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+25: NODE_5_SW
+   Output value for NODE_5 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+26: NODE_6_SW
+   Output value for NODE_6 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+27: NODE_7_SW
+   Output value for NODE_7 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+28: NODE_8_SW
+   Output value for NODE_8 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+29: NODE_9_SW
+   Output value for NODE_9 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+30: NODE_10_SW
+   Output value for NODE_10 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+31: NODE_11_SW
+   Output value for NODE_11 ST/HV Switch
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |R         |0           |HV: State of HV Switches.                                                                       |
+|            |          |            |1 - HV Switch Closed                                                                            |
+|            |          |            |0 - HV Switch Open                                                                              |
+|[7:0]       |R         |0           |ST: State of ST Switches                                                                        |
+|            |          |            |1 -  ST Switch Open                                                                             |
+|            |          |            |0 -  ST Switch Closed  (Output tristate)                                                        |
+
+
+   </BitField>
+   </Register>
+
+
+
+
+   <Register size=16>
+
+32: DISC_0
+   The following registers control which channels are disconnected.  The disconnect Master control is sourced at the UCST-B.  Separate [9:0]
+   disconnect lines are routed to each UCST-C A/B pair.  If the master Disconnect is asserted high, and the respective channel DISC NODE is
+   selected for Disconnect,  then both the ST/HV switches will be open.  Disconnect overrides any normal Event control operation.
+
+
+   Disconnect Control of Switches (Channel A :  [7:0], Channel B: [103:96] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA:  Disconnect enable Node[0][7:0]                                                           |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+33: DISC_1
+   Disconnect pin select (Channel A :  [15:8], Channel B: [111:104] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[1][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+34: DISC_2
+   Control of ST/HV Switches (Channel A :  [23:16], Channel B: [119:112] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[2][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+35: DISC_3
+   Control of ST/HV Switches (Channel A :  [31:24], Channel B: [127:120] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[3][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+36: DISC_4
+   Control of ST/HV Switches (Channel A :  [39:32], Channel B: [135:128] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[4][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+37: DISC_5
+   Control of ST/HV Switches (Channel A :  [47:40], Channel B: [143:136] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[5][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+38: DISC_6
+   Control of ST/HV Switches (Channel A :  [55:48], Channel B: [151:144] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[6][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+39: DISC_7
+   Control of ST/HV Switches (Channel A :  [63:56], Channel B: [159:152] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[7][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+40: DISC_8
+   Control of ST/HV Switches (Channel A :  [71:64], Channel B: [167:160] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[8][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+41: DISC_9
+   Control of ST/HV Switches (Channel A :  [79:72], Channel B: [175:168] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[9][7:0]                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+42: DISC_10
+   Control of ST/HV Switches (Channel A :  [87:80], Channel B: [183:176] )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[10][7:0]                                                           |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+43: DISC_11
+   Control of ST/HV Switches (Channel A :  [95:88], Channel B: [191:184 )
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |WE        |0           |DATA_WE: Data per-bit writeEnable                                                               |
+|[7:0]       |RW        |0           |DATA: Disconnect enable Node[11][7:0]                                                           |
+
+
+   </BitField>
+   </Register>
+
+
+
+
+   </Module>
+   </Fpga>
+
+      SPECIFICATIONS
+
+
+
+
+|Number   |DESCRIPTION                     |Internal Target               |External Target                |Customer published spec?              |
+|         |                                |                              |                               |                                      |
+|         |                                |(Spec we would like to        |(Spec we have 80% confidence   |                                      |
+|         |                                |achieve)                      |that we will achieve)          |                                      |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   1 Design Tools
+
+   The HD FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |Xilinx ISE 14.7                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 14.7                                              |                    |
+
+
+                                                              Table 8: Design Tools
+
+
+2 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+      HISTORY
+
+
+   6.
+
+1 Revision History
+
+|DATE          |REV       |WHO               |DESCRIPTION                                                                                                    |
+|2/4/2014      |0.01      |J.Meader          |Initial                                                                                                        |
+|2/23/2015     |0.02      |J.Meader          |Updated clock reset;  MAXV has no PLL.  Utilizing internal osc.                                                |
+|3/4/2015      |0.03      |J.Meader          |Moved Settling timers/Switch sequencing to UCST-B;                                                             |
+|3/5/2015      |0.04      |X.Wang            |Corrected miscellaneous typos based on make_defines.py compilation                                             |
+|3/9/2015      |0.05      |J.Meader          |Removed registers from Figure 10.                                                                              |
+|3/18/2015     |0.06      |J.Meader          |Added Status bit to indicate if all HV_MODE resources are in default state                                     |
+|              |          |                  |(i.e. Stinger mode); Rearranged status bits                                                                    |
+|3/19/2015     |0.07      |J.Meader          |Fixed bit order snafu I introduced into Status register in rev6                                                |
+|3/20/2015     |0.08      |J.Meader          |Made Reserved fields "italic" so make_define.py ignores                                                        |
+|3/20/2015     |0.09      |X. Wang           |Removed the hidden "H" after "RESERVED"                                                                        |
+|3/30/2015     |0.10      |J.Meader          |Changed I/O voltage from LVCMOS25 to LVCMOS33 (per D. Harris)                                                  |
+|4/9/2015      |0.11      |J.Meader          |Updated Clkrst block. Changed polarity of ST_SW out in Figure 11 per D. Harris (discussion)                    |
+|4/16/2015     |0.12      |J.Meader          |Reverted Figure 11 (Was correct the first time).  Updated power numbers & resource utilization                 |
+|6/11/2015     |0.13      |J.Meader          |Modified Figure 11 (ST/HV Switch Control); Added separate registers for HV_MODE (0-11).  UCST-C will no longer |
+|              |          |                  |support resources.                                                                                             |
+|6/18/2015     |0.14      |J.Meader          |Added NODE_0_SW-NODE_11_SW registers to allow readback of state of ST/HV switch outputs.  Updated Figure 3 & 11|
+|              |          |                  |to reflect changes to external Switch control.  Changes will result in RTL update also.                        |
+|8/11/2015     |0.15      |J.Meader          |Added "Do Not Test" column to table in sec. 6.1.1. Updated Figure 11 to remove term in hv_ctl path that        |
+|              |          |                  |requires ST_CTL to be high.  The new sequence in UCST-B has st_ctl going low prior to hv_ctl (when Event       |
+|              |          |                  |transitions H->L).                                                                                             |
+|3/31/2022     |0.16      |J.Meader          |Added Disconnect enable & control                                                                              |
+
+
+                                                         Table 9: Revision History table
+
+
+2 Decision Journal
+
+   Questions to be answered:
+
+
+   |Who               |Comment                                                                           |Resolution                                      |
+|B. Brown          |How many Stinger Channels are to be supported by HD FPGA                          |Design UCST  to support 10;                     |
+|                  |                                                                                  |Will most likely only use 8                     |
+|                  |                                                                                  |                                                |
+|                  |                                                                                  |                                                |
+
+
+            Table 10: Decision Journal table
+
+
+3 Included History
+
+
+
+
+   4 Review Notes
+
+UCST Firmware FS Review  (2/25/15)
+
+Jeff Meader (Host)           Ben Brown (scribe)
+Mike Amy    Ben White  Bill Fritzsche        Adel Sawaya
+Charlie Ballard  Cheng-Wei Lee    Dave Harris
+Ian Robinson     Ngan Nguyen Russ Poffenberger
+
+
+
+   |Issue    |Who brought |Description                                                                         |Response                                              |
+|         |Up?         |                                                                                    |                                                      |
+|1        |Ben Brown   |Need to review the FPGA to decide whether we will stay with a FPGA with 100 - 1000  |Will use Xilinx Spartan-6 XC6SLX16                    |
+|         |            |programming cycles.  This violates the DmdX standard and requires a compelling      |                                                      |
+|         |            |reason.                                                                             |                                                      |
+|2        |Ben Brown   |Need to have a comment that says DAC protocol (SPI, I2C, etc) is tentative.  Will be|UCST-B - Done                                         |
+|         |            |revisited when HW engineer selects the actual DAC                                   |                                                      |
+|3        |Ben Brown   |Need to validate that DCV will not cause Spear damage by having both switches       |Ben sent email to Frederick Miller on 2/25.  Awaiting |
+|         |            |shorted indefinitely.  If it might cause damage, we may need to have a FW timer     |response.                                             |
+|         |            |here.                                                                               |                                                      |
+|4        |Dave Harris |Please move 12.5 MHz clock fanout to FPGA.  Make all pins match prop delay to +/-2.5|UCST-B now sources                                    |
+|         |            |ns (total window = 5ns).                                                            |                                                      |
+|5        |Mike Amy    |Need to have 10 copies of events                                                    |UCST-B provides ST/HV_Ctrl                            |
+|6        |Ben Brown   |Change the Event to be clocked out of the FPGA on the negative edge of the 80nS     |Will use SegBus Event rather than sideband to UCST-B  |
+|         |            |clock.  The FPGA will clock the Event in on the rising edge of the 80ns clock.      |                                                      |
+|         |            |Ignore all Ben's comments about de-glitchers on the Event signal.  (Note:  If we    |                                                      |
+|         |            |move the timers to the FPGA, then maybe can delete the clock to the FPGA entirely.) |                                                      |
+|         |Mike Amy    |Move the settle timers to the FPGA.  Have the FPGA send separate control lines for  |Done                                                  |
+|         |            |the Stinger Switch & HV switch.  These can be appropriately timed to allow break    |                                                      |
+|         |            |before make.  Then, FPGA just gates the signal with a register that provides the    |                                                      |
+|         |            |ability to:                                                                         |                                                      |
+|         |            |Force Hi/Lo based on DCV need                                                       |                                                      |
+|         |            |Always be in Stinger mode                                                           |                                                      |
+|         |            |Follow the FPGA signals                                                             |                                                      |
+|         |Ben Brown   |Change terms to be a little more specific.  Remove SW1 and SW2.  Change names to    |Done                                                  |
+|         |            |HV_SW and Stinger_SW, etc.                                                          |                                                      |
+
+
+
+      APPENDIX
+
+
+   7.
+
+1 Embedded VISIO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 12: Embedded Visio doc with all document drawings
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2 IO Pin Table
+
+This table lists the external interface connections of the HD FPGA.
+
+
+SignalI/OBitsIOSTDPinsFromToDrive
+(mA)Slew
+RateTermDescriptionDestMain Clocks0c33_clk12.5IN1LVCMOS331UCST-BUCST-C--100?
+Ext100 MHz input clock, positive Reset00c33_lclReset_nIN1LVCMOS331pcbTH--Ext.
+PULocal reset from COBT 
+(Active Low)SPIt Bus00c33_spi_sckIN1LVCMOS331UCST-BUCST-C12Slow- SPI  Clockc33__spi_mosiIN1LVCMOS331UCST-BUCST-C12Slow- SPI Master Out/Slave Inc33__spi_misoOUT1LVCMOS331UCST-CUCST-B--- SPI  Master In/Slave Outc33_spi_cs_nIN1LVCMOS331UCST-BUCST-C12Slow- SPI Chip Select (active low)Switch Relay00c33_node_0_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 0 ST_SW output c33_node_0_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 0 HV_SW output c33_node_1_ st_sw [7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 1 ST_SW output c33_node_1_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 1 HV_SW output c33_node_2_ st_sw [7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 2 ST_SW output c33_node_2_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 2 HV_SW output c33_node_3_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 3 ST_SW output c33_node_3_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 3 HV_SW output c33_node_4_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 4 ST_SW output c33_node_4_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 4 HV_SW output c33_node_5_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 5 ST_SW output c33_node_5_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 5 HV_SW output c33_node_6_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 6 ST_SW output c33_node_6_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 6 HV_SW output c33_node_7_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 7 ST_SW output c33_node_7_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 7 HV_SW output c33_node_8_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 8 ST_SW output c33_node_8_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 8 HV_SW output c33_node_9_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 9 ST_SW output c33_node_9_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 9 HV_SW output c33_node_10_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 10 ST_SW output c33_node_10_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 10 HV_SW output c33_node_11_st_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowExt. PUNode 11 ST_SW output c33_node_11_hv_sw[7:0]OUT8LVCMOS338UCST-CTH12SlowNode 11 RLY2 output Switch Control00c33_st_ctrlIN1LVCMOS331UCST-BUCST-C--Stinger Switch Controlc33_hv_ctrlIN1LVCMOS331UCST-BUCST-C--HV Switch Controlc33_disconnectIN1LVCMOS331UCST-BUCST-C--Disconnect Switch ControlTestpoints00c33_tp[5:0]IN6LVCMOS336UCST-CUCST--TestpointsPin Count207Of232Table 11 UCST-C signal names and IO STDs

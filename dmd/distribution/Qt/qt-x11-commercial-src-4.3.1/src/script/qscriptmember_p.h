@@ -1,0 +1,166 @@
+/****************************************************************************
+**
+** Copyright (C) 1992-2007 Trolltech ASA. All rights reserved.
+**
+** This file is part of the QtScript module of the Qt Toolkit.
+**
+** Licensees holding a valid Qt License Agreement may use this file in
+** accordance with the rights, responsibilities and obligations
+** contained therein.  Please consult your licensing agreement or
+** contact sales@trolltech.com if any conditions of this licensing
+** agreement are not clear to you.
+**
+** Further information about Qt licensing is available at:
+** http://www.trolltech.com/products/qt/licensing.html or by
+** contacting info@trolltech.com.
+**
+** This file is provided AS IS with NO WARRANTY OF ANY KIND, INCLUDING THE
+** WARRANTY OF DESIGN, MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
+**
+****************************************************************************/
+
+#ifndef QSCRIPTMEMBER_P_H
+#define QSCRIPTMEMBER_P_H
+
+#include "qscriptmemberfwd_p.h"
+
+#ifndef QT_NO_SCRIPT
+
+//
+//  W A R N I N G
+//  -------------
+//
+// This file is not part of the Qt API.  It exists purely as an
+// implementation detail.  This header file may change from version to
+// version without notice, or even be removed.
+//
+// We mean it.
+//
+
+inline void QScript::Member::resetFlags(uint flags)
+{
+    m_flags = flags;
+}
+
+inline void QScript::Member::setFlags(uint flags)
+{
+    m_flags |= flags;
+}
+
+inline void QScript::Member::unsetFlags(uint flags)
+{
+    m_flags &= ~flags;
+}
+
+inline uint QScript::Member::flags() const
+{
+    return m_flags;
+}
+
+inline bool QScript::Member::testFlags(uint mask) const
+{
+    return m_flags & mask;
+}
+
+inline bool QScript::Member::isValid() const
+{
+    return m_flags & 0x00000300;
+}
+
+inline bool QScript::Member::isWritable() const
+{
+    return !(m_flags & QScriptValue::ReadOnly);
+}
+
+inline bool QScript::Member::isDeletable() const
+{
+    return !(m_flags & QScriptValue::Undeletable);
+}
+
+inline bool QScript::Member::dontEnum() const
+{
+    return m_flags & QScriptValue::SkipInEnumeration;
+}
+
+inline bool QScript::Member::isObjectProperty() const
+{
+    return m_flags & ObjectProperty;
+}
+
+inline bool QScript::Member::isNativeProperty() const
+{
+    return m_flags & NativeProperty;
+}
+
+inline bool QScript::Member::isUninitializedConst() const
+{
+    return m_flags & UninitializedConst;
+}
+
+inline bool QScript::Member::isGetter() const
+{
+    return m_flags & QScriptValue::PropertyGetter;
+}
+
+inline bool QScript::Member::isSetter() const
+{
+    return m_flags & QScriptValue::PropertySetter;
+}
+
+inline bool QScript::Member::isGetterOrSetter() const
+{
+    return m_flags & (QScriptValue::PropertyGetter | QScriptValue::PropertySetter);
+}
+
+inline int QScript::Member::id() const
+{
+    return m_id;
+}
+
+inline QScriptNameIdImpl *QScript::Member::nameId() const
+{
+    return m_nameId;
+}
+
+inline QScript::Member QScript::Member::invalid()
+{
+    Member m;
+    m.m_flags = 0;
+    return m;
+}
+
+inline void QScript::Member::invalidate()
+{
+    m_flags = 0;
+}
+
+inline void QScript::Member::native(QScriptNameIdImpl *nameId, int id, uint flags)
+{
+    Q_ASSERT(! (flags & ObjectProperty));
+
+    m_nameId = nameId;
+    m_id = id;
+    m_flags = flags | NativeProperty;
+}
+
+inline void QScript::Member::object(QScriptNameIdImpl *nameId, int id, uint flags)
+{
+    Q_ASSERT(! (flags & NativeProperty));
+
+    m_nameId = nameId;
+    m_id = id;
+    m_flags = flags | ObjectProperty;
+}
+
+inline bool QScript::Member::operator==(const QScript::Member &other) const
+{
+    return m_nameId == other.m_nameId;
+}
+
+inline bool QScript::Member::operator!=(const QScript::Member &other) const
+{
+    return m_nameId != other.m_nameId;
+}
+
+#endif // QT_NO_SCRIPT
+#endif

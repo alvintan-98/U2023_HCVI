@@ -1,0 +1,1761 @@
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetPossiblePath
+ *  Purpose:  This function creates a string containing the shortest path 
+ *            between the channels channel1 and channel2. The caller is 
+ *            responsible for freeing the pathRef variable.
+ *            The caller should already verify that channels 1 and 2 are not
+ *            configuration channels and that they are not connected to 
+ *            different source channels.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetPossiblePath (ViSession vi, ViConstString channel1,
+                                          ViConstString channel2, 
+                                          ViInt32 maxDepth,
+                                          ViString *pathRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxChannel1, ndxChannel2, numChannels;
+    ViInt32     **connections;
+    ViInt32     steps = 0;
+    ViBoolean   isConnectedMuxChannel;
+    ViString    path = VI_NULL;
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numChannels));
+                                       
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxChannel1));
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxChannel2));
+    if (ndxChannel1 == ndxChannel2) 
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_CANNOT_CONNECT_TO_ITSELF, channel1);
+        
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                      0, (ViAddr*)&connections));
+    if (@REPLACE[Prefix]_ChannelsAreExplicitlyConnected( ndxChannel1, ndxChannel2))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_EXPLICIT_CONNECTION_EXISTS);
+        
+    /*
+        Mux channels can be external channels or configuration channels,
+        and can be connected to only one channel.  The same
+        is true for any type of configuration channel, but some 
+        non-mux external channels can be connected to multiple channels.
+        If the external channels 1 and 2 are mux channels, they must
+        not be connected.  
+        NOTE:  @REPLACE[Prefix]_GetPossiblePathRecursively makes sure
+        that no configuration channels along the path are already 
+        connected.                                                                                                 
+    */
+    checkErr( @REPLACE[Prefix]_IsConnectedMuxChannel (vi, channel1, &isConnectedMuxChannel));
+    if (isConnectedMuxChannel)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE, channel1);
+    
+    checkErr( @REPLACE[Prefix]_IsConnectedMuxChannel (vi, channel2, &isConnectedMuxChannel));
+    if (isConnectedMuxChannel)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE, channel2);
+    
+    checkErr( @REPLACE[Prefix]_GetPossiblePathRecursively (vi, ndxChannel1, ndxChannel2, 
+                                                   connections, numChannels, 
+                                                   &path, 0, maxDepth, 
+                                                   &steps));
+    if (path == VI_NULL)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_PATH_NOT_FOUND);
+        
+Error:
+    *pathRef = path;
+    return error;
+}
+
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetPossiblePathRecursively
+ *  Purpose:  This function creates the string containing the shortest path 
+ *            between the channels with indices ndxChannel1 and ndxChannel2. 
+ *            The caller should already verify that neither channel 1 nor 2 
+ *            is a configuration channel or a connected mux common channel.
+ *            Each invocation of this function makes one connection step
+ *            and calls itself recursively to make additional steps if 
+ *            necessary.
+ *            If the caller has already found a path and is trying to find a 
+ *            better one, then the maxDepth parameter represents the
+ *            maximum number of connection steps that we can have between 
+ *            ndxChannel1 and ndxChannel2 while still producing a shorter full
+ *            path.   If the caller has not yet found a path then the maxDepth 
+ *            parameter represents the maximum depth to which it is reasonable 
+ *            to search. If maxDepth is zero or negative, the function does not 
+ *            consider a maximum number of connection steps.  
+ *            If this function finds a path, it returns 1 and sets the 
+ *            *actualDepth parameter to the number of connection steps in the 
+ *            path.  
+ *            If the function cannot find a path, it returns 0 and does not
+ *            change the value in the *actualDepth parameter.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetPossiblePathRecursively (ViSession vi, 
+                                                     ViInt32 ndxChannel1, 
+                                                     ViInt32 ndxChannel2, 
+                                                     ViInt32 **connections, 
+                                                     ViInt32 numChannels, 
+                                                     ViString *pathRef,
+                                                     ViInt32 oldSize,
+                                                     ViInt32 maxDepth,
+                                                     ViInt32 *actualDepth)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViConstString   channel1;        /* channel string for ndxChannel1 */
+    ViInt32         ndxChannelToTry; /* Holds index of channel through which */
+                                     /* we try to connect channels 1 and 2.  */
+    ViInt32         actualRemainingSteps; /* the number of steps made after    */
+                                          /* this invocation in the smallest   */
+                                          /* path found so far.                */
+    ViBoolean       foundAtLeastOnePath = VI_FALSE;
+    ViString        path = *pathRef;
+
+    
+    checkErr( Ivi_GetNthChannelString (vi, ndxChannel1, &channel1));
+    
+    if (@REPLACE[Prefix]_DirectConnectionIsPossible (ndxChannel1, ndxChannel2))  
+        {
+        ViInt32         legSize;
+        ViConstString   channel2;
+        
+        checkErr( Ivi_GetNthChannelString (vi, ndxChannel2, &channel2));
+        @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+        if (path != VI_NULL)
+            checkErr( Ivi_Free (vi, path));
+        checkErr( Ivi_Alloc (vi, oldSize + legSize, (ViAddr*)&path));
+        sprintf (path + oldSize, "%s->%s", channel1, channel2);
+        actualRemainingSteps = 0;
+        foundAtLeastOnePath = VI_TRUE;
+        }
+        
+    else if (maxDepth == 1)              /* Since the channels cannot be directly */
+        {                                /* connected, we cannot find a path with */
+        foundAtLeastOnePath = VI_FALSE;  /* only 1 step. (Remember that there is  */
+        }                                /* no maximum, if maxDepth <= 0.)        */
+        
+    else    /* use recursion to find rest of path */                                  
+        { 
+        ViInt32         maxRemainingSteps; /* number of steps allowed after the       */
+                                           /* connection made in this invocation;     */
+                                           /* can get smaller as we find better paths */
+        /* 
+            Set maxRemainingSteps to 1 less than the maxDepth because maxRemainingSteps
+            does not include the connection step made in this invocation.
+            If the caller has not yet found a path, this is a negative number. 
+        */
+        maxRemainingSteps = maxDepth - 1; 
+    
+        /*  
+            Channel 1 is the reference channel.  Loop through all channels to 
+            find one to which channel 1 can be connected.  For such channels, 
+            call this function recursively to find the rest of the path to 
+            channel 2, and use the path if it is the shortest one.
+        */
+        for (ndxChannelToTry=1; ndxChannelToTry <= numChannels; ndxChannelToTry++)
+            {
+            if (@REPLACE[Prefix]_DirectConnectionIsPossible(ndxChannel1, ndxChannelToTry)
+                     && 
+                @REPLACE[Prefix]_RecursionOnChannelIsAllowed( ndxChannelToTry))
+                {
+                ViConstString   channelToTry;
+                ViBoolean       isUnconnectedConfigChannel;
+                
+                /* 
+                    For there to be a path from channelToTry to channel2, 
+                    channelToTry must be an unconnected configuration channel
+                    or an unconnected mux common channel.  It must also not 
+                    have been used in this current recursion stack.
+                */
+            
+                checkErr( Ivi_GetNthChannelString (vi, ndxChannelToTry, 
+                                                   &channelToTry));
+                checkErr( @REPLACE[Prefix]_IsUnconnectedConfigChannel (vi, channelToTry,
+                                                             &isUnconnectedConfigChannel));
+
+                if (isUnconnectedConfigChannel) 
+                    {
+                    ViStatus    tempStatus;
+                    ViInt32     legSize;
+
+                    /* 
+                        Call this function recursively.  
+                        Subtract 1 from remaining steps because we are trying
+                        to find a shorter path.  If we have not found a path
+                        maxRemainingSteps is already negative.
+                    */
+                    @REPLACE[Prefix]_PreventRecursionOnChannel( ndxChannelToTry);
+                    @REPLACE[Prefix]_CalculatePathLegSize (channel1, channelToTry, &legSize);
+                    tempStatus = 
+                        @REPLACE[Prefix]_GetPossiblePathRecursively (vi, ndxChannelToTry, 
+                                                             ndxChannel2, 
+                                                             connections, numChannels, 
+                                                             &path, oldSize + legSize,
+                                                             maxRemainingSteps,
+                                                             &actualRemainingSteps);
+                    @REPLACE[Prefix]_AllowRecursionOnChannel( ndxChannelToTry);
+                    viCheckErr( tempStatus);   
+
+                    /*
+                        If a better path was found, place the leg from channel1  
+                        to the index channelToTry just before the found path.
+                    */
+                    if (tempStatus == 1)    /* found a better path */
+                        {
+                        ViInt32 numBytesAdded;
+                    
+                        /*  Populate the path with the current depth of channels */
+                        numBytesAdded = sprintf (path+oldSize, "%s->%s", channel1, channelToTry);
+                        path[oldSize+numBytesAdded] = ',';
+                        
+                        /*  Try to find shorter path in the next iteration */
+                        foundAtLeastOnePath = VI_TRUE;
+                        maxRemainingSteps = actualRemainingSteps - 1;
+                        if (actualRemainingSteps == 1)  
+                            goto Error;    /* cannot do better than this */
+                        }
+                    }
+                }
+            }
+        } 
+        
+Error:
+    /*  If something failed, and we have the allocated memory, clean it up */
+    if (error < VI_SUCCESS) 
+        {
+        if (path != VI_NULL)
+            {
+            Ivi_Free (vi, path);
+            path = VI_NULL;
+            }
+        }
+    else   /* no error */
+        {
+        if (foundAtLeastOnePath)
+            {
+            *actualDepth = actualRemainingSteps + 1;  /* include the current depth */
+            error = 1;
+            }
+        else
+            {
+            error = 0;
+            }
+        }
+    *pathRef = path;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsUnconnectedConfigChannel
+ *  Purpose:  This function determines whether a channel is a configuration
+ *            channel, and if so, that it is not currently connected.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_IsUnconnectedConfigChannel (ViSession vi, 
+                                                     ViConstString channel,
+                                                     ViBoolean *isUnconnectedConfigChannel)
+{ 
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   isConfigChannel = VI_FALSE;
+    ViInt32     ndxConnectedToChannel = @REPLACE[MacroPrefix]_VAL_NONE;
+    
+    checkErr( @REPLACE[Prefix]_GetConfigChannelInfo (vi, channel, &isConfigChannel,
+                                             &ndxConnectedToChannel));
+
+Error:
+    *isUnconnectedConfigChannel = (isConfigChannel 
+                                    && 
+                                  (ndxConnectedToChannel == @REPLACE[MacroPrefix]_VAL_NONE));
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetConfigChannelInfo
+ *  Purpose:  This function determines whether a channel is a configuration
+ *            channel and the index of the channel it is connected to, if any.
+ *            If the channel is not a configuration channel, this function 
+ *            sets the *isConfigChannelRef parameter to VI_FALSE and the
+ *            *ndxConnectedToChannelRef parameter to @REPLACE[MacroPrefix]_VAL_NONE.
+ *            If the channel is a configuration channel, this function sets 
+ *            the *isConfigChannelRef parameter to VI_TRUE and places
+ *            the index of a channel it connects to into the 
+ *            *ndxConnectedToChannelRef parameter.  If the channel is not 
+ *            currently connected, this function sets the 
+ *            *ndxConnectedToChannelRef parameter to @REPLACE[MacroPrefix]_VAL_NONE.
+ *            You may pass VI_NULL for either output parameter.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetConfigChannelInfo (ViSession vi, 
+                                               ViConstString channel,
+                                               ViBoolean *isConfigChannelRef,
+                                               ViInt32 *ndxConnectedToChannelRef)
+{ 
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   isConfigChannel = VI_FALSE;
+    ViInt32     ndxConnectedToChannel = @REPLACE[MacroPrefix]_VAL_NONE;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL,
+                                         0, &isConfigChannel));
+    if (isConfigChannel)
+        {                    
+        checkErr( Ivi_GetAttributeViInt32 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_CONFIGURATION_CHANNEL_INDEX,
+                                           0, &ndxConnectedToChannel));
+        }                                           
+
+Error:
+    if (ndxConnectedToChannelRef != VI_NULL)
+        *ndxConnectedToChannelRef = ndxConnectedToChannel;
+    if (isConfigChannelRef != VI_NULL)
+        *isConfigChannelRef = isConfigChannel;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConnectPathOnInstrument
+ *  Purpose:  This function performs I/O to close switches on 
+ *            the instrument, based on a path.
+ *            The caller must pass a correctly formatted path.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ConnectPathOnInstrument (ViSession vi, ViSession io,
+                                                  ViConstString path)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     index, legSize;
+    ViChar      channel1[BUFFER_SIZE], channel2[BUFFER_SIZE];
+
+    index = 0;
+    while (sscanf (path+index, "%[^-]->%[^,]", channel1, channel2) == 2)
+        {
+    /*=CHANGE: ==============================================================*  
+        Put the actual instrument code for connecting channels 
+        channel1 and channel2 here.
+
+        If your instrument is a register-based instrument that keeps the state
+        of the switches in a register(s), keep changing the values of those 
+        registers until the whole path is defined before actually writing the 
+        data out to the instrument.
+     *============================================================END=CHANGE=*/
+     
+        @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+        index += (legSize - 1);          /* position at comma or NUL byte */
+        if (path[index] == '\0')
+            break;
+        else
+            index++;
+        }    
+        
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_DisconnectPathOnInstrument
+ *  Purpose:  This function performs I/O to open switches on 
+ *            the instrument based on a path.
+ *            The caller must pass a correctly formatted path.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_DisconnectPathOnInstrument (ViSession vi, ViSession io,
+                                                     ViConstString path)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     index, legSize;
+    ViChar      channel1[BUFFER_SIZE], channel2[BUFFER_SIZE];
+
+    index = 0;
+    while (sscanf (path+index, "%[^-]->%[^,]", channel1, channel2) == 2)
+        {
+    /*=CHANGE: ==============================================================*  
+        Put the actual instrument code for disconnecting
+        channels channel1 and channel2 here!
+
+        If your instrument is a register-based instrument that keeps the state
+        of the switches in a register(s), keep changing the values of those 
+        registers until the whole path is defined before actually writing the 
+        data out to the instrument.
+     *============================================================END=CHANGE=*/
+     
+        @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+        index += (legSize - 1);          /* position at comma or NUL byte */
+        if (path[index] == '\0')
+            break;
+        else
+            index++;
+        }    
+        
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MarkPathAsConnected
+ *  Purpose:  This function updates the channel matrix to reflect changes that
+ *            result from creating a new path.
+ *            This function does not validate the path parameter.
+ *            The caller must pass a correctly formatted path.
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkPathAsConnected (ViSession vi, ViConstString path)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViChar      channel1[BUFFER_SIZE], channel2[BUFFER_SIZE];
+    ViInt32     index, legSize, ndxFirst, ndxLast;
+    ViInt32     **connections;
+    ViReal64    currentTime, settlingTime, maxSettlingTime, oldSettlingMoment;
+    
+    currentTime = Timer ();
+    maxSettlingTime = 0.0;
+    
+    index = 0;
+    while (sscanf (path+index, "%[^-]->%[^,]", channel1, channel2) == 2)
+        {
+        checkErr( Ivi_GetAttributeViReal64 (vi, channel1, 
+                                            @REPLACE[MacroPrefix]_ATTR_SETTLING_TIME,
+                                            0, &settlingTime));
+        if (settlingTime > maxSettlingTime)
+            maxSettlingTime = settlingTime;
+
+        checkErr( @REPLACE[Prefix]_MarkConnectionAlongPath (vi, channel1, channel2));
+        @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+        index += (legSize - 1);          /* position at comma or NUL byte */
+        if (path[index] == '\0')
+            break;
+        else
+            index++;
+        }    
+
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel2,
+                                        @REPLACE[MacroPrefix]_ATTR_SETTLING_TIME,
+                                        0, &settlingTime));
+    if (settlingTime > maxSettlingTime)
+        maxSettlingTime = settlingTime;
+
+    checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL,
+                                        @REPLACE[MacroPrefix]_ATTR_SETTLING_MOMENT,
+                                        0, &oldSettlingMoment));
+    if ((currentTime+maxSettlingTime) > oldSettlingMoment)
+        checkErr( Ivi_SetAttributeViReal64 (vi, VI_NULL,
+                                            @REPLACE[MacroPrefix]_ATTR_SETTLING_MOMENT,
+                                            0, currentTime+maxSettlingTime));
+
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxLast));
+    sscanf (path, "%[^-]", channel1);
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxFirst));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                      0, (ViAddr*)&connections));
+    @REPLACE[Prefix]_MarkChannelsAsExplicitlyConnected( ndxFirst, ndxLast);
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MarkPathAsDisconnected
+ *  Purpose:  This function updates the channel matrix to reflect changes that
+ *            result from destroying an existing path.
+ *            This function does not validate the path parameter.
+ *            The caller must pass a correctly formatted path.
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkPathAsDisconnected (ViSession vi, ViConstString path)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViChar      channel1[BUFFER_SIZE], channel2[BUFFER_SIZE];
+    ViInt32     index, legSize, ndxFirst, ndxLast, ndxSource1;
+    ViInt32     **connections;
+    
+    sscanf (path, "%[^-]", channel1);
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxFirst));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel1,
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                       0, &ndxSource1));
+    index = 0;
+    while (sscanf (path+index, "%[^-]->%[^,]", channel1, channel2) == 2)
+        {
+        checkErr( @REPLACE[Prefix]_DeleteConnectionAlongPath (vi, channel1, channel2));
+        @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+        index += (legSize - 1);          /* position at comma or NUL byte */
+        if (path[index] == '\0')
+            break;
+        else
+            index++;
+        }    
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxLast));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                      0, (ViAddr*)&connections));
+    /* 
+        Because the channels were connected, they must have the same value for the 
+        @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX attribute.  If that value is 
+        something other than @REPLACE[MacroPrefix]_VAL_NONE, recalculate the information for 
+        that source channel throughout the entire matrix.
+    */    
+    if (ndxSource1 != @REPLACE[MacroPrefix]_VAL_NONE)
+        checkErr( @REPLACE[Prefix]_RecalculateSourceInformation (vi, connections,
+                                                         ndxSource1));
+    @REPLACE[Prefix]_MarkChannelsAsNotExplicitlyConnected( ndxFirst, ndxLast);
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MarkAllAsDisconnected
+ *  Purpose:  This function updates the channel matrix to reflect changes that
+ *            result from calling the @REPLACE[Prefix]_DisconnectAll function.  
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkAllAsDisconnected (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     i, j, numChannels;
+    ViInt32     **connections;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                      0, (ViAddr*)&connections));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numChannels));
+    for (i = 1; i < numChannels; i++)
+        for (j = i; j <= numChannels; j++)
+            {
+            @REPLACE[Prefix]_MarkChannelsAsNotDirectlyConnected( i, j);
+            @REPLACE[Prefix]_MarkChannelsAsNotExplicitlyConnected( i, j);
+            }
+
+    for (i = 1; i <= numChannels; i++)
+        checkErr( @REPLACE[Prefix]_RecalculateSourceInformation (vi, connections, i));
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SourceChannelConflict
+ *  Purpose:  This function returns the connectibility status of two channels
+ *            with respect to their connection to a source channel.  This 
+ *            function sets the *hasConflictRef parameter to VI_TRUE if both 
+ *            channels are connected to a different source channel.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_SourceChannelConflict (ViSession vi, ViConstString channel1, 
+                                                ViConstString channel2,
+                                                ViBoolean *hasConflictRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxSource1, ndxSource2;
+    ViBoolean   hasConflict;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel1, 
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                       0, &ndxSource1));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel2, 
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                       0, &ndxSource2));
+             
+    hasConflict = (ndxSource1 != ndxSource2) 
+                    && (ndxSource1 != @REPLACE[MacroPrefix]_VAL_NONE) 
+                    && (ndxSource2 != @REPLACE[MacroPrefix]_VAL_NONE);
+
+Error:
+    *hasConflictRef = hasConflict;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_VerifySourceChannelConflict
+ *  Purpose:  This function returns the @REPLACE[MacroPrefix]_ERROR_ATTEMPT_TO_CONNECT_SOURCES
+ *            error if both channels are connected to a different source 
+ *            channel.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifySourceChannelConflict (ViSession vi, 
+                                                      ViConstString channel1, 
+                                                      ViConstString channel2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   hasConflict;
+    ViInt32     ndxSource1, ndxSource2;
+    ViString    source1, source2;
+    ViChar      elabBuf[IVI_MAX_MESSAGE_BUF_SIZE];
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel1, 
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                       0, &ndxSource1));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel2, 
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                       0, &ndxSource2));
+             
+    hasConflict = (ndxSource1 != ndxSource2) 
+                    && (ndxSource1 != @REPLACE[MacroPrefix]_VAL_NONE) 
+                    && (ndxSource2 != @REPLACE[MacroPrefix]_VAL_NONE);
+    if (hasConflict)
+        {
+        Ivi_GetNthChannelString (vi, ndxSource1, &source1); /* cannot fail */
+        Ivi_GetNthChannelString (vi, ndxSource2, &source2); /* cannot fail */
+        sprintf (elabBuf, "Channels %.50s and %.50s "
+                          "connected to sources %.50s and %.50s ", 
+                          channel1, channel2, source1, source2);
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_ATTEMPT_TO_CONNECT_SOURCES, elabBuf);
+        }
+        
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsEitherAConfigChannel
+ *  Purpose:  This function sets the *atLeastOneIsAConfigChannelRef parameter
+ *            to VI_TRUE if either channel is a configuration channel. You 
+ *            cannot connect an external signal to a configuration channel.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_IsEitherAConfigChannel (ViSession vi, 
+                                                 ViConstString channel1, 
+                                                 ViConstString channel2,
+                                                 ViBoolean *atLeastOneIsAConfigChannelRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   atLeastOneIsAConfigChannel = VI_TRUE;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel1, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL, 
+                                         0, &atLeastOneIsAConfigChannel));
+    if (!atLeastOneIsAConfigChannel)
+        checkErr( Ivi_GetAttributeViBoolean (vi, channel2, 
+                                             @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL, 
+                                             0, &atLeastOneIsAConfigChannel));
+
+Error:
+    *atLeastOneIsAConfigChannelRef = atLeastOneIsAConfigChannel;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_VerifyIsEitherAConfigChannel
+ *  Purpose:  This function returns the @REPLACE[MacroPrefix]_ERROR_IS_CONFIGURATION_CHANNEL
+ *            error if either channel1 or channel2 is a configuration channel. 
+ *            You cannot connect an external signal to a configuration channel.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyIsEitherAConfigChannel (ViSession vi, 
+                                                   ViConstString channel1, 
+                                                   ViConstString channel2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   isConfigChannel = VI_TRUE;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel1, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL, 
+                                         0, &isConfigChannel));
+    if (isConfigChannel)
+        viCheckErrElab (@REPLACE[MacroPrefix]_ERROR_IS_CONFIGURATION_CHANNEL, channel1);
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel2, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL, 
+                                         0, &isConfigChannel));
+    if (isConfigChannel)
+        viCheckErrElab (@REPLACE[MacroPrefix]_ERROR_IS_CONFIGURATION_CHANNEL, channel2);
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MarkConnectionAlongPath
+ *  Purpose:  This function updates the channel matrix and all relevant 
+ *            attributes to indicate that a direct connection exists between 
+ *            two channels along a path.                       
+ *            NOTE: The caller must call this function only when all the
+ *            configuration channels in the path were previously unconnected.
+ *            NOTE: The caller must not call this function when the two
+ *            channels are connected to different sources.
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkConnectionAlongPath (ViSession vi, 
+                                                  ViConstString channel1, 
+                                                  ViConstString channel2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     **connections;
+    ViInt32     ndxChannel1, ndxChannel2;
+    ViInt32     ndxSource1, ndxSource2;
+    ViBoolean   channel2IsConfig;
+    
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxChannel1));
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxChannel2));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX, 
+                                      0, (ViAddr*)&connections));
+
+    /* 
+        When a configuration channel is in a path, it is physically connected
+        to two other channels.  However, we record only one of these channels 
+        in the @REPLACE[MacroPrefix]_ATTR_CONFIGURATION_CHANNEL_INDEX attribute.  When 
+        this function is repeatedly called to record the connections in a path, 
+        we mark channel2 (if it is a configuration channel) as connected to 
+        channel1.  Thus, channel1 (if it is a configuration channel) has 
+        already been marked as connected to the previous channel.)   
+    */
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel2, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL,
+                                         0, &channel2IsConfig));
+    if (channel2IsConfig)
+        {
+        checkErr( Ivi_SetAttributeViInt32 (vi, channel2,
+                                           @REPLACE[MacroPrefix]_ATTR_CONFIGURATION_CHANNEL_INDEX,
+                                           0, ndxChannel1));
+        }
+
+    @REPLACE[Prefix]_MarkChannelsAsDirectlyConnected( ndxChannel1, ndxChannel2);
+
+
+    
+    /* 
+        If exactly one channel is connected to a source, then we
+        call @REPLACE[Prefix]_MarkOriginalSourceRecursively to 
+        mark the other channel (and all of the channels to which it is
+        connected) as connected to the source.
+    */
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel1,
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                       0, &ndxSource1));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel2,
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                       0, &ndxSource2));
+    if (ndxSource1 != ndxSource2)
+        {
+        ViInt32     numChannels;
+        
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS, 
+                                           0, &numChannels));
+                                           
+        if (ndxSource1 != @REPLACE[MacroPrefix]_VAL_NONE)
+            {
+            checkErr( @REPLACE[Prefix]_MarkOriginalSourceRecursively (vi, ndxChannel1, ndxSource1,
+                                                              numChannels, connections));
+            }
+        else 
+            {
+            checkErr( @REPLACE[Prefix]_MarkOriginalSourceRecursively (vi, ndxChannel2, ndxSource2,
+                                                              numChannels, connections));
+            }
+        }
+        
+Error:
+    return error;
+}
+   
+   
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_DeleteConnectionAlongPath
+ *  Purpose:  This function updates the channel matrix and all relevant 
+ *            attributes to indicate that a direct connection no longer exists 
+ *            between two channels along a path.                       
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *            NOTE: The caller must call this function repeatedly along the
+ *            path, using the same direction along the path with which the
+ *            path was created.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_DeleteConnectionAlongPath (ViSession vi, 
+                                                    ViConstString channel1, 
+                                                    ViConstString channel2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxChannel1, ndxChannel2;
+    ViInt32     **connections;
+    ViBoolean   channel2IsConfig;
+    
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxChannel1));
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxChannel2));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX, 
+                                      0, (ViAddr*)&connections));
+                                      
+    @REPLACE[Prefix]_MarkChannelsAsNotDirectlyConnected (ndxChannel1, ndxChannel2);
+    
+    /* 
+        When a configuration channel is in a path, it is connected
+        physically to two other channels.  However, we record only one of
+        these channels in the @REPLACE[MacroPrefix]_ATTR_CONFIGURATION_CHANNEL_INDEX
+        attribute.  When this function is called, channel2 (if it is a 
+        configuration channel) is already marked as connected to channel1, so 
+        mark channel2 as not being connected. 
+    */
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel2, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL,
+                                         0, &channel2IsConfig));
+    if (channel2IsConfig)
+        {
+        checkErr( Ivi_SetAttributeViInt32 (vi, channel2,
+                                           @REPLACE[MacroPrefix]_ATTR_CONFIGURATION_CHANNEL_INDEX,
+                                           0, @REPLACE[MacroPrefix]_VAL_NONE));
+        }
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_RecalculateSourceInformation
+ *  Purpose:  This function marks all channels that you connect to a specific 
+ *            source as connected to that source. Call this function after 
+ *            disconnecting a channel that is connected to the source.  
+ *            Doing so ensures that only the channels still connected to the 
+ *            source are marked as conected to the source.
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_RecalculateSourceInformation (ViSession vi, 
+                                                       ViInt32 **connections,
+                                                       ViInt32 ndxTheSource)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViInt32         i, numChannels;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS, 
+                                       0, &numChannels));
+    /*  
+        Because some of the channels previously connected to the source channel
+        might no longer be connected to it, unmark all such channels and remark 
+        the channels starting from the source channel.
+    */
+        
+    for (i=1; i <= numChannels; i++)
+        {
+        ViConstString   channel;
+        ViInt32         tmpSrc;
+    
+        if (i != ndxTheSource)
+            {
+            checkErr( Ivi_GetNthChannelString (vi, i, &channel));
+            checkErr( Ivi_GetAttributeViInt32 (vi, channel, 
+                                               @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                               0, &tmpSrc));
+            if (tmpSrc == ndxTheSource)
+                checkErr( Ivi_SetAttributeViInt32 (vi, channel, 
+                                                   @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                                   0, @REPLACE[MacroPrefix]_VAL_NONE));
+            }
+        }
+        
+    /*
+        Now re-mark the channels connected to the source.
+    */
+    checkErr( @REPLACE[Prefix]_MarkOriginalSourceRecursively (vi, ndxTheSource, ndxTheSource, 
+                                                      numChannels, connections));
+                                                      
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MarkOriginalSourceRecursively
+ *  Purpose:  This function marks all channels you connect to a source as
+ *            connected to that source.  It recursively searches all
+ *            existing connections and updates the 
+ *            @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX to point to the
+ *            original source channel.
+ *            NOTE: Even though this function checks for errors, it cannot fail
+ *            as long as range checking is on and the calling function checks
+ *            for errors before calling this function.  Thus, we do not have
+ *            to try to clean up after a failure in the middle of the function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_MarkOriginalSourceRecursively (ViSession vi, 
+                                                        ViInt32 ndxFirstChannel,
+                                                        ViInt32 originalSourceIndex, 
+                                                        ViInt32 numChannels, 
+                                                        ViInt32 **connections)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViInt32         ndxOtherChannel;
+    ViConstString   otherChannel;
+    
+    /*
+        This function searches for all channels that are directly connected 
+        to the first channel, marks them as connected to the original source,
+        and calls itself recursively on those channels.
+        If a channel is already marked as connected to the source, it is not
+        necessary to call the function recursively on it.  
+        NOTE:  Any channel connected to the first channel cannot be connected
+        to any other source.
+    */
+    
+    for (ndxOtherChannel=1;  ndxOtherChannel <= numChannels; ndxOtherChannel++)
+        {
+        if (@REPLACE[Prefix]_ChannelsAreDirectlyConnected( ndxFirstChannel, ndxOtherChannel))
+            {
+            ViInt32 tmpSrc;
+            
+            checkErr( Ivi_GetNthChannelString (vi, ndxOtherChannel, &otherChannel));
+            checkErr( Ivi_GetAttributeViInt32 (vi, otherChannel, 
+                                               @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                               0, &tmpSrc));
+            if (tmpSrc == @REPLACE[MacroPrefix]_VAL_NONE)
+                {
+                checkErr( Ivi_SetAttributeViInt32 (vi, otherChannel, 
+                                                   @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX, 
+                                                   0, originalSourceIndex));
+                checkErr( @REPLACE[Prefix]_MarkOriginalSourceRecursively (vi, 
+                                                                  ndxOtherChannel, 
+                                                                  originalSourceIndex, 
+                                                                  numChannels, 
+                                                                  connections));
+                }
+            }
+        }
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetExistingPath
+ *  Purpose:  This function creates the string containing the existing path 
+ *            between channels 1 and 2.  The caller is responsible for freeing 
+ *            the pathRef variable.  If the path does not exist, the function 
+ *            returns the @REPLACE[MacroPrefix]_ERROR_NO_SUCH_PATH error.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetExistingPath (ViSession vi, ViConstString channel1,
+                                          ViConstString channel2, 
+                                          ViString *pathRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxChannel1, ndxChannel2, numChannels;
+    ViInt32     **connections;
+    ViString    path;
+
+    path = VI_NULL;
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numChannels));
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxChannel1));
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxChannel2));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX, 
+                                      0, (ViAddr*)&connections));
+                                      
+    if (!@REPLACE[Prefix]_ChannelsAreExplicitlyConnected( ndxChannel1, ndxChannel2))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_NO_SUCH_PATH);
+
+    /*
+        This driver stores the path connections in a unidirectional manner, 
+        using the @REPLACE[MacroPrefix]_ATTR_CONFIGURATION_CHANNEL_INDEX attribute.
+        Each configuration channel can have only one value for the attribute.  
+        Thus, the connections can point in only one direction.  When creating
+        a path, the driver always chooses one direction.
+        Consequently, we first try to find an existing path from channel1 to 
+        channel2.  If there is no path in that direction, we try to find an
+        existing path from channel2 to channel1.
+    */
+    checkErr( @REPLACE[Prefix]_GetExistingPathRecursively (vi, ndxChannel1, ndxChannel2,
+                                                   connections, numChannels,
+                                                   &path, 0));
+    if (path == VI_NULL)
+        checkErr( @REPLACE[Prefix]_GetExistingPathRecursively (vi, ndxChannel2, ndxChannel1,
+                                                       connections, numChannels,
+                                                       &path, 0));
+    if (path == VI_NULL)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_NO_SUCH_PATH);
+        
+Error:
+    *pathRef = path;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetExistingPathRecursively
+ *  Purpose:  This function creates a string containing the existing path 
+ *            between the channels with indices ndxChannel1 and ndxChannel2. 
+ *            If this function finds a path, it sets the *pathRef parameter
+ *            to contain the path.  Otherwise, it does not change the 
+ *            *pathRef parameter.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetExistingPathRecursively (ViSession vi, 
+                                                     ViInt32 ndxChannel1, 
+                                                     ViInt32 ndxChannel2, 
+                                                     ViInt32 **connections, 
+                                                     ViInt32 numChannels, 
+                                                     ViString *pathRef, 
+                                                     ViInt32 oldSize)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViInt32         ndxChannelToTry, legSize;
+    ViConstString   channel1, vName1;
+    ViBoolean       pathFound = VI_FALSE;
+    ViString        path = VI_NULL;
+    
+    checkErr( Ivi_GetNthChannelString (vi, ndxChannel1, &channel1));
+    checkErr( Ivi_GetUserChannelName (vi, channel1, &vName1));
+    
+    /*
+        If channel1 is directly connected to channel2, we have found the end of
+        the path.
+    */
+    if (@REPLACE[Prefix]_ChannelsAreDirectlyConnected( ndxChannel1, ndxChannel2))
+        {
+        ViConstString   channel2, vName2;
+        
+        checkErr( Ivi_GetNthChannelString (vi, ndxChannel2, &channel2));
+        checkErr( Ivi_GetUserChannelName (vi, channel2, &vName2));
+
+        @REPLACE[Prefix]_CalculatePathLegSize (vName1, vName2, &legSize);
+        if (path != VI_NULL)
+            checkErr( Ivi_Free (vi, path));
+        checkErr( Ivi_Alloc (vi, oldSize + legSize, (ViAddr*)&path));
+        sprintf (path + oldSize, "%s->%s", vName1, vName2);
+        }
+        
+    /*
+        If channel1 is not directly connected to channel2 (that is, path is 
+        still VI_NULL), then we must try each configuration channel that is
+        directly connected to channel1 to see if it is connected to channel2.
+    */
+    for (ndxChannelToTry=1; 
+                (path == VI_NULL) && (ndxChannelToTry <= numChannels); 
+                            ndxChannelToTry++)
+        {
+        if (@REPLACE[Prefix]_ChannelsAreDirectlyConnected( ndxChannel1, ndxChannelToTry))
+            {
+            ViConstString   channelToTry, vNameToTry;
+            ViInt32         ndxConnectedToChannel;
+    
+            checkErr( Ivi_GetNthChannelString (vi, ndxChannelToTry, &channelToTry));
+            checkErr( Ivi_GetUserChannelName (vi, channelToTry, &vNameToTry));
+            
+            checkErr( @REPLACE[Prefix]_GetConfigChannelInfo (vi, channelToTry,
+                                                     VI_NULL,
+                                                     &ndxConnectedToChannel));
+            if (ndxConnectedToChannel == ndxChannel1)
+                {
+                @REPLACE[Prefix]_CalculatePathLegSize (vName1, vNameToTry, &legSize);
+                checkErr( @REPLACE[Prefix]_GetExistingPathRecursively (vi, ndxChannelToTry, ndxChannel2, 
+                                                               connections, numChannels, 
+                                                               &path, 
+                                                               oldSize + legSize));
+                                                            
+                if (path != VI_NULL)
+                    {
+                    ViInt32 numBytesAdded;
+
+                    numBytesAdded = sprintf (path+oldSize, "%s->%s", vName1, vNameToTry);
+                    path[oldSize+numBytesAdded] = ',';
+                    goto Error;     /* we have found the path !!! */
+                    }
+                }
+            }
+        }
+
+Error:
+    if (path != VI_NULL)
+        *pathRef = path;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsPathSupported
+ *  Purpose:  This function verifies that this switch module can connect 
+ *            channels with indices ndxChannel1 and ndxChannel2.  This
+ *            function does not determine if the current configuration 
+ *            of the module allows for this connection.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_IsPathSupported (ViSession vi, ViInt32 ndxChannel1, 
+                                          ViInt32 ndxChannel2, 
+                                          ViInt32 **connections,
+                                          ViInt32 maxDepth,
+                                          ViBoolean *pathSupportedRef)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViBoolean       foundSupportedPath = VI_FALSE;
+    
+    if (@REPLACE[Prefix]_DirectConnectionIsPossible( ndxChannel1, ndxChannel2))
+        {
+        foundSupportedPath = VI_TRUE;
+        }
+    else if (maxDepth == 1)   /* 0 or negative means "no maximum" */
+        {
+        foundSupportedPath = VI_FALSE;
+        }
+    else
+        {
+        ViInt32         ndxChannelToTry, numChannels;
+        
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS, 
+                                           0, &numChannels));
+        for (ndxChannelToTry=1; 
+                    !foundSupportedPath && (ndxChannelToTry<=numChannels); 
+                            ndxChannelToTry++)
+            {
+            if (@REPLACE[Prefix]_DirectConnectionIsPossible( ndxChannel1, ndxChannelToTry)
+                    && 
+                @REPLACE[Prefix]_RecursionOnChannelIsAllowed( ndxChannelToTry))
+                {
+                ViConstString   channelToTry;
+                ViBoolean       isConfigChannel;
+                
+                checkErr( Ivi_GetNthChannelString (vi, ndxChannelToTry, &channelToTry));
+                checkErr( Ivi_GetAttributeViBoolean (vi, channelToTry,
+                                                     @REPLACE[MacroPrefix]_ATTR_IS_CONFIGURATION_CHANNEL,
+                                                     0, &isConfigChannel));
+                if (isConfigChannel)
+                    {
+                    ViStatus tempStatus;
+                    
+                    @REPLACE[Prefix]_PreventRecursionOnChannel( ndxChannelToTry);
+                    tempStatus = @REPLACE[Prefix]_IsPathSupported (vi, ndxChannelToTry, 
+                                                           ndxChannel2, 
+                                                           connections,
+                                                           maxDepth-1, 
+                                                           &foundSupportedPath);
+                    @REPLACE[Prefix]_AllowRecursionOnChannel( ndxChannelToTry);
+                    viCheckErr(tempStatus);
+                    }
+                }
+            } 
+        }
+        
+Error:
+    *pathSupportedRef = foundSupportedPath;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsPathAvailable
+ *  Purpose:  This function verifies that the switch can connect the channels
+ *            with indices ndxChannel1 and ndxChannel2 given the current
+ *            configuration of the switch module.
+ *            The caller should already verify that channels 1 and 2 are not
+ *            configuration channels, that they are not connected to 
+ *            different source channels, and that no explicit connection
+ *            between the two channels already exists.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_IsPathAvailable (ViSession vi, ViInt32 ndxChannel1, 
+                                          ViInt32 ndxChannel2, 
+                                          ViInt32 **connections,
+                                          ViInt32 maxDepth,
+                                          ViBoolean *pathAvailableRef)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViBoolean       channel1IsConnectedMux, channel2IsConnectedMux;
+    ViBoolean       foundAvailablePath = VI_FALSE;
+    ViConstString   channel1, channel2;
+    
+    /* Check if the first channel is a connected mux channel */
+    checkErr( Ivi_GetNthChannelString (vi, ndxChannel1, &channel1));
+    checkErr( Ivi_GetNthChannelString (vi, ndxChannel2, &channel2));
+
+    /*
+        Mux channels can be external channels or configuration channels.
+        Mux channels can be connected to only one channel.  The same
+        is true for any type of configuration channel, but some 
+        non-mux external channels can be connected to multiple channels.
+        If the external channels 1 and 2 are mux channels, they must
+        not be connected.  
+        NOTE:  @REPLACE[Prefix]_IsPathAvailableRecursively makes sure
+        that no configuration channels along the path are already 
+        connected.  
+    */
+    checkErr( @REPLACE[Prefix]_IsConnectedMuxChannel (vi, channel1, 
+                                              &channel1IsConnectedMux));
+    checkErr( @REPLACE[Prefix]_IsConnectedMuxChannel (vi, channel2, 
+                                              &channel2IsConnectedMux));
+    
+    if (!channel1IsConnectedMux && !channel2IsConnectedMux)
+        {  
+        ViInt32 numChannels;                   
+        ViInt32 **connections;
+        
+        checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                               @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS, 
+                                               0, &numChannels));
+                                               
+        checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                          0, (ViAddr*)&connections));
+                                          
+        checkErr( @REPLACE[Prefix]_IsPathAvailableRecursively (vi, ndxChannel1,
+                                                       ndxChannel2, 
+                                                       connections, 
+                                                       numChannels,
+                                                       maxDepth,
+                                                       &foundAvailablePath));
+        }
+            
+Error:
+    *pathAvailableRef = foundAvailablePath;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsPathAvailableRecursively
+ *  Purpose:  This function verifies that the switch can connect the channels
+ *            with indices ndxChannel1 and ndxChannel2 given the current
+ *            configuration of the switch module.
+ *            The caller should already verify that neither channels 1 nor 2 
+ *            is connected configuration channel or a connected mux common 
+ *            channel.
+ *            Each invocation of this function checks one connection step
+ *            and calls itself recursively to checks additional steps if 
+ *            necessary.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_IsPathAvailableRecursively (ViSession vi, ViInt32 ndxChannel1, 
+                                          ViInt32 ndxChannel2, 
+                                          ViInt32 **connections,
+                                          ViInt32 numChannels,
+                                          ViInt32 maxDepth,
+                                          ViBoolean *pathAvailableRef)
+{
+    ViStatus        error = VI_SUCCESS;
+    ViInt32         ndxChannelToTry;
+    ViBoolean       foundAvailablePath = VI_FALSE;
+    
+    if (@REPLACE[Prefix]_DirectConnectionIsPossible( ndxChannel1, ndxChannel2))
+        {
+        foundAvailablePath = VI_TRUE;
+        }
+
+    else if (maxDepth == 1)             /* Since the channels cannot be directly */
+        {                               /* connected, we cannot find a path with */
+        foundAvailablePath = VI_FALSE;  /* only 1 step. (Remember that there is  */
+        }                               /* no maximum, if maxDepth <= 0.)  */
+        
+    else    /* use recursion to find rest of path */                                  
+        {
+        for (ndxChannelToTry=1; 
+                    !foundAvailablePath && (ndxChannelToTry <= numChannels); 
+                            ndxChannelToTry++)
+            {
+            if (@REPLACE[Prefix]_DirectConnectionIsPossible( ndxChannel1, ndxChannelToTry)
+                    && 
+                @REPLACE[Prefix]_RecursionOnChannelIsAllowed( ndxChannelToTry))
+                {
+                ViConstString   channelToTry;
+                ViBoolean       isUnconnectedConfigChannel;
+
+                checkErr( Ivi_GetNthChannelString (vi, ndxChannelToTry, &channelToTry));
+                
+                checkErr( @REPLACE[Prefix]_IsUnconnectedConfigChannel (vi, channelToTry,
+                                                             &isUnconnectedConfigChannel));
+                                                             
+                if (isUnconnectedConfigChannel)
+                    {
+                    ViStatus tempStatus;
+                    
+                    @REPLACE[Prefix]_PreventRecursionOnChannel( ndxChannelToTry);
+                    tempStatus = @REPLACE[Prefix]_IsPathAvailableRecursively (vi, ndxChannelToTry, 
+                                                                      ndxChannel2, 
+                                                                      connections, 
+                                                                      numChannels,
+                                                                      maxDepth - 1,
+                                                                      &foundAvailablePath);
+                    @REPLACE[Prefix]_AllowRecursionOnChannel( ndxChannelToTry);
+                    viCheckErr(tempStatus);
+                    }
+                }
+            }
+        }        
+        
+Error:
+    *pathAvailableRef = foundAvailablePath;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_VerifyPath
+ *  Purpose:  This function verifies that the switch module can close all the
+ *            connections in an explicit path.  
+ *            The caller must have removed whitespaces and trailing commas.
+ *            The function returns the following errors:
+ *            - @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH if the syntax of the path 
+ *              string is not valid.
+ *            - @REPLACE[MacroPrefix]_ERROR_EXPLICIT_CONNECTION_EXISTS, if a path already 
+ *              exists between the two channels.
+ *            - @REPLACE[MacroPrefix]_ERROR_ATTEMPT_TO_CONNECT_SOURCES, if setting this path
+ *              would connect two sources;
+ *            - @REPLACE[MacroPrefix]_ERROR_IS_CONFIGURATION_CHANNEL, if either of the channels
+ *              at the ends of the path is a configuration channel.
+ *            - @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE, if any of the channels in the path
+ *              are already connected.
+ *            - @REPLACE[MacroPrefix]_ERROR_CHANNELS_ALREADY_CONNECTED, if any of the 
+ *              channels in the path are already connected.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyPath (ViSession vi, ViConstString path)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViChar      firstChannel[BUFFER_SIZE], lastChannel[BUFFER_SIZE];
+    ViChar      elabBuf[IVI_MAX_MESSAGE_BUF_SIZE];
+    ViInt32     ndxFirst, ndxLast;
+    ViInt32     **connections;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL,  
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                      0, (ViAddr*)&connections));
+    checkErr( @REPLACE[Prefix]_GetFirstAndLastChannelInPath (vi, path,
+                                                     firstChannel, 
+                                                     lastChannel));
+
+    checkErr( Ivi_GetChannelIndex (vi, firstChannel, &ndxFirst));
+    checkErr( Ivi_GetChannelIndex (vi, lastChannel, &ndxLast));
+
+    if (@REPLACE[Prefix]_ChannelsAreExplicitlyConnected( ndxFirst, ndxLast))
+        {
+        sprintf (elabBuf, "Channels %.80s and %.80s", firstChannel, 
+                 lastChannel);
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_EXPLICIT_CONNECTION_EXISTS, elabBuf);
+        }
+        
+    if (ndxFirst == ndxLast)
+        viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_CANNOT_CONNECT_TO_ITSELF, firstChannel);
+    
+    checkErr( @REPLACE[Prefix]_VerifySourceChannelConflict (vi, firstChannel, 
+                                                    lastChannel));
+    checkErr( @REPLACE[Prefix]_VerifyIsEitherAConfigChannel (vi, firstChannel, 
+                                                     lastChannel));
+    checkErr( @REPLACE[Prefix]_VerifyNotConnectedMux (vi, firstChannel));
+    checkErr( @REPLACE[Prefix]_VerifyNotConnectedMux (vi, lastChannel));
+    checkErr( @REPLACE[Prefix]_VerifyPathRecursively (vi, path, 0, 0, 
+                                              connections));
+        
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_VerifyNotConnectedMux
+ *  Purpose:  This function verifies that the common multiplexer channel
+ *            is not marked as connected.
+ *            If the channel is indeed a mux channel that is marked as 
+ *            connected, the function returns the primary error
+ *            @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH, and sets the
+ *            secondary error to @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyNotConnectedMux (ViSession vi, 
+                                                ViConstString channel)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViStatus    secondaryError = VI_SUCCESS;
+    ViChar      elabBuf[IVI_MAX_MESSAGE_BUF_SIZE];
+    ViString    errorElaboration = VI_NULL;
+    ViBoolean   isConnectedMuxChannel = VI_FALSE;
+
+    checkErr( @REPLACE[Prefix]_IsConnectedMuxChannel (vi, channel, 
+                                              &isConnectedMuxChannel));
+    if (isConnectedMuxChannel)
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE;
+        sprintf (elabBuf, "%.80s", channel);
+        errorElaboration = elabBuf;
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+Error:
+    if (error < VI_SUCCESS)
+        Ivi_SetErrorInfo (vi, VI_FALSE, error, secondaryError, errorElaboration);
+    return error;
+}
+        
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_VerifyPathRecursively
+ *  Purpose:  This function verifies that the module can close all the
+ *            connections in the path before attempting to close the switches
+ *            on the instrument.
+ *            The caller must have removed whitespaces and trailing commas from
+ *            the path string.  The caller must validate the path syntax and 
+ *            each channel name in the path.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_VerifyPathRecursively (ViSession vi, 
+                                                ViConstString path,
+                                                ViInt32 offset,
+                                                ViInt32 ndxPrevLast,
+                                                ViInt32 **connections)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViStatus    secondaryError = VI_SUCCESS;
+    ViString    errorElaboration = VI_NULL;
+    ViChar      channel1[BUFFER_SIZE], channel2[BUFFER_SIZE];
+    ViChar      elabBuf[IVI_MAX_MESSAGE_BUF_SIZE];
+    ViInt32     ndxChannel1, ndxChannel2, ndxConnectedToChannel;
+    
+    ViInt32     legSize, newOffset;
+    ViBoolean   isConfigChannel, lastLeg = VI_FALSE;
+    
+    sscanf (path + offset, "%[^-]->%[^,]", channel1, channel2);
+    
+    @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+    newOffset = offset + legSize - 1;
+    if (path[newOffset] == '\0')
+        lastLeg = VI_TRUE;
+    else
+        newOffset++;
+        
+    Ivi_GetChannelIndex (vi, channel1, &ndxChannel1);   /* already validated */
+    Ivi_GetChannelIndex (vi, channel2, &ndxChannel2);   /* already validated */
+    
+    if (!@REPLACE[Prefix]_RecursionOnChannelIsAllowed( ndxChannel2))
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_CHANNEL_DUPLICATED_IN_PATH;
+        errorElaboration = channel2;
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+    /*
+        Verify that first channel of this leg is the same as 
+        the last channel of the previous leg, if any.
+    */
+    if (ndxPrevLast != 0)
+        {
+        if (ndxChannel1 != ndxPrevLast)
+            {
+            secondaryError = @REPLACE[MacroPrefix]_ERROR_DISCONTINUOUS_PATH;
+            sprintf (elabBuf, "Discontinuity before %.80s->%.80s", channel1, channel2);
+            errorElaboration = elabBuf;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+        }
+
+    /* 
+        Verify that both channels in the leg are not the same,
+        that they are not directly connected, and that they
+        can be directly connected.
+    */
+    if (ndxChannel1 == ndxChannel2)
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_CHANNEL_DUPLICATED_IN_LEG;
+        errorElaboration = channel1;
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+
+    if (@REPLACE[Prefix]_ChannelsAreDirectlyConnected( ndxChannel1, ndxChannel2))
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_CHANNELS_ALREADY_CONNECTED;
+        errorElaboration = @REPLACE[Prefix]_FormatPathLegErrorElab (channel1, channel2,
+                                                            elabBuf);
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+
+    if (!@REPLACE[Prefix]_DirectConnectionIsPossible( ndxChannel1, ndxChannel2 ))
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_CANNOT_CONNECT_DIRECTLY;
+        errorElaboration = @REPLACE[Prefix]_FormatPathLegErrorElab (channel1, channel2,
+                                                            elabBuf);
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+
+    if (!lastLeg)
+        {
+        checkErr( @REPLACE[Prefix]_GetConfigChannelInfo (vi, channel2,
+                                                 &isConfigChannel,
+                                                 &ndxConnectedToChannel));
+        if (!isConfigChannel)
+            {
+            secondaryError = @REPLACE[MacroPrefix]_ERROR_NOT_A_CONFIGURATION_CHANNEL;
+            errorElaboration = channel2;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+        if (ndxConnectedToChannel != @REPLACE[MacroPrefix]_VAL_NONE)
+            {
+            secondaryError = @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE;
+            errorElaboration = channel2;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+            
+        @REPLACE[Prefix]_PreventRecursionOnChannel( ndxChannel2);
+        error =  @REPLACE[Prefix]_VerifyPathRecursively (vi, path, newOffset, 
+                                                 ndxChannel2, connections);
+        @REPLACE[Prefix]_AllowRecursionOnChannel( ndxChannel2);
+        }
+        
+Error:
+    if (error <  VI_SUCCESS)
+        Ivi_SetErrorInfo (vi, VI_FALSE, error, secondaryError, errorElaboration);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_CalculatePathLegSize
+ *  Purpose:  Calculates the number of bytes, including the terminating byte,
+ *            in the path string portion that represents the connection from
+ *            channel1 to channel2.
+ *****************************************************************************/
+static void @REPLACE[Prefix]_CalculatePathLegSize (ViConstString channel1, 
+                                           ViConstString channel2,
+                                           ViInt32 *legSize)
+{
+    /*
+        Add 2 for the arrow ('->') and 1 for the ASCII NUL byte or comma
+    */
+    *legSize = strlen(channel1) + strlen(channel2) + 3;   
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_FormatPathLegErrorElab
+ *  Purpose:  Formats two channel strings that make up a path leg into an
+ *            error elaboration buffer, and returns a pointer to the buffer.
+ *****************************************************************************/
+static ViString @REPLACE[Prefix]_FormatPathLegErrorElab (ViConstString channel1,
+                                                 ViConstString channel2,
+                                                 ViChar elabBuf[IVI_MAX_MESSAGE_BUF_SIZE])
+{                                                     
+     sprintf (elabBuf, "%.80s->%.80s", channel1, channel2);
+     return elabBuf;
+} 
+ 
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_CleanPath
+ *  Purpose:  This function removes the white spaces from the string
+ *            and removes trailing commas.
+ *****************************************************************************/
+static void @REPLACE[Prefix]_CleanPath (ViChar string[])
+{
+    ViChar      *p1, *p2;
+    ViInt32     i;
+
+    p1 = p2 = string;
+    do
+        {                    
+        if (!isspace (*p1))
+            *p2++ = *p1;
+        } while (*p1++);
+    
+    for (i=strlen(string)-1; i >= 0; i--)
+        if (string[i] == ',')
+            string[i] = '\0';
+        else
+            break;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsConnectedMuxChannel
+ *  Purpose:  This function verifies that you are not trying to connect a 
+ *            channel to a mux common without previously marking the common
+ *            channel as available by attempting to disconnect it.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_IsConnectedMuxChannel (ViSession vi, 
+                                                ViConstString channel,
+                                                ViBoolean *isConnectedMuxChannel)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxCommon;
+    ViBoolean   commonChannel, connected = VI_FALSE;
+    ViInt32     i, numChannels;
+    ViInt32     **connections;
+    
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL,
+                                      @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                      0, (ViAddr*)&connections));
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numChannels));
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_MUX_CHANNEL,
+                                         0, &commonChannel));
+    if (commonChannel)
+        {
+        checkErr( Ivi_GetChannelIndex (vi, channel, &ndxCommon));
+        for (i=1; !connected && (i <= numChannels); i++)
+            connected = @REPLACE[Prefix]_ChannelsAreExplicitlyConnected( ndxCommon, i);
+        }                
+
+Error:
+    *isConnectedMuxChannel = connected;
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetFirstAndLastChannelInPath
+ *  Purpose:  Extracts the first and last channel strings that appear in a 
+ *            path.  The caller must have already removed all white spaces
+ *            and trailing commas from the path.
+ *            This function returns the fllowing errors:
+ *            - @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH if the path string does not
+ *              contain a valid path.  
+ *            If the function returns this primary error, the following are
+ *            the possible secondary errors:
+ *            - @REPLACE[MacroPrefix]_ERROR_EMPTY_SWITCH_PATH, if the path string is empty
+ *            - @REPLACE[MacroPrefix]_ERROR_LEG_MISSING_FIRST_CHANNEL, if a leg in the path
+ *              does not contain the first channel
+ *            - @REPLACE[MacroPrefix]_ERROR_LEG_MISSING_SECOND_CHANNEL, if a leg in the path
+ *              does not contain 
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetFirstAndLastChannelInPath (ViSession vi, 
+                                                       ViConstString path,
+                                                       ViChar firstChannel[],
+                                                       ViChar lastChannel[])
+{
+    ViStatus    error = VI_SUCCESS;
+    ViStatus    secondaryError = VI_SUCCESS;
+    ViString    errorElaboration = VI_NULL;
+    ViInt32     numFilled, index, legSize;
+    ViChar      channel1[BUFFER_SIZE], channel2[BUFFER_SIZE];
+    
+    firstChannel[0] = '\0';
+    lastChannel[0] = '\0';
+    if (path[0] == '\0')
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_EMPTY_SWITCH_PATH;
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+        
+    index = 0;
+    while ((numFilled = sscanf (path+index, "%[^-]->%[^,]", channel1, channel2)) == 2)
+        {
+        if ((secondaryError = Ivi_CoerceChannelName (vi, channel1, VI_NULL)) < VI_SUCCESS)
+            {
+            errorElaboration = channel1;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+        if ((secondaryError = Ivi_CoerceChannelName (vi, channel2, VI_NULL)) < VI_SUCCESS)
+            {
+            errorElaboration = channel2;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+
+        @REPLACE[Prefix]_CalculatePathLegSize (channel1, channel2, &legSize);
+        if (firstChannel[0] == '\0')
+            strcpy (firstChannel, channel1);
+        strcpy (lastChannel, channel2);
+        
+        index += (legSize - 1);          /* position at comma or NUL byte */
+        if (path[index] == '\0')
+            break;
+        else
+            index++;
+        }
+
+        
+    if (numFilled == 0)   
+        {
+        if ((path[index] == '-') || (path[index] == '>') || (path[index] == ','))
+            {
+            secondaryError = @REPLACE[MacroPrefix]_ERROR_LEG_MISSING_FIRST_CHANNEL;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+        else
+            {
+            secondaryError = @REPLACE[MacroPrefix]_ERROR_LEG_MISSING_SECOND_CHANNEL;
+            checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+            }
+        }
+    else if (numFilled != 2)   /* 1 or -1 */
+        {
+        secondaryError = @REPLACE[MacroPrefix]_ERROR_LEG_MISSING_SECOND_CHANNEL;
+        checkErr( @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH);
+        }
+
+Error:
+    if (error <  VI_SUCCESS)
+        Ivi_SetErrorInfo (vi, VI_FALSE, error, secondaryError, errorElaboration);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ImplicitConnectionExists 
+ *  Purpose:  This function determines whether two channels are implicitly
+ *            connected.  The function assumes that channels 1 and 2 can
+ *            be connected.  The function sets the connectionExists parameter 
+ *            to VI_TRUE only if both of the following conditions are met:
+ *            (1) channels 1 and 2 are not explicitly connected
+ *            (2) channels 1 and 2 are connected as a result of explicit
+ *                connections between other channels.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ImplicitConnectionExists (ViSession vi,
+                                                   ViConstString channel1,
+                                                   ViConstString channel2, 
+                                                   ViBoolean *connectionExistsRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxSource1, ndxSource2;
+    ViBoolean   connectionExists = VI_FALSE;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel1, 
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                       0, &ndxSource1));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel2, 
+                                       @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                       0, &ndxSource2));
+    /*
+        If the source indices for channels 1 and 2 are different, it
+        is guaranteed that there is no connection between them.
+    */
+    if (ndxSource1 == ndxSource2)
+        {
+        /*
+            If channels 1 and 2 are both connected to the same source channel, 
+            then they are implicitly connected.
+        */
+        if (ndxSource1 != @REPLACE[MacroPrefix]_VAL_NONE)
+            connectionExists = VI_TRUE;
+        else     /* neither channel connected to a source channel */
+            {
+            ViInt32 ndxChannel1, numChannels, i;
+            ViInt32 **connections;
+        
+            checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                               @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                               0, &numChannels));
+            checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL,
+                                              @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX,
+                                              0, (ViAddr*)&connections));
+            checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxChannel1));
+
+            /*
+                Neither channel is connected to a source channel; therefore,
+                neither is a source channel.  To see if channels 1 and 2 are 
+                connected, mark channel 1 as connected to a source channel
+                with index ndxChannel1 (effectively marking channel 1 as
+                the source channel), and mark all channels connected to channel
+                1 as connected to source with an index ndxChannel1.
+                If channel 2, which originally was not connected to a source,
+                is marked as connected to a source, then there is an implicit 
+                connection between channels 1 and 2.
+            */   
+            Ivi_SetAttributeViInt32 (vi, channel1,
+                                     @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                     0, ndxChannel1);   /* cannot fail */
+            error = @REPLACE[Prefix]_MarkOriginalSourceRecursively (vi, ndxChannel1, 
+                                                            ndxChannel1,
+                                                            numChannels, 
+                                                            connections);
+
+            Ivi_GetAttributeViInt32 (vi, channel2, 
+                                     @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                     0, &ndxSource2);    /* cannot fail */
+            if (ndxSource2 == ndxChannel1)
+                connectionExists = VI_TRUE;
+                
+            /*
+                Clean up the switch information on all the channels marked
+                as connected to ndxSource1.
+            */
+            for (i=1; i <= numChannels; i++)
+                {
+                ViString    iChannel;
+
+                Ivi_GetNthChannelString (vi, i, &iChannel);
+                Ivi_GetAttributeViInt32 (vi, iChannel,
+                                         @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                         0, &ndxSource1);
+                if (ndxSource1 == ndxChannel1)
+                    {
+                    Ivi_SetAttributeViInt32 (vi, iChannel,
+                                             @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX,
+                                             0, @REPLACE[MacroPrefix]_VAL_NONE);
+                    }
+                }
+            checkErr( error);
+            }
+        }
+        
+Error:
+    *connectionExistsRef = connectionExists;
+    return error;
+}
+

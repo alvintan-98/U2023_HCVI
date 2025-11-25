@@ -1,0 +1,108 @@
+<project name="SapphireConnection" default="dist" basedir=".">
+
+  <!-- set global properties for this build -->
+  <property name="src" value="src"/>
+  <property name="build" value="ant-build"/>
+  <property name="include" value="ant-include"/>
+  <property name="lib" value="../../lib"/>
+  <property name="prototype-lib" value="../prototype/lib"/>
+  <property name="output" value="../../lib"/>
+  <property name="debugMode"  value="off"/>
+  <property name="optimizeMode"  value="on"/>
+  <!-- We also depend on the environmental variable SAPPHIRE_VIEW being defined.
+       This variable should point to the root of a sapphire build view 
+       (the root being the directory containing the topmost "sapphire" directory). -->
+  <property environment="env"/>
+  
+  <target name="init">
+    <!-- Create the build directory structure used by compile -->
+    <mkdir dir="${build}"/>
+  </target>
+
+  <target name="checkenv">
+    <fail unless="env.SAPPHIRE_VIEW">
+Please define the environmental variable SAPPHIRE_VIEW.
+This variable should point to the root of a sapphire build view 
+(the root being the directory containing the topmost "sapphire" directory).</fail>
+    <echo message="SAPPHIRE_VIEW env var is currently: ${env.SAPPHIRE_VIEW}"/>
+  </target>
+
+  <target name="compile" depends="init,checkenv">
+    <!-- Compile the java code from ${src} into ${build} -->
+    <javac debug="${debugMode}" optimize="${optimizeMode}" includeantruntime="false" source="1.5" target="1.5" srcdir="${src}" destdir="${build}">
+      <classpath>
+        <pathelement location="${lib}/util.jar"/>
+        <pathelement location="${lib}/wavemath.jar"/>
+        <pathelement location="${lib}/connection.jar"/>
+        <pathelement location="${lib}/waveform.jar"/>
+        <pathelement location="${env.SAPPHIRE_VIEW}/sapphire/Build/Dest/corba-java"/>
+        <pathelement location="${env.SAPPHIRE_VIEW}/sapphire/Build/Dest/java"/>
+        <pathelement location="${env.SAPPHIRE_VIEW}/sapphire/Build/Dest/native-java"/>
+      </classpath>
+    </javac>
+  </target>
+
+  <target name="resources" depends="init">
+    <copy todir="${include}">
+    
+      <!-- Doing the following is tempting (because it would be more flexible if
+           new file types were added), but it also gets a lot of project 
+           artifacts and other random backup files and .keep files and whatever
+           else may be out there.  We really only want to distribute the files 
+           that we are interested in.
+      <fileset dir="${src}" excludes="**/*.java"/>
+           Since it is probably tougher to filter out anything we don't want, we
+           will have to settle with including what we know we need...
+      -->
+
+      <fileset dir="${src}" includes="**/*.gif"/>
+      <fileset dir="${src}" includes="**/*.properties"/>
+    </copy>
+  </target>
+  
+  <target name="initDist">
+    <!-- Create the distribution directory -->
+    <mkdir dir="${include}"/>
+    <mkdir dir="${output}"/>
+  </target>
+
+  <target name="dist" depends="compile,initDist,resources,checkenv" description="Compile shared library and build shared library jar file.">
+
+    <taskdef resource="genjar.properties" classpath="../../../bldtools/GPL/GenJar/1.01/GenJar.jar" />
+    <genjar destdir="${include}">
+      <!-- Specifying that the dependencies will be calculated for all classes -->
+      <class>
+      	<fileset dir="${build}" includes="**/*.class"/>
+      </class>
+      <!-- Including all classpath elements that may include dependencies -->
+      <classpath>
+        <pathelement location="${build}" />
+        <pathelement location="${lib}/util.jar"/>
+        <pathelement location="${lib}/wavemath.jar"/>
+        <pathelement location="${lib}/connection.jar"/>
+        <pathelement location="${lib}/waveform.jar"/>
+        <pathelement location="${env.SAPPHIRE_VIEW}/sapphire/Build/Dest/corba-java"/>
+        <pathelement location="${env.SAPPHIRE_VIEW}/sapphire/Build/Dest/java"/>
+        <pathelement location="${env.SAPPHIRE_VIEW}/sapphire/Build/Dest/native-java"/>
+      </classpath>
+    </genjar>
+
+  	<!-- Put everything in ${build} into the jar file -->
+  	<jar compress="false" jarfile="${output}/${ant.project.name}.jar" basedir="${include}">
+      <include name="**"/>
+    </jar>
+  </target>
+
+  <target name="clean" description="Remove shared library class files.">
+    <!-- Delete the ${build} directory tree -->
+    <delete dir="${build}"/>
+    <delete dir="${include}"/>
+  </target>
+	
+  <target name="setdebug">
+    <property name="debug" value="on"/>
+  </target>
+  
+  <target name="debug" depends="clean,setdebug,dist"/>
+
+</project>

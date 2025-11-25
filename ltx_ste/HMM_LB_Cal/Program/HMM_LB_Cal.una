@@ -1,0 +1,176 @@
+Unison-UDS:SyntaxRevision1709.9;
+__TestProg hmm_LBCal {
+    __ParamCheck = 0;
+    __Mode = UDSEngDev;
+        __AdapterBoard = __AdapterBoard { }
+        __Flow = LBCal_Flow;
+        __BinMap =         __BinMap  {
+            __Bin evResetBin = 0;
+            __Bin evDefaultBin = 0;
+        }
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __DatalogObject[0] {
+            __Method = LTXC_Datalog;
+            __Format = ASCII;
+            __Mode = __Immediate;
+            __Type = __Production;
+            __SamplingSize = 1;
+            __TestIDFilter = __Expression { __String = "#"; __Mode = Output; }
+            __FileFrequency = __Expression { __String = "DlogFreq:Lot"; }
+            __Attribute ASCIIDatalogInColumns = __False;
+            __Attribute ASCIIOptimizeForUnscaledValues = __False;
+            __Attribute AppendPinName = __True;
+            __Attribute EnableDebugText = __False;
+            __Attribute EnableScan2007 = __False;
+            __Attribute EnableVerbose = __False;
+            __Attribute EnhancedFunctionalChars = __False;
+            __Attribute PerSiteSummary = __True;
+            __Attribute UnitAutoscaling = __True;
+        }
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x80001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/ltx/code_templates";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "$CUSTOMER_DIR/unison/site/code_templates";
+          "./";
+        }
+}
+__ApplicationLibrary LBCal {
+   __LibraryPath = "./";
+   __BuildPath = "./";
+   __LibraryType = __Debug;
+   __Source = "../Libraries/AppsLib/PowerMeter.cpp";
+   __Source = "../Libraries/AppsLib/hmmLBCal.cpp";
+   __Source = "../Libraries/AppsLib/gpib_N1914.cpp";
+   __IncludePath = "../../Libraries/AppsLib";
+   __Include = "PowerMeter.h";
+   __Include = "nrpdef.h";
+   __Include = "nrplib.h";
+   __Include = "hmmLBCal.h";
+   __Include = "gpib_N1914.h";
+   __LinkerFlags = "-L $LTXHOME/lib64";
+   __LinkerFlags = "-L $ARCH_DEST/lib64/vendor -lnrp";
+}
+__Flow LBCal_Flow {
+    OnStart = LBCal_SubFlow;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+__SubFlow LBCalStart {
+}
+__SubFlow LBCal_SubFlow {
+    __TestGroup TestGroup_0 {
+        __XCoord = (479,133);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "1000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = Calibrate_HMMLB;
+                    startFreq = __Expression { __String = "50e6"; }
+                    stopFreq = __Expression { __String = "18e9"; }
+                    freqStep = __Expression { __String = "5e6"; }
+                    boardSer = __Expression { __String = "'11481518'"; }
+                }
+            }
+            __Block[1] = {
+                __Title = Block2;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = Verify_HMMLB;
+                    port = __Expression { __String = "9"; }
+                    startFreq = __Expression { __String = "1e9"; }
+                    stopFreq = __Expression { __String = "18e9"; }
+                    freqStep = __Expression { __String = "1e9"; }
+                }
+            }
+            __Block[2] = {
+                __Title = Block3;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = N1916_Verify;
+                    startFreq = __Expression { __String = "50e6"; }
+                    stopFreq = __Expression { __String = "18e9"; }
+                    freqStep = __Expression { __String = "5e6"; }
+                }
+            }
+            __Block[3] = {
+                __Title = Block4;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = Check_HMM_LBGen;
+                    startFreq = __Expression { __String = "8e9"; }
+                    stopFreq = __Expression { __String = "18e9"; }
+                    freqStep = __Expression { __String = "1e9"; }
+                }
+            }
+            __Block[4] = {
+                __Title = Block5;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = Check_HMM_LBGenLinearity;
+                    startFreq = __Expression { __String = "1e9"; }
+                    stopFreq = __Expression { __String = "18e9"; }
+                    freqStep = __Expression { __String = "1e9"; }
+                }
+            }
+            __Block[5] = {
+                __Title = Block6;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = ReadTemp;
+                }
+            }
+            __Block[6] = {
+                __Title = Block7;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = GetLoTable;
+                }
+            }
+        }
+    }
+    __StartNode = TestGroup_0;
+}
+__Bin evResetBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__SubFlow evDefaultReset {
+    __Node FlowNode_10 {
+        __XCoord = (-1,-1);
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = evResetBin;
+    }
+    __StartNode = FlowNode_10;
+}
+__Bin evDefaultBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}

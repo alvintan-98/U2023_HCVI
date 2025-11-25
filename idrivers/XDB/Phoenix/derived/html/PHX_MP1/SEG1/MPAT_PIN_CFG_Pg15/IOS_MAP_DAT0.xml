@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IOS_MAP_DAT0">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MPAT_PIN_CFG_Pg15
+    </page>
+    <address>
+      0x1514
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      IOS Lookup table data               
+          This map controls mapping of the 8-bit IOS code per vector to 72-bit per pin channel Compare Mask and 2 Drive Enable bits per PE. The Data
+          output of the table is 86 bits wide (72 + 7*2).
+          The IOS lookup table has 512 entries and the upper half of the lookup table is used for KA vectors.
+          SW will load both the IOS lookup table (lower 256 entries) and the Keep Alive IOS lookup table (upper 256 entries) during the pattern setup.
+          During runtime, based on the Keep Alive(KA) Flag, the appropriate IOS table will be selected by FPGA. Diagnostics has the ability to access
+          the upper 256 entries during normal pattern execution by setting the KAP_IOS_BANK_EN bit in IOS_MAP_P register.
+          In the following table, KA = KA vectors | KAP_IOS_BANK_EN
+          {KA, IOS} :   Mask,        PE Drive En
+          --------------   --------------------------------------------------------------
+          0, 0          :   Msk[71:0], PE[6:0][Alt-Central-En, Central-En]      // lower 256 entries used by normal vectors.
+          0, 1          :
+          0, 2          :
+          ....
+          0, 255      :
+          1, 256      :   Msk[71:0], PE[6:0][Alt-Central-En, Central-En]    // upper 256 entries used by KA vectors
+          1, 257      :
+          ....
+          1, 511      :
+          Notes:
+          1. Each PE has 12 data signals and 2 shared central enable signals. PE Central-En controls data channels 0-9, and PE Alt-Central-En controls
+          data channels 10-11.
+          2. During Scan functional burst, the real time Alt-Central-En and Central-En enable signals are not used. SW will statically control the IO
+          direction using register setup in PE.
+          3. Compare Mask: A "1" in the bit position will indicate to mask the compare data on that pin channel.
+          4. The IOS_MAP_P PTR field will auto increment on write/read to IOS_MAP_DAT0 register.
+          5. It requires 3 memory locations to store each IOS entry.
+          PTR 0: Msk[15:0], 2'b00, PE[6:0][Alt-Central-En, Central-En]
+          PTR 1: Msk[47:16]
+          PTR 2: Msk[71:48]
+    </register_description>
+    <memory depth="1536" pointer="IOS_MAP_P" field="PTR" >
+    </memory>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        It requires 3 address locations to store each IOS entry in the memory. It is defined as
+            follows.
+            0:  Msk[15:0], 2'b00, PE[6:0][Alt-Central-En, Central-En]
+            1:  Msk[47:16]
+            2: Msk[71:48]
+            A "1" in the Alt-Central-En field will enable the driver for PE DUT pin channels 10-11
+            A "1" in the Central-En field will enable the driver for PE DUT pin channels 0-9
+            A "1" in the bit position of Msk[71:0] field will indicate to mask the compare data on that
+            memory channel. Note the mask field is defined in terms of Memory Channel and not DUT pin
+            channel.
+      </field_description>
+    </bit_field>
+  </register>

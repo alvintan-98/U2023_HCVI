@@ -1,0 +1,1777 @@
+
+xxx-xxxx-000.12
+|                                                                                                                                                                |
+|                                                                                                                                                                |
+|Design and Implementation Specification For                                                                                                                     |
+|MSBFPGA (RedDragon)                                                                                                                                             |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |                                                                                                  |            |                      |
+|          |               |Split out BaseAddress section to eliminate address collision in config driver                     |WAF         |07/14/2021            |
+|0.5       |               |Updated switch and DSA registers                                                                  |XWang       |06/21/2019            |
+|0.4       |               |Fixed typos in SWITCH4 register                                                                   |XWang       |05/29/2019            |
+|0.3       |               |Added description for switch registers; update DSA_CH register                                    |XWang       |05/29/2019            |
+|0.2       |               |Updated with switch changes and new DSAs; Fixed typo in register MOD_BWR_CFG                      |XWang       |05/20/2019            |
+|0.1       |               |Initial draft                                                                                     |Alton       |05/15/2019            |
+|REV       |ECN            |DESCRIPTION OF CHANGE                                                                             |APPR        |DATE                  |
+|THIS DRAWING CONTAINS PROPRIETARY INFORMATION AND IS NOT  |                          |LTX-Credence                                                              |
+|TO BE RELEASED TO OTHER PARTIES OR REPRODUCED WITHOUT     |                          |Norwood MA.                                                               |
+|WRITTEN PERMISSION OF LTX                                 |                          |                                                                          |
+|DRAWN                             |DATE                   |TITLE.                                       xxx-xxxx-00                                             |
+|CHECKED                           |DATE                   |Design Specification                                                                                 |
+|ENGINEER    Adam Peltz            |DATE    July 09, 2009  |RF32 FPGA Spec                                                                                       |
+|MFGING                            |DATE                   |DRAWING NO.                                                |SHEET              OF    |REV            |
+|REL. AT REV.                      |DATE                   |Last modified: 7/14/2021                                   |1    41                  |0.5            |
+                                                                Table of Contents
+
+1     Introductory Product Description  4
+
+
+2     Reference Documents    4
+
+
+3     Scope 4
+
+
+4     FPGA/CPLD Selection Criteria      4
+
+
+5     Register Definitions   5
+
+5.1   Register Summary 5
+5.2   MSB FPGA  - SBC Address (9 Bit Address/16 Bit Data ) Register Map   6
+5.3   Module Base Address offset table  25
+
+6     FPGA  29
+
+6.1   Package    29
+
+7     System Block Diagram   30
+
+
+8     FPGA to CPLD Interface 31
+
+8.1   Individual Write command    31
+8.2   Individual Read command     31
+8.3   Write command followed by addition read or write command      32
+
+9     Power up   33
+
+9.1   FPGA (CYCLONEIII)      33
+9.1.1 Power On Procedure     33
+9.1.2 Power (VCC) ramp and dip-free requirements   33
+9.1.3 Decoupling Guideline   33
+9.2   JTAG Pins  33
+9.3   Reset and default state     33
+
+10    Design Files     35
+
+10.1  Directory Structure    35
+10.2  To synthesize Evaluation Board FPGA    35
+10.3  To synthesize MSB FPGA 35
+10.4  To run system simulation    35
+
+11    Use Models 36
+
+11.1  Time Completion Latency Requirements   36
+11.1.1      EEPROM Registers (0x001, 0x010, 0x011, 0x012, 0x013, 0x014, 0x015, 0x016, 0x017)    36
+11.1.2      Switches (multiple registers)    36
+11.1.3      CPLD JTAG Override register (0x038)    36
+11.1.4      A/D Converter Registers (0x040, 0x041) 36
+11.1.5      Module Address Space Requirements(0x0E0-0x1FF)    36
+11.2  Example Software Driver Routines  37
+11.2.1      Port/Dist Module: Reading any register located in that Module 37
+11.2.2      Port/Dist Module: Writing any register located in that Module 37
+11.2.3      Port/Dist Module: Confirming brick is quiet prior to RF measurements     37
+11.2.4      To write any regTo read any regiMSB FPGA: Reading any register located in the Module Support Board.  37
+11.2.5      MSB FPGA: ADC Configuration and Sample Request Procedure      37
+11.2.6      Port/Dist Module: ADC Configuration and Sample Request Procedure   37
+11.2.7      Port/Dist Module: User Flash Memory Writes (Intended for Digipot Data)   38
+11.2.8      Port/Dist Module: User Flash Memory Reads (Intended for Digipot Data)    38
+11.2.9      Brick Initialization/Reset RF/Configuration (includes power, digipot, +more)  38
+11.2.10     Module Broadcast Write Procedure 39
+
+12    History    40
+
+
+                                                                  List of Tables
+Table 2: X-Series/BigSpace Data Register Summary   5
+
+                                                                 List of Figures
+
+Figure 1 - MSB FPGA EP3C10F256C8 - FBGA Package Outline, 256 Pin    22
+Figure 2 - Individual Write Command (FPGA-CPLD)    24
+Figure 3 - Individual Read Command (FPGA-CPLD)     25
+Figure 4 - Write Command followed by a read or write command (FPGA-CPLD)  25
+
+
+
+     Introductory Product Description
+
+   TBD
+
+     Reference Documents
+
+   RF32 Functional Specifiaction
+   Document Number: 866-???-00
+   Revision 0.X
+
+
+   ????Source Synchronous StepBus Adapter II (SSBA)
+   Document Number: 924-0033-00
+   Revision 0.7
+
+   Source Synchronous StepBus Interface Functional Specification
+   Document Number: 924H0035-00
+   Revision 0.2
+
+
+   TBD
+
+     Scope
+
+This document covers the REDDRAGON FPGA and CPLD functionality.
+TBD
+
+     FPGA/CPLD Selection Criteria
+
+REDDRAGON has one FPGA that interfaces to the SBC protocol.  It connects up to 16 CPLDs on different REDDRAGON bricks.
+TBD
+     Register Definitions
+
+
+1 Register Summary
+
+Module Support Board FPGA SBC Addresses (9-bit Address/16bit data)
+Below are the registers which are 16 bit data types and include the standard system registers.
+<Fpga name=MSB>
+<Module name=MSB, prefix=MSB, kind=bigSpace>
+The following registers exist in X-series at the following StepBus1 Address
+The following registers also exist in Phoenix in segment1
+To access Bus0, need to multiply by 4 then add 0x1000 to the address below
+To access Bus1, need to multiply by 4 then add 0x4000 to the address below
+
+                                                 Table 1: X-Series/BigSpace Data Register Summary
+
+|Address       |Name                     |Function                                                       |Do Not Test       |Alt FPGA Name              |
+|0x0000        |BDID                     |MSB ID register reads BOARD ID                                 |Skip              |                           |
+|0x0001        |EEPROM_REV               |MSB EEProm and FPGA Revision Register                          |Skip              |                           |
+|0x0009        |BRD_CSR                  |MSB Board Control and Status Register                          |Skip              |                           |
+|0x0010        |MOD0_EEPROM              |Module 0 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0011        |MOD1_EEPROM              |Module 1 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0012        |MOD2_EEPROM              |Module 2 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0013        |MOD3_EEPROM              |Module 3 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0014        |MOD4_EEPROM              |Module 4 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0015        |MOD5_EEPROM              |Module 5 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0016        |MOD6_EEPROM              |Module 6 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0017        |MOD7_EEPROM              |Module 7 CPLD REV and Inventory ID PROM                        |Skip              |                           |
+|0x0020        |TEST                     |Test register for read/write test data                         |                  |                           |
+|0x0030        |SWITCH0                  |MSB Switch outputs register 0                                  |Skip              |                           |
+|0x0031        |SWITCH1                  |MSB Switch outputs register 1                                  |Skip              |                           |
+|0x0032        |SWITCH2                  |MSB Switch outputs register 2                                  |Skip              |                           |
+|0x0033        |SWITCH3                  |MSB Switch outputs register 3                                  |Skip              |                           |
+|0x0034        |SWITCH4                  |MSB Switch outputs register 4                                  |Skip              |                           |
+|0x0038        |JTAG_OVER                |CPLD JTAG Chain Override Register                              |Skip              |                           |
+|0x0040        |ADC_CONFIG               |MSB ADC Configuration Register                                 |Skip              |                           |
+|0x0041        |ADC_DATA                 |MSB ADC Data Sample Register                                   |Skip              |                           |
+|0x0051        |TEST_REG2                |Test Register                                                  |                  |                           |
+|0x0052        |DSA_CH_P                 |DSA Data pointer Register                                      |                  |                           |
+|0x0054        |DSA_CH                   |DSA Data Register                                              |                  |                           |
+|0x0058        |ATTEN                    |Attenuator Control                                             |Skip              |                           |
+|0x00C0        |MOD0_CLKCNTV             |Module 0 Clock Count Value                                     |Skip              |                           |
+|0x00C1        |MOD1_CLKCNTV             |Module 1 Clock Count Value                                     |Skip              |                           |
+|0x00C2        |MOD2_CLKCNTV             |Module 2 Clock Count Value                                     |Skip              |                           |
+|0x00C3        |MOD3_CLKCNTV             |Module 3 Clock Count Value                                     |Skip              |                           |
+|0x00C4        |MOD4_CLKCNTV             |Module 4 Clock Count Value                                     |Skip              |                           |
+|0x00C5        |MOD5_CLKCNTV             |Module 5 Clock Count Value                                     |Skip              |                           |
+|0x00C6        |MOD6_CLKCNTV             |Module 6 Clock Count Value                                     |Skip              |                           |
+|0x00C7        |MOD7_CLKCNTV             |Module 7 Clock Count Value                                     |Skip              |                           |
+|0x00C8        |MOD0_CLKCNTS             |Module 0 Clock Count Status                                    |Skip              |                           |
+|0x00C9        |MOD1_CLKCNTS             |Module 1 Clock Count Status                                    |Skip              |                           |
+|0x00CA        |MOD2_CLKCNTS             |Module 2 Clock Count Status                                    |Skip              |                           |
+|0x00CB        |MOD3_CLKCNTS             |Module 3 Clock Count Status                                    |Skip              |                           |
+|0x00CC        |MOD4_CLKCNTS             |Module 4 Clock Count Status                                    |Skip              |                           |
+|0x00CD        |MOD5_CLKCNTS             |Module 5 Clock Count Status                                    |Skip              |                           |
+|0x00CE        |MOD6_CLKCNTS             |Module 6 Clock Count Status                                    |Skip              |                           |
+|0x00CF        |MOD7_CLKCNTS             |Module 7 Clock Count Status                                    |Skip              |                           |
+|0x00D0        |MOD_ALL_STAT             |Module (all 8) Clock Status Register                           |Skip              |                           |
+|0x00DF        |MOD_BWR_CFG              |MSB Write Select for Module Broadcast Register                 |Skip              |                           |
+
+
+2 MSB FPGA  - SBC Address (9 Bit Address/16 Bit Data ) Register Map
+
+<Register size=16>
+
+1: BDID
+This register resides in the MSB FPGA.   Address location: 0x000
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |                  |Reserved                                                                                        |
+|[14]            |R         |0                 |MANUFACTURER:                                                                                   |
+|                |          |                  |0 - If manufactured by LTX.                                                                     |
+|                |          |                  |1 - If manufactured by any third party manufacturer.                                            |
+|[13:0]          |R         |1259              |BOARD_ID:                                                                                       |
+|                |          |                  |If LTX manufactured:                                                                            |
+|                |          |                  |This data field identifies the board part number.  It contains the 4 middle numbers of the LTX  |
+|                |          |                  |part number.  ie The middle 4 digits of the board part number will be stored in this field.  IE |
+|                |          |                  |If the board part number is 956-1010-00, the middle digits of 1010 decimal will be stored in    |
+|                |          |                  |this field.                                                                                     |
+|                |          |                  |else if Third Party manufacturer:                                                               |
+|                |          |                  |Bit [13:7] identifies up to 128 different vendors.                                              |
+|                |          |                  |Bit [6:0] vendor specific                                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+2: EEPROM_REV
+This register resides in the MSB FPGA.   Address location: 0x001
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:8]          |R         |0                 |FPGA_REV                                                                                        |
+|[7]             |R         |0                 |BRD_I2C_RD_DAT                                                                                  |
+|[6:3]           |R         |                  |RESERVED                                                                                        |
+|[2]             |RW        |0                 |BRD_I2C_WR_EN:                                                                                  |
+|                |          |                  |I2C write enable for board ID EEprom and thermometer.                                           |
+|                |          |                  |0 - Write Disabled                                                                              |
+|                |          |                  |1 - Write Enabled                                                                               |
+|                |          |                  |Note: The output signal must be inverted in the FPGA.                                           |
+|[1]             |RW        |0                 |BRD_I2C_SCLK:                                                                                   |
+|                |          |                  |I2C serial clock for board ID EEprom and thermometer.  Must write alternating 1 and 0 to clock  |
+|                |          |                  |devices.  See bit 0.                                                                            |
+|[0]             |RW        |0                 |BRD_I2C_WR_DAT:                                                                                 |
+|                |          |                  |I2C write data for the boards ID EEprom and thermometer.  See device specs for details.   Atmel |
+|                |          |                  |AT24C164, 2Kx8 EEProm and Maxim DS1621 temperature sensor.                                      |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this   |
+|                |          |                  |register                                                                                        |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+3: BRD_CSR
+This register resides in the MSB FPGA.   Address location: 0x009
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                       |
+|[15]            |W         |0                 |MSB_FPGA_RST                                                                                      |
+|[14:1]          |-         |                  |RESERVED                                                                                          |
+|[0]             |W         |0                 |ALL_MOD_RST:                                                                                      |
+|                |          |                  |Reset all Modules/CPLDs (Reload and Reset)                                                        |
+
+
+</BitField>
+
+</Register>
+<Register size=16>
+
+4: MOD0_EEPROM
+This register resides in the MSB FPGA.   Address location:0x010
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                       |
+|[15:8]          |R         |                  |RESERVED                                                                                          |
+|[7]             |R         |0                 |M0I2CRDAT:                                                                                        |
+|                |          |                  |MOD0_I2C_READ_DATA                                                                                |
+|[6:2]           |R         |                  |RESERVED                                                                                          |
+|[1]             |RW        |0                 |M0I2CSCLK:                                                                                        |
+|                |          |                  |MOD0_I2C_SCLK:                                                                                    |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit  |
+|                |          |                  |0.                                                                                                |
+|[0]             |RW        |0                 |M0I2CWDAT:                                                                                        |
+|                |          |                  |MOD0_I2C_WRITE_DATA:                                                                              |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8    |
+|                |          |                  |EEProm and Maxim DS1621 temperature sensor.                                                       |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this     |
+|                |          |                  |register                                                                                          |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+5: MOD1_EEPROM
+This register resides in the MSB FPGA.   Address location: 0x011
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                       |
+|[15:8]          |R         |                  |RESERVED                                                                                          |
+|[7]             |R         |0                 |M1I2CRDAT:                                                                                        |
+|                |          |                  |MOD1_I2C_READ_DATA                                                                                |
+|[6:2]           |R         |                  |RESERVED                                                                                          |
+|[1]             |RW        |0                 |M1I2CSCLK:                                                                                        |
+|                |          |                  |MOD1_I2C_SCLK:                                                                                    |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit  |
+|                |          |                  |0.                                                                                                |
+|[0]             |RW        |0                 |M1I2CWDAT:                                                                                        |
+|                |          |                  |MOD1_I2C_WRITE_DATA:                                                                              |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8    |
+|                |          |                  |EEProm and Maxim DS1621 temperature sensor.                                                       |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this     |
+|                |          |                  |register                                                                                          |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+6: MOD2_EEPROM
+This register resides in the MSB FPGA.   Address location: 0x012.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:8]          |R         |                  |RESERVED                                                                                                 |
+|[7]             |R         |0                 |M2I2CRDAT:                                                                                               |
+|                |          |                  |MOD2_I2C_READ_DATA                                                                                       |
+|[6:2]           |R         |                  |RESERVED                                                                                                 |
+|[1]             |RW        |0                 |M2I2CSCLK:                                                                                               |
+|                |          |                  |MOD2_I2C_SCLK:                                                                                           |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.      |
+|[0]             |RW        |0                 |M2I2CWDAT:                                                                                               |
+|                |          |                  |MOD2_I2C_WRITE_DATA:                                                                                     |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and|
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                         |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register   |
+
+
+</BitField>
+
+</Register>
+
+ <Register size=16>
+
+7: MOD3_EEPROM
+This register resides in the MSB FPGA. Address location: 0x013.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                                |
+|[15:8]          |R         |                  |RESERVED                                                                                                   |
+|[7]             |R         |0                 |M3I2CRDAT:                                                                                                 |
+|                |          |                  |MOD3_I2C_READ_DATA                                                                                         |
+|[6:2]           |R         |                  |RESERVED                                                                                                   |
+|[1]             |RW        |0                 |M3I2CSCLK:                                                                                                 |
+|                |          |                  |MOD3_I2C_SCLK:                                                                                             |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.        |
+|[0]             |RW        |0                 |M3I2CWDAT:                                                                                                 |
+|                |          |                  |MOD3_I2C_WRITE_DATA:                                                                                       |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and  |
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                           |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register     |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+8: MOD4_EEPROM
+This register resides in the MSB FPGA. Address location: 0x014.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:8]          |R         |                  |RESERVED                                                                                                 |
+|[7]             |R         |0                 |M4I2CRDAT:                                                                                               |
+|                |          |                  |MOD4_I2C_READ_DATA                                                                                       |
+|[6:2]           |R         |                  |RESERVED                                                                                                 |
+|[1]             |RW        |0                 |M4I2CSCLK:                                                                                               |
+|                |          |                  |MOD4_I2C_SCLK:                                                                                           |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.      |
+|[0]             |RW        |0                 |M4I2CWDAT:                                                                                               |
+|                |          |                  |MOD4_I2C_WRITE_DATA:                                                                                     |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and|
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                         |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register   |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+9: MOD5_EEPROM
+This register resides in the MSB FPGA. Address location: 0x015.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:8]          |R         |                  |RESERVED                                                                                                 |
+|[7]             |R         |0                 |M5I2CRDAT:                                                                                               |
+|                |          |                  |MOD5_I2C_READ_DATA                                                                                       |
+|[6:2]           |R         |                  |RESERVED                                                                                                 |
+|[1]             |RW        |0                 |M5I2CSCLK:                                                                                               |
+|                |          |                  |MOD5_I2C_SCLK:                                                                                           |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.      |
+|[0]             |RW        |0                 |M5I2CWDAT:                                                                                               |
+|                |          |                  |MOD5_I2C_WRITE_DATA:                                                                                     |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and|
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                         |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register   |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+10: MOD6_EEPROM
+This register resides in the MSB FPGA. Address location: 0x016.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:8]          |R         |                  |RESERVED                                                                                                 |
+|[7]             |R         |0                 |M6I2CRDAT: MOD6_I2C_READ_DATA                                                                            |
+|[6:2]           |R         |                  |RESERVED                                                                                                 |
+|[1]             |RW        |0                 |M6I2CSCLK: MOD6_I2C_SCLK                                                                                 |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.      |
+|[0]             |RW        |0                 |M6I2CWDAT: MOD6_I2C_WRITE_DATA                                                                           |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and|
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                         |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register   |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+11: MOD7_EEPROM
+This register resides in the MSB FPGA. Address location:0x017.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:8]          |R         |                  |RESERVED                                                                                                 |
+|[7]             |R         |0                 |M7I2CRDAT: MOD7_I2C_READ_DATA                                                                            |
+|[6:2]           |R         |                  |RESERVED                                                                                                 |
+|[1]             |RW        |0                 |M7I2CSCLK: MOD7_I2C_SCLK                                                                                 |
+|                |          |                  |I2C serial clock for board ID EEprom.  Must write alternating 1 and 0 to clock devices.  See bit 0.      |
+|[0]             |RW        |0                 |M7I2CWDAT: MOD7_I2C_WRITE_DATA                                                                           |
+|                |          |                  |I2C write data for the boards ID EEprom.  See device specs for details.   Atmel AT24C164, 2Kx8 EEProm and|
+|                |          |                  |Maxim DS1621 temperature sensor.                                                                         |
+|                |          |                  |When read, bit value is derived from the register, not the serial device.  See bit 07 in this register   |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+12: TEST
+This register resides in the MSB FPGA. Address location: 0x020.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:0]          |RW        |0                 |TEST:                                                                           |
+|                |          |                  |Generic R/W test register                                                       |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+13: SWITCH0
+This register resides in the MSB FPGA. Address location: 0x030.
+
+<BitField>
+
+|Bit Field       |R/W         |RESET             |DESCRIPTION                                                                                           |
+|[15]            |R           |0                 |RESERVED                                                                                              |
+|[14]            |WE          |0                 |CTRL_PMD_U23_SW223_FLT_IN_WE: write enable for bits [13:12]                                           |
+|[13]            |RW          |0                 |CTRL_PMD_U23_SW223_V2_FLT_IN                                                                          |
+|[12]            |RW          |0                 |CTRL_PMD_U23_SW223_V1_FLT_IN                                                                          |
+|[11]            |R           |0                 |RESERVED                                                                                              |
+|[10]            |WE          |0                 |CTRL_PMC_U20_SW220_FLT_IN_WE: write enable for bits [9:8]                                             |
+|[9]             |RW          |0                 |CTRL_PMC_U20_SW220_V2_FLT_IN                                                                          |
+|[8]             |RW          |0                 |CTRL_PMC_U20_SW220_V1_FLT_IN                                                                          |
+|[7]             |R           |0                 |RESERVED                                                                                              |
+|[6]             |WE          |0                 |CTRL_PMB_U18_SW218_FLT_IN_WE: write enable for bits [5:4]                                             |
+|[5]             |RW          |0                 |CTRL_PMB_U18_SW218_V2_FLT_IN                                                                          |
+|[4]             |RW          |0                 |CTRL_PMB_U18_SW218_V1_FLT_IN                                                                          |
+|[3]             |R           |0                 |RESERVED                                                                                              |
+|[2]             |WE          |0                 |CTRL_PMA_U16_SW216_FLT_IN_WE :write enable for bits [1:0]                                             |
+|[1]             |RW          |0                 |CTRL_PMA_U16_SW216_V2_FLT_IN                                                                          |
+|[0]             |RW          |0                 |CTRL_PMA_U16_SW216_V1_FLT_IN                                                                          |
+
+
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+14: SWITCH1
+This register resides in the MSB FPGA. Address location:0x031.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15]            |WE        |0                 |CTRL_SPDT_U8_SW208_WE                                                           |
+|[14]            |RW        |1                 |CTRL_SPDT_U8_SW208                                                              |
+|[13]            |WE        |0                 |CTRL_SPDT_U6_SW206_WE                                                           |
+|[12]            |RW        |1                 |CTRL_SPDT_U6_SW206                                                              |
+|[11]            |WE        |0                 |CTRL_SPDT_U4_SW204_WE                                                           |
+|[10]            |RW        |1                 |CTRL_SPDT_U4_SW204                                                              |
+|[9]             |WE        |0                 |CTRL_SPDT_U3_SW203_WE                                                           |
+|[8]             |RW        |1                 |CTRL_SPDT_U3_SW203                                                              |
+|[7:5]           |R         |0                 |RESERVED                                                                        |
+|[4]             |WE        |0                 |CTRL_SP4T_U1_SW201_WE: write enable for bits [3:2]                              |
+|[3]             |RW        |1                 |CTRL_SP4T_U1_SW201_V2                                                           |
+|[2]             |RW        |0                 |CTRL_SP4T_U1_SW201_V1                                                           |
+|[1]             |WE        |0                 |CTRL_SPDT_U2_SW202_WE                                                           |
+|[0]             |RW        |1                 |CTRL_SPDT_U2_SW202                                                              |
+
+
+</BitField>
+
+
+
+
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+
+
+</Register>
+
+<Register size=16>
+
+15: SWITCH2
+This register resides in the MSB FPGA. Address location: 0x032.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:0]          |R         |0                 |RESERVED                                                                        |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+16: SWITCH3
+This register resides in the MSB FPGA. Address location: 0x033.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:0]          |R         |0                 |RESERVED                                                                        |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+17: SWITCH4
+This register resides in the MSB FPGA. Address location: 0x034.
+
+<BitField>
+
+|Bit Field       |R/W         |RESET             |DESCRIPTION                                                                     |
+|[15]            |R           |0                 |RESERVED                                                                        |
+|[14]            |WE          |0                 |CTRL_PMD_WE: write enable for bits [13:12]                                      |
+|[13]            |RW          |0                 |CTRL_PMD_U24_SW224_V2_FLT_OUT                                                   |
+|[12]            |RW          |0                 |CTRL_PMD_U24_SW224_V1_FLT_OUT                                                   |
+|[11]            |R           |0                 |RESERVED                                                                        |
+|[10]            |WE          |0                 |CTRL_PMC_WE: write enable for bits [9:8]                                        |
+|[9]             |RW          |0                 |CTRL_PMC_U22_SW222_V2_FLT_OUT                                                   |
+|[8]             |RW          |0                 |CTRL_PMC_U22_SW222_V1_FLT_OUT                                                   |
+|[7]             |R           |0                 |RESERVED                                                                        |
+|[6]             |WE          |0                 |CTRL_PMB_WE: write enable for bits [5:4]                                        |
+|[5]             |RW          |0                 |CTRL_PMB_U19_SW219_V2_FLT_OUT                                                   |
+|[4]             |RW          |0                 |CTRL_PMB_U19_SW219_V1_FLT_OUT                                                   |
+|[3]             |R           |0                 |RESERVED                                                                        |
+|[2]             |WE          |0                 |CTRL_PMA_WE: write enable for bits [1:0]                                        |
+|[1]             |RW          |0                 |CTRL_PMA_U17_SW217_V2_FLT_OUT                                                   |
+|[0]             |RW          |0                 |CTRL_PMA_U17_SW217_V1_FLT_OUT                                                   |
+
+
+
+
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+|                |          |                  |                                                                                |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+18: JTAG_OVER
+Override register to allow for remote programming via the JTAG chain of the CPLDs in the modules initiated by the CPU/SBC bus.
+
+This register resides in the MSB FPGA. Address location: 0x038.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:8]          |R         |                  |RESERVED                                                                        |
+|[7]             |RW        |0                 |ENA:                                                                            |
+|                |          |                  |1:FPGA is driving JTAG chain.                                                   |
+|                |          |                  |0:FPGA is tri-stating all pins connected to JTAG chain                          |
+|[6:4]           |R         |                  |RESERVED                                                                        |
+|[3]             |RW        |0                 |TDI: Data input to CPLD JTAG chain.                                             |
+|[2]             |R         |0                 |TDO: Data output from CPLD JTAG chain.                                          |
+|[1]             |RW        |0                 |TMS: Mode Select input to CPLD JTAG chain.                                      |
+|[0]             |RW        |0                 |TCK: Clock input to CPLD JTAG chain.                                            |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+19: ADC_CONFIG
+This register resides in the MSB FPGA. Address location: 0x040.
+
+A write to this register will:
+1) Initiate a Convert for read data (Data is not stored in the MSB_ADC_DATA_REG)
+2) Update the ADC configuration with the contents of this register.
+A read of this register is the mirror contents of the AD7949 stored in the MSB.
+If bit 13 is written to a 0, the actual ADC7949 configuration register will not be updated until bit 13 is written to a 1 again.  The contents
+in this register will update, though.
+
+A write to this register automatically writes to the ADC twice by the firmware.  (Four times if this was the first write after an initial power
+  up)
+Back to back writes are not allowed to this register without 30uS between write commands.  If the time has not elapsed, the second write will
+  not occur. (No damage to the interface or ADC)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET         |DESCRIPTION                                                                                                |
+|[15:14]         |R         |              |RESERVED                                                                                                   |
+|[13]            |RW        |1             |UPDATE:                                                                                                    |
+|                |          |              |0 : keep current configuration settings.                                                                   |
+|                |          |              |1 : overwrite contents of register.                                                                        |
+|[12:10]         |RW        |7             |CHAN_CFG:                                                                                                  |
+|                |          |              |0,1: Bipolar Diff Pairs (data in 2's compl)                                                                |
+|                |          |              |2 : Bipolar, Inx reference to COM =Vref/2 (data in 2's compl)                                              |
+|                |          |              |3 : Temperature Sensor                                                                                     |
+|                |          |              |4,5 : Unipolar diff pairs (data in binary)                                                                 |
+|                |          |              |6 : Unipolar, Inx referenced to COM=GND (data in binary)                                                   |
+|                |          |              |7 : Unipolar, Inx referenced to GND (data in binary)                                                       |
+|[9:7]           |RW        |0             |CHAN_SEL:                                                                                                  |
+|                |          |              |Input channel selection in binary fashion.                                                                 |
+|                |          |              |0=IN0, 1=IN1 .... 6=IN6, 7=IN7                                                                             |
+|[6]             |RW        |1             |BANDWIDTH:                                                                                                 |
+|                |          |              |0: one-quarter of BW, uses an additional series resistor to further bandwidth limit the noise. Maximum     |
+|                |          |              |throughput must also be reduced to one-quarter.                                                            |
+|                |          |              |1: full BW.                                                                                                |
+|[5:3]           |RW        |1             |REF_BUF_SEL:                                                                                               |
+|                |          |              |Selection of internal, external, external buffered, and enabling of the on-chip temperature sensor.        |
+|                |          |              |0: internal ref = 2.5V                                                                                     |
+|                |          |              |1:internal ref = 4.096V                                                                                    |
+|[2:1]           |RW        |0             |SEQUENCER:                                                                                                 |
+|                |          |              |Allows for scanning channels in an IN0 to IN 7 to 0 fashion.                                               |
+|                |          |              |0 = disable                                                                                                |
+|[0]             |RW        |1             |READ_CFG:                                                                                                  |
+|                |          |              |0 : (NOT CURRENTLY SUPPORTED) read back current configuration at end of data.                              |
+|                |          |              |1 : do not read back contents of configuration.                                                            |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+20: ADC_DATA
+This register resides in the MSB FPGA. Address location: 0x041.
+
+
+A write to this register will request a sample from the ADC then if bit 13 of MSB_ADC_CONFIG_REG is 1, the update to the ADC will occur.
+
+When reading from this register, the data is only valid if bits 15 + 14 are at a logic high state.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15]            |R         |0                 |MSB_ADC_SOFTINIT_DONE:                                                                                |
+|                |          |                  |1: Software Initialization complete                                                                   |
+|                |          |                  |0: need to write to register 0x40 then 0x41 twice each for a proper initialization as specified in the|
+|                |          |                  |ad7949 spec.  When writing to this register, need to wait for DV (bit[14])                            |
+|[14]            |R         |0                 |MSB_ADC_DATVAL:                                                                                       |
+|                |          |                  |1 : Data is valid for current sample                                                                  |
+|                |          |                  |0: Data is not yet valid for current sample                                                           |
+|[13:0]          |R         |0                 |MSB_ADC_DATA:                                                                                         |
+|                |          |                  |ADC Data returned when DV is asserted                                                                 |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+21: TEST_REG2
+This register resides in the MSB FPGA. Address location: 0x051.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:0]          |RW        |0                 |TR2:                                                                            |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+22: DSA_CH_P
+This register resides in the MSB FPGA. Address location: 0x052.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:8]          |R         |0                 |RESERVED                                                                        |
+|[7:0]           |RW        |0                 |ADR:                                                                            |
+|                |          |                  |Address of DSA_CH ram where:                                                    |
+|                |          |                  |3:0: identifies which DSA to access. 0 selects DSA1, 1 selects DSA2 etc.        |
+|                |          |                  |7:4: identifies the CPLD port 0-7 as well as MSB.                               |
+|                |          |                  |0-7 for CPLD module 0-7 respectively,                                           |
+|                |          |                  |8 for MSB,                                                                      |
+|                |          |                  |9-15 RESERVED                                                                   |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+23: DSA_CH
+This register resides in the MSB FPGA. Address location: 0x054. This is a shadow register containing data written to individual DSA devices on
+the modules or the MSB itself. DSA_CH_P register ADR field selects which DSA data to access. Also, reading the DSA_CH register takes 2 read
+commands. Each ATTEN register has capacity to access 16 DSA devices. It supports the ATTEN_ATEN_SEL and ATTEN_ATEN_DAT fields being written
+independently. It supports broadcast writes to multiple modules simultaneously.
+
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:7]          |R         |0                 |RESERVED                                                                        |
+|[6:0]           |RW        |0                 |DAT: data written to DSA pointed to by DSA_CH_P_ADR field. Data is only stored  |
+|                |          |                  |when the ATTEN_LE bit is true in the register write data field. Note this is    |
+|                |          |                  |read only.                                                                      |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+24: ATTEN
+This register resides in the MSB FPGA. Address location: 0x058.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                     |
+|[15:14]         |R         |0                 |RESERVED                                                                        |
+|[13]            |RW        |0                 |ATEN_LE:                                                                        |
+|                |          |                  |Attenuator O_DSA_X_LE will be written                                           |
+|                |          |                  |Where X is determined by ATTEN_SEL field                                        |
+|                |          |                  |Write to 1 to create LE signal, bit is automatically cleared to 0               |
+|[12]            |WE        |0                 |ATEN_SEL_WE:                                                                    |
+|[11:8]          |RW        |0                 |ATEN_SEL:                                                                       |
+|                |          |                  |Select which DSA to access.                                                     |
+|                |          |                  |Only values 1 through 4 are valid, connected to output pins. 1 selects DSA1, ...|
+|                |          |                  |and 4 selects DSA4.                                                             |
+|[7]             |WE        |0                 |ATEN_DAT_WE:                                                                    |
+|[6:0]           |RW        |0                 |ATEN_DAT: Data for Attenuator(s) (DSA_DAT). LSB is 0.25dB - value 0 means 0 dB  |
+|                |          |                  |attenuation, value 0x7F means 31.75dB attenuation.                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+25: MOD0_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C0.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD0_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+26: MOD1_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C1.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD1_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+27: MOD2_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C2.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD2_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+28: MOD3_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C3.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD3_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+29: MOD4_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C4.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |6500              |MOD4_CLKCNTV:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to|
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing |
+|                |          |                  |the clock.  (default 195uS)                                                                         |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+30: MOD5_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C4.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:0]          |RW        |6500              |MOD5_CLKCNTV:                                                                                         |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to  |
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing   |
+|                |          |                  |the clock.  (default 195uS)                                                                           |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+31: MOD6_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C6.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:0]          |RW        |6500              |MOD6_CLKCNTV:                                                                                         |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to  |
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing   |
+|                |          |                  |the clock.  (default 195uS)                                                                           |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+32: MOD7_CLKCNTV
+This register resides in the MSB FPGA. Address location: 0x0C7.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:0]          |RW        |6500              |MOD7_CLKCNTV:                                                                                         |
+|                |          |                  |Number of 33MHz clock ticks to send to the module on every write command to the module CPLD prior to  |
+|                |          |                  |removing the clock to the CPLD.  Allows for slow external peripherals to complete prior to removing   |
+|                |          |                  |the clock.  (default 195uS)                                                                           |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+33: MOD0_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0C8.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:0]          |RW        |0                 |MOD0_CLKCNTS:                                                                                         |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                  |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+34: MOD1_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0C9.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:0]          |RW        |0                 |MOD1_CLKCNTS:                                                                                         |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                  |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+35: MOD2_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0CA.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:0]          |RW        |0                 |MOD2_CLKCNTS:                                                                                         |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                  |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+36: MOD3_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0CB.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:0]          |RW        |0                 |MOD3_CLKCNTS:                                                                                            |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                     |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+37: MOD4_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0CC.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:0]          |RW        |0                 |MOD4_CLKCNTS:                                                                                            |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                     |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+38: MOD5_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0CD.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                              |
+|[15:0]          |RW        |0                 |MOD5_CLKCNTS:                                                                                            |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                     |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+39: MOD6_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0CE.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |0                 |MOD6_CLKCNTS:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+40: MOD7_CLKCNTS
+This register resides in the MSB FPGA. Address location: 0x0CF.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |RW        |0                 |MOD7_CLKCNTS:                                                                                       |
+|                |          |                  |Number of 33MHz clock ticks remaining to be sent to the module CPLD.                                |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+41: MOD_ALL_STAT
+This register resides in the MSB FPGA. Address location: 0x0D0.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:8]          |R         |                  |RESERVED                                                                                            |
+|[7]             |R         |0                 |MOD7_CLK_ACTIVE: 1- Module 7 has an active clock, 0- no active clock                                |
+|[6]             |R         |0                 |MOD6_CLK_ACTIVE: 1- Module 6 has an active clock, 0- no active clock                                |
+|[5]             |R         |0                 |MOD5_CLK_ACTIVE: 1- Module 5 has an active clock, 0- no active clock                                |
+|[4]             |R         |0                 |MOD4_CLK_ACTIVE: 1- Module 4 has an active clock, 0- no active clock                                |
+|[3]             |R         |0                 |MOD3_CLK_ACTIVE: 1- Module 3 has an active clock, 0- no active clock                                |
+|[2]             |R         |0                 |MOD2_CLK_ACTIVE: 1- Module 2 has an active clock, 0- no active clock                                |
+|[1]             |R         |0                 |MOD1_CLK_ACTIVE: 1- Module 1 has an active clock, 0- no active clock                                |
+|[0]             |R         |0                 |MOD0_CLK_ACTIVE: 1- Module 0 has an active clock, 0- no active clock                                |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+42: MOD_BWR_CFG
+This register resides in the MSB FPGA. Address location: 0x0DF.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                           |
+|[15:8]          |R         |                  |RESERVED                                                                                              |
+|[7]             |RW        |0                 |MOD7_BWR_SEL:  1 : Select Module CPLD 7 for a broadcast write cycle                                   |
+|[6]             |RW        |0                 |MOD6_BWR_SEL:  1 : Select Module CPLD 6 for a broadcast write cycle                                   |
+|[5]             |RW        |0                 |MOD5_BWR_SEL:  1 : Select Module CPLD 5 for a broadcast write cycle                                   |
+|[4]             |RW        |0                 |MOD4_BWR_SEL:  1 : Select Module CPLD 4 for a broadcast write cycle                                   |
+|[3]             |RW        |0                 |MOD3_BWR_SEL:  1 : Select Module CPLD 3 for a broadcast write cycle                                   |
+|[2]             |RW        |0                 |MOD2_BWR_SEL:  1 : Select Module CPLD 2 for a broadcast write cycle                                   |
+|[1]             |RW        |0                 |MOD1_BWR_SEL:  1 : Select Module CPLD 1 for a broadcast write cycle                                   |
+|[0]             |RW        |0                 |MOD0_BWR_SEL:  1 : Select Module CPLD 0 for a broadcast write cycle                                   |
+
+
+</BitField>
+</Register>
+</Module>
+
+3 Module Base Address offset table
+
+The following are simply address offsets to the Module FPGA register space.  The Module Support Board FPGA recognizes these offsets but there
+are no registers in the MSB FPGA.
+<Module name=MODBASE>
+
+                                                    Table 2: Module Base address offset table
+
+|Address       |Name                     |Function                                                       |Do Not Test       |Alt FPGA Name              |
+|0x00E0        |MOD_BWR_BASE             |Module Broadcast Write 32 Address Offset                       |Skip              |                           |
+|0x0100        |MOD0_BASE_ADDR           |Module 0 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x0120        |MOD1_BASE_ADDR           |Module 1 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x0140        |MOD2_BASE_ADDR           |Module 2 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x0160        |MOD3_BASE_ADDR           |Module 3 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x0180        |MOD4_BASE_ADDR           |Module 4 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x01A0        |MOD5_BASE_ADDR           |Module 5 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x01C0        |MOD6_BASE_ADDR           |Module 6 Read/Write 32 Address Space Offset                    |Skip              |                           |
+|0x01E0        |MOD7_BASE_ADDR           |Module 7 Read/Write 32 Address Space Offset                    |Skip              |                           |
+
+
+<Register size=16>
+
+43: MOD_BWR_BASE
+No register resides in the MSB FPGA. Address location: 0x0E0-0x0FF
+
+Registers are used for simultaneously writing to 1 or more modules the same data to the same address within each of the module's CPLDs.  Modules
+have physical address space 0x00 through 0x1F.  A write to SBC 0x0E0 read or writes to module physical location 0x00, to SBC 0x0E1 writes to
+module physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+44: MOD0_BASE_ADDR
+
+|Format       |SW Addr   |HW Addr     |HW Name                        |SW Name                        |Description                                       |
+|             |(dec)     |(hex)       |                               |                               |                                                  |
+|FMTBIG       |256       |0100        |MOD0_BASE_ADDR                 |MOD0_BASE_ADDR                 |Module 0 Rd/Wr Base Address                       |
+
+No register resides in the MSB FPGA. Address location: 0x100 through 0x11F
+
+Registers are used for writing to or reading from module 0 CPLD.  (in x-system) A read or write to SBC 0x100 accesses module 0 physical location
+0x00, to SBC 0x101 to module 0 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+45: MOD1_BASE_ADDR
+No register resides in the MSB FPGA. Address location: 0x120 through 0x13F
+
+Registers are used for writing to or reading from module 1 CPLD.  (in x-sys) A read or write to SBC 0x120 accesses module 1 physical location
+0x00, to SBC 0x121 to module 1 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+46: MOD2_BASE_ADDR
+No register resides in the MSB FPGA. Address location: 0x140 through 0x15F
+
+Registers are used for writing to or reading from module 2 CPLD.  (in x-sys) A read or write to SBC 0x140 accesses module 2 physical location
+0x00, to SBC 0x141 to module 2 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+47: MOD3_BASE_ADDR
+
+|Format       |SW Addr   |HW Addr     |HW Name                        |SW Name                        |Description                                       |
+|             |(dec)     |(hex)       |                               |                               |                                                  |
+|FMTBIG       |352       |0160        |MOD3_BASE_ADDR                 |MOD3_BASE_ADDR                 |Module 3 Rd/Wr Base Address                       |
+
+No register resides in the MSB FPGA. Address location: 0x160 through 0x17F
+
+Registers are used for writing to or reading from module 3 CPLD.  (in x-sys) A read or write to SBC 0x160 accesses module 3 physical location
+0x00, to SBC 0x161 to module 3 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+48: MOD4_BASE_ADDR
+No register resides in the MSB FPGA. Address location: 0x180 through 0x19F
+
+Registers are used for writing to or reading from module 4 CPLD.  (in x-sys) A read or write to SBC 0x180 accesses module 4 physical location
+0x00, to SBC 0x181 to module 4 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+49: MOD5_BASE_ADDR
+No register resides in the MSB FPGA. Address location: 0x1A0 through 0x1BF
+
+Registers are used for writing to or reading from module 5 CPLD.  (in x-sys) A read or write to SBC 0x1A0 accesses module 5 physical location
+0x0, to SBC 0x1A1 to module 5 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+50: MOD6_BASE_ADDR
+No register resides in the MSB FPGA. Address location: 0x1C0 through 0x1DF
+
+Registers are used for writing to or reading from module 6 CPLD.  (in x-sys) A read or write to SBC 0x1C0 accesses module 6 physical location
+0x0, to SBC 0x1C1 to module 6 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+
+<Register size=16>
+
+51: MOD7_BASE_ADDR
+No register resides in the MSB FPGA. Address location: 0x1E0 through 0x1FF
+
+Registers are used for writing to or reading from module 7 CPLD.  (in x-sys)A read or write to SBC 0x1E0 accesses module 7 physical location
+0x0, to SBC 0x1E1 to module 7 physical location 0x01, etc.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                         |
+|[15:0]          |R         |                  |UNUSED                                                                                              |
+
+
+</BitField>
+
+</Register>
+</Module>
+</Fpga>
+     FPGA
+
+
+1 Package
+
+
+
+                                         Figure 1 - MSB FPGA EP3C10F256C8 - FBGA Package Outline, 256 Pin
+
+                                                                      [pic]
+
+     System Block Diagram
+
+TBD
+
+     FPGA to CPLD Interface
+
+The FPGA to CPLD interface is a 4 bit interface consisting of the following nets:
+|Name                      |Description                                                                                                                   |
+|fpgaclk                   |Gated clock that is used for the data in the interface and to allow for the cpld to propagate any write to a peripheral device|
+|                          |to completion.                                                                                                                |
+|reset_n                   |Soft reset of communication logic inside the cpld and any other needed logic in cpld.                                         |
+|Data1(fpga_dat)           |Bi-directional Data bit 1 between fpga and the cpld                                                                           |
+|Data0(cpld_dat)           |Bi-directional Data bit 0 between fpga and the cpld                                                                           |
+
+The data or reset should be switched and synchronous to the falling edge of fpgaclk to allow for maximum timing buffer.
+
+1 Individual Write command
+
+An individual write command can be found in Figure 2.
+   1) With the reset still asserted low and data[1:0] still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be low to notify the cpld it is a write transfer.
+   3) For the next 5 clocks the 5 address bits will be driven. 16 write data bits will then be driven over the next 16 clocks.  Address and data
+      is driven MSbit first.
+   4) The fpga will continue to drive fpgaclk until there are sufficient clock cycles to propagate the write data to any required peripherals.
+   5) A final clock positive edge will occur with the reset_n asserted low before gating fpgaclk.
+
+                                                                      [pic]
+
+                                                 Figure 2 - Individual Write Command (FPGA-CPLD)
+
+
+2 Individual Read command
+
+An individual read command can be found in Figure 3.
+   1) With the reset still asserted low and both cpld and fpga dat still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be high to notify the cpld it is a read transfer.
+   3) For the next 5 clocks the 5 address bits will be driven.
+   4) An additional 3 clocks later (time to get data from cpld), the cpld will send 16 clocks of data (16-bits) of the read data over data0
+      (MSBit first)
+   5) The FPGA will drive logic low on data[1] to signify the end of the transfer.
+   6) A final clock positive edge will occur with the reset_n asserted low before gating fpgaclk.  (unless a previous write requires the clocks
+      to continue)
+
+                                                                      [pic]
+
+                                                  Figure 3 - Individual Read Command (FPGA-CPLD)
+
+
+3 Write command followed by addition read or write command
+
+This back-to-back transition can be found in Figure 4.   Note the first 3 steps are the same as the Individual Write Command's first 3 steps
+(thus are italicized):
+   1) With the reset still asserted low and data[1:0] still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be low to notify the cpld it is a write transfer.
+   3) For the next 5 clocks the 5 address bits will be driven. 16 write data bits will then be driven over the next 16 clocks.  Address and data
+      is driven MSbit first.
+   4) At least 1 clock of buffer is given to the cpld with the data driven low.
+   5) By driving dat[1] both high for 1 clock the start of a new cycle is communicated to the cpld.
+   6) Remaining steps are the same as Individual write or read command. Note, any additional clock cycles required for previous write commands
+      are still required and care should be taken to make sure they still do occur. This is defined in register 0x040 through 0x05F.
+
+
+   Note A read command once completed can use the same minimum 1 clock low, then 1 clock high on data1 to denote a new command request.
+                                                                      [pic]
+
+                                     Figure 4 - Write Command followed by a read or write command (FPGA-CPLD)
+
+
+
+
+     Power up
+
+
+1 FPGA (CYCLONEIII)
+
+
+1 Power On Procedure
+
+Upon power up, FPGA goes through a POR and all IO pins are tri-stated and weakly pulled-up to Vcc_IO through an internal pull-up resistor
+(25KOhms). Then it enters configuration cycle. After the configuration cycle finishes, it enters user mode. To estimate the time when all IOs
+are tri-stated:
+
+Maximum configuration time = (minimum DCLK  period) X (FPGA prom file size)
+                       = 100ns X 10Mbits = 1.0S      (DCLK 10MHz)
+                       = 50ns X 10Mbits = 500 ms    (DCLK 20MHz)
+
+All crucial outputs should be pulled up or pulled down on the board.
+
+2 Power (VCC) ramp and dip-free requirements
+
+TBD
+
+3 Decoupling Guideline
+
+TBD
+
+
+2 JTAG Pins
+
+
+VCC = VCC_IO of the FPGA/CPLD
+TDI should have 10KOhm pull up to VCC_IO
+TMS should have 10KOhm pull up to VCC_IO
+TCK should have 1KOhm pull down to GND
+Pinout of connector is as follows (pin 1 is top left TCK, pin 2 = top right GND, pin 3=TDO, etc)
+
+[pic]
+
+3 Reset and default state
+
+TBD
+
+Reset the main FPGA:
+   1. Self reset.
+           After power up, the FPGA generates a reset signal to reset all registers and components if those components have a reset control.
+   2. Hardware reset:
+           scb_arst the backpnae reset comes in on C3_brd_power_rst_l and will hard reset all bus registers to state defined in this spec,
+           internal registers and state machines, and PLLs. On release of reset the shift register controller will execute the shift register
+           chain self test and default initialization.
+   3. Software reset:
+           write 1 to bit 0 of reg 0x109. Will not reset PLLs, will reset all internal registers and execute the shift register chain self test
+           and default initialization
+   4. DCTM interface reset,
+           C3_actm_reset will reset only the interface logic for the data bus between the DCTM and ACTM
+   5. DUT power reset :
+           T3_dut_site_on  going low will cause the shift register controller to reset relays to default state.
+
+
+     Design Files
+
+All design files are archives in SVN at location:
+http://dmdfw.milpitas.credence.com/svn/diamond/trunk/xseries/instrument/RedDragon
+
+1 Directory Structure
+
+
+Under rf32 top directory
+|Level                   |Description                                                                                                              |
+|doc                     |Documentation Directory                                                                                                  |
+|common_rtl              |Verilog RTL used in cpld_port, cpld_th3, and fpga                                                                        |
+|cpld_port               |Port and Distribution module CPLDs                                                                                       |
+|  rtl                   |Verilog RTL for cpld_port                                                                                                |
+|  par                   |Place and Route with STA for cpld_port                                                                                   |
+|cpld_th3                |Test Housing 3 CPLD                                                                                                      |
+|  rtl                   |Verilog RTL for cpld_th3                                                                                                 |
+|  par                   |Place and Route with STA for cpld_th3                                                                                    |
+|eval_board              |MSB emulation on the Altera Cyclone3 Evaluation Board                                                                    |
+|  rtl                   |Verilog RTL for eval board                                                                                               |
+|  par                   |Place and Route with STA for eval board                                                                                  |
+|fpga                    |Module Support Board FPGA                                                                                                |
+|  rtl                   |Verilog RTL for msb fpga                                                                                                 |
+|  par                   |Place and Route with STA for msb fpga                                                                                    |
+|lib                     |Simulation models and Altera macros (FIFOs, etc)                                                                         |
+|sim                     |Simulation directory (tests MSB FPGA with 4 th3, 2 ports, 2 dists)                                                       |
+|  work                  |Simulation working directory (run scripts)                                                                               |
+|  tests                 |Simulation test files                                                                                                    |
+
+
+2 To synthesize Evaluation Board FPGA
+
+Load Altera quartus 2 9.1 or later.
+Load project files from rf32/eval_board/par
+Use timing analyzer to confirm meet timing in multiple process corners.
+
+3 To synthesize MSB FPGA
+
+Load Altera quartus 2 9.1 or later.
+Load project files from rf32/fpga/par
+Use timing analyzer to confirm meet timing in multiple process corners.
+
+4 To run system simulation
+
+From rf32/sim/work:
+Modelsim: vsim -do run_modelsim.do
+NC verilog: run_nc
+
+     Use Models
+
+
+1 Time Completion Latency Requirements
+
+Requirements for the register REDDRAGON Module Support Board in regards to time completion latency requirements are the following.  If a
+register is not listed in this section, no time completion latency requirements exist.
+
+1 EEPROM Registers (0x001, 0x010, 0x011, 0x012, 0x013, 0x014, 0x015, 0x016, 0x017)
+
+TBDuS is required between consecutive reads or writes from this register as per legacy x-series requirements.
+
+2 Switches (multiple registers)
+
+No minimum time between register reads or writes required.
+The settling time for the Switches can be up to 50uS.
+
+3 CPLD JTAG Override register (0x038)
+
+TBDuS is required between consecutive reads or writes from this register as per JTAG standard and length of 7 devices on the chain requires.
+
+4 A/D Converter Registers (0x040, 0x041)
+
+* No minimum time between register reads or writes required.
+* Exception under not intended use model of writing to the configuration register multiple times back to back with different configuration data
+(<20uS apart), may not get intended final configuration.
+* After configure ADC and then request a sample from the ADC, the data is returned with valid bits that acknowledge valid data from the ADC.  A
+polling read loop may be required.   (The data valid bit is cleared after any configuration of read sample request and is only set after read
+data is present)
+
+5 Module Address Space Requirements(0x0E0-0x1FF)
+
+* Minimum time between register reads or writes required are determined by target module.
+* 3 Consecutive reads are required by target module before any valid data is present  (MSB registers require 2 consecutive reads)
+* As part of reading any module, a pre-determined number of clocks are used as part of the MSB to Module communication to minimize the digital
+noise to the module.
+* As part of writing any module, the number of clocks sent to the module is determined by the values in registers 0x0C0-0x0C7.  Each Module has
+a minimum clock count requirement for each register.  A brute force largest clock count is used as the default for registers 0x0C0-0x0C7.  If
+the minimum clock count for the register being written is not met, the write to said register may not complete it's intended purpose.
+* A quick determination that all modules are in a digital quiet mode is to look at status register 0x0D0.
+
+
+2 Example Software Driver Routines
+
+Some sample low level driver routines are explained in this section to describe hardware's intent of use of the register map.
+
+1 Port/Dist Module: Reading any register located in that Module
+
+To read any register in a module, the register needs 3 back-to-back system read commands.  The data can only be trusted (will be guaranteed to
+be valid) on the 3rd/last read command.  For the remaining example driver routines, the module registers will be revered to as module offset
+address.  If communicating to module 0, the module offset of 0x09 is the same as physical address 0x109.  The same module offset to module 1 has
+a physical address of 0x129, etc.
+
+2 Port/Dist Module: Writing any register located in that Module
+
+To write any register in a module, the amount of clock gating needs to be setup prior to the module write.  By default, when the system powers
+up, the amount of clock gating will cover a write to any port of dist module.  If this value is decreased for performance reasons, the value
+placed into CLKCNTV (MSB register map) must be greater than the required clocks specified in the port/dist module spec (register map) prior to
+any write to said register.  The firmware will keep track of any previous write and make sure enough clocks will go to the module for that write
+even if the CLKCNTV is reduced for additional writes.
+
+3 Port/Dist Module: Confirming brick is quiet prior to RF measurements
+
+ . Shut off all Modules UFM (user flash memories) clock enables: (if not already done)
+      o Wait for all Modules UFMs (user flash memories) to be not busy. (read 3x per module)
+      o Write to all Modules UFM Clock Enables to disable the UFM Clock
+ . Wait for all digital interfaces to gate digital clocks.  MOD_ALL_CLK_STATUS inside the MSB register map will give the status of all modules
+   digital clocks and if any are currently running from a previous write operation.
+ . TBD additional checks may be required
+
+4 To write any regTo read any regiMSB FPGA: Reading any register located in the Module Support Board.
+
+To read any register in the MSB, the register needs 2 back-to-back system read commands.  The data can only be trusted (will be guaranteed to be
+valid) on the 2nd/last read command.
+
+5 MSB FPGA: ADC Configuration and Sample Request Procedure
+
+   1. Setup Configuration of ADC including channel to sample. (Write MSB register 0x040)
+   2. Hardware Wait if any Settling time required.
+   3. Initiate a read request (Convert) - WR_REG MSB register 0x041 Data=0x0
+   4. Read Data - RD_REG MSB register 0x041 (located in MSB, requires 2 system reads)
+   5. If read data is not valid, loop on step 5 (timeout may be required)
+        a. Read is valid when both RD_DATA bits 15 & 14 are logic high.
+
+6 Port/Dist Module: ADC Configuration and Sample Request Procedure
+
+   6. Setup Analog Muxes (for Port Module only, module offset 0x1A)
+   7. Setup Configuration of ADC including channel to sample. (Write module offset 0x09)
+   8. Hardware Wait if any Settling time required.
+   9. Initiate a read request (Convert) - WR_REG module offset 0xA Data=0x0
+  10. Read Data - RD_REG module offset 0xA (located in module, requires 3 system reads)
+  11. If read data is not valid, loop on step 5 (timeout may be required)
+        a. Read is valid when both RD_DATA bits 15 & 14 are logic high.
+
+7 Port/Dist Module: User Flash Memory Writes (Intended for Digipot Data)
+
+   1. If the UFM clock is not enabled, enable.
+   2. If the address location to write to has already been written to at least once in the past, all User Flash Memory needs to be erased first:
+        a. (optional) If need to preserve data already in user flash memory, store all data that is in flash memory locally to the cpu hard-
+           drive.
+        b. Read/Poll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+        c. Issue an erase all User Flash Memory command.
+        d. (optional) If preserved data, write data preserved back to the user flash memory.
+              i. Read/P      oll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+             ii. Write data into UFM write data location
+            iii. Issue a write command with the correct address
+   3. Write the new data to the User Flash Memory address that has never been written
+        a. Read/Poll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+        b. Write data into UFM write data register
+        c. Write address and issue a write command.
+   4. (optional) Wait for UFM to be not busy and then disable UFM Clock.
+
+8 Port/Dist Module: User Flash Memory Reads (Intended for Digipot Data)
+
+   1. If the UFM clock is not enabled, enable.
+   2. Read/Poll the UFM register until the busy is no longer asserted. (located in module, requires 3 system reads)
+   3. Write address and issue a read command by writing to the UFM read command bit.
+   4. Read/Poll the UFM register until the busy is no longer asserted & the data valid is asserted. (located in module, requires 3 system reads)
+   5. Read data from the read data location (located in module, requires 3 system reads)
+   6. (optional) Wait for UFM to be not busy and then disable UFM Clock.
+
+9 Brick Initialization/Reset RF/Configuration (includes power, digipot, +more)
+
+   1. Turn RF Power off on the Generators
+   2. Power down PA Amplifiers on the Quad Port Modules
+        a. Set VC_PA to 0V (Digipot 0 Wiper2 set to 0x0)
+        b. Hardware Wait 0.1mS
+        c. Disable modules +8V
+        d. Hardware Wait 100mS
+        e. Set VG_PA to 0V (Digipot 0 Wiper 1 set to 0x0)
+        f. Hardware Wait 0.1mS
+   3. Power down LO Amplifiers on the Quad Port Modules
+        a. TBD
+   4. Setup all DSAa to 32db (On all modules, example uses broadcast write )
+        a. WR_REG 0xDF data 0x007F (Setup broadcast)
+        b. WR_REG 0xE5 data 0x7F7F (write data to offset 0x05)
+   5. Reset Digital Design
+        a. WR_reg 0x09 data TBD (Reset MSB FPGA)
+        b. Hardware wait for TBD mS
+        c. WR_reg 0x09 data TBD (Reset all modules CPLDs)
+        d. Hardware wait for TBD mS
+   6. Test Digital Communication
+        a. WR_REG 0x20   data = 0x1234 (MSB test register)
+        b. WR_REG 0x100 data = 0x5678 (module 0 test register)
+        c. WR_REG 0x120 data = 0x9ABC (module 1 test register)
+        d. WR_REG 0x140 data = 0xDEF0 (module 2 test register)
+        e. WR_REG 0x160 data = 0x3210 (module 3 test register)
+        f. WR_REG 0x180 data = 0x7654 (module 4 test register)
+        g. WR_REG 0x1A0 data = 0xBA98 (module 5 test register)
+        h. WR_REG 0x1C0 data = 0xFEDC (module 6 test register)
+        i. Read all registers written for unique data (MSB reg requires at least 2 system reads, module regs require at least 3 system reads)
+   7. Set output switches to isolation
+        a. TBD
+   8. Setup all modules DSAa to 32db (On all modules)
+        a. WR_REG 0xDF data 0x007F (Setup broadcast)
+        b. WR_REF 0xE5 data 0x7F7F (write data to offset 0x5)
+   9. Enable modules +10VLNA, +10VIF, +10LO and Disable +8, +4.5
+        a. WR_REG 0xDF data 0x007F (Setup broadcast)
+        b. WR_REG 0xE8 data 0x03EB (write data to offset 0x8)
+        c. Hardware Wait 100mS
+  10. Power up PA Amplifiers (assumed Disabled modules +8V already)
+        a. Read Digital Potentiometer Values from UFM (See User Flash Memory Read procedure)
+        b. Set VC_PA to 0V (Digipot 0 Wiper/CH2 set to 0x0)
+        c. Hardware wait 0.1mS
+        d. Set VG_PA to -1V (Digipot 0 Wiper/CH1 set to 0xFF)
+        e. Hardware wait 0.1mS
+        f. Turn on modules +8V
+        g. Wait 100mS
+        h. Set VC_PA to 1V (Digipot 0 Wiper/CH2 set to 0x80)
+        i. Hardware wait 100mS
+        j. TBD: Check Id (drain current)
+        k. Set VG_PA to Read Value (Digipot 0 Wiper/CH1 set to Read Value, step a)
+        l. Wait 100mS
+  11. Power up LO Amplifiers
+        a. TBD
+
+10 Module Broadcast Write Procedure
+
+
+   1. Write to Broadcast Write Module Select register which modules intend to send write commands with the same data and address to register
+      0x0DF.
+        a. Example: To send write commands to modules 0,1,3&4, write reg 0x0DF data 0x001B.
+   2. Write to any register between 0x0E0 - 0x0FF and the modules selected in step 1 will received a the write command to the same module offset
+      with the same write data.  (Module offset = physical address - 0x0E0)
+
+     History
+
+This spec was copied from
+http://pdeng.ltx.com/projects/RF3208M/Firmware_Development/rf32_firmware.doc
+which contained the following revision comments.
+
+|0.12      |               |Remove Phoenix specific Addressing (keep big bus in spec)                                         |APeltz      |09/28/2011            |
+|0.11      |               |Update to specify Phoenix Addressing and formatting for reggen parser                             |APeltz      |09/23/2011            |
+|0.10      |               |Update Description of MSB to CPLD interface for slower interface                                  |APeltz      |05/18/2011            |
+|0.9       |               |Update default values for switch registers                                                        |APeltz      |02/01/2010            |
+|0.8       |               |Update User Model for UFM clock enable/disable                                                    |APeltz      |01/20/2010            |
+|0.7       |               |Update User Models                                                                                |APeltz      |01/19/2010            |
+|0.6       |               |Reg0x9 add MSB reset bit; update default clkcntv to 6500 (195uS)                                  |APeltz      |01/11/2010            |
+|0.5       |               |Update Register 0x9 Function to include reload and reset Module CPLDs                             |APeltz      |01/07/2010            |
+|0.4       |               |Updates added test register 0x51,0x52,0x54,0x58                                                   |APeltz      |12/22/2009            |
+|0.3       |               |Split out MSB into own document                                                                   |APeltz      |11/23/2009            |
+|0.2       |               |Added MSB regs 0x030-0x034, 0x038, 0x040-0x041, update section 7,8,10                             |APeltz      |09/25/2009            |
+

@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="CGEN_LEN">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      CAPTURE
+    </page>
+    <address>
+      0xD0C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Capture Length
+          This register is used for limiting how much data is stored (see CGEN_INPUT_FILT_CSR).
+          The value programmed into CGEN_LEN depends on the mode selected in CGEN_CSR (fail only or waveform capture).
+          For waveform capture mode (see Figure 52):
+          For waveform capture mode, the CGEN_LEN value represents the number of waveform capture samples requested. Each sample is 2 bits per channel of CHI/CLO data, so each read of capture memory returns 160 bits. Five reads of CLC_DAT are required to read back 1 sample.
+          The CGEN_LEN value must be offset by the starting location of capture in memory:
+          CGEN_LEN = CSC_PTR value + (# of waveform capture samples)
+          For example, to store 32 waveform capture samples starting from CSC_PTR = 16, CGEN_LEN = 16 + 5 = 21
+          When CSC_PTR and CGEN_LEN are equal, no more data will be stored in capture memory.
+          For fail only mode (see Figure 50 and Figure 51):
+          For fail only capture mode, CGEN_LEN is dependent on the number of failing cycles requested to be captured.The CGEN_LEN value must be offset by the starting location of capture in memory:
+          CGEN_LEN = CSC_PTR value + ceiling ((# of failing cycles requested * 2) / 63 fails per page) * 32 160-bit words per page
+          Since the fail data is stored in a packetized format, the number of 32-bit reads required is calculated as shown below:
+          readback length = ceiling ((# of failing cycles requested * 2) / 63 fails per page) * 192 32-bit words per page
+          Note: One fail packet = 1 fail bit per pin = 3 32-bit words (the test count and header packets also are 3 32-bit words in length)
+          One page = 64 packets = 64 x (3x32-bit words) = 192 32-bit words
+          *** (# of fails * 2) assumes the worst-case fail distribution of 1 test count packet stored for every fail packet stored
+          For example, if 64 failing cycles are requested, and CSC_PTR=0, CGEN_LEN = 0 + ceiling(64*2/63)*32 = 96.
+          To read back 64 fails, the worst-case distribution requires 64 fail packets and 64 test count packets. This results in 3 fail only pages, so 3 * 192 = 576 reads are required.  Note that this setting is for a minimum of 64 fails and may yield up to 128 failing cycles, the actual number being pattern dependent.
+    </register_description>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0x00007FFF
+      </bit_mask>
+      <bitrange>
+        14:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x4000
+      </param>
+      <field_description>
+        If CGEN_CSR_MODE == 1 (waveform capture), CGEN_LEN is equal to the CSC_PTR starting value + number of waveform capture samples
+            If CGEN_CSR_MODE == 2 (fail only capture), CGEN_LEN is equal to the the CSC_PTR starting value + ceiling(# failing cycles requested*2/63)*32
+      </field_description>
+    </bit_field>
+  </register>

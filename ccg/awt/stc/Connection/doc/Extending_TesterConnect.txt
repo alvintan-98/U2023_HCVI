@@ -1,0 +1,41 @@
+To Build the current codebase
+
+1) Ant and jdk 1.4.x are required.
+
+2) Switch to the /awt/src directory.
+
+3) Set up your environment as outlined in the build.bat file (setting the ANT_HOME and JAVA_HOME environmental settings) as appropriate for your environment.
+
+4) Execute 'ant' (which should be somewhere in your path).  This will build all dependencies in the stc area as well as building the Analog Wavetool and packaging everything into one jar, /awt/output/awt.jar.  In addition, this builds the Quartet Connection which is placed into /stc/lib/QuartetConnection.jar.
+
+5) At this point in order to run AWT and successfully perform anything that depends on the dsp subsystem, the dsp and dspif libraries will have to be located in the search path.  You will need either builds of dsp.dll and dspif.dll (on Windows) or libdsp.so and libdspif.so on Unix.
+
+
+Extending TesterConnection
+
+1) The interface defined by com.credence.tester.connection.TesterConnection needs to be implemented and built into a standalone .jar file.  This interface is defined in the connection.jar file in the development tree and exists in the final awt.jar file.
+
+2) Install the tester connection module .jar file along with the awt.jar file.  They do not have to be installed in the same directory.
+
+3) Create a registry.properties file in the directory where the awt.jar file is located.  The file should contain a line similar to the following (but the path can point anywhere):
+filePath=//home/username/path/ComponentRegistry.xml
+-- or --
+filePath=/C:/Program Files/Credence/Registry/ComponentRegistry.xml
+
+4) Once the registry.properties file is created, the module needs to be registered with the ComponentRegistry.  This needs to be done by invoking the ComponentRegistry from the command line with the correct options.  The command will look similar to the following:
+
+java -classpath awt.jar com.credence.util.registry.ComponentRegistry -register TesterConnection <testername> <version> /home/username/path/QuartetConnection.jar com.credence.tester.connection.TesterConnection=<implclass>
+
+java -classpath awt.jar com.credence.util.registry.ComponentRegistry -register TesterConnection Quartet 1.2.3 /home/username/path/QuartetConnection.jar com.credence.tester.connection.TesterConnection=com.credence.tester.connection.quartet.QuartetConnection
+
+5) Place a copy of the AwtCustomizations.properties file in the same directory with the correct installation settings.  Currently, the only applicable setting is TesterConnectType.  For example, the file could contain a line like:
+TesterConnectType=Quartet
+This name should be the same name that was registered with the ComponentRegistry in step (4).  Whatever connection type is specified here is what the AWT will use when the Tester > Connect option is used.  This, of course, corresponds to the TesterConnection implementation class that was registered in step (4).
+
+There is also a method for specifying the connection type on the command line rather than specifying it via the AwtCustomizations.properties file.  The syntax of the additional command line arguments is:  "-tctype <testername>".
+
+This is the extent of the customization options at this point.  A connection will be automatically established if the command line options specify additional tester connection arguments.  For example, a complete command line might look like:
+	java -jar awt.jar -head0 -tctype Quartet hostname
+This should fire up awt and use the specified tester connection type to connect to the specified host.
+
+Additional customization entries can be added as requirements dictate.

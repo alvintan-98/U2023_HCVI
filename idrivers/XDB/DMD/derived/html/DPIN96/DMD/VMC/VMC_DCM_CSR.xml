@@ -1,0 +1,159 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VMC_DCM_CSR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      VMC
+    </page>
+    <address>
+      0x5300
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      VMC DCM Engine Control/Status Regsiter                 
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          R/W     1098 7654 3210 9876 5432 1098 7654 3210
+          ---     ---------------------------------------  -----------------
+          w     .... .... .... .... e... .... .... ....  write-enable [1]
+          r/w     .... .... .... .... 1... .... .... ...f  filter: cycle type error [2]
+          r/w     .... .... .... .... 1... .... .... ..f.  filter: NOT cycle type error [3]
+          r/w     .... .... .... .... 1... .... .... .f..  filter: cycle type data [4]
+          r/w     .... .... .... .... 1... .... .... f...  filter: NOT cycle type data [5]
+          r/w     .... .... .... .... 1mmm .... .... ....  filter mode [6]
+          r       .... .... .... .... .... 0000 0000 ....  &amp;lt;reserved for future filters&amp;gt;
+          w     .... .... .... e... .... .... .... ....  write-enable [7]
+          r/w     .... .... .... 1.ww .... .... .... ....  word_select (32-bit mode only) [8]
+          w     .... .... ...r .... .... .... .... ....  dcm_reset [9]
+          w     .... .... ..b. .... .... .... .... ....  Begin searching [10]
+          r       .... .... d... .... .... .... .... ....  reached_end [11]
+          r       .... .sss .... .... .... .... .... ....  srch_sm [12]
+          r       .xxx .... .... .... .... .... .... ....  xfer_sm [13]
+          0... 0... .0.. .0.. .000 0000 0000 ....  &amp;lt;reserved&amp;gt;
+          Notes:
+          This register controls the DCM transfer system, including filtering of the data.
+          Write-enable for d[14:0] bits.  If 0, d[14:0] does not change.
+          When set, the filter matches when bit D64 of the capture data is a 1.
+          When set, the filter matches when bit D64 of the capture data is a 0.
+          When set, the filter matches when bit D65 of the capture data is a 1.
+          When set, the filter matches when bit D65 of the capture data is a 0.
+          Filter modes:
+          0: Parallel Filter mode (including RAW mode)
+          1: Serial Filter mode
+          2-7: Unused / Reserved
+          If Mode==0 and D[3:0]==0, then filter mode is RAW TRANSFER (all DCM data is selected)
+          If Mode==0 and D[3:0]!=0, then only Parallel DCM entries are selected based on filter bits
+          If Mode==1, filters are taken from VMC_DCM_DES_FILTER and only Deserialized DCM entries are selected.
+          Any undefined mode is illegal.
+          Write-enable for d[18:16] bits.  If 0, d[18:16] does not change.
+          When transfer mode is 32-bit, this selects which 32 bits of the capture data to send:
+          00: Send capture_data[31:0] (Default)&amp;lt;/li&amp;gt;
+          01: Send capture_data[63:32]&amp;lt;/li&amp;gt;
+          10: Send capture_data[95:64]&amp;lt;/li&amp;gt;
+          11: *Invalid setting*&amp;lt;/li&amp;gt;
+          (Note that in 64-bit mode, capture_data[63:0] is always sent)
+          DCM reset; Creates a pulse to reset all control &amp;amp; status for DCM.
+          Tells DCM engine to begin searching over the range defined by
+          VMC_DCM_RANGE_START and VMC_DCM_RANGE_STOP
+          Indicates that the entire range has been traversed (see VMC_DCM_HIT_COUNT ).
+          Current state of srch_sm (responsible for searching &amp;amp; filtering)
+          Current state of xfer_sm (responsible for sending msg data when requested)
+          A few notes on the filters:
+          &amp;lt;ul&amp;gt;
+          Filters are ORed together - a hit occurs when ANY filter is satisfied&amp;lt;/li&amp;gt;
+          All filters off --&amp;gt; every location searched is a hit&amp;lt;/li&amp;gt;
+          Reset value is all filters off&amp;lt;/li&amp;gt;
+          &amp;lt;/ul&amp;gt;
+          Brief use guide:
+          &amp;lt;ul&amp;gt;
+          Reset DCM Engine&amp;lt;/li&amp;gt;
+          Set range to search through in VMC_DCM_RANGE_START and VMC_DCM_RANGE_STOP&amp;lt;/li&amp;gt;
+          Set filters you want active (optional)&amp;lt;/li&amp;gt;
+          Set word_select if in 32-bit transfer mode (optional)&amp;lt;/li&amp;gt;
+          Tell DCM Engine to begin searching&amp;lt;/li&amp;gt;
+          Configure DCM scramble in IC and have it begin requesting data from the VMC&amp;lt;/li&amp;gt;
+          &amp;lt;/ul&amp;gt;
+    </register_description>
+    <bit_field name="VMC_DCM_CSR" column="1">
+      <bit_mask>
+        0x7FFFFFFF
+      </bit_mask>
+      <bitrange>
+        30:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            R/W     1098 7654 3210 9876 5432 1098 7654 3210
+            ---     ---------------------------------------  -----------------
+            w     .... .... .... .... e... .... .... ....  write-enable [1]
+            r/w     .... .... .... .... 1... .... .... ...f  filter: cycle type error [2]
+            r/w     .... .... .... .... 1... .... .... ..f.  filter: NOT cycle type error [3]
+            r/w     .... .... .... .... 1... .... .... .f..  filter: cycle type data [4]
+            r/w     .... .... .... .... 1... .... .... f...  filter: NOT cycle type data [5]
+            r/w     .... .... .... .... 1mmm .... .... ....  filter mode [6]
+            r       .... .... .... .... .... 0000 0000 ....  &amp;lt;reserved for future filters&amp;gt;
+            w     .... .... .... e... .... .... .... ....  write-enable [7]
+            r/w     .... .... .... 1.ww .... .... .... ....  word_select (32-bit mode only) [8]
+            w     .... .... ...r .... .... .... .... ....  dcm_reset [9]
+            w     .... .... ..b. .... .... .... .... ....  Begin searching [10]
+            r       .... .... d... .... .... .... .... ....  reached_end [11]
+            r       .... .sss .... .... .... .... .... ....  srch_sm [12]
+            r       .xxx .... .... .... .... .... .... ....  xfer_sm [13]
+            0... 0... .0.. .0.. .000 0000 0000 ....  &amp;lt;reserved&amp;gt;
+            Notes:
+            This register controls the DCM transfer system, including filtering of the data.
+            Write-enable for d[14:0] bits.  If 0, d[14:0] does not change.
+            When set, the filter matches when bit D64 of the capture data is a 1.
+            When set, the filter matches when bit D64 of the capture data is a 0.
+            When set, the filter matches when bit D65 of the capture data is a 1.
+            When set, the filter matches when bit D65 of the capture data is a 0.
+            Filter modes:
+            0: Parallel Filter mode (including RAW mode)
+            1: Serial Filter mode
+            2-7: Unused / Reserved
+            If Mode==0 and D[3:0]==0, then filter mode is RAW TRANSFER (all DCM data is selected)
+            If Mode==0 and D[3:0]!=0, then only Parallel DCM entries are selected based on filter bits
+            If Mode==1, filters are taken from VMC_DCM_DES_FILTER and only Deserialized DCM entries are selected.
+            Any undefined mode is illegal.
+            Write-enable for d[18:16] bits.  If 0, d[18:16] does not change.
+            When transfer mode is 32-bit, this selects which 32 bits of the capture data to send:
+            00: Send capture_data[31:0] (Default)&amp;lt;/li&amp;gt;
+            01: Send capture_data[63:32]&amp;lt;/li&amp;gt;
+            10: Send capture_data[95:64]&amp;lt;/li&amp;gt;
+            11: *Invalid setting*&amp;lt;/li&amp;gt;
+            (Note that in 64-bit mode, capture_data[63:0] is always sent)
+            DCM reset; Creates a pulse to reset all control &amp;amp; status for DCM.
+            Tells DCM engine to begin searching over the range defined by
+            VMC_DCM_RANGE_START and VMC_DCM_RANGE_STOP
+            Indicates that the entire range has been traversed (see VMC_DCM_HIT_COUNT ).
+            Current state of srch_sm (responsible for searching &amp;amp; filtering)
+            Current state of xfer_sm (responsible for sending msg data when requested)
+            A few notes on the filters:
+            &amp;lt;ul&amp;gt;
+            Filters are ORed together - a hit occurs when ANY filter is satisfied&amp;lt;/li&amp;gt;
+            All filters off --&amp;gt; every location searched is a hit&amp;lt;/li&amp;gt;
+            Reset value is all filters off&amp;lt;/li&amp;gt;
+            &amp;lt;/ul&amp;gt;
+            Brief use guide:
+            &amp;lt;ul&amp;gt;
+            Reset DCM Engine&amp;lt;/li&amp;gt;
+            Set range to search through in VMC_DCM_RANGE_START and VMC_DCM_RANGE_STOP&amp;lt;/li&amp;gt;
+            Set filters you want active (optional)&amp;lt;/li&amp;gt;
+            Set word_select if in 32-bit transfer mode (optional)&amp;lt;/li&amp;gt;
+            Tell DCM Engine to begin searching&amp;lt;/li&amp;gt;
+            Configure DCM scramble in IC and have it begin requesting data from the VMC&amp;lt;/li&amp;gt;
+            &amp;lt;/ul&amp;gt;
+      </field_description>
+    </bit_field>
+  </register>

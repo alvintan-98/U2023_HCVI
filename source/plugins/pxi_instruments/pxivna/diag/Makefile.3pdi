@@ -1,0 +1,84 @@
+#------------------------------------------------------------------------------
+# Overridable defaults
+#------------------------------------------------------------------------------
+
+#CUSTOMER_DIR	optional, defaults to /opt/ltx/ltx_os
+#CXX			optional, defaults to /usr/bin/g++4
+#CPPSOURCES		optional, defaults to all sources
+#BUILD_TYPE		optional, defaults to optimized (not dbg)
+
+# Library type has no default.
+
+# This should always be defined as shown here.
+DIAGS := X
+
+# These definitions control where the XML files and the .so appear in the
+# output tree.
+LIB_TYPE := diagnostics
+LOAD_TYPE := tasklibs
+# Family would be "PHX" for drivers, but diags don't have a family in the
+# pathname.
+FAMILY  := 
+INSTRUMENT := pxivna
+# For REVISION
+include ../plugin_rev.3pdi
+
+# Instrument name has no default.
+
+#DRIVER_NAME := pxivna
+LIB_NAME := pxivna_DCV
+
+# 3PDI_PACKAGE_DIR has no default.
+
+3PDI_PACKAGE_DIR := $(CUSTOMER_DIR)/../3pdi
+# Build output goes directly into Unison release.
+#REL_DEST := $(CUSTOMER_DIR)/..
+# Build output goes to developer build area.
+REL_DEST := /opt/output/pxivna
+
+# KERNEL_RELEASE comes from common.mk, but it isn't seen here for some reason.
+KERNEL_RELEASE = 3.10.0
+
+CPPDEFS := -DGCC -DV3 -DC_PLUSPLUS
+CPPINCS := \
+	-isystem $(BOOST_DIR)/include \
+	-I$(3PDI_PACKAGE_DIR) \
+	-I$(3PDI_PACKAGE_DIR)/include \
+	-I$(3PDI_PACKAGE_DIR)/include/dev \
+	-I$(3PDI_PACKAGE_DIR)/include/instrument_generic/generic \
+	-I$(CUSTOMER_DIR)/unison/ltx/include/system/diag \
+	-I$(CUSTOMER_DIR)/unison/ltx/include/dmm/diag \
+	-I../support \
+	-I../config \
+	-I./shared \
+	-I../shared \
+
+CPPSOURCES := \
+	$(wildcard *.cpp) \
+	$(wildcard shared/*.cpp) \
+	$(wildcard pxivna_brd_chk/*cpp) \
+
+XMLSOURCES := \
+	pxivna_brd_chk.xml \
+
+COPY_DEST := $(XML_INSTALL_DIR)/$(INSTDIR)/$(PXIVNA_REVISION)
+
+TASKS_DEST := $(REL_DEST)/$(ARCH_NAME)/plugins/$(LIB_TYPE)/tasks/$(INSTRUMENT)/$(REVISION)
+#DIAGS_XML  := $(REL_DEST)/$(ARCH_NAME)/plugins/$(LIB_TYPE)/tasks/$(INSTRUMENT)/$(REVISION)/
+#XML_DEST := $(XMLSOURCES:%.xml=$(DIAGS_XML)/%.xml)
+
+# If the plugin output dir is structured correctly, the rpath given below will
+# work for both the plugin development phase, and for the Unison CUSTOMER_DIR
+# after the plugin has been installed.
+LIBPATHS += \
+	-L$(REL_DEST)/$(ARCH_NAME)/plugins/idrivers/required/rf/$(INSTRUMENT)/$(REVISION) \
+	-Wl,-rpath='$$ORIGIN'/../../../../idrivers/required/rf/$(INSTRUMENT)/$(REVISION) \
+
+LIBNAMES += \
+	-lpxivnaRf \
+
+#------------------------------------------------------------------------------
+# Now include the main makefile.
+#------------------------------------------------------------------------------
+
+include $(3PDI_PACKAGE_DIR)/make/common.mk

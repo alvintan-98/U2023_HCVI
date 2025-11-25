@@ -1,0 +1,117 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DIG_MV_DATA">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x810
+    </address>
+    <resource_mask>
+      0,2..3
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Digitized single ended or differential voltage data, calibrated &amp; accumulated
+          Per resource register for measured (single-ended and differential) voltage after calibration and accumulation.
+          The content of this register is not affected by ganging. Regardless of whether the channel is unganged, a gang master or gang slave, the DATA field will contain just the accumulated, calibrated readings for this channel. Since measure voltage is twos complement and inverted, positive saturation (OVF) is 0x8000. Output values for negative saturation (UNF) is 0x7FFF. The 100mV range is the only non-inverted value, so for it, the values for OVF/UNF are swapped. Before cal, if a measured value is at the max/min values, OVF_UNF is set, regardless of what the final corrected value will be. Max ref input value (indicating ADC saturation) MV=0x7FFF and min ref input value (indicating ADC saturation) MV=0x8000. Post calibration OVF_UNF is only set when the value exceeds these max/min after calibration has been applied.
+          OVF_UNF is set whenever an MV capture value has saturated (a range error). This can be because the ADC value was the maximum or minimum value from the ADC (e.g. MV returning 0x7FFF). Only samples that are processed by the capture engine while DIG_CSR.ARM is active will cause OVF_UNF to get set. This reflects all samples processed, including those that are not captured to memory. For example, if averaging is off and DIG_STEP.DLY=450, then 9 MV will be dropped and one will be saved to memory, but all 10 will be evaluated for the setting of OVF_UNF.
+          SMP_OVF_UNF will reflect the range error similar to OVF_UNF, except that only those skipped values that were dropped just before the current one will contribute to the error (for the preceding example, only 9 skipped MV will contribute to the SMP_OVF_UNF when saving the 10th to this register or memory).
+    </register_description>
+    <bit_field name="OVF_UNF" column="4">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Value(s) saturated negative or positive before (even if cal_bypass=1) or during 3rd order cal when DIG_CSR.EN or DIG_CSR.EN[1] is active. This is also reset to 0 when CLR_SAMPLE_CNT is written.
+            Control bits - 2
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="SMP_OVF_UNF" column="4">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Same as the OVF_UNF field, except that this is not sticky, only applies to the current sample, and is not reset by CLR_SAMPLE_CNT
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="DATA" column="4">
+      <bit_mask>
+        0x3FFFFFFF
+      </bit_mask>
+      <bitrange>
+        29:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Accumulated, post-calibration (if DIG_CSR.CAL_BYPASS=0) value. MV ranges.
+      </field_description>
+      <param name="RANGE">
+        M100MV
+            M1V
+            M2P5V
+            M5V
+            M10V
+            M25V
+            M60V
+      </param>
+      <param name="LSB">
+        3.8147e-6
+            38.1470e-6
+            96.9428e-6
+            195.6255e-6
+            381.4697e-6
+            969.4275e-6
+            2.2980e-3
+      </param>
+    </bit_field>
+  </register>

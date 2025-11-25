@@ -1,0 +1,154 @@
+/** \addtogroup SimEquip
+
+\par Simulator Equipment
+
+The simulator is an equipment module that does not use any
+communications modules. It replaces the robot with software that sends
+test sites back to the tester and allows the tester to run. It can be
+used during debug or development.
+
+\dot
+digraph curiSimModel {
+    label = "CURI Simulator";
+    labelloc=t;
+
+    size = "2.0,2.0";
+    node [fontname=Helvetica, fontsize=12];
+
+
+    testerOS -> curiNode -> testerOS;
+
+    curiNode -> simNode -> curiNode;
+
+
+    testerOS [ label="Tester OS" ];
+    curiNode [ label="CURI" ];
+
+    simNode [ label="Simulator\nequipment" ];
+}
+\enddot
+\par Simulator Settings
+
+The simulator equipment has a number of settings available to configure
+the way it will run when tester interaction commences.
+
+<table>
+<tr><th>Setting</th><th>Type</th><th>Default</th><th>Description</th></tr>
+<tr><td>Simulate Index Time</td><td>string</td><td>-1</td><td>If greater than zero, simulate index time of this many milliseconds.</td></tr>
+<tr><td>Devices Per Lot</td><td>string</td><td>0</td><td>Lot comes to an end after this many devices tested, if greater than 0.</td></tr>
+<tr><td>Sites Supported</td><td>long</td><td></td><td>Number of sites to simulate. If not specified, the number of sites will be requested from the tester.</td></tr>
+<tr><td>ShowSiteInfo</td><td>bool</td><td>false</td><td>If true, site information is printed each run.</td></tr>
+<tr><td>ShowDebugInfo</td><td>bool</td><td>false</td><td>If true, state information is printed on several events.</td></tr>
+<tr><td>Wafer Size</td><td>string</td><td>8.0</td><td>Wafer diameter, in inches. Combined with Device Size X and Device Size Y, a round wafer of the specified diameter is calculated that contains dice of the specified dimensions.</td></tr>
+<tr><td>Device Size X</td><td>string</td><td>5193.0</td><td>Die X dimension, in microns.</td></tr>
+<tr><td>Device Size Y</td><td>string</td><td>9377.0</td><td>Die Y dimension, in microns.</td></tr>
+<tr><td>Simulate End Lot Time</td><td>long</td><td>0</td><td>Simulate the time for a wafer change, in milliseconds.</td></tr>
+<tr><td>Wafers Per Lot</td><td>long</td><td>5</td><td>Simulated number of wafers per lot.</td></tr>
+<tr><td>Sequence Sites</td><td>bool</td><td>false</td><td>Used in simulating a ping-pong handler. If true, each start-of-test cycles to the next site but enables only one site at a time.</td></tr>
+</table>
+
+\sa \ref curiAllEquipSettings
+
+\par Loopback
+By way of contrast to the \ref SimEquip, the Loopback is a communications module that can be
+used with certain equipment. The Loopback emulates the different
+communication events, but does not actually communicate with any
+hardware ports. Due to the limitations of Loopback, Unison and enVision
+users may find the phemu prober/handler emulator a much more useful
+debug tool.
+\dot
+digraph curiLoopbackModel {
+    label = "CURI Loopback";
+    labelloc=t;
+
+    size = "5.0,5.0";
+    node [fontname=Helvetica, fontsize=16];
+
+    testerOS -> curiNode -> testerOS;
+
+    curiNode -> equip -> equipCtrl -> curiNode;
+
+    curiNode -> comm -> curiNode;
+
+    comm -> port -> comm;
+    
+    { rank = same; equip; equipCtrl; }
+
+    testerOS [ label="Tester OS" ];
+    curiNode [ label="CURI" ];
+
+    equip [ label="Equipment Derived\nClass" URL="\ref curi::plugins::equipment" ];
+    equipCtrl [ label="Callback access\nClass" URL="\ref curi::plugins::equipment_controller" ];
+
+    comm [ label="Communication Derived\nClass" URL="\ref curiProtocols" ];
+    port [ label="Communication\nLoopback" ];
+}
+\enddot
+\dot
+digraph curiPhemuModel {
+    label = "CURI with phemu";
+    labelloc=t;
+
+    size = "5.0,5.0";
+    node [fontname=Helvetica, fontsize=16];
+
+    testerOS -> curiNode -> testerOS;
+
+    curiNode -> equip -> equipCtrl -> curiNode;
+
+    curiNode -> comm -> curiNode;
+
+    comm -> port -> comm;
+    
+    robot -> port -> robot;
+    
+    { rank = same; equip; equipCtrl; }
+
+    testerOS [ label="Tester OS" ];
+    curiNode [ label="CURI" ];
+
+    equip [ label="Equipment Derived\nClass" URL="\ref curi::plugins::equipment" ];
+    equipCtrl [ label="Callback access\nClass" URL="\ref curi::plugins::equipment_controller" ];
+
+    comm [ label="Communication Derived\nClass" URL="\ref curiProtocols" ];
+    port [ label="Communication\nPort" ];
+    robot [ label="phemu Prober/Handler\nEmulator Program" ];
+}
+\enddot
+
+\par test_curi
+Also in contrast to the \ref SimEquip equipment, the \ref test_curiProgram "test_curi program" 
+emulates the test system and sends test starts to the equipment.
+\dot
+digraph curiTestCURIModel {
+    label = "test_curi Software Diagram";
+    labelloc=t;
+
+    size = "5.0,5.0";
+    node [fontname=Helvetica, fontsize=16];
+
+    testerOS -> curiNode -> testerOS;
+
+    curiNode -> equip -> equipCtrl -> curiNode;
+
+    curiNode -> comm -> curiNode;
+
+    comm -> port -> comm;
+    
+    robot -> port -> robot;
+    
+    { rank = same; equip; equipCtrl; }
+
+    testerOS [ label="test_curi\nProgram" URL="\ref test_curiProgram" ];
+    curiNode [ label="CURI" ];
+
+    equip [ label="Equipment Derived\nClass" URL="\ref curi::plugins::equipment" ];
+    equipCtrl [ label="Callback access\nClass" URL="\ref curi::plugins::equipment_controller" ];
+
+    comm [ label="Communication Derived\nClass" URL="\ref curiProtocols" ];
+    port [ label="Communication\nPort" ];
+    robot [ label="Robot" ];
+}
+\enddot
+
+*/

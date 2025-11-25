@@ -1,0 +1,243 @@
+<?xml version="1.0"?>
+<TaskDescription>
+    <Group Name="VbpChecker">
+		<Attribute>Check</Attribute>
+        <ExtName>VBP Checker</ExtName>
+        <Description>Task data for diag SUTs</Description>
+        <Parent>Root</Parent>
+		<Class>StandardDiagTask</Class>
+		<Library>libsystem.so</Library>
+        <Order>12</Order>
+        <HWType>PHX_VBP</HWType>
+        <STDF>vbp_ck</STDF>
+		<!-- SPR 140448 Loadboard attribute a hack to make VBP run first -->
+		<Loadboard>Removed</Loadboard>
+    </Group>
+
+	<Task Name="VbpChecker.Board_ID">
+		<ExtName>Board ID</ExtName>
+		<Description>Displays the board ID</Description>
+		<Parent>VbpChecker</Parent>
+		<Attribute>Check,Mandatory</Attribute>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+	</Task>
+
+    <Group Name="VbpChecker.CommonTests">
+	<ExtName>VBP Common Instrument Checker</ExtName>
+	<Description>Checker tasks common to all instruments</Description>
+	<Parent>VbpChecker</Parent>
+    <Parameter Name="CommonTestForThc">
+       <Type>Int</Type>
+       <Value>1</Value>
+    </Parameter>
+	<Order>1</Order>
+	<Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+    <Task Name="VbpChecker.CommonTests.Data_Seq_Mem_Test">
+	<ExtName>Data Sequencer Memory Chk</ExtName>
+	<Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer SDRAM</Description>
+	<Parent>VbpChecker.CommonTests</Parent>
+	<Order>3</Order>
+	<Attribute>RegTest</Attribute>
+	<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+    </Task>
+
+
+	<Task Name="VbpChecker.CommonTests.Cpi_LoadPort_Test">
+		<Parent>VbpChecker.CommonTests</Parent>
+		<ExtName>Cpi Load Port Chk</ExtName>
+		<Description>Test to verify connections between the THCTL and the CPI programming on the instrument</Description>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+	</Task>
+
+    <Task Name="VbpChecker.CommonTests.Temp_Sensor_Test">
+	<ExtName>Temperature Sensor Chk</ExtName>
+        <Description>Test to verify operation of the on-board temperature sensors</Description>
+	<Parent>VbpChecker.CommonTests</Parent>
+	<Order>20</Order>
+        <Limits Name="TemperatureReadingLimit">
+            <Type>Float</Type>
+            <Expect>35.0</Expect>
+            <LowLimit>15.0</LowLimit>
+            <HighLimit>55.0</HighLimit>
+        </Limits>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+    </Task>
+
+    <!-- Task Name="VbpChecker.CommonTests.Dma_Burst_Test">
+	<ExtName>DMA Burst Write/Read Chk</ExtName>
+        <Description>Test to verify DMA burst write and read</Description>
+		<Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dma_Burst_Test</Value> </Parameter>
+	<Parent>VbpChecker.CommonTests</Parent>
+	<Order>60</Order>
+    <Parameter Name="DCV_CHAR_PARAM_LIST">
+        <Type>String</Type> 
+        <Value>AddrSeed,Verbose</Value> 
+    </Parameter>
+    <Parameter Name="AddrSeed">
+        <Type>Int</Type>
+        <Value>-1</Value>
+    </Parameter>
+    <Parameter Name="Verbose">
+        <Type>Int</Type>
+        <Value>0</Value>
+    </Parameter>    
+    </Task-->
+
+    <Group Name="VbpChecker.VThctl_Checker_Tasks">
+	<ExtName>VBP Instrument Checker</ExtName>
+	<Description>Top level group for VBP checker</Description> 
+        <Library>vbp_DCV.so</Library>
+	<Parent>VbpChecker</Parent>
+	<Order>2</Order>
+    </Group>
+
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.VTHCTL_Internal_Event_Bus_Test">
+        <ExtName>Internal Event Bus Chk</ExtName>
+        <Description>Test to verify the event bus connection between the CPI and the instrument FPGA</Description>
+        <Class>VTHCTL_Internal_Event_Bus_Test</Class>
+        <Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+        <Order>5</Order>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>VTHCTL_Internal_Event_Bus_Test</Value> </Parameter>
+    </Task>
+
+	<Task Name="VbpChecker.VThctl_Checker_Tasks.PowerMonitorTest">
+		<ExtName>Power Monitor Chk</ExtName>
+		<Description>Test to verify operation of the power monitor circuit</Description>
+    <Class>VTHCTL_PowerMonitor</Class>
+    <Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+		<Order>10</Order>
+		<Limits Name="P3V3">  <Type>Float</Type> <Expect>3.30</Expect> <LowLimit>2.97</LowLimit> <HighLimit>3.63</HighLimit> </Limits>
+		<Limits Name="P1V2">  <Type>Float</Type> <Expect>1.20</Expect> <LowLimit>1.08</LowLimit> <HighLimit>1.32</HighLimit> </Limits>
+		<Limits Name="P5V">   <Type>Float</Type> <Expect>5.00</Expect> <LowLimit>4.50</LowLimit> <HighLimit>5.50</HighLimit> </Limits>
+		<Limits Name="P0V9">  <Type>Float</Type> <Expect>0.90</Expect> <LowLimit>0.81</LowLimit> <HighLimit>0.99</HighLimit> </Limits>
+		<Limits Name="P2V5">  <Type>Float</Type> <Expect>2.50</Expect> <LowLimit>2.25</LowLimit> <HighLimit>2.75</HighLimit> </Limits>
+		<Limits Name="P1V8">  <Type>Float</Type> <Expect>1.80</Expect> <LowLimit>1.62</LowLimit> <HighLimit>1.98</HighLimit> </Limits>
+		<Limits Name="P1V5">  <Type>Float</Type> <Expect>1.50</Expect> <LowLimit>1.35</LowLimit> <HighLimit>1.65</HighLimit> </Limits>
+		<Limits Name="P1V1">  <Type>Float</Type> <Expect>1.10</Expect> <LowLimit>0.99</LowLimit> <HighLimit>1.21</HighLimit> </Limits>
+	</Task>
+
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.RegiterTestTask">
+        <ExtName>Register Chk</ExtName>
+        <Description>This test check the ability to read and write all board registers.</Description>
+        <Class>ThRegTestTask</Class>
+        <Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+        <Order>20</Order>
+        <Attribute>RegTest</Attribute>
+    </Task>
+
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.FanSpeedTask">
+        <ExtName>Fan Speed Chk</ExtName>
+        <Description>This test is used to check fan is under normal operation, it also check whether fan can reach the expected speed.</Description>
+        <Class>ThFanSpeedTask</Class>
+        <Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+        <Order>40</Order>
+        <Limits Name="ServoFanSpeedLimit0"> <Type>Float</Type> <Expect>2812.5</Expect> <LowLimit>2250.0</LowLimit> <HighLimit>3375.0</HighLimit> </Limits>
+        <Limits Name="ServoFanSpeedLimit1"> <Type>Float</Type> <Expect>2670.0</Expect> <LowLimit>2137.5</LowLimit> <HighLimit>3202.5</HighLimit> </Limits>
+        <Limits Name="ServoFanSpeedLimit2"> <Type>Float</Type> <Expect>2561.3</Expect> <LowLimit>2047.5</LowLimit> <HighLimit>3075.0</HighLimit> </Limits>
+       
+    </Task>
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.EventBusTask">
+        <ExtName>Event Bus Chk</ExtName>
+        <Description>This test is used to check event bus connectivity within the bucket.</Description>
+        <Class>ThEventBusTask</Class>
+        <Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+        <Order>50</Order>
+    </Task>
+
+   <Task Name="VbpChecker.VThctl_Checker_Tasks.PlxEepromConfig">
+        <ExtName>PLX EEPROM Config Chk</ExtName>
+        <Description>Check to see if the PLX config EEPROM data matches the data in the tester config file (/opt/ltx_nic/pwrup/pci_config).  If not, update the EEPROM.  This test should never fail.</Description>
+        <Class>TestPlxEepromConfig</Class>
+        <Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+        <Order>120</Order>
+    </Task>
+
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.SDU_Ref_Clock_Check">
+        <ExtName>Reference clock status Chk</ExtName>
+	<Description>Test to verify that the VTHCTL is receiving propre reference clocks from the backplane</Description>
+	<Class>VTHCTL_Ref_Clock_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>125</Order>
+    </Task>
+
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.VTHCL_CBIT_Check">
+        <ExtName>DUT Board CBIT Functional Chk</ExtName>
+	<Description>Test to verify that the VBP CBITs are functioning properly</Description>
+	<Class>VTHCTL_CBITs_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>130</Order>
+    </Task>
+
+    <Task Name="VbpChecker.VThctl_Checker_Tasks.VTHCL_DUT_Power_Check">
+        <ExtName>DUT Board Power Supply Chk</ExtName>
+	<Description>Test to verify that the Vthctl DUT board utility supplies are functioning properly</Description>
+	<Class>VTHCTL_DUT_Utility_PS_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>140</Order>
+	<Limits Name="SDUP5V_LIM">
+	    <Type>Float</Type>
+	    <Expect>5.0</Expect>
+	    <LowLimit>4.0</LowLimit>
+	    <HighLimit>6.0</HighLimit>
+	</Limits>
+	<Limits Name="SDUP15V_LIM">
+	    <Type>Float</Type>
+	    <Expect>15.0</Expect>
+	    <LowLimit>12.0</LowLimit>
+	    <HighLimit>18.0</HighLimit>
+	</Limits>
+	<Limits Name="SDUN15V_LIM">
+	    <Type>Float</Type>
+	    <Expect>-15.0</Expect>
+	    <LowLimit>-18.0</LowLimit>
+	    <HighLimit>-12.0</HighLimit>
+	</Limits>
+    </Task>
+
+    <Task Name="VThctl_Checker_Tasks.VTHCL_Event_Bus_Check">
+        <ExtName>DUT board event bus Chk</ExtName>
+	<Description>Test to verify the functionality of the DUT board event bus.</Description>
+	<Class>VTHCTL_DUT_Event_Bus_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>150</Order>
+    </Task>
+
+
+    <Task Name="VThctl_Checker_Tasks.VTHCL_DUT_Status_Check">
+        <ExtName>DUT board status signal Chk</ExtName>
+	<Description>Test to verify the functionality of the DUT board status signals.</Description>
+	<Class>VTHCTL_DUT_Status_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>160</Order>
+    </Task>
+    <Task Name="VThctl_Checker_Tasks.VTHCL_DUT_I2C_Bus_Check">
+        <ExtName>DUT board I2C bus Chk</ExtName>
+	<Description>Test to verify functionality of DUT board I2C Bus outputs</Description>
+	<Class>VTHCTL_DUT_I2C_Bus_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>170</Order>
+    </Task>
+    <Task Name="VThctl_Checker_Tasks.VTHCL_DUT_SPI_Bus_Check">
+        <ExtName>DUT board SPI Chk</ExtName>
+	<Description>Test to verify </Description>
+	<Class>VTHCTL_DUT_SPI_Bus_Test</Class>
+	<Parent>VbpChecker.VThctl_Checker_Tasks</Parent>
+	<Order>180</Order>
+    </Task>
+
+    <Task Name="VbpChecker.VThctl_Cleanup_Task">
+        <ExtName>Cleanup</ExtName>
+        <Description></Description>
+        <Class>ThCleanUpTask</Class>
+        <Parent>VbpChecker</Parent>
+        <Library>vbp_DCV.so</Library>
+		<Attribute>Mandatory</Attribute>
+        <Order>3</Order>
+    </Task>
+
+</TaskDescription>

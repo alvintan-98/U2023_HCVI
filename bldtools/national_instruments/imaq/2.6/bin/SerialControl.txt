@@ -1,0 +1,160 @@
+A consistent, known API for asynchronous serial reading and
+writing allows camera vendors to write a framegrabber
+independent, camera specific configuration utility. The
+following API offers a solution for camera vendors which
+should be easily implemented by all framegrabber manufacturers
+regardless of how the asynchronous serial communication is
+actually implemented.
+
+All framegrabbers provide a dll named clser***.dll, where
+*** is specific to the framegrabber vendor. Within that dll,
+there are four functions:
+
+clSerialInit
+	initialize the serial communication for a
+	specific board 
+clSerialRead
+	read bytes from the camera
+clSerialWrite
+	write bytes to the camera
+clSerialClose
+	close the serial communication
+
+The following header file shows the prototypes for these
+four functions. The *** should be replaced with the vendor
+specific string as described above.
+
+--- clser***.h ---
+
+#ifndef _CLSER***_H_
+#define _CLSER***_H_
+
+#ifndef CLSER***EXPORT
+   #define CLSER***EXPORT __declspec(dllimport)
+#endif
+
+#ifndef CLSER***CC
+   #define CLSER***CC __cdecl
+#endif
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+
+
+/* clSerialInit
+
+   This function initializes the device referred to by serialIndex, and
+   returns a pointer to an internal serial reference structure.
+
+   Parameters:
+      serialIndex:   input parameter
+                     serialIndex is a zero-based-index value.  If there are n
+                     serial devices in the system that is supported by this
+                     library, then serialIndex have the range of 0 to (n-1).
+                     The order of the serial devices is vendor-specific.
+      serialRefPtr:  output parameter
+                     Upon a successful call, a pointer to the vendor-specific
+                     reference to the current serial session will be put into
+                     the value pointed to by serialRefPtr.
+
+   Return value:     a vendor-specific error value that follows the following convention:
+                     negative value:   indicates fatal error
+                     zero:             indicates success
+                     positive value:   indicates warning
+*/
+CLSER***EXPORT int CLSER***CC
+clSerialInit(unsigned long serialIndex, void** serialRefPtr);
+
+/* clSerialRead
+
+   This function reads the serial device referenced by serialRef.
+
+   Parameters:
+      serialRef:     input parameter
+                     This is the value obtained from clSerialInit function
+      buffer:        output parameter
+                     buffer should point to a user-allocated buffer.
+                     Upon a successful call, buffer will contain the data
+                     read from the serial device.
+      bufferSize:    input-output parameter
+                     As an input parameter, bufferSize should contain the
+                     buffer size to indicate the maximum number of bytes that
+                     the buffer can accomodate.
+                     Upon a successful call, the bufferSize will contain the
+                     number of bytes that was read successfully from the
+                     serial device.
+      serialTimeout: input parameter
+                     serialTimeout indicates the timeout in miliseconds
+
+   Return value:     a vendor-specific error value that follows the following convention:
+                     negative value:   indicates fatal error
+                     zero:             indicates success
+                     positive value:   indicates warning
+*/
+CLSER***EXPORT int CLSER***CC 
+clSerialRead(void* serialRef, char* buffer,
+	     unsigned long* bufferSize,
+	     unsigned long serialTimeout);
+
+/* clSerialWrite
+
+   This function writes data in buffer to the serial device referenced by
+   serialRef.
+
+   Parameters:
+      serialRef:     input parameter
+                     This is the value obtained from clSerialInit function
+      buffer:        input parameter
+                     buffer contains data to write to the serial port
+      bufferSize:    input-output parameter
+                     As an input parameter, bufferSize should contain the
+                     number of bytes of data in the buffer to write to the
+                     serial device.
+                     Upon a successful call, the bufferSize will contain the
+                     number of bytes that was written successfully to the
+                     serial device.
+      serialTimeout: input parameter
+                     serialTimeout indicates the timeout in miliseconds
+
+   Return value:     a vendor-specific error value that follows the following convention:
+                     negative value:   indicates fatal error
+                     zero:             indicates success
+                     positive value:   indicates warning
+*/
+CLSER***EXPORT int CLSER***CC 
+clSerialWrite(void* serialRef, char* buffer, unsigned long* bufferSize,
+	      unsigned long serialTimeout);
+
+/* clSerialClose
+
+   This function closes the serial device and cleans up resources associated
+   with serialRef. Upon returning, serialRef is no longer usable.
+
+   Parameters:
+      serialRef:     input parameter
+                     This is the value obtained from clSerialInit function to
+                     clean up.
+*/
+CLSER***EXPORT void CLSER***CC 
+clSerialClose(void* serialRef);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
+
+  
+
+For a camera vendor to use this API, they would have to
+load all dlls with the name clser*.dll on the system, and
+provide a method for the user to select which vedor's board
+they are currently attached to. Note that if there was just
+a single dll name, a user could not have multiple vendors'
+driver software installed at the same time. Then the camera
+vendor uses LoadLibrary and GetProcAddress to find these
+functions. The camera vendor's application would provide
+a means for the user to select a particular framegrabber,
+and then use clSerialRead and clSerialWrite to communicate
+with the camera attached to this board.

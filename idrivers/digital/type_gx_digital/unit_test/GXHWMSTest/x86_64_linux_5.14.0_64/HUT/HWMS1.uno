@@ -1,0 +1,34 @@
+Unison:U1.0:S4.1;
+Pattern HWMS1 {
+Type Logic;
+PinList = "AllPins";
+PinUsage "AllPins" = GX;
+AliasMap LTXC_DigMap;
+Default WaveformTable T0;
+
+/* PPPPPP PPPPPP */
+/* 000000 000000 */
+/* 016723 016722 */
+/* 004488 115599 */
+
+  *111111 XXXXXX*; <RPT 19>
+  *111111 XXXXXX*; <FAIL_SEQF>
+$LoopH
+  *111111 XXXXXX*; <CLOOPA 40>
+  *111111 XXXXXX*; <RESETFLAG(SEQF)>
+  *111111 HHHHHH*;			"test for LJC high"
+  *111111 XXXXXX*; <RPT 50>
+  *111111 XXXXXX* T1;			"slide tester by 12ns"
+  *111111 XXXXXX*;
+  *111111 XXXXXX*; <CENDLOOPA SEQF>
+$LoopL
+  *111111 XXXXXX*; <CLOOPA 40>
+  *111111 XXXXXX*; <RESETFLAG(SEQF)>
+  *111111 LLLLLL*;			"test for LJC low"
+  *111111 XXXXXX*; <RPT 50>
+  *111111 XXXXXX* T1;			"slide tester by 12ns"
+  *111111 XXXXXX*; <CENDLOOPA SEQF>
+  *111111 XXXXXX*; <FAIL_ON>
+  *111111 XXXXXX*; <RPT 20>
+  *111111 XXXXXX*; 
+}

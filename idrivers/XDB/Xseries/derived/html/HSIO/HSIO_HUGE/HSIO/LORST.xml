@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="LORST">
+    <segment>
+      HSIO_HUGE
+    </segment>
+    <page>
+      HSIO
+    </page>
+    <address>
+      0xE0B28010
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      LODI Master reset register                         
+          LODI_RESET register gives diagnostic control of the resets in Lodi10.
+          1. por (bit-0): Writing a 1 to this bit forces a diagnostic power on reset.
+          All areas of Lodi's jitter generator block are reset by this bit.
+          2. jg_reset (bit-1): Writing a 1 resets all jitter generator RAM registers.
+          3. other_reset (bit-3): Writing a 1 to this bit resets all registers except
+          those already listed in items 1 - 2.
+          Reset Control:                  none
+          REG:  LOTXOOBCTL  FMT004-358
+          BUS: 24 32
+          BBA:  0020
+          NAME: Transmitter out of band mode control resister
+          DATA:
+          1  0    OOBC               Out of band (TERM) control: Note 1.
+          p   2  2  w DINH_ON_WE         Set this field to modify DINH_ON field.
+          5  3    LVLCTL             Level shift control: Note 2.
+          p   6  6  w LVL_SHIFT_WE       Set this field to modify LVL_SHIFT field.
+          NOTES:
+          LODI_TX_OOBCTRL register controls Transmitter Out of band and level shift logic.
+          1. dinh_on (bit-1), dinh_en (bit-0): These fields select out of band conditions
+          as shown in Transmitter Out of Band Table. When dinh_on is disabled, dinh_en
+          field signal is to allow TERM_P/N signal to select either out of band mode
+          or termination to drive high. Below is logic table for out of band
+          conditions. Default value is 0x01 for these fields. Please note that vis is
+          a negative reference voltage (vih + vis &amp;lt; vih).
+          Table: Transmitter Out of band Logic
+          =====================================
+          dinh_on dinh_en TERM_p/n  DATA_p/n      TX_p            TX_n
+          ======= ======= ========  ========      =============   ============
+          0       0       X         L/H           vih + vis       vih
+          0       0       X         H/L           vih             vih + vis
+          0       1       L/H       L/H           vih + vis       vih
+          0       1       L/H       H/L           vih             vih + vis
+          0       1       H/L       X             vih             vih
+          1       X       X         X             vih             vih
+          2. pshifton (bit-5), mshifton (bit-4), shiftpol (bit-3): These fields controls
+          vshift_p/n level shift currents to be used on out of band conditions as
+          shown in Transmitter Level Shift Logic Table. The pshifton and mshifton
+          fields are for selecting static or dynamic level shift mode. The shiftpol
+          field selects polarity of TERM_p/n signal for controlling dynamic level
+          shift mode. Amount of level shift is determined as a table below. In order
+          to disable level shift, analog references (vshift_p/n) should be set to zero.
+          Table: Transmitter Level Shift Logic
+          =====================================
+          pshift  shift   TERM    SHIFT      mshift  shift   TERM    SHIFT
+          on      pol     _p/n    on TX_p    on      pol     _p/n    on TX_n
+          =====   =====   ====    ========   =====   =====   =====   =======
+          1       -       -       vshift_p   1       -       -       vshift_n
+          0       1       H/L     0          0       1       H/L     0
+          0       1       L/H     vshift_p   0       1       L/H     vshift_n
+          0       0       H/L     vshift_p   0       0       H/L     vshift_n
+          0       0       L/H     0          0       0       L/H     0
+          HW_RESET: 0x01
+          SW_INIT: 0x01
+    </register_description>
+    <bit_field name="PR" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        POR reset: Note 1.
+      </field_description>
+    </bit_field>
+    <bit_field name="JR" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Jitter generator RAM reset: Note 2.
+      </field_description>
+    </bit_field>
+    <bit_field name="OR" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Reset others: Note 3.
+      </field_description>
+    </bit_field>
+    <format name="FMT004-357">
+    </format>
+  </register>

@@ -1,0 +1,82 @@
+Unison:U0.2:S4.3;
+
+Pattern DP_Pattern1 {
+Type Logic;
+
+PinList = "DP_AllPins";
+PinUsage  "DP_AllPins" = D96;
+PinUsage  "DP_AllPins" = GX;
+
+AliasMap LTXC_DigMap;
+Default WaveformTable WFT0;
+Default Vector  *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+
+Comment = "
+                 -------- -------- -----------------
+                 DP_PinsA DP_PinsB DP_PinsC DP_PinsD
+                 -------- -------- -----------------
+                 PPPPPPPP PPPPPPPP PPPPPPPP PPPPPPPP
+                 AAAAAAAA BBBBBBBB CCCCCCCC DDDDDDDD
+                 00000000 00000000 00000000 00000000
+                 01234567 01234567 01234567 01234567
+                 -------- -------- -----------------
+                 Input    Output   Input    Output  
+                 -------- -------- -----------------
+                 X1       X1       X1       X1      
+                 -------- -------- -----------------
+";
+
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *01010101 LHLHLHLH 01010101 LHLHLHLH*;
+                *10101010 HLHLHLHL 10101010 HLHLHLHL*;
+                *10101010 HLHLHLHL 10101010 HLHLHLHL*;
+                *01010101 LHLHLHLH 01010101 LHLHLHLH*;
+                *10000000 HLLLLLLL 01111111 LHHHHHHH*; <LOOPA 100>
+                *01000000 LHLLLLLL 10111111 HLHHHHHH*;
+                *00100000 LLHLLLLL 11011111 HHLHHHHH*;
+                *00010000 LLLHLLLL 11101111 HHHLHHHH*;
+                *00001000 LLLLHLLL 11110111 HHHHLHHH*;
+                *00000100 LLLLLHLL 11111011 HHHHHLHH*;
+                *00000010 LLLLLLHL 11111101 HHHHHHLH*;
+                *00000001 LLLLLLLH 11111110 HHHHHHHL*;
+                *00000010 LLLLLLHL 11111101 HHHHHHLH*;
+                *00000100 LLLLLHLL 11111011 HHHHHLHH*;
+                *00001000 LLLLHLLL 11110111 HHHHLHHH*;
+                *00010000 LLLHLLLL 11101111 HHHLHHHH*;
+                *00100000 LLHLLLLL 11011111 HHLHHHHH*;
+                *01000000 LHLLLLLL 10111111 HLHHHHHH*; <ENDLOOPA>
+                *10000000 HLLLLLLL 01111111 LHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+                *11111111 HHHHHHHH 11111111 HHHHHHHH*;
+                *00000000 LLLLLLLL 00000000 LLLLLLLL*;
+}

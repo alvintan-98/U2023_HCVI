@@ -1,0 +1,158 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="TH_DC_S3CSR">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      DC_CAL
+    </page>
+    <address>
+      0x45C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DCCAL Sequence 3 CSR: Range Selection                           
+          For the flow diagrams that require DAC updates the sequence used by software shall be:
+          1. Update DAC to 0  (as of 4/13/10 actually 0.1%) and wait for the DAC settling to complete
+          2. Request configuration from Sequencer and wait for busy to be removed
+          3. Update DAC to desired value and wait for the DAC settling to complete
+          To change the relays/switches in this CSR, a write to CFGREQ is expected.
+          * This will sequence the realays/switches "slowly" as described in Figure 12 "DCCAL Range Selection" on page 13.
+          * The DATCUR and CFGCUR fields will be updated "slowly" as the relays/switches are changed
+          * DATFRC may be out of date
+          A backdoor method to change the relays/switches in this CSR can be made with a write to DATFRC.
+          * This option should be used with care as the long term reliability of some relays may be compromised.
+          * This option creates a system error in the Error! Reference source not found. as it is intended for internal debug only use.
+          * The relays/switches will be changed immediately and the DATCUR field will be updated immediately
+          * CFGCUR will immediately be update to Config 0.
+          * CFGREQ may be out of date
+          CALBUS_RST has no effect on this sequence.
+    </register_description>
+    <bit_field name="DATCUR" column="1">
+      <bit_mask>
+        0x0F000000
+      </bit_mask>
+      <bitrange>
+        27:24
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Status of current value driven to switches/relays:
+            bit27: DCCAL_M_IRNG2
+            bit26: DCCAL_M_IRNG1
+            bit25: DCCAL_M_IRNG0
+            bit24: DCCAL_S_OAFDBK (Wired OR with SEQ1,2,3) (1=close, 0=open)
+      </field_description>
+    </bit_field>
+    <bit_field name="CFGCUR" column="1">
+      <bit_mask>
+        0x00700000
+      </bit_mask>
+      <bitrange>
+        22:20
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Status of current Config state in
+            0: 10uA Range (default Power-up State)
+            1: 100uA Range
+            2: 1mA Range
+            3:  10mA Range
+            4:  100mA Range
+            5-7: Illegal
+      </field_description>
+    </bit_field>
+    <bit_field name="CFGREQ_WE" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="CFGREQ" column="1">
+      <bit_mask>
+        0x00007000
+      </bit_mask>
+      <bitrange>
+        14:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing to bits requests config state:
+            0: 10uA Range (default Power-up State)
+            1: 100uA Range
+            2: 1mA Range
+            3:  10mA Range
+            4:  100mA Range
+            5-7: Illegal
+      </field_description>
+    </bit_field>
+    <bit_field name="DATFRC_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="DATFRC" column="1">
+      <bit_mask>
+        0x0000000F
+      </bit_mask>
+      <bitrange>
+        3:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing to bits override config state with the following data
+            Writes to these bits may cause hardware damage - no timing used!
+            Config State will be set to IRNG specified by force
+            bit3: DCCAL_M_IRNG2
+            bit2: DCCAL_M_IRNG1
+            bit1: DCCAL_M_IRNG0
+            bit0: DCCAL_S_OAFDBK (Wired OR with SEQ1,2,3) (1=close, 0=open)
+      </field_description>
+    </bit_field>
+  </register>

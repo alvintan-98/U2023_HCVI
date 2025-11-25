@@ -1,0 +1,174 @@
+
+    -- ===============================
+    -- OVER VOLTAGE THRESHOLD @ CELL 3
+    -- ===============================
+
+    -- no fault
+    set vi16 chan <:C3:> to fv (3.0 * (vdd_val / 12.0)) measure i max 10ua clamp imax 10ua imin -10ua smallcap
+    wait(10ms)
+    measure ovi i on chan <:CD:> into cd_pin_level
+
+    -- +++++++++
+    -- search up
+    -- +++++++++
+    counter = 0
+    cell_v = (((2.0/12.0)*vdd_val) + ov_thresh_ideal) - 20mV   -- this makes Cell 3 = around 4.78V     
+
+    while  (cd_pin_level[1] > 0uA) do      -- while CD pin is sinking current, search up
+
+        set vi16 chan <:C3:> to fv cell_v measure i max 10ua clamp imax 10ua imin -10ua smallcap
+        wait (10ms) -- (2ms) to improve repeatability
+        measure ovi i on chan <:CD:> into cd_pin_level
+    
+        cell_v = cell_v + vth_step
+        counter = counter + 1
+    
+        if (counter = max_count) then
+            break
+        end_if
+    
+    end_while
+
+
+    -- added 12/01/09 by Rick V. for Pass 4 material
+    -- =====================================================================================================
+    -- *** DO THIS BEFORE THE WATCHDOG TIMER ENDS IN 4SEC FROM THE TIME A FAULT OCCURRED  
+    -- measure ALRM_OUT frequency 
+
+    -- set CD to 1.4V to accelerate ALRMOUT turning off, instead of waiting for the ~4sec watchdog timer
+    set ovi chan <:CD:> to fv 1.4V measure i max 150uA clamp imax 150uA imin -150uA
+
+    counter = 0
+    tmu_tflag = false   -- initialize
+    while not(tmu_tflag) do
+        start digital tmu fx1
+        wait(10ms)
+        read digital tmu ALRM_OUT fx1 measurements into freq_alrm_out
+        wait for digital tmu fx1 timeout 2.5ms into tmu_tflag  -- about 10 cycles of the signal being measured
+
+        -- bail out 
+        counter = counter + 1
+        if (counter = max_count) then
+            break
+        end_if
+    end_while
+
+    -- return CD pin to 0.6V
+    set ovi chan <:CD:> to fv 0.6V measure i max 150uA clamp imax 150uA imin -150uA
+    
+    if tmu_tflag then   -- force value to 0Hz since the ALRM freq is NOT present
+        freq_alrm_out = 0.0
+    end_if
+    
+    -- datalog ALRMOUT zero freq
+    
+    -- =====================================================================================================
+
+
+    -- connect Cell 3
+    close_relays(<:K46C, K47D:>)
+    wait (20ms)
+    v_thresh_hi = float(1.0*Measure_HP3458A_volts(18, 1))
+    -- disconnect Cell 3
+    open_relays(<:K46C, K47D:>)
+
+
+    -- datalog OverVoltage Threshold Hi
+    test_value v_thresh_hi with v3_thresh_hi_test
+
+
+    -- +++++++++++
+    -- search down
+    -- +++++++++++
+
+    -- added 12/01/09 by Rick V. for Pass 4 material
+    -- CYCLE FROM NO-FAULT TO FAULT TO RESET THE DUT
+    -- =====================================================================================================
+
+    -- no fault
+    set vi16 chan <:C3:> to fv ((3.0/12.0)*vdd_val) measure i max 10ua clamp imax 10ua imin -10ua smallcap
+    wait(10ms)
+    measure ovi i on chan <:CD:> into cd_pin_level  -- must be > 0uA (POSITIVE current), sanity check during debug, no need to datalog
+
+    -- then fault
+    cell_v = (((2.0/12.0)*vdd_val) + ov_thresh_ideal) + 20mV   -- this makes Cell 3 = around 4.82V , ensuring a fault    
+    set vi16 chan <:C3:> to fv cell_v measure i max 10ua clamp imax 10ua imin -10ua smallcap
+    wait (10ms)
+    measure ovi i on chan <:CD:> into cd_pin_level  -- must be < 0uA (NEGATIVE current), sanity check during debug, no need to datalog
+    -- =====================================================================================================
+
+--     counter = 0
+--     cell_v = (((2.0/12.0)*vdd_val) + v_thresh_hi[1]) - 275mV   -- this makes Cell 3 = around 4.525V     
+-- 
+--     while  (cd_pin_level[1] < 0uA) do      -- while CD pin is sourcing current, search down
+-- 
+--         set vi16 chan <:C3:> to fv cell_v measure i max 10ua clamp imax 10ua imin -10ua smallcap
+--         wait (10ms) -- (2ms) to improve repeatability
+--         measure ovi i on chan <:CD:> into cd_pin_level
+--     
+--         cell_v = cell_v - vth_step
+--         counter = counter + 1
+--     
+--         if (counter = max_count) then
+--             break
+--         end_if
+--     
+--     end_while
+
+
+    -- added 12/01/09 by Rick V. for Pass 4 material
+    -- =====================================================================================================
+
+    cell_v = (((2.0/12.0)*vdd_val) + v_thresh_hi[1]) - 250mV   -- this makes Cell 3 = around 4.55V     
+    counter = 0
+    tmu_tflag = true   -- initialize
+    
+    while tmu_tflag do
+    
+        set vi16 chan <:C3:> to fv cell_v measure i max 10ua clamp imax 10ua imin -10ua smallcap
+        wait (10ms) -- (2ms) to improve repeatability
+        
+        start digital tmu fx1
+        wait(10ms)
+        read digital tmu ALRM_OUT fx1 measurements into freq_alrm_out
+        wait for digital tmu fx1 timeout 2.5ms into tmu_tflag  -- about 10 cycles of the signal being measured
+
+        cell_v = cell_v - vth_step
+        
+        -- bail out 
+        counter = counter + 1
+        if (counter = max_count) then
+            break
+        end_if
+        
+    end_while
+    
+    -- datalog ALRMOUT non-zero freq
+
+
+    -- =====================================================================================================
+
+
+    -- connect Cell 3
+    close_relays(<:K46C, K47D:>)
+    wait (20ms)
+    v_thresh_lo = float(1.0*Measure_HP3458A_volts(18, 1))
+    -- disconnect Cell 3
+    open_relays(<:K46C, K47D:>)
+
+    -- datalog OverVoltage Threshold Lo
+    test_value v_thresh_lo with v3_thresh_lo_test
+
+    -- set Cell 3 back to nominal
+    set vi16 chan <:C3:> to fv (3.0 * (vdd_val / 12.0)) measure i max 10ua clamp imax 10ua imin -10ua smallcap
+    wait(5ms)
+
+
+    -- ==================
+    -- compute hysteresis
+    -- ==================
+    v3_hyst = v_thresh_hi - v_thresh_lo
+
+    -- datalog VTH3 Hysteresis
+    test_value v3_hyst with v3_hyst_test
+

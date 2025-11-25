@@ -1,0 +1,119 @@
+//{{NO_DEPENDENCIES}}
+// Microsoft Developer Studio generated include file.
+// Used by fasim2.rc
+//
+#define IDD_STAYONTOP                   4
+#define IDD_ABOUTBOX                    100
+#define IDR_MAINFRAME                   128
+#define IDR_FASIM2TYPE                  129
+#define IDD_SESSIONLOG                  132
+#define IDD_SESSIONLOG_VIEW             133
+#define IDD_PAGE_1                      134
+#define IDD_PAGE_3                      135
+#define IDD_PAGE_2                      136
+#define IDD_MSGEDITOR                   137
+#define IDB_BUTTONS                     139
+#define IDR_CHILDICON                   142
+#define IDD_SMARTCONSOLE_VIEW           143
+#define IDD_DIALOG_LOG_OPTIONS          147
+#define IDR_MENUPOPUP                   148
+#define IDC_RICHEDIT1                   1002
+#define IDC_EDIT_BUF_SIZE               1003
+#define IDC_EDIT_MSG                    1004
+#define IDC_EDIT_T6                     1005
+#define IDC_IPADDRESS1                  1006
+#define IDC_LIST_COMMANDS               1007
+#define IDC_EDIT_CA                     1007
+#define IDC_EDIT_CMDNAME                1008
+#define IDC_EDIT_CMDDESC                1009
+#define IDC_BUTTON_ADD                  1010
+#define IDC_BUTTON_EDIT                 1011
+#define IDC_BUTTON_DELETE               1012
+#define IDC_BUTTON_PRM_ADD              1013
+#define IDC_BUTTON_PRM_EDIT             1014
+#define IDC_BUTTON_PRM_DEL              1015
+#define IDC_APPLY                       1016
+#define IDC_EDIT_ID                     1019
+#define IDC_EDIT_PORT                   1020
+#define IDC_EDIT_T3                     1021
+#define IDC_EDIT_T5                     1022
+#define IDC_EDIT_VECTOR_SIZE            1023
+#define IDC_COMBO_LOG_TYPES             1028
+#define IDC_BUTTON_CHANGE               1030
+#define IDC_STATIC_SAMPLE               1031
+#define IDC_BUTTON1                     1032
+#define IDC_BUTTON_COPY                 1032
+#define IDC_CHECK_INFO                  1033
+#define IDC_CHECK_PERR                  1034
+#define IDC_CHECK_DI01                  1035
+#define IDC_CHECK_DI03                  1036
+#define IDC_CHECK_DI04                  1037
+#define IDC_CHECK_DI06                  1038
+#define IDC_CHECK_DI07                  1039
+#define IDC_CHECK_DI08                  1040
+#define IDC_CHECK_DI09                  1041
+#define IDC_CHECK_DATE                  1042
+#define IDC_CHECK_TIME                  1043
+#define IDC_CHECK_FROM                  1044
+#define IDC_CHECK_TYPE                  1045
+#define IDC_BUTTON_PAUSE                1050
+#define IDC_BUTTON_OPTIONS              1052
+#define IDC_STATIC_INFO                 1054
+#define IDC_STATIC_PERR                 1055
+#define IDC_STATIC_DI01                 1056
+#define IDC_STATIC_DI03                 1057
+#define IDC_STATIC_DI04                 1058
+#define IDC_STATIC_DI06                 1059
+#define IDC_STATIC_DI07                 1060
+#define IDC_STATIC_DI08                 1061
+#define IDC_STATIC_DI09                 1062
+#define IDC_STATIC_TEXT_COLOR           1063
+#define IDC_STATIC_INFO_C               1064
+#define IDC_STATIC_PERR_C               1065
+#define IDC_STATIC_DI01_C               1066
+#define IDC_STATIC_DI03_C               1067
+#define IDC_STATIC_DI04_C               1068
+#define IDC_STATIC_DI06_C               1069
+#define IDC_STATIC_DI07_C               1070
+#define IDC_STATIC_DI08_C               1071
+#define IDC_STATIC_DI09_C               1072
+#define IDC_STATIC_PARAMS               1073
+#define IDC_STATIC_BG_C                 1073
+#define IDC_EDIT_LOG_MAX_SIZE           1074
+#define IDC_CHECK_MSG                   1075
+#define IDC_STATIC_FONT                 1077
+#define ID_EDIT_MESSAGEEDITOR           32771
+#define ID_VIEW_PROPERTIES              32772
+#define ID_EDIT_CLEAR_CONTENTS          32773
+#define ID_EDIT_MESSAGE_EDITOR          32774
+#define ID_FILE_SAVE_SESSION_LOG        32775
+#define ID_HELP_USER_MANUAL             32776
+#define ID_FILE_SAVE_SESSION_LOG_AS     32777
+#define ID_TOOLS_OPTIONS                32778
+#define ID_SESSIONLOG_CHANGEFONT        32779
+#define ID_SESSIONLOG_BACKGRTOUND       32780
+#define ID_SESSIONLOG_BACKGROUND        32781
+#define ID_SESSIONLOG_FOREGROUND        32782
+#define ID_VIEW_ALWAYSONTOP             32787
+#define ID_POPUP_CLEAR                  32789
+#define ID_POPUP_SELECTALL              32790
+#define ID_POPUP_COPY                   32791
+#define ID_POPUP_CUT                    32792
+#define ID_POPUP_PASTE                  32793
+#define ID_POPUP_PROPERTY               32794
+#define ID_POPUP_SAVESESSIONLOGAS       32796
+#define ID_POPUP_OPTIONS                32797
+#define ID_TOOLS_LOGOPTIONS             32798
+#define ID_TBBUTTON_START               32811
+
+// Next default values for new objects
+// 
+#ifdef APSTUDIO_INVOKED
+#ifndef APSTUDIO_READONLY_SYMBOLS
+#define _APS_3D_CONTROLS                     1
+#define _APS_NEXT_RESOURCE_VALUE        149
+#define _APS_NEXT_COMMAND_VALUE         32813
+#define _APS_NEXT_CONTROL_VALUE         1078
+#define _APS_NEXT_SYMED_VALUE           104
+#endif
+#endif

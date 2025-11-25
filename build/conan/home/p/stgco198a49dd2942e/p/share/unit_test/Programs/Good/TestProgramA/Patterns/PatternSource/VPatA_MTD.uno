@@ -1,0 +1,370 @@
+Unison:U1.0c:S5.3;
+
+
+MTDPattern MTD_Pat1 {
+    DomainGroup Tight_Grp1 {
+        PeriodRatio = 2;
+        Domain D_50M {
+	    DomainRatio = 8;
+	}
+        Domain D_100M {
+            DomainRatio = 4;
+        }
+        Domain D_200M {
+	    DomainRatio = 2;
+        }
+    }
+}	
+
+
+Domain D_50M {
+
+/*
+Comment = "
+
+ PPPP
+ 0000 
+ 0011 
+ 8901 
+ -------- 
+ D_50M_Pins
+ -------- 
+
+";
+*/
+
+
+Type Logic;
+PinList = "D_50M_Pins";
+PinUsage "D_50M_Pins" = D96;
+AliasMap LTXC_DigMap;
+AliasMap DigMap_50M = "D_50M_Pins";
+Default WaveformTable TS01;
+Default Vector *XXXX*; 
+
+
+$LabelA
+*XXXX*; "D_50M frame 1"
+*1111*;
+*0000*; <rpt 3> 
+
+*0111*; "D_50M frame 2"
+*1011*;
+*1101*;
+*1110*;
+*1111*;
+
+$LabelA2
+*1111* TS02; <rpt 5> "D_50M frame 3"
+
+*1111* TS02; "D_50M frame 4"
+*1110* TS02;
+*1101* TS02;
+*1011* TS02;
+*0111* TS02;
+
+$Global01
+*XXXX*; "D_50M frame 5"
+*1000*;
+*0100*;
+*0010*;
+*0001*;
+ 
+$labelG
+*0000* TS03;  "D_50M frame 6"
+*0000* TS03;
+*0000* TS03;
+*0000* TS03;
+*0000* TS03;
+
+$Global02
+*0000* TS05; "D_50M frame 7"
+*0001* TS05;
+*0010* TS05;
+*0100* TS05;
+*1000* TS05;
+
+}
+
+
+Domain D_100M {
+Comment = "
+
+ PPPPPP
+ 000000
+ 111122
+ 678901
+ -------- --
+ D_100M_Pins 
+ -------- --
+
+";
+
+Type Logic;
+PinList = "D_100M_Pins";
+PinUsage "D_100M_Pins" = GX;
+AliasMap LTXC_DigMap;
+AliasMap DigMap_100M = "D_100M_Pins";
+Default WaveformTable TS01;
+Default Vector *XXXXXX*;
+
+
+$LabelC
+*LLLLLL*;  "D_100M frame 1"
+*LLLLLL*;
+*LLLLLH*;
+*LLLLHL*;
+*LLLHLL*;
+*LLHLLL*; < rpt 15>  "end frame 1, start D_100M frame 2 @ count 5"
+
+$labelG
+ 
+*111011* TS02;  "D_100M frame 3"
+*110111* TS02;
+*101111* TS02;
+*011111* TS02;
+*XXXXXX* TS02;
+*100000* TS02;
+*010000* TS02;
+*001000* TS02;
+*000100* TS02;
+*000010* TS02;
+
+$LabelC2
+*000001* TS02;  "D_100M frame 4"
+*000000* TS02;
+*000000* TS02;
+*000000* TS02;
+*000001* TS02;
+*000010* TS02;
+*000100* TS02;
+*001000* TS02;
+*010000* TS02;
+*100000* TS02;
+
+$GlobalL1
+*XXXXXX*;  "D_100M frame 5"
+*XXXXXX*;
+*100000*;
+*010000*;
+*001000*;
+*000100*;
+*000010*;
+*000001*;
+*000000*;
+*000000*;
+
+*111011* TS03;  "D_100M fram e 6"
+*110111* TS03;
+*101111* TS03;
+*011111* TS03;	
+*XXXXXX* TS03;
+*100000* TS03;
+*010000* TS03;
+*001000* TS03;
+*000100* TS03;
+*000010* TS03;
+
+$GlobalL2
+*000001* TS05;  "D_100M frame 7"
+*000000* TS05;
+*000000* TS05;
+*000000* TS05;
+*000001* TS05;
+*000010* TS05;
+*000100* TS05;
+*001000* TS05;
+*010000* TS05;
+*100000* TS05;
+
+/*
+*000001*;  "D_100M frame 8"
+*000000*;
+*000000*;
+*000000*;
+*000001*;
+*000010*;
+*000100*;
+*001000*;
+*010000*;
+*100000*;
+*/
+
+}
+
+Domain D_200M {
+Comment = "
+
+  PPPPPPPP PP
+  00000000 00
+  22222233 22
+  45678901 23
+ -------- ---
+ D_200M_Pins
+ -------- ---
+
+";
+
+Type Logic;
+PinList = "D_200M_Pins";
+PinUsage "D_200M_Pins" = GX;
+AliasMap LTXC_DigMap;
+AliasMap DigMap_200M = "D_200M_Pins";
+Default WaveformTable TS01;
+Default Vector *XXXXXXXX*;
+
+
+$LabelD
+* XXXXXXXX*; "D_200M frame 1"
+* 11111111*;
+* 00000000*;
+* XXXXXXXX*;
+* XXXXXXXX*;
+* 01111111*;
+* 10111111*;
+* 11011111*;
+* 11101111*;
+* 11110111*;
+* 11111011*;
+* 11111101*;
+* 11111110*;
+* 11111101*;
+* 11111011*;
+* 11110111*;
+* 11101111*;
+* 11011111*;
+* 10111111*;
+* 01111111*;
+	  
+$LabelD2
+* XXXXXXXX*; "D_200M frame 2"
+* 10000000*; 
+* 01000000*;
+* 00100000*;
+* 00010000*;
+* 00001000*;
+* 00000100*;
+* 00000010*;
+* 00000001*;
+* 00000010*;
+* 00000100*;
+* 00001000*;
+* 00010000*;
+* 00100000*;
+* 01000000*;
+* 10000000*;
+* XXXXXXXX*;
+* LHHHHHHH*;
+* HLHHHHHH*;
+* HHLHHHHH*;
+	  
+* HHHLHHHH* TS02; "D_200M frame 3"
+* HHHHLHHH* TS02;
+* HHHHHLHH* TS02;
+* HHHHHHLH* TS02;
+* HHHHHHHL* TS02;
+* HHHHHHLH* TS02;
+* HHHHHLHH* TS02;
+* HHHHLHHH* TS02;
+* HHHLHHHH* TS02;
+* HHLHHHHH* TS02;
+* HLHHHHHH* TS02;
+* LHHHHHHH* TS02;
+* XXXXXXXX* TS02;
+* HLLLLLLL* TS02;
+* LHLLLLLL* TS02;
+* LLHLLLLL* TS02;
+* LLLHLLLL* TS02;
+* LLLLHLLL* TS02;
+* LLLLLHLL* TS02;
+* LLLLLHLL* TS02;
+	  
+* LLLLLLHL* TS02; "D_200M frame 4"
+* LLLLLLLH* TS02;
+* LLLLLLHL* TS02; 
+* LLLLLHLL* TS02;
+* LLLLHLLL* TS02;
+* LLLHLLLL* TS02;
+* LLHLLLLL* TS02;
+* LHLLLLLL* TS02;
+* HLLLLLLL* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+* XXXXXXXX* TS02;
+	  
+$GlobalL1
+* XXXXXXXX*; "D_200M frame 5"
+* XXXXXXXX*;
+* XXXXXXXX*;
+* XXXXXXXX*;
+* XXXXXXXX*;
+* XXXXXXXX*;
+* XXXXXXXX*; 
+* 11111011*;
+* 11111101*;
+* 11111110*;
+* 11111101*;
+* 11111011*;
+* 11110111*;
+* 11101111*;
+* 11011111*;
+* 10111111*;
+* 01111111*;
+* XXXXXXXX*;
+* 10000000*;
+* 01000000*;
+	  
+// $labelG
+* 00100000* TS03; "D_200M frame 6"
+* 00010000* TS03;
+* 00001000* TS03;
+* 00000100* TS03;
+* 00000010* TS03;
+* 00000001* TS03;
+* 00000010* TS03;
+* 00000100* TS03;
+* 00001000* TS03;
+* 00010000* TS03;
+* 00100000* TS03;
+* 01000000* TS03;
+* 10000000* TS03;
+* XXXXXXXX* TS03;
+* LHHHHHHH* TS03;
+* HLHHHHHH* TS03;
+* HHLHHHHH* TS03;
+* HHHLHHHH* TS03;
+* HHHHLHHH* TS03;
+* HHHHHLHH* TS03;
+	  
+$GlobalL2
+* HHHHHHLH* TS05; "D_200M frame 7"
+* HHHHHHHL* TS05;
+* HHHHHHLH* TS05;
+* HHHHHLHH* TS05;
+* HHHHLHHH* TS05;
+* HHHLHHHH* TS05;
+* HHLHHHHH* TS05;
+* HLHHHHHH* TS05;
+* LHHHHHHH* TS05;
+* XXXXXXXX* TS05;
+* HLLLLLLL* TS05;
+* LHLLLLLL* TS05;
+* LLHLLLLL* TS05;
+* LLLHLLLL* TS05;
+* LLLLHLLL* TS05;
+* LLLLLHLL* TS05;
+* LLLLLLHL* TS05;
+* LLLLLLLH* TS05;
+* LLLLLLHL* TS05;
+* LLLLLHLL* TS05;
+}
+
+

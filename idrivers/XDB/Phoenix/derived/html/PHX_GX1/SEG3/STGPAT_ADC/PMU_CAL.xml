@@ -1,0 +1,87 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PMU_CAL">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      STGPAT_ADC
+    </page>
+    <address>
+      0xD34
+    </address>
+    <resource_mask>
+      0-63
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PMU Levels Calibration co-efficient Ram                      
+          This register contains the 17-bit  current source and the 11-bit gain. Each current source represents level with DAC=0. The DAC span is 1024
+          so the 64 sources are stored with each gain.
+          For PMU_FV
+          ISRC field:  The MSB is sign bit and it's 1 if the DAC value is less than -1.4V. The 64 values in this field provide voltage level
+          measurements corresponding to a DAC value of 0.
+          LSB = 112.9e-6 (same as LSB of PMU_FV )
+          DAC_cal = (((reference - optimal DAC) x gain ) &gt;&gt;11) + (((reference - optimal DAC) x gain ) &gt;&gt;10) &amp; 0x1
+          For PMU_FI
+          ISRC field:  The MSB is sign bit and it's 1 if the DAC value is less than -204.8uA(I3), -2.048mA(I4), -51.2mA(I5). The 64 values in this field
+          provide current level measurements corresponding to a DAC value of 0.
+          Range:   I2 - LSB : 6.25e-9 (range -204.8uA to 204.8uA)
+          I3 - LSB : 62.5e-9 (range -2.048mA to 2.048mA)
+          I4 - LSB : 1.563e-6 (range -51.2mA to 51.2mA)
+          reference = {!reference[15], reference[14:0]} // change 2's-comp tp straight binary
+          DAC_cal = (((reference - optimal DAC) x gain ) &gt;&gt;10) + (((reference - optimal DAC) x gain ) &gt;&gt;9) &amp; 0x1
+          COR value = DAC_cal | (optimal DAC index &lt;&lt; 10)
+          For VCH, VCL calibration, the traditional gain/offset methods is used. The corrected result corresponding to 0V for VCH is 0 and for VCL is 85.
+          DAC_cal = ((reference * gain) &gt;&gt; 11) + ((reference * gain) &gt;&gt; 10 &amp; 0x1) + offset (for VCH)
+          DAC_cal = ((reference * gain) &gt;&gt; 11) + ((reference * gain) &gt;&gt; 10 &amp; 0x1) + offset + 85 (for VCL)
+    </register_description>
+    <memory depth="258" pointer="PMU_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="GAIN" column="1">
+      <bit_mask>
+        0x0FFE0000
+      </bit_mask>
+      <bitrange>
+        27:17
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Calibration DAC : 0x400 = gain 1
+            Lsb = (1/(2^10)) = 0.00098 = 0.1%
+            The initial gain is 0x400
+      </field_description>
+    </bit_field>
+    <bit_field name="ISRC" column="1">
+      <bit_mask>
+        0x0001FFFF
+      </bit_mask>
+      <bitrange>
+        16:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Calibration ISRC
+            0-63: apply to FV
+            64-127: apply to FI I2
+            128-191: apply to FI I3
+            192-255: apply to FI I4
+            256: apply to VCH (bit[8:0] is used as 2's-comp offset)
+            257: apply to VCL (bit[8:0] is used as 2's-comp offset)
+            The initial value is as follows,
+            For 0-255, 0x400 * PMU_CAL_P[5:0], and for 256-257, 0
+      </field_description>
+    </bit_field>
+  </register>

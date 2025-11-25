@@ -1,0 +1,3 @@
+
+#define DIGHSB_MAX_CHANS (2*20*4)
+#define DIGHSB_CHANS_SLOT 2

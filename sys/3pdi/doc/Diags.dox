@@ -1,0 +1,478 @@
+// *************************************************************************************
+//  Module      : Diags.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2002-2012.  All rights reserved.
+// *************************************************************************************
+
+/// @defgroup Diags Diagnostics Overview
+/// @{
+/// @ingroup Overview
+///
+/// @par Table Of Contents
+/// @ref do100 \n
+/// @ref do200 \n
+/// ........ @ref do210 \n
+/// @ref do300 \n
+/// ........ @ref do310 \n
+/// ........ @ref do320 \n
+/// ........ @ref do330 \n
+/// ........ @ref do340 \n
+/// @ref do400 \n
+/// @ref do500 \n
+/// ........ @ref do510 \n
+/// ........ @ref do520
+///
+/// @section do100 Reference
+/// Terms, acronyms, and special-use words in this document. 
+/// @starttable
+/// @startrow
+/// @header{ Term }
+/// @header{ Description }
+/// @endrow
+/// @startrow
+/// @cell{ DCV }
+/// @cell{ Diagnostics\, Calibration\, and Verification }
+/// @endrow
+/// @startrow
+/// @cell{ DMM }
+/// @cell{ Digital Multimeter (external DC measurement unit and calibration standard) }
+/// @endrow
+/// @startrow
+/// @cell{ DUT }
+/// @cell{ Device Under Test }
+/// @endrow
+/// @startrow
+/// @cell{ IMA }
+/// @cell{ Integrated Multi-system Architecture }
+/// @endrow
+/// @startrow
+/// @cell{ PMU }
+/// @cell{ Parametric Measurement Unit (tester-internal DC measurement subsystem) }
+/// @endrow
+/// @startrow
+/// @cell{ SMC+ }
+/// @cell{ System Maintenance Controller (Diag control GUI) }
+/// @endrow
+/// @startrow
+/// @cell{ STDF }
+/// @cell{ Standard Test Datalog Format (binary output format for diag datalog) }
+/// @endrow
+/// @startrow
+/// @cell{ Task }
+/// @cell{ In the SMC+ environment\, a task is the smallest selectable unit of diagnostic code. }
+/// @endrow
+/// @startrow
+/// @cell{ THCTL }
+/// @cell{ Test Head Control board which provides the PCIe fabric and Event Bus to the IMA module. }
+/// @endrow
+/// @endtable
+/// 
+/// @section do200 Introduction
+/// The Unison diagnostic environment shares some components in common with the Unison device test software, and has some unique components.  The high-level overview of components is:
+/// 
+///- SMC+ (System Maintenance Controller) graphical user interface
+///- Diagnostic task libraries
+///- Diagnostic Datalogger
+///- Generic PMU and DMM libraries
+///- Unison run-time infrastructure software
+/// 
+/// LTXC provides diagnostic and calibration software for all LTXC-developed instruments.  The third-party vendor must develop and integrate cal and diag software for its instrument(s).  This document describes how to do that.
+/// 
+/// @subsection do210 Diagnostic Philosophy
+/// 
+/// Unison diagnostics are designed with the following ideas in mind:
+///- Three major categories:  checker, calibration, and verification.
+///- Small granularity - each unit of test (hereafter referred to as a task) should be individually selectable.
+///- Fast execution, to minimize customer downtime
+///- Consistent format for both text and binary datalog (STDF) output.
+///- STDF output is designed for compatibly with Galaxy Examinator
+/// 
+/// @subsubsection do211 Checkers
+/// Checkers are intended to test the functionality of each instrument, and are typically run before calibration or verify.  Customers or field service personnel run checkers to see if all features of an instrument, including internal interconnects, are working.  Repair technicians may run checkers to diagnose a faulty board down to the circuit or component level.  Because checkers must run quickly, and must sometimes be run with a customer loadboard on the testhead, or may be run while bringing up (integrating) a tester, checker tests should not rely on calibrated instrument performance, and should not be sensitive to any connections (or lack thereof) to the DUT pins.  Test limits should be loose, and checkers cannot rely on other instruments being present in the testhead.  
+///
+/// An exception to this is, required instruments such as the THCTL on the Diamondx, OVI on the X-Series, and DIBU on the Diamond. When checkers rely on one of these central instruments, it is acceptable to require that the central resources be calibrated, it's up to the checker to log a failure if that is not the case.
+///
+/// Another exception exits for the rule about connecting to the DUT pins, and that is the DUT IO Test. Every instrument should have a DUT IO Test in the checker, whose purpose is to test connectivity of every DUT pin that slot (including ground pins). Because it tests the DUT pins, using a loadboard for this test is unavoidable. If the other guidelines in the document are followed (e.g. specifying the XML data as described below), the SMC+ will run the DUT IO Test separately from the other checker tasks. This allows the checker to be run in the use case described in the previous paraagraph, and provides DUT pin coverage when it is specifically requested.
+/// @subsubsection do212 Calibration
+/// Instrument calibration is typically run after the checker has passed.  The general idea is best illustrated with the example of DC calibration:  the calibration program (task) measures the output of the instrument at two or more selected test points, and using that data, calculates a gain and offset value, to be stored in a disk file or on-board EEPROM.  In the Unison software model, the DCV software computes and saves the cal values, and the driver software applies the cal values at run time (either in software, or in hardware, depending on the instrument). 
+/// 
+/// In order to achieve the necessary measurement accuracy and calibrate all signal paths, it is permissible for calibration tasks to rely on rack-mounted instruments and / or calibration loadboards.
+/// @subsubsection do213 Verification
+/// Verify is typically run after calibration has passed, and is run again at regular intervals.  The purpose of verification is to assure that the calibration values are still valid (i.e. re-calibration is not required). 
+/// 
+/// Because Verify tasks are often run in a loop as part of the system acceptance process, the use of calibration (verification) loadboards in Verify tasks is discouraged.
+/// @subsubsection do214 Utilities
+/// There are occasional tasks which do not fall easily into one of the above three categories.  The SMC+ GUI provides a fourth category called Utilities for this.  This category is intended for non-instrument specific tasks such as "fan check" or "system inventory".  DCV developers (LTXC and third party) are encouraged to use the Checker, Cal, or Verify categories whenever possible.
+/// 
+/// @section do300 Diagnostic Task Structure
+/// 
+/// @subsection do310 XML Task Description
+/// The XML task description gives the SMC+ the information needed to populate the GUI with task names, descriptions, filtering attributes, etc.  It also provides the dispatcher with the library name and class name for each task.  In the XML file(s), tasks are organized hierarchically into groups, and there can be groups of groups.  Each task and group specifies its parent explicitly, to simplify maintenance of large sets of task descriptions.
+/// 
+/// Please refer to the example XML file in the 3rd party development package called Example_Cal.xml.  Here's an abridged version of that example, with explanations following the example.
+/// 
+/// @code
+///<Group Name="Example_VI.CAL">
+///
+///        <ExtName>Example_VI Calibration</ExtName>
+///        <Description>VI Calibration Tasks</Description>
+///
+///        <Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+///        <Library>libsystem.so</Library>   <!-- Required Syntax -->
+///
+///        <Parent>Root</Parent>
+///        <Order>440</Order>     
+///        <Attribute>Calibration</Attribute>
+///
+///        <!-- Task Parameters -->
+///        <Parameter Name="CalInterval">
+///                <Type>Int</Type>
+///                <Value>2160</Value>
+///        </Parameter>
+///
+///        <!-- Optional characterization parameters.  -->
+///        <Parameter Name="DCV_CHAR_PARAM_LIST">
+///                <Type>String</Type>
+///                <Value>READ_SAMPLE_RAM</Value>
+///        </Parameter>
+///        <Parameter Name="READ_SAMPLE_RAM">
+///                <Type>Int</Type>
+///                <Value>0</Value>
+///        </Parameter>
+///
+///        <Parameter Name="DCV_TEST_LIB">
+///                <Type>String</Type>
+///                <Value>libExampleVIDiags.so</Value>
+///        </Parameter>
+///        <STDF>ExampleVI_cal</STDF>  
+///        <HWType>dummy_VI</HWType>
+///        <Loadboard>Removed</Loadboard>
+///</Group>
+///
+///<!-- Tasks of Example_VI Calibration -->
+///<Task Name="Example_VI.CAL.Cal_Test_Version_Register">
+///        <ExtName>Cal Test Version Register</ExtName>
+///        <Description>Test Version Registers of a Example_VI board.</Description>
+///        <Parent>Example_VI.CAL</Parent>
+///        <Order>1</Order>
+///
+///        <Parameter Name="DCV_TEST_CLASS">
+///                <Type>String</Type>
+///                <Value>ExampleVIDiag</Value>
+///        </Parameter>
+///
+///</Task>
+/// @endcode
+/// Here's a brief description of the XML tags used in the example.  The following discussion assumes the reader is familiar with basic XML syntax.
+/// 
+///  \<Group\> \n
+/// Defines a task group for GUI display purposes.  The name must be unique.  There is no C++ code associated with a group; groups are used for display and selection purposes only.
+///
+/// \<Task\> \n 
+/// defines the internal task name used by SMC+ and the run-time software.  This name must be unique.
+/// Task and Group definitions control how tasks are displayed in the SMC+ GUI, as shown in this figure:
+/// @image html Diag1.jpg "Figure 1: SMC+ Task Selection Window"
+/// 
+/// \<ExtName\> \n
+/// Is the group (or task) name that will be displayed in the GUI.  It need not be unique.
+/// 
+/// \<Description\> \n
+/// A text description that will be displayed in the SMC+ Properties window.  The description should contain enough information to help afield service engineer determine the proper corrective action if the test fails.
+/// 
+/// \<Class\> and \<Library\> \n
+/// Are required items that refer to the Standard Diag Task block in Figure 1.  Use this exactly as supplied in the example code.  These items are typically specified at the group level.
+/// 
+/// \<Parent\>  \n
+/// specifies the parent group  name.  This field is required for every task and group definition.  Top-level groups should specify Root as the parent.
+/// 
+/// \<Order\>  \n
+/// Is an integer that specifies the display order in the GUI for each group or task. The order number should be unique within each containing group.  Most XML tags that are specified at the group level are inherited at the task level, unless specifically overridden. \<Order\> is one case where it does not make sense to inherit.  Every group and task should have \<Order\>.
+/// 
+/// \<Attribute\> \n
+/// There are two types of attributes that can be specified in this XML clause:  Built-in attributes, which control certain aspects of SMC+ behavior, and "other" attributes.  The first group of built-in attributes are for specifying the task type:
+///- Checker
+///- Calibration
+///- Verify
+///- Utility
+/// One of the above task-type attributes must be specified for every task, either directly, or via inheritance.  This permits task selection "shortcuts" in SMC+ to work correctly.
+/// 
+/// Other built-in attributes are:
+///- Engineering \n
+/// tasks with this attribute will appear in the SMC+ task tree only under EngDev role (see @ref do340).  When running in other roles these tasks will not be shown in any GUI window.
+///- Factory \n
+/// tasks will appear only when Factory Mode is set in the options dialog. Only EngDev and BoardUser roles are allowed to switch this mode on and off.  For other roles, tasks with the Factory attribute will not appear in any GUI.
+///- Mandatory \n
+/// tasks with this parameter will be selected automatically when any                                   other 'regular' task in the same group is selected.  Mandatory tasks will be unselected when all other 'regular' tasks of the group are unselected.  There are no role restrictions for tasks with Mandatory attributes.
+///- Characterization \n
+/// tasks will appear only when Characterization Mode is set in the options dialog. Only the EngDev role would be allowed to switch this mode on and off.  For other roles, tasks with the Characterization attribute will not appear in any GUI.  This attribute behaves similar to the Factory  attribute, but it is a separate and independent selection in options dialog.  
+/// 
+/// Other attributes can be defined at the discretion of the developer, and appended to the XML \<Attribute\> clause with commas.  This example specifies one built-in attribute, and one regular (developer-defined) attribute:
+///
+///     \<Attribute\>Check,DutIO\</Attribute\>
+///
+/// Other attributes allow task selection via the SMC+ "Filter Tasks" feature (see the SMC+ user manual).
+/// 
+/// As the name implies, Task Parameters are parameters and associated values, that are specified in the XML, and available to the diagnostic code using library functions in the DcviApiSupport.h.  One application of task parameters is to alter task behavior based on whether the task is running as calibration or checker.  This can allow source code to be re-used for what appears to the user as two different tasks.  Task parameters are also used to specify the calibration interval for SMC+ (see CalInterval in the example XML).
+/// 
+/// Like Task Parameters, characterization parameters are specified in the XML task descriptions, but their values can be edited by the end user in the SMC+ GUI.  Typical uses are for setting a test frequency or period, or memory depth.  Here's an example of an integer characterization parameter.  A more extensive example is in the example XML file.
+/// 
+/// @code
+///                 <Parameter Name="DCV_CHAR_PARAM_LIST">
+///                         <Type>String</Type>
+///                         <Value>READ_SAMPLE_RAM</Value>
+///                 </Parameter>
+///                 <Parameter Name="READ_SAMPLE_RAM">
+///                         <Type>Int</Type>
+///                         <Value>0</Value>
+///                 </Parameter>
+/// @endcode
+/// 
+/// \<DCV_TEST_LIB\> \n
+/// This task parameter specifies the name of the shared library (.so file) where the task code is located.  The parameter is usually specified at the group level, and inherited by each task, because all tasks for an instrument are usually linked into one shared library.
+/// 
+/// \<DCV_TEST_CLASS\> \n
+/// Specifies the name of the C++ class that implements a diagnostic task.  The dispatcher will create an instance of that task and execute the member functions at the appropriate time.  The class must be derived from the base class (DcvTaskBase) shown in the example C++ code, and the member functions (methods) must be named exactly as shown.
+/// 
+/// \<Loadboard\> \n
+/// If a task requires a loadboard in order to run properly, it can be specified using this XML tag, and SMC+ will prompt the user for the loadboard before running the task.  Note that SMC+ executes tasks in a sequence that minimizes the number of required loadboard changes, so a task requiring a loadboard may not execute along with all other tasks in the same task group.  In other words, the order that tasks are displayed in the SMC+ task selection tree is not always the order of execution.  
+/// 
+/// Note:  for tasks that require the MAINSTREET loadboard, the SMC+ will prompt for this loadboard, if the task specifies MAINSTREET in the XML file.  It is the responsibility of the individual task to check for presence of the required fingerboard in the correct slot.  If the required fingerboard is not found, the task should datalog a failure, and exit. Refer to the SMC+ User Manual for further details on Diagnostic loadboards.
+/// 
+/// \<STDF\> \n
+/// Specifies the name of the STDF (standard test datalog format) file to which this task will write its output.  This name is typically specified at the task group level.  The developer must choose proper test ID numbers and test limits (see the Appendix for more information on test IDs).  The DCV datalogger takes care of opening, closing, writing test data records, and all the STDF file management details.
+/// 
+/// \<HWType\> \n
+/// This name specifies the registered hardware type name defined in your physical driver.  In the example driver code in the 3rd party developer package, this is defined as dummy_VI:
+///     HWTypedummy_VI= RegisterHardwareType( "dummy_VI" );
+/// The HWType name is typically specified at the task group level.  Multiple hardware types are allowed; this facilitates re-using the same diagnostic tasks on multiple generations of instrument hardware.
+///
+/// @subsection do320 C++ Source Code
+/// Figure 2 shows how diagnostic task code fits into the Unison software environment.
+/// 
+/// @image html Diag2.jpg "Figure 2: Unison Diagnostic Software Components"
+/// 
+/// The highlighted blocks in this figure (Instrument DiagnosticTask and Diagnostic Description) are discussed in this section.  The Instrument DiagnosticTask is C++ code, and the Diagnostic Description is XML text.
+/// 
+/// The Instrument Diagnostic Task contains all the code necessary to implement one test (task) for the checker, calibration, or verify.  In keeping with the Unison diagnostic philosophy, each task should be a fairly small unit of code that executes quickly.  Typical examples of a task are:
+///- Force Voltage Calibration
+///- Register Read/Write Test
+///- Current Measure Verify
+/// 
+///The C++ task code is derived from a base class (DcvTaskBase) defined by LTX-Credence, and implements the following member functions:
+///- InitParams() used for initializing characterization parameters (see @ref do320) and other task-specific data.  This is executed once per diagnostic session.
+///- Setup()  \n
+/// used for initializing instrument hardware.  This is executed once per task execution. \n
+///- Execute() the main test code. \n
+///- Cleanup() \n
+/// intended for restoring hardware to a known state after task execution.  Cleanup is called after Execute(), even if Execute() returns early due to an exception condition. \n
+///- UpdateCharParams() \n
+/// called when the user edits characterization parameter values in the SMC+ GUI.  It can be used for cases which require parameter validation. \n
+/// 
+/// Execute is the only required member function.  This is the "meat" of the task.  All of the measurement, calculation, and datalogging code belong in this function.  The example diag code in the 3rd party development package (ExampleVIDiag.cpp) has an implementation that shows what needs to be done in a simplified case.  Here's an abridged version of the code in the example Execute function:
+/// 
+/// @code
+///    // Display test title once, before starting the pin loop, to
+///    // init the summary.  
+///    DLOG::DLogTestTitle("Example VI Diag: Voltage Measure", 100000, 200000);
+///
+///    // Generic Driver API's require a PinML object, so convert:
+///    UTL::PinML pins = UTL_GetPinMLFromPgid(iPins.GetPgid()); 
+///
+///    // Obtain a task parameter value from the XML file.
+///    int intParam = 0;
+///    if (DiagSupportLib::GetTaskParameter("READ_SAMPLE_RAM", intParam, 0)) {
+///        m_readSampleRam = intParam;
+///    }  
+///
+///    DcvPmu *gpmu = new DcvPmu();
+///    PinMLIter pinIter = pins.Begin();
+///    bool dlogPassed(true);
+///    // Iterate through all selected pins / channels.
+///    for (utl_IPinMLIter ipinIter = iPins.Begin();
+///                    !ipinIter.End(); ipinIter++, pinIter++)
+///    {
+///        // Need slot and channel for datalogging.
+///        int slot    = (*ipinIter).GetBoardSlot();
+///        int channel = (*ipinIter).GetBoardChannel();
+///
+///        // Init the PMU used for this instrument slot.
+///        gpmu->init(slot);
+///
+///        // Force 5V, with current limit = 0.1A
+///        const double vForce      = 5.0;
+///        const double vForceRange = 5.0;
+///        const double iLimit      = 0.1;
+///        const double iRange      = 0.1;
+///        gpmu->force(slot, 1, vForce, vForceRange, iLimit,
+///              iRange,  DcvPmu::ForceVoltage);
+///        gpmu->close_relay_cal_bus(slot, 1);
+///        gpmu->gate_on(slot, 1);
+///
+///        // Connect one instrument channel to the PMU via the cal bus.
+///        // This DMM pin is used to specify a cal bus connection.
+///        PinML   MyDMMPin("Slot208_DMM_1");
+///        SYS.Connect (*pinIter,  SYS_PATH_INSTRUMENT, SYS_VI_MODE_LOCAL, 
+///                MyDMMPin, SYS_PATH_INSTRUMENT, SYS_DMM_MODE_MEASURE_V);
+///
+///        // Now, measure the PMU Voltage using the selected VI
+///        // channel.  This example uses Unison generic driver
+///        // syntax for simplicity.  Since the diag PMU is forcing
+///        // (not the VI), there's no need to GATE_ON the VI.
+///        VI.StartMeasure( (*pinIter), VIMeasureTypeS(VI_MEASURE_V),
+///                VIMeasureModeS(VI_MEASURE_AVERAGE),
+///                FloatS(vForceRange) /* Range     */,
+///                UnsignedS(1)        /* # samples */,
+///                FloatS(0.001)       /* delay     */ );
+///
+///        FloatM measAverageValue  (0.0);
+///        VI.ReadMeasureAverage( (*pinIter), measAverageValue,
+///            FloatM(vForce) /*sim Value*/);
+///
+///        // Datalog the results:
+///        const int testID = 100;
+///        dlogPassed &= DLOG::DLog(testID, slot, channel,
+///                measAverageValue[SITE_1],       // diags are single-site
+///                vForce,                         // expected value
+///                vForce * 0.90, vForce * 1.10,   // lower & upper limits
+///                DLOG::DLOG_SCALE_NONE,
+///                DLOG::DLOG_UNIT_VOLT,
+///                "Vmeasure Test");
+///
+///        VI.ClearMeasurements((*pinIter));
+///
+///        VI.Disconnect( (*pinIter) );
+///
+///    }  // for ipinIter
+///
+///    // This shows how to use the return value from DLOG::Dlog()
+///    return (dlogPassed) ? DCVAPI::DIAGSTATUS_PASS : DCVAPI::DIAGSTATUS_FAIL;
+/// @endcode
+/// 
+/// @subsection do330 Loading
+/// The XML task description files, and the diag shared libraries, should be located under \<InstallDir\>/diagnostics.  The XML files will be loaded after SMC+ loads the XML files for LTX-Credence diagnostics.  This is why it's imperative to specify unique (internal) task and group names in the XML.
+/// 
+/// The shared libraries will be loaded on demand, by the dispatcher.  The libraries may not be closed immediately.  If you need to edit your source code and re-build a library, you must exit SMC+ and restart to guarantee that the new shared library is loaded.
+/// 
+/// @subsection do340 Roles
+/// SMC+ offers multiple user roles from the File menu, so that power users and developers can take advantage of capabilities that might confuse inexperienced users, or damage hardware when run inadvertently.  The SMC+ user manual describes the PmUser and SysUser user roles in detail.  Here, we summarize what the diagnostic developer needs to know.
+/// 
+///- Any task that requires rack-mounted equipment or manual intervention (other than installing a loadboard), or erases EEPROM content should have the Factory attribute.  This makes the task available only to EngDev and BoardUser roles, when the Factory Mode option is selected.
+///- Any task that is intended only for use by the instrument development team should have the Engineering attribute, and optionally, the Characterization attribute.
+///- Tasks that might be needed at a customer site, but should not be run as part of the "all diags" preventive maintenance, may be given the Utility attribute.  This will cause the task to appear in the Utilities selection window, rather than the regular task selection window.  Utilities are run only when explicitly selected.  However, be aware that slot / pin selection is not possible for utility tasks.
+///- The PmUser is not allowed to run "partial" calibrations.  He / she must select all calibration tasks for a given instrument, or none.
+///- Since all roles are available to the end user, tasks which are truly confidential, or potentially damaging should not be included in a software release.
+/// 
+/// 
+/// 
+/// 
+/// @section do400 Diagnostic Dispatcher 
+/// Referring again to Figure 2, we are now ready to discuss the block labeled "Diagnostic Dispatch."  The purpose of the dispatcher is to execute the instrument-specific diagnostic tasks when requested.  The dispatcher is implemented as a property in the Unison physical driver for the 3rd party instrument.  Its function is to open the third party shared library(s) containing the diagnostic tasks, create instances of each task class, and call the class member functions (Setup, Execute, etc.) when directed to do so by the SMC+ and the Unison run-time software.
+/// 
+/// A complete example dispatcher is included in the 3rd party development package.  See vi_dispatch_template.cpp and vi_template.cpp.  Beyond changing the name of the property (the C++ class), no modifications should be needed to integrate this dispatcher into a new physical driver.  The possible generic driver property IDs (which are defined in header files in the 3rd party developer package) are:
+/// 
+/// @code
+///     CBIT_PR_DCV_DISPATCH
+///     DIGITAL_PR_DCV_DISPATCH
+///     UTL_DSP_PR_DCV_DISPATCH
+///     UTL_RF_PR_DCV_DISPATCH
+///     UTL_SERDES_PR_DCV_DISPATCH
+///     TMU_PR_DCV_DISPATCH
+///     VI_PR_DCV_DISPATCH
+/// @endcode
+/// 
+/// The physical driver property name can be chosen by the 3rd party developer.  In the example code, it is <I>dummy_VI_DCV_DISPATCH</I>, which corresponds with the hardware type name in the example physical driver.  If the 3rd party instrument requires a new generic driver, please contact LTX-Credence for further instructions.
+///
+/// The dispatch property should be registered in the driver's <I>Initialize method</I>, as shown here:
+/// @code
+///void dummy_VI_DRIVER::Initialize(UTL_DRIVER_MODE driver_mode,
+///     bool hwInstalled )
+///{
+///  if ( UTL_DRIVER_MODE_RUNTIME ==  driver_mode ) {
+///	  UTL_RESOURCE_DESCRIPTOR *dummy_VI_RESOURCE;
+///	  dummy_VI_RESOURCE = new UTL_RESOURCE_DESCRIPTOR(
+///				(const char *)"dummy_VI",
+///				(const char *)"dummy_VI", 16, 4, 1, 
+///				EVc_AnalogPin,
+///				hwInstalled );
+///	  dummy_VI_RESOURCE->AddHardwareType( HWTypedummy_VI, "dummy_VI" );
+///	  RegisterResource( dummy_VI_RESOURCE );
+///  }
+///  if ( false == hwInstalled ) {
+///	  return;
+///  }
+///  
+///  // VI_PR_DCV_DISPATCH refers to the generic driver property ID.
+///  RegisterProperty( new dummy_VI_DCV_DISPATCH( VI_PR_DCV_DISPATCH,
+///			(UTL_PROPERTY_DESCRIPTION) (UTL_PROPERTY_READ_ONLY +
+///			UTL_PROPERTY_WITHOUT_CACHE +
+///			UTL_PROPERTY_WITHOUT_VALIDATE +
+///			UTL_PROPERTY_WITHOUT_CONSTANT_CONSTRAINTS +
+///			UTL_PROPERTY_WITHOUT_GLOBAL_SS +
+///			UTL_PROPERTY_WITHOUT_LOCAL_SS)));
+///}  
+/// @endcode
+///
+///For further information on driver development, see Unison 3rd Party Driver Development Guide.
+///
+/// 
+/// @section do500 APPENDIX
+///
+/// @subsection do510 Naming Conventions
+/// 
+/// Task Group names (external names, as displayed in the SMC+) should be defined as \<Instrument Name\> \<Diag Type\>.  For example, if the instrument name is DPS, then the task groups should be:
+///- DPS Checker
+///- DPS Calibration
+///- DPS Verify
+///
+/// The words Checker, Calibration, and Verify should be spelled out as shown.  And, the groups should appear in that order (this also determines order of execution). See the description of the \<Order\> tag above.
+/// 
+/// Task names should not repeat the instrument  name.  The name should describe what the task does in 3 - 4 words or less, should include the task type as shown in the group name, and except for the instrument name, should match the datalog test title.  A few examples:
+///- Force Voltage Calibration
+///- Measure Current Verify
+///- Relay Test
+///
+/// The following commonly used words or phrases occur for multiple instruments, and should be used as shown here, for consistency:
+///- DUT IO Test
+///- Register Test
+///- Temperature Test
+/// 
+/// @subsection do520 Guidelines for Choosing Test ID Numbers
+/// @subsubsection do521 Overview 
+/// TestID's are used by GalaxyExaminator to identify which measurements should be combined when doing a Cp/Cpk Analysis. Dcv testID's are the sum of 2 different values; 
+///- A Base ID, set by issuing a Title or Subtitle which matches the test title in DiagRegistry. 
+///- The testID parameter to the DLog() statement, or set by DiagCriteria::setTestID(). 
+/// @subsubsection do522 TestID Conventions: 
+/// To be valid, each STDF file must follow these rules: 
+///- Every datalog line must have a unique combination of testID, slot, and "datalog channel". 
+///- All measurements logged with the same testID must have the same limits. 
+///- There must never be more than 1 measurement logged for each combination of slot, channel, and testID. 
+///
+/// Warning: Examinator does not generate error or warning messages for STDF rule violations. Violations result in invalid mean, Cpk, and other calculations. 
+/// @subsubsection do523 Channels: 
+///- In many cases, the datalog channel matches the instrument channel, however some instruments have multiple wires per "port", "lane", or "instrument channel", To preserve the unique combinations, each wire is normally datalogged using the "wire number" (not the instrument channel) as the datalog channel. The port, lane, or instrument channel can be placed into the comment field, which is ignored by Examinator. As an example, the Qtmu has 4 user channels, with 3 wires each (Start, Stop, and Trig). These are datalogged as channels 1-12 (4 channels, 3 wires each = 12 wires). The signal name (e.g. ch 1 - trig) is put into the comment field for human readability. 
+///- Use 1-based channel numbers such as (1..12 or 1..8), and reserve channel 0 for "not channel specific" tests. 
+///- Exception: for digital instruments (PECFX, PECHV, etc.), zero-based channel numbering is already widely used, so please continue to follow the convention already established for those instruments.  This is also true for legacy Diamond instruments (DD1096, DPS16, VIS16, etc.).
+/// @subsubsection do524 Slots: 
+///- Measurements must be reported against the slot (and channel) being measured, not the slot/channel of the measurement device (e.g. OVI, THCTL, or DVI). This directs attention to the defective component, and avoids unnecessary replacement of the OVI, THCTL, or DVI. Use slot "-1" or TR_NO_INT to report conditions which do not require board replacement. Do not use slot 0 for this purpose, because slot 0 is a valid slot (which probably should not be replaced). 
+/// @subsubsection do525 Comments: 
+///- Comments should be used only for human readability. This can include the component being tested (K15) or the instrument used to perform the measurement (e.g. DVM, PMU, or another channel). Comment text should not contain redundant information which is shown elsewhere on the datalog line. For example, do not show the test Title, testID, slot, pin number, limits, or measured value in the comment text. 
+///- Comment text should not be used in an attempt to control Examinator. Keep comments brief, because the comment becomes part of the Examinator "test name", which can grow too large to fit in the Examinator display. The Examinator option should be set to "ignore test name; always merge tests with identical test number". 
+/// @subsubsection do526 TestID's: 
+///- TestID's must be consistent between runs, releases, branches, board versions, and tester types. This includes Diamond and Xseries boards before and after being adapted to ASLX and Diamondx. 
+///- The same testID must be used for all datalog channels, whenever the same measurement is performed on multiple channels. This is because identical channels should normally behave the same; using the same testID makes it easy for Examinator to detect undesired pin-to-pin differences. 
+///- Exception: For some instruments, channels are known not to behave the same (e.g. if rise time is demonstrably slower on odd-numbered channels). In this situation, the limits (and therefore the testID) can be different. 
+///- Different measurements must have different testID's. If you change V/I ranges, filter selection, relay connections, load circuit, measurement device, forced voltage, clamps, frequency, or even just the limits, it is a new test and must have a new testID (testID is called "test number" in the STDF standard). 
+/// @subsubsection do527 Limits: 
+///- Test limits must be constant. Both the low and high limits must be constant for all measurements with a given testID. Stated another way, limits in the C++ program should be constants, or be calculated from a formula. They should not be based on measured values. They must not vary from channel to channel, or from one run to the next. 
+/// @subsubsection do528 Integer, Hex, and Bool: 
+///- Integers do not produce interesting Cpk results, especially when there is only one passing value, as would occur for a register value, memory test, or binary (true/false) test. For these tests, use the Integer, Hex16, Hex32, or Bool formats, which are not stored in the STDF file. 
+///- Integer, Hex, and Bool are exempt from STDF rules. 
+///- For Register tests, use a different TestID for each register. 
+///- For Memory tests use the same TestID for all memory addresses. Use a different TestID for each different memory, or each different pattern. 
+///- Memory tests can datalog thousands (or millions) of memory locations. Memory diags should do conditional printing of failures only, with the failing address in the comments, and stop logging after 10 or 20 failures have been logged. Continue testing the entire memory. Datalog the total Pass Count at the end with both limits set to the memory size, and a different testID, to keep the summary up-to-date. 
+/// @subsubsection do529 Caveats: 
+///- Conditional datalogging should not be used if it reduces the amount of information available in the STDF file. It is not OK to datalog fails-only (if (Vmeas \< lowLimit)), because the passing measurements must be in the STDF file for Cpk analysis. 
+///- If using auto-incrementing, make sure the TestID algorithm is deterministic, and will produce testID's that are consistent from one run to the next. Avoid using conditional datalogging with auto-incrementing, it is likely to cause the testID's of subsequent datalogs to vary. This problem does not occur if the condition is constant from run to run; for example it is probably OK to datalog if (memAddr <= 500). This problem also does not occur if the next datalog does not use auto-increment and has a unique and non-conflicting testID. 
+/// 
+/// @}

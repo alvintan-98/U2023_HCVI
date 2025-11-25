@@ -1,0 +1,65 @@
+Need to get autocompile set up
+	tm_src dir etc
+	maybe alias launcher to launcher -compile
+
+
+Until R10.3.1 the following needs to be done to add the posix4 library
+into enVision in order to use timer functions required by the serial
+handler EIM.
+
+
+1. Spawn xterm from optool. This is optional; it provides the correct
+   paths to the commands needed below. (See settings required by make
+   below.)
+
+2. Create a LOBS directory (if there isn't one) and copy the required
+   object and/or library files into it (*.o or *.so). This directory
+   can reside anywhere but it will probably be desirable to put it in
+   a common area.
+       Ex: For posix4 copy the following files from /usr/lib:
+           libposix4.so
+	       libposix4.so.1
+
+3. In the LOBS directory type "CreateMakefilePatch customer". This will
+   create a Makefile. Use "customer" as shown; do not replace with
+   customer name etc.
+   Full path: /opt/ltx/bin/CreateMakefilePatch
+
+4. Set the environment variable LOBS to the full path of the LOBS
+   directory from above.
+   Ex: setenv LOBS "/net/machine1/myname/LOBS/*.so"
+
+5. Run make -- this will create libcustomer_ev_exec.so
+   Full path: /usr/ccs/bin/make
+
+6. Before, running enVision, setenv LD_LIBRARY_PATH to where the 
+   libcustomer_ev_exec.so is in.  The dataViewer will print which the
+   patches are loaded in the Ev_exec.
+
+7. All users needing the library (basically everyone) will need to
+   have the LOBS and LD_LIBRARY_PATH set as indicated. So these should
+   be set at login in the .cshrc or a file sourced by .cshrc.
+
+
+Typical settings that need to be defined for make to work:
+Note these are included in the enVenv file.
+---------------------------------------------------------
+setenv ENVISION                 /opt/ltx/releases
+if ($?TARGET_NAME == '0') then
+        #echo 'Setting enVision TARGET_NAME to latest revision.'
+        setenv TARGET_NAME              `\ls $ENVISION | grep R | tail -1l`
+endif
+setenv TESTER           DNT
+setenv ARCH             `arch`
+setenv TARGET           $TARGET_NAME/$TESTER/$ARCH
+setenv TM_PATH          .:$HOME/tm_src:$ENVISION/$TARGET_NAME/$TESTER/$ARCH/customer/test_methods
+setenv TM_SOURCE        /opt/ltx/ltx_os/$ARCH/customer/test_methods
+setenv CC_INCLUDE       /opt/ltx/ltx_os/$ARCH/customer/CC/SC1.0/include/CC
+setenv CUSTOMER_DIR     /opt/ltx/ltx_os/$ARCH/customer
+
+Settings that need to be defined for enVision to load the libraries:
+--------------------------------------------------------------------
+setenv LOBS_DIR         "$HOME/LOBS"
+setenv LOBS             "$LOBS_DIR/*.so"
+setenv LD_LIBRARY_PATH  "$LOBS_DIR/:$CUSTOMER_DIR/lib"
+

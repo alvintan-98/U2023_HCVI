@@ -1,0 +1,679 @@
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_Connect
+ *  Purpose:  This function connects channels 1 and 2.  The driver 
+ *            calculates the shortest path between the two channels.
+ *            If a path is not available, the function returns one of the 
+ *            following errors:
+ *            - @REPLACE[MacroPrefix]_ERROR_EXPLICIT_CONNECTION_EXISTS, if the two channels 
+ *              are already explicitly connected.
+ *            - @REPLACE[MacroPrefix]_ERROR_IS_CONFIGURATION_CHANNEL, if a channel is a
+ *              configuration channel.  The error elaboration tells you which 
+ *              channel is a configuration channel.
+ *            - @REPLACE[MacroPrefix]_ERROR_ATTEMPT_TO_CONNECT_SOURCES, if both channels are
+ *              connected to a different source.  The error elaboration tells 
+ *              you to which source channel channels 1 and 2 are connected.
+ *            - @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE, if a channel is a connected common
+ *              multiplexer channel.
+ *            - @REPLACE[MacroPrefix]_ERROR_CANNOT_CONNECT_TO_ITSELF, if the two channels
+ *              are identical.
+ *            - @REPLACE[MacroPrefix]_ERROR_PATH_NOT_FOUND, if the driver cannot find a 
+ *              path between the two channels.
+ *            The user can call the @REPLACE[Prefix]_GetPath function to obtain the path 
+ *            the driver calculates.  The user can call the @REPLACE[Prefix]_SetPath 
+ *            function to use an explicit path to make a connection.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Connect (ViSession vi, ViConstString channel1,
+                                    ViConstString channel2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViString    path = VI_NULL;
+    ViInt32     maxDepth;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (Ivi_RangeChecking (vi))
+        {
+        checkErr( @REPLACE[Prefix]_VerifyIsEitherAConfigChannel (vi, channel1, 
+                                                         channel2));
+        checkErr( @REPLACE[Prefix]_VerifySourceChannelConflict (vi, channel1, 
+                                                        channel2));
+        }
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAXIMUM_DEPTH,
+                                       0, &maxDepth));
+    checkErr( @REPLACE[Prefix]_GetPossiblePath (vi, channel1, channel2, maxDepth, 
+                                                &path));
+
+    if (!Ivi_Simulating (vi))
+        {
+        ViSession   io = Ivi_IOSession (vi);
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        checkErr( @REPLACE[Prefix]_ConnectPathOnInstrument (vi, io, path));
+        }
+
+    checkErr( @REPLACE[Prefix]_MarkPathAsConnected (vi, path));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    if (path != VI_NULL)
+        Ivi_Free (vi, path);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/***************************************************************************** 
+ *  Function: @REPLACE[Prefix]_Disconnect
+ *  Purpose:  This function disconnects the two channels. If no path
+ *            exists between the two channels, the function returns the 
+ *            @REPLACE[MacroPrefix]_ERROR_NO_SUCH_PATH error. You can verify the 
+ *            validity and the current status of a path by calling the 
+ *            @REPLACE[Prefix]_CanConnect function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Disconnect (ViSession vi, ViConstString channel1,
+                                       ViConstString channel2)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViString    path = VI_NULL;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetExistingPath (vi, channel1, channel2, &path));
+    if (!Ivi_Simulating (vi))
+        {
+        ViSession   io = Ivi_IOSession (vi);
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        checkErr( @REPLACE[Prefix]_DisconnectPathOnInstrument (vi, io, path));
+        }
+
+    checkErr( @REPLACE[Prefix]_MarkPathAsDisconnected (vi, path));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+    /*=CHANGE: ==============================================================*  
+        If your instrument cannot disconnect the path, insert this code here:
+
+    viCheckWarn( @REPLACE[MacroPrefix]_WARN_PATH_REMAINS);
+     *============================================================END=CHANGE=*/
+Error:
+    if (path != VI_NULL)
+        Ivi_Free (vi, path);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_DisconnectAll
+ *  Purpose:  This function disconnects all currently existing paths.  This
+ *            does not reset the switch card.  If the card is not capable of 
+ *            removing all paths and always leaves at least one connected,
+ *            the function returns the @REPLACE[MacroPrefix]_WARN_PATH_REMAINS warning.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_DisconnectAll (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))                   /* call this only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call this only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        /*=CHANGE: ==============================================================*  
+           Modify this code to disconnect all connections on the switch.  Example:
+
+        viCheckErr( viPrintf (io, "CMD"));
+                                                                                       
+           If you access the instrument via Set and Get Attribute in this
+           function, delete this "if" block.
+         *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_MarkAllAsDisconnected (vi));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+    /*=CHANGE: ==============================================================*  
+        If your instrument cannot disconnect all paths, insert this code here:
+
+    viCheckWarn( @REPLACE[MacroPrefix]_WARN_PATH_REMAINS);
+     *============================================================END=CHANGE=*/
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetPath
+ *  Purpose:  The user can create a path between two channels with the
+ *            @REPLACE[Prefix]_Connect function, which calculates the shortest 
+ *            path between the two channels.  The user can call this function 
+ *            to obtain the actual path.  If no path currently exists between 
+ *            the two channels, this function returns the 
+ *            @REPLACE[MacroPrefix]_ERROR_NO_SUCH_PATH error. 
+ *            It is possible for the user to inadvertently connect two channels 
+ *            without making an explicit path between them.  In this case, 
+ *            this function returns the @REPLACE[MacroPrefix]_ERROR_NO_SUCH_PATH error. 
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetPath (ViSession vi, ViConstString channel1,
+                                    ViConstString channel2, ViInt32 bufSize,
+                                    ViChar pathList[])
+{
+    ViStatus    error = VI_SUCCESS;
+    ViString    path = VI_NULL;
+    ViInt32     pathLength;    
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (pathList == VI_NULL && bufSize != 0)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, 
+                     "Null address for Path List");
+    
+    checkErr( @REPLACE[Prefix]_GetExistingPath (vi, channel1, channel2, &path));
+    pathLength = strlen (path) + 1;
+    if (bufSize == 0)
+        error = pathLength;
+    else
+        {
+        strncpy (pathList, path, bufSize-1);
+        pathList[bufSize-1] = '\0';
+        if (pathLength > bufSize)
+            error = pathLength;
+        else
+            error = VI_SUCCESS;
+        }
+    
+Error:
+    if (path != VI_NULL)
+        Ivi_Free (vi, path);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SetPath
+ *  Purpose:  This function connects two external channels using a channel 
+ *            list. This list specifies the switch channels that form a unique 
+ *            path between two external channels.  In case of failure, this 
+ *            function provides the primary error, secondary error, and error 
+ *            elaboration that describes the conditions under which the error 
+ *            occurred:
+ *            - @REPLACE[MacroPrefix]_ERROR_INVALID_SWITCH_PATH if the syntax of the path 
+ *              string is not valid.
+ *            - @REPLACE[MacroPrefix]_ERROR_EXPLICIT_CONNECTION_EXISTS, if a path already 
+ *              exists between the two channels.
+ *            - @REPLACE[MacroPrefix]_ERROR_ATTEMPT_TO_CONNECT_SOURCES, if setting this path
+ *              would connect two sources;
+ *            - @REPLACE[MacroPrefix]_ERROR_IS_CONFIGURATION_CHANNEL, if either of the channels
+ *              at the ends of the path is a configuration channel.
+ *            - @REPLACE[MacroPrefix]_ERROR_RSRC_IN_USE, if any of the channels in the path
+ *              are already connected.
+ *            - @REPLACE[MacroPrefix]_ERROR_CHANNELS_ALREADY_CONNECTED, if any of the channels 
+ *              in the path are already connected.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SetPath (ViSession vi, ViConstString pathList)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViChar      *cleanPath;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    if (pathList == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 2, 
+                     "Null passed for the Path List.");
+
+    checkErr( Ivi_Alloc (vi, strlen (pathList) + 1, (ViAddr*)&cleanPath));
+    strcpy (cleanPath, pathList);
+    @REPLACE[Prefix]_CleanPath (cleanPath);
+
+    if (Ivi_RangeChecking (vi))
+        {
+        checkErr( @REPLACE[Prefix]_VerifyPath (vi, cleanPath));
+        }
+        
+    if (!Ivi_Simulating (vi))                   /* call this only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call this only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        checkErr( @REPLACE[Prefix]_ConnectPathOnInstrument (vi, io, cleanPath));
+        }
+
+    checkErr( @REPLACE[Prefix]_MarkPathAsConnected (vi, cleanPath));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_Free (vi, cleanPath);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_CanConnect
+ *  Purpose:  This function tells the user whether the switch module is 
+ *            capable of connecting the two channels. Possible
+ *            values for the pathCapabilityRef output parameter are:
+ *            - @REPLACE[MacroPrefix]_VAL_PATH_UNSUPPORTED indicates that the 
+ *              driver cannot create the path.
+ *            - @REPLACE[MacroPrefix]_VAL_PATH_AVAILABLE indicates that the 
+ *              driver can create the path at this time.
+ *            - @REPLACE[MacroPrefix]_VAL_RSRC_IN_USE indicates that the path 
+ *              is valid, but the driver cannot create the path in the switch 
+ *              module until the user releases another configuration channel by
+ *              destroying some other path.
+ *            - @REPLACE[MacroPrefix]_VAL_PATH_EXISTS indicates that the 
+ *              channels are already connected.
+ *            - @REPLACE[MacroPrefix]_VAL_SOURCE_CONFLICT indicates that 
+ *              connecting these two channels would connect two source channels 
+ *              eiher explicitly or implicitly.
+ *            - @REPLACE[MacroPrefix]_VAL_CHANNEL_NOT_AVAILABLE indicates 
+ *              that one of the two channels is a configuration channel.
+ *            This function returns the @REPLACE[MacroPrefix]_WARN_IMPLICIT_CONNECTION_EXISTS
+ *            warning if the path between the channels is not available, the
+ *            channels are not explicitly connected, but the implicit 
+ *            connection exists between them.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_CanConnect (ViSession vi, ViConstString channel1,
+                                       ViConstString channel2,
+                                       ViInt32 *pathCapabilityRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     ndxChannel1, ndxChannel2, **connections;
+    ViBoolean   pathAvailable, muxChannelConnected, confChanConflict;
+    ViBoolean   explicitlyConnected, pathSupported, sourceConflict;
+    ViBoolean   connectionExists;
+    ViInt32     pathCapability;
+    ViInt32     maxDepth;        
+        
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    checkErr( Ivi_GetChannelIndex (vi, channel1, &ndxChannel1));
+    checkErr( Ivi_GetChannelIndex (vi, channel2, &ndxChannel2));
+    if (ndxChannel1 == ndxChannel2)
+        pathCapability = @REPLACE[MacroPrefix]_VAL_PATH_UNSUPPORTED;
+    else
+        {
+        checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_CHANNEL_MATRIX, 
+                                          0, (ViAddr*)&connections));
+
+        explicitlyConnected = @REPLACE[Prefix]_ChannelsAreExplicitlyConnected( ndxChannel1, ndxChannel2);
+        if (explicitlyConnected)
+            pathCapability = @REPLACE[MacroPrefix]_VAL_PATH_EXISTS;
+        else
+            {
+            checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_MAXIMUM_DEPTH,
+                                               0, &maxDepth));
+    
+            checkErr( @REPLACE[Prefix]_IsPathSupported (vi, ndxChannel1, ndxChannel2, 
+                                                connections, maxDepth, 
+                                                &pathSupported));
+            if (!pathSupported)
+                pathCapability = @REPLACE[MacroPrefix]_VAL_PATH_UNSUPPORTED;
+            else
+                {
+                checkErr( @REPLACE[Prefix]_SourceChannelConflict (vi, channel1, channel2, 
+                                                          &sourceConflict));
+                if (sourceConflict)
+                    pathCapability = @REPLACE[MacroPrefix]_VAL_SOURCE_CONFLICT;
+                else 
+                    {
+                    checkErr( @REPLACE[Prefix]_IsEitherAConfigChannel (vi, channel1,
+                                                               channel2,
+                                                               &confChanConflict));
+                    if (confChanConflict)
+                        pathCapability = @REPLACE[MacroPrefix]_VAL_CHANNEL_NOT_AVAILABLE;
+                    else
+                        {
+                        checkErr( @REPLACE[Prefix]_IsPathAvailable (vi, ndxChannel1, 
+                                                            ndxChannel2, 
+                                                            connections, 
+                                                            maxDepth,
+                                                            &pathAvailable));
+                        checkErr( @REPLACE[Prefix]_IsConnectedMuxChannel (vi, channel2,
+                                                                  &muxChannelConnected));
+                        checkErr( @REPLACE[Prefix]_ImplicitConnectionExists (vi, 
+                                                                     channel1,
+                                                                     channel2,
+                                                                     &connectionExists));
+                        if (connectionExists)
+                            viCheckWarn( @REPLACE[MacroPrefix]_WARN_IMPLICIT_CONNECTION_EXISTS);
+                        if (pathAvailable && !muxChannelConnected)
+                            pathCapability = @REPLACE[MacroPrefix]_VAL_PATH_AVAILABLE;
+                        else
+                            pathCapability = @REPLACE[MacroPrefix]_VAL_RSRC_IN_USE;
+                        }
+                    }
+                }
+            }
+        }
+Error:
+    *pathCapabilityRef = pathCapability;
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsDebounced
+ *  Purpose:  This function returns the state of the switch module. It
+ *            indicates if all the paths that you created have settled.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_IsDebounced (ViSession vi, ViBoolean *isDebounced)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED, 
+                                         0, isDebounced));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_WaitForDebounce
+ *  Purpose:  This function returns after all the paths that you create have
+ *            settled.  If the maximum time you specify with the Maximum Time
+ *            parameter elapses before the switch settles, this function 
+ *            returns a timeout error.  
+ *            NOTE: If the simluation is enabled, 
+ *            @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED always returns VI_TRUE with
+ *            no delay.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_WaitForDebounce (ViSession vi, ViInt32 maxMilliseconds)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   debounced = VI_FALSE;
+    ViReal64    startTime, maxSeconds;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    startTime = Timer ();
+    maxSeconds = (ViReal64)maxMilliseconds / 1000.0;
+    
+    while (!debounced && (Timer () < (startTime + maxSeconds)))
+        {
+        checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL, 
+                                             @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED, 
+                                             0, &debounced));
+        }
+    if (!debounced)
+        viCheckErr( VI_ERROR_TMO);
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureScanList
+ *  Purpose:  This function configures the switch module for scanning.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureScanList (ViSession vi, 
+                                              ViConstString scanList,
+                                              ViInt32 scanMode)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING,
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+        
+    viCheckParm( Ivi_SetAttributeViString (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SCAN_LIST,
+                                           0, scanList), 2, 
+                                           "Scan List");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SCAN_MODE,
+                                          0, scanMode), 3, 
+                                          "Scan Mode");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureScanTrigger
+ *  Purpose:  This function configures the scan triggers for the scan list you
+ *            set with @REPLACE[Prefix]_ConfigureScanList function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureScanTrigger (ViSession vi, 
+                                                 ViReal64 scanDelay,
+                                                 ViInt32 triggerInput, 
+                                                 ViInt32 scanAdvancedOutput)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING,
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+        
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_SCAN_DELAY,
+                                           0, scanDelay), 2,
+                                           "Scan Delay");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_TRIGGER_INPUT,
+                                          0, triggerInput), 3,
+                                          "Trigger Input");
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                          @REPLACE[MacroPrefix]_ATTR_SCAN_ADVANCED_OUTPUT,
+                                          0, scanAdvancedOutput), 4,
+                                          "Scan Advanced Output");
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_InitiateScan
+ *  Purpose:  This function initiates a scan using the scan list and triggers
+ *            you establish with the @REPLACE[Prefix]_ConfigureScanList and 
+ *            @REPLACE[Prefix]_ConfigureScanTrigger functions. This function returns
+ *            immediately.  If a scan is already in progress, this function 
+ *            returns the @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS error.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_InitiateScan (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING,
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+
+    if (!Ivi_Simulating (vi))                   /* call this only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call this only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        /*=CHANGE: ==========================================================*
+            Modify this code to initiate a scan.
+ 
+        viCheckErr( viPrintf (io, ":START;"));
+        
+         *========================================================END=CHANGE=*/
+        }
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_IsScanning
+ *  Purpose:  This function returns the state of the switch module. It
+ *            indicates if the instrument is currently scanning or is idle.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_IsScanning (ViSession vi, ViBoolean *isScanning)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING,
+                                         0, isScanning));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_WaitForScanComplete
+ *  Purpose:  This function returns after the instrument completes the scan.
+ *            If the maximum time you specify with the Maximum Time parameter 
+ *            elapses before the switch settles, this function returns a 
+ *            timeout error.  
+ *            NOTE: If the simluation is enabled, 
+ *            @REPLACE[MacroPrefix]_ATTR_IS_SCANNING always returns VI_FALSE with
+ *            no delay.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_WaitForScanComplete (ViSession vi, ViInt32 maxMilliseconds)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning = VI_TRUE;
+    ViReal64    startTime, maxSeconds;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    startTime = Timer ();
+    maxSeconds = (ViReal64)maxMilliseconds / 1000.0;
+    
+    while (scanning && (Timer () < (startTime + maxSeconds)))
+        {
+        checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL, 
+                                             @REPLACE[MacroPrefix]_ATTR_IS_SCANNING, 
+                                             0, &scanning));
+        }
+    if (scanning)
+        viCheckErr( VI_ERROR_TMO);
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_AbortScan
+ *  Purpose:  This function aborts a scan in progress.  If the instrument is 
+ *            not currently scanning, this function returns the 
+ *            @REPLACE[MacroPrefix]_ERROR_NO_SCAN_IN_PROGRESS error.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_AbortScan (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))                   /* call this only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call this only when locked */
+        ViBoolean   scanning;
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        /*=CHANGE: ==============================================================*  
+           Modify this code to check if the switch is currently scanning.  If the 
+           switch is not scanning, return the error:
+           
+        checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                             @REPLACE[MacroPrefix]_ATTR_IS_SCANNING,
+                                             0, &scanning));
+        if (!scanning)
+            {
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_NO_SCAN_IN_PROGRESS);
+            }
+        else
+            {
+            viCheckErr( viPrintf (io, ":ABORT;"));
+            }
+                                                                                       
+         *============================================================END=CHANGE=*/
+        }
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SendSWTrigger
+ *  Purpose:  This function sends a software trigger to the instrument. 
+ *            If the instrument is not currently scanning, this function 
+ *            returns the @REPLACE[MacroPrefix]_ERROR_NO_SCAN_IN_PROGRESS 
+ *            error.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SendSWTrigger (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))                   /* call this only when locked */
+        {
+        ViSession   io = Ivi_IOSession (vi);    /* call this only when locked */
+        ViBoolean   scanning;
+        
+        /*=CHANGE: ==============================================================*  
+           Modify this code to check if the switch is currently scanning.  If the 
+           switch is not scanning, return the error:
+           
+        checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                             @REPLACE[MacroPrefix]_ATTR_IS_SCANNING,
+                                             0, &scanning));
+        if (!scanning)
+            {
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_NO_SCAN_IN_PROGRESS);
+            }
+        else
+            {
+            viCheckErr( viPrintf (io, "*TRG;"));
+            }
+                                                                                       
+         *============================================================END=CHANGE=*/
+        }
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SetContinuousScan
+ *  Purpose:  This function sets the @REPLACE[MacroPrefix]_ATTR_CONTINUOUS_SCAN
+ *            attribute.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SetContinuousScan (ViSession vi, ViBoolean status)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_SetAttributeViBoolean (vi, VI_NULL, 
+              @REPLACE[MacroPrefix]_ATTR_CONTINUOUS_SCAN, 0, status));
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}

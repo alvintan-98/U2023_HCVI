@@ -1,0 +1,153 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VMC_CGEN_CSR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      VMC
+    </page>
+    <address>
+      0x5200
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      VMC Capture data Generation Control/Status             
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          [R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+          -----   ---------------------------------------   -------------------
+          w    .... .... .... .... .... .... e... ....   write-enable for d[6:0]
+          r/w    .... .... .... .... .... .... 1... mmmm   mode(s) TBD
+          r/w    .... .... .... .... .... .... 1.d. ....   use_deser
+          r/w    .... .... .... .... .... .... 1f.. ....   use ENHANCED filters
+          w    .... .... .... .... .h.. .... .... ....   hard_reset
+          w    .... .... .... .... r... .... .... ....   soft_reset (init)
+          w    .... .... .... .e.. .... .... .... ....   enable for debug mode
+          r/w    .... .... .... .1.d .... .... .... ....   use debug mode
+          w    .... .... .... s... .... .... .... ....   single-step (for debug mode only)
+          r      .... .... ...o .... .... .... .... ....   fifo overflow
+          r      .... .... ..u. .... .... .... .... ....   fifo underflow
+          r      .... .... .e.. .... .... .... .... ....   fifo equal counts
+          r      .uuu uuuu .... .... .... .... .... ....   fifo usedw
+          r      0... .... 0... 000. 0000 0000 0.00 0000   unused / reserved
+          -----   ---------------------------------------   -------------------
+          Notes:
+          This register is the capture data generation control/status register.
+          MODE (d[3:0]) controls how data is stored in Capture RAM.
+          The possible MODE values are:
+          0000 - Capture Disabled
+          0001 - Compatibility (works like MC_FPGA_REVC)
+          0010 - Default for VMC, uses FC_END/FC_START and DC_END/DC_START
+          If "use_deser" is set, Capture Data is deserialized before being stored into DRAM
+          (see VMC_CGEN_DES_CSR for more details)
+          If "Use Enhanced Filters" is set, Capture is controlled by VMC_CGEN_INPUT_FILTER_CSR and MODE is unused.
+          A write to "soft_reset" will initialize the Capture Input filter logic (CGEN).
+          The following registers are cleared / initialized:
+          - VMC_CAPTURE_COUNT
+          - VMC_CAPTURE_COUNT_DC
+          - VMC_CAPTURE_COUNT_FC
+          - VMC_CGEN_CYCLE_COUNT
+          - VMC_CGEN_DBG_CAPTURE_CRC32_LO
+          - VMC_CGEN_DBG_CAPTURE_CRC32_HI
+          - VMC_CGEN_DBG_STORE_DATA0
+          - VMC_CGEN_DBG_STORE_DATA1
+          - VMC_CGEN_DBG_STORE_DATA2
+          A write to "hard_reset" will reset ALL of the Capture Registers and logic (CGEN)
+          This includes all of the registers listed above, plus the following:
+          - VMC_CGEN_CSR
+          - VMC_CGEN_INPUT_FILTER_CSR
+          - VMC_CGEN_TRIGGER_COUNT
+          - VMC_CGEN_CAPTURE_LENGTH
+          - VMC_CGEN_ARM_ADDR
+          - VMC_CGEN_DBG_CAPTURE_ADDR
+          - VMC_CGEN_DBG_CAPTURE_DATA0
+          - VMC_CGEN_DBG_CAPTURE_DATA1
+          - VMC_CGEN_DBG_CONTEXT_DATA0
+          - VMC_CGEN_DBG_CONTEXT_DATA1
+          The Capture subsystem can be tested "Stand-Alone" by using built-in diagnostic registers.
+          - VMC_CGEN_DBG_*
+          This is enabled by setting "Debug_Mode" (bit 16)
+          In Debug Mode, the "Single-Step" is used to advance the Capture by one vector.
+          If any data is written to DRAM, the appropriate capture_count registers are incremented,
+          and a copy of the 96-bits are saved in the VMC_CGEN_DBG_STORE_DATA0 (thru DATA2) registers.
+          The FIFO status is for diagnostic purposes only. It monitors the Context FIFO.
+    </register_description>
+    <bit_field name="VMC_CGEN_CSR" column="1">
+      <bit_mask>
+        0x000FFFFF
+      </bit_mask>
+      <bitrange>
+        19:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            [R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+            -----   ---------------------------------------   -------------------
+            w    .... .... .... .... .... .... e... ....   write-enable for d[6:0]
+            r/w    .... .... .... .... .... .... 1... mmmm   mode(s) TBD
+            r/w    .... .... .... .... .... .... 1.d. ....   use_deser
+            r/w    .... .... .... .... .... .... 1f.. ....   use ENHANCED filters
+            w    .... .... .... .... .h.. .... .... ....   hard_reset
+            w    .... .... .... .... r... .... .... ....   soft_reset (init)
+            w    .... .... .... .e.. .... .... .... ....   enable for debug mode
+            r/w    .... .... .... .1.d .... .... .... ....   use debug mode
+            w    .... .... .... s... .... .... .... ....   single-step (for debug mode only)
+            r      .... .... ...o .... .... .... .... ....   fifo overflow
+            r      .... .... ..u. .... .... .... .... ....   fifo underflow
+            r      .... .... .e.. .... .... .... .... ....   fifo equal counts
+            r      .uuu uuuu .... .... .... .... .... ....   fifo usedw
+            r      0... .... 0... 000. 0000 0000 0.00 0000   unused / reserved
+            -----   ---------------------------------------   -------------------
+            Notes:
+            This register is the capture data generation control/status register.
+            MODE (d[3:0]) controls how data is stored in Capture RAM.
+            The possible MODE values are:
+            0000 - Capture Disabled
+            0001 - Compatibility (works like MC_FPGA_REVC)
+            0010 - Default for VMC, uses FC_END/FC_START and DC_END/DC_START
+            If "use_deser" is set, Capture Data is deserialized before being stored into DRAM
+            (see VMC_CGEN_DES_CSR for more details)
+            If "Use Enhanced Filters" is set, Capture is controlled by VMC_CGEN_INPUT_FILTER_CSR and MODE is unused.
+            A write to "soft_reset" will initialize the Capture Input filter logic (CGEN).
+            The following registers are cleared / initialized:
+            - VMC_CAPTURE_COUNT
+            - VMC_CAPTURE_COUNT_DC
+            - VMC_CAPTURE_COUNT_FC
+            - VMC_CGEN_CYCLE_COUNT
+            - VMC_CGEN_DBG_CAPTURE_CRC32_LO
+            - VMC_CGEN_DBG_CAPTURE_CRC32_HI
+            - VMC_CGEN_DBG_STORE_DATA0
+            - VMC_CGEN_DBG_STORE_DATA1
+            - VMC_CGEN_DBG_STORE_DATA2
+            A write to "hard_reset" will reset ALL of the Capture Registers and logic (CGEN)
+            This includes all of the registers listed above, plus the following:
+            - VMC_CGEN_CSR
+            - VMC_CGEN_INPUT_FILTER_CSR
+            - VMC_CGEN_TRIGGER_COUNT
+            - VMC_CGEN_CAPTURE_LENGTH
+            - VMC_CGEN_ARM_ADDR
+            - VMC_CGEN_DBG_CAPTURE_ADDR
+            - VMC_CGEN_DBG_CAPTURE_DATA0
+            - VMC_CGEN_DBG_CAPTURE_DATA1
+            - VMC_CGEN_DBG_CONTEXT_DATA0
+            - VMC_CGEN_DBG_CONTEXT_DATA1
+            The Capture subsystem can be tested "Stand-Alone" by using built-in diagnostic registers.
+            - VMC_CGEN_DBG_*
+            This is enabled by setting "Debug_Mode" (bit 16)
+            In Debug Mode, the "Single-Step" is used to advance the Capture by one vector.
+            If any data is written to DRAM, the appropriate capture_count registers are incremented,
+            and a copy of the 96-bits are saved in the VMC_CGEN_DBG_STORE_DATA0 (thru DATA2) registers.
+            The FIFO status is for diagnostic purposes only. It monitors the Context FIFO.
+      </field_description>
+    </bit_field>
+  </register>

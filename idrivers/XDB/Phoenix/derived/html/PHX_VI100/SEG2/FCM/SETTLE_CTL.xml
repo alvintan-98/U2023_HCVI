@@ -1,0 +1,141 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="SETTLE_CTL">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      FCM
+    </page>
+    <address>
+      0x250
+    </address>
+    <resource_mask>
+      0,2..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Settle Capture and Windows
+          Enable settle capture.
+          When settle capture is enabled, MV will have the averaged measurements for FV mode settling and MI will have the averaged measurements for FI settling. The capture is ignores averaging and the delay between captures gets an override to be 4us step. It is also assumed that capture was setup for MV/MI capture so both the values used for active settle and status bits are simultaneously captured. For FV mode, status bits are in MI and for FI mode, the status bits are in MV.
+          Note: RDSIZE.ENABLE must be 0 when reading Settle Capture data from memory.
+          To capture settle information for debug:
+          Write any registers that will require a settle
+          Wait for capture busy, VIC_STAT.SETTLE_CAP_BSY, to drop
+          Save the MV_RNG/IRNG as first line or in filename, then all MV/MI data to a file as pairs of decimal values (preferably in hex format)
+          Post-process the data with a script to pull out noise data and status bits into CSV for analyzing in spreadsheet
+          Status bits:
+          29:	1 (so status info can always be identified as positive number with 1 here that will never happen for
+          noise data)
+          28:	0 (so that SW/dumper never see signed value)
+          	27:	ds_fsm_busy
+          	26:	update_busy
+          	25-23:	mgr_xact_cnt[2:0] (rollover counter to indicate how many FCM page writes between samples)
+          	22:	irng / hrng update pending
+          	21:	con_busy
+          	20:	basic_settle_busy
+          	19:	connect/gate FSM busy
+          	18:	settle_req
+          	17:	settle_pend
+          	16:	connect gate req
+          	15:	TMR_BSY
+          	14:	gate on
+          	13:	Mode Error
+          	12:	Settle Timeout
+          	11:	noise magnitude &gt; noise window
+          	10:	Active settle busy
+          	9 - 2: 	Active settle count (countdown to 0 for settled, nonzero is still settling). Least significant 8bits
+          		of counter loaded with ACT_SETTLE.VAL
+          	1: 	CAL overrange
+          	0: 	Pre-CAL overrange
+    </register_description>
+    <bit_field name="CAPTURE_EN_WE" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="CAPTURE_EN" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Override a CPU capture start to use trigger instead of CPU start and override the step size to be 4us.
+      </field_description>
+    </bit_field>
+    <bit_field name="RANGE_ERR" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Force value is beyond what measure range can support
+            FW DEBUG only, not for SW use.
+      </field_description>
+    </bit_field>
+    <bit_field name="NWPS" column="1">
+      <bit_mask>
+        0x00001FFE
+      </bit_mask>
+      <bitrange>
+        12:1
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        New windows post settle (saturates if more than 2^12)
+            FW DEBUG only, not for SW use.
+      </field_description>
+    </bit_field>
+    <bit_field name="CAPTURE_COMPLETE" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Capture of active settle for this channel has been completed. Cleared by user writing 1, writing CAPTURE_EN 0-&gt;1, or user capture that overwrites the settle capture.
+      </field_description>
+    </bit_field>
+  </register>

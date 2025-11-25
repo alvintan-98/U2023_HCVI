@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="DDRDAT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      DDR
+    </page>
+    <address>
+      0x914
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      External Memory data read hydrant (Measurements and future FRW)
+          This is the data hydrant for reading and writing external DDR sample memory.  Each read or write operation advances the DDRDAT_P register pointer.  The value of the RDSIZE register VAL field determines how many 32-bit measurements are read back for each channel.  During a hydrant read operation, RDSIZE register VAL items of measurement data for channel 0 are read back followed by RDSIZE register VAL items of measurement data for channel 1, followed by RDSIZE register VAL items of measurement data for channel 2, and so on, across all available channels. All capture data for a channel will only be available from this hydrant after VIC_CAPTURE_TD_STAT.CAPTURE_BUSY = 0 for that channel.
+          DDRDAT read or written while VIC_STAT.AWG_BUSY or VIC_STAT.PRIME_BSY while any channel's AWG_CSR.TYPE=2 (Arbitrary) may see reduced transfer rates. The highest priority for DDR access is capture, followed by AWG (2uS max rate, etc vs 4Msps for MV/MI). CPU writes and reads have lowest priority.
+          Only a couple channels per segment performing AWG and/or capture will likely have no impact on CPU read performance while all channels running AWG arbitrary waves at max rate and 15 other channels performing MV/MI full rate capture while reading back capture data for the 16th will see a noticeable performance drop. The exact impact is complex, since it relates to the number of channels performing captures and/or arbitrary waveform sourcing as well as the rates for AWG and DIG.
+    </register_description>
+    <memory depth="131072" pointer="DDRDAT_P" field="ADR" >
+    </memory>
+    <bit_field name="VAL" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Read measurement and memory write hydrant data.  For capture data read operations, the format of return data is a header if bit 31 is 1 and capture data per DIG_MV_DATA or DIG_MI_DATA if bit31 is 0. If both MV(or MVD) and MI are enabled, MV will always come first.
+      </field_description>
+    </bit_field>
+  </register>

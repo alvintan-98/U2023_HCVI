@@ -1,0 +1,117 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_ADC_COMP_MIN">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      Analog
+    </page>
+    <address>
+      0x548
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Acp minimum data value and comparator controls          
+          This register controls the comparator to use and reads back the minimum measure data value.
+          This functionality is implemented in the FPGA but not at all tested. Should not be available in SW to customer.
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_ADC_COMP_MIN_DATA" column="1">
+      <bit_mask>
+        0x01FFFFFF
+      </bit_mask>
+      <bitrange>
+        24:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit field reads the minimum measure data value in 2's complement.
+            The minimum measure value is calculated and updated since the last measure arm, thus this is the minimum value for the current set of measures on the ADC.
+            In HF mode, lower 8 bits are 0. Effective 16 bits are bits [24:8].
+            Because data is in 24 bits, need to extend the sign bit (shift left by 8 followed by shift rigth by 8)
+            The minimum measure value is reseted at each arm in the fpga.
+            DLAM INFO
+            This functionality is implemented in the FPGA but not at all tested. Should not be available in SW to customer.
+            Franz R. did not test it
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_COMP_MIN_HYST" column="1">
+      <bit_mask>
+        0x0C000000
+      </bit_mask>
+      <bitrange>
+        27:26
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit field reads the status of the hysteresis comparator lines.
+            bit 26 reads the hysteresis comparator 2 line.
+            bit 27 reads the hysteresis comparator 1 line.
+            DLAM INFO
+            This functionality is implemented in the FPGA but not at all tested. Should not be available in SW to customer.
+            Franz R., Marten: No comment.
+            3.
+            only used in SW CardDigitizerV3::apply(arbi)
+            write hyst but never happened because hyst always disabled.
+            Stephan:
+            SW code is all wrong. also it's not productive to loop comp1 and comp2 with if comp1/comp2 in the loop.
+            4.
+            description for each hyst? &amp;lt;- Franz R., Marten: no comment
+            Stephan: these are flipflops: both 0-&amp;gt;0, both 1-&amp;gt;1, other-&amp;gt;last state
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_ADC_COMP_MIN_LINES" column="1">
+      <bit_mask>
+        0xF0000000
+      </bit_mask>
+      <bitrange>
+        31:28
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        unused in SW!
+            This bit field reads the comparator output lines.
+            DLAM INFO  &amp;lt;- Franz R., Marten  No comment
+            This functionality is implemented in the FPGA but not at all tested. Should not be available in SW to customer.
+            2.
+            original regdef
+            31..28		COMP_LINES[3:0]		comp lines direct read, supposed to be generating events on 4 trigger lines, but now should not be any events (not implemented?)
+            connected to trigger lines via multiplexer controlled by IC_ADC_CTRL_COMP1/2 (lines BI_BP_LINE0_SRC[7:4])
+            bit 28: comparator1 high threshold output line
+            bit 29: comparator1 low threshold output line
+            bit 30: comparator2 high threshold output line
+            bit 31: comparator2 low threshold output line
+      </field_description>
+    </bit_field>
+  </register>

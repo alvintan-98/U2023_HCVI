@@ -1,0 +1,150 @@
+/*!
+\addtogroup curiTrouble
+\{
+As the CURI is used to provide a software and hardware communications 
+link between unrelated pieces of equipment, there are sometimes setup
+and configuration issues to overcome to get it to work.
+
+\section test_curiProgram test_curi Program
+
+The test_curi program emulates a tester connecting to the CURI and the 
+selected equipment, and can loop through emulated test starts.
+
+The test_curi program can be used to indicate several aspects of the
+CURI installation and setup. This program can be very useful in locating
+setup problems.
+
+Verify CURI is installed correctly from command prompt:
+- Windows - test_curi.exe
+- UNIX - test_curi
+
+List all equipment CURI knows about. 
+- Prompt> <tt>test_curi -noTestLoop</tt>
+- If no equipment shown or equipment not in list, check the 
+  configuration file
+
+Make sure you are working with the correct configuration file. To see
+the path to the configuration file, use:<br>
+<tt>test_curi -whichConfigFile</tt><br>
+
+Test desired equipment:
+- Prompt> <tt>test_curi -equip (Simulate Probe | Simulator) -showSiteInfo</tt>
+    - If simulated testing does not begin, verify install, collect log:
+    - <tt>test_curi -noTestLoop -showCuriSettings > curi_settings.log</tt>
+    - Review log, create/update ticket with log
+- Prompt> <tt>test_curi -equip "equipment name" -showSiteInfo</tt>
+	- If simulated Testing does not begin, step through other debugging options
+
+@subsection test_curiSwitches test_curi Option Switches
+
+The following are the accepted switches to the test_curi program:
+- <tt>-noTestLoop</tt> - List the accepted equipment based upon the currently selected configuration file. Does not attempt to connect or emulate a tester.
+- <tt>-whichConfigFile</tt> - Print the path of the configuration file.
+- <tt>-showCuriSettings</tt> - List the existing settings for all defined equipment. When used with <tt>-equip</tt> it gives the settings just for the selected equipment.
+- <tt>-equip "Equipment Name"</tt> - Select this equipment to be the active Equipment for this test_curi session.
+- <tt>-showSiteInfo</tt> - Show xy coordinate (prober) and site info while looping.
+- <tt>-showTimer</tt> - Show test time and stepping time durations.
+- <tt>-showSerialPort</tt> - Attempt to connect to the serial port and communicate.
+- <tt>-showDirectComms</tt> - Attempt to connect to the TTL parallal port and communicate.
+- <tt>-LoopCount unsignedNumLoops</tt> - Stop the test after running the specified number of loops on a prober.
+- <tt>-noSleep</tt> - By default, test_curi inserts a 500ms wait to serve as the test program execution time. If -noSleep is used, no test time wait is inserted.
+- <tt>-doForceSite</tt> - Don't wait for a start event from the equipment, emulate the test and bin out.
+- <tt>-doMultipleLots intNumLots</tt> - Set to emulate a specific number of lots with a handler.
+
+@section testCuriConfig Configuration File Rules
+
+- The curi_conf.xml configuration file is structured ascii XML.
+	- The XML file must be well-formed and valid. See \ref AboutXML.
+- Verify XML formatting through 3rd party app such as Slick Edit, Firefox, IE etc.
+- Prompt> <tt>test_curi -noTestLoop</tt>
+
+*/ 
+
+/*!
+\defgroup curiTroubleGPIB Troubleshooting GPIB CURI Problems
+\ingroup curiTrouble
+
+- curi_conf.xml, defaults that may need to be changed:
+    - PrimaryAddress "1" - If most spy entries are red.
+    - Termination "\r\n"
+- Verify Card - If all spy entries are red
+- VERIFY CABLE - If most spy entries are red
+- Collecting logs, niSpy - Utility from National Instruments. Named
+  "niiotrace" in National Instruments 2.9 or later driver
+    - If Not found under "Start menu"
+        - Check "[c|d]:\Program Files\National Instruments" directory
+        - May need to install. 
+    - Setup
+        - Menu "Spy"->"Options"
+        - Call History "999999" (or max)
+        - "Large Buffer"
+        - "Log to File" not checked
+        - Save as "*.spy", not text or screen capture
+
+*/ 
+
+/*!
+\defgroup curiTroubleSerial Troubleshooting Serial CURI Problems
+\ingroup curiTrouble
+- curi_conf.xml, defaults that may need to be changed:
+    - Port "[COM1 | COM2 | /dev/ttyS[n] ]"
+    - Termination "\r\n"
+    - Unix: Read/Write permission on port
+        - chmod go+rw /dev/ttyS*
+    - Insure other app not using port (Unix ps -elf | grep getty)
+- Verify Cable - Null modem? Hardware handshake?
+- Test communications outside of curi with terminal program
+    - HyperTerminal, putty etc.
+- Terminal program works, CURI test_curi does not.
+    - Use a Serial port sniffer if available, eg PortMon From Microsoft
+        - Redirects to: http://download.sysinternals.com/Files/PortMon.zip
+    - Create/update ticket with terminal program log/text capture
+*/ 
+
+/*!
+\defgroup curiTroubleTTL Troubleshooting TTL CURI Problems
+\ingroup curiTrouble
+- Verify Cable
+- NI-DIO-96
+    - Verify TTL output is toggling with "Test Panel" control
+    - Windows: National Instruments "Measurement & Automation" tool
+        - Self test
+        - Test Panels
+    - Unix (in /usr/local/bin ):
+        - DAQmxTestPanels
+        - nilsdev
+        - niSystemReport > ~/ni_report.log
+- ASL PIN File
+    - Verify configuration file
+        - &lt;stringSetting token="PinFileDir" value="C:/asl_nt/System/handler"/&gt;
+        - &lt;stringSetting token="PinFile" value="retest.pin"/&gt;
+    - Use ASL Handler Manager to Debug
+*/ 
+
+/*!
+\defgroup curiTroubleTCPIP Troubleshooting TCPIP CURI Problems
+\ingroup curiTrouble
+- curi_conf.xml, defaults that may need to be changed:
+    - "IP_ADDR" "<127.0.0.1>"
+    - "Port" "<12345>"
+    - Termination "\r\n"
+- Ping
+    - If ping works, test link (firewalls prevent this often)
+- Wireshark - http://www.wireshark.org/
+    - Set Filter and send &lt;file&gt;.cap log, do not save as text.
+    - Create/Update ticket with log file
+*/ 
+
+/*!
+\defgroup curiTroubleFact CURI Problems - Getting Help from LTX-Credence
+\ingroup curiTrouble
+If you have trouble getting CURI to work, you can request help from 
+LTX-Credence by submitting a 
+<a href="http://ww-ghd.ltx.com/spr/login.pl">System Problem Report</a>.
+Be sure to include as much information as you can to describe the problem
+and attach any logs files created.
+*/ 
+
+/*!
+\} 
+*/ 

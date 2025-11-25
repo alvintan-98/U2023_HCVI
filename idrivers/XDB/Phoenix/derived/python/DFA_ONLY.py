@@ -1,0 +1,399 @@
+class DFABUS :
+    class DFA : #DFA
+        # Definitions for DFA_rev0::DFA_CSR
+        DFA_CSR = 0x1e00
+        DFA_CSR_LFSR_ERR = 0x80000000
+        DFA_CSR_LFSR_ERR_OFFSET = 31
+        DFA_CSR_LFSR_ERR_RESET = 0x0
+        DFA_CSR_CBEMT = 0x40000000
+        DFA_CSR_CBEMT_OFFSET = 30
+        DFA_CSR_LNK_UP = 0x20000000
+        DFA_CSR_LNK_UP_OFFSET = 29
+        DFA_CSR_LNK_UP_RESET = 0x0
+        DFA_CSR_DRST = 0x400
+        DFA_CSR_DRST_OFFSET = 10
+        DFA_CSR_REX_WE = 0x200
+        DFA_CSR_REX_WE_OFFSET = 9
+        DFA_CSR_REX = 0x1f0
+        DFA_CSR_REX_OFFSET = 4
+        DFA_CSR_REX_RESET = 0x0
+        DFA_CSR_DBG_DT_WE = 0x8
+        DFA_CSR_DBG_DT_WE_OFFSET = 3
+        DFA_CSR_DBG_DT = 0x4
+        DFA_CSR_DBG_DT_OFFSET = 2
+        DFA_CSR_DBG_DT_RESET = 0x0
+        DFA_CSR_DBG_WE = 0x2
+        DFA_CSR_DBG_WE_OFFSET = 1
+        DFA_CSR_DBG = 0x1
+        DFA_CSR_DBG_OFFSET = 0
+        DFA_CSR_DBG_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DMA_CSR
+        DFA_DMA_CSR = 0x1e04
+        DFA_DMA_CSR_EXCLUDE = "EN"
+        DFA_DMA_CSR_MRX_ERR = 0x200000
+        DFA_DMA_CSR_MRX_ERR_OFFSET = 21
+        DFA_DMA_CSR_MRX_ERR_RESET = 0x0
+        DFA_DMA_CSR_RDR_ERR = 0x100000
+        DFA_DMA_CSR_RDR_ERR_OFFSET = 20
+        DFA_DMA_CSR_RDR_ERR_RESET = 0x0
+        DFA_DMA_CSR_CPL_ERR = 0x40000
+        DFA_DMA_CSR_CPL_ERR_OFFSET = 18
+        DFA_DMA_CSR_CPL_ERR_RESET = 0x0
+        DFA_DMA_CSR_SEQ_ERR = 0x20000
+        DFA_DMA_CSR_SEQ_ERR_OFFSET = 17
+        DFA_DMA_CSR_SEQ_ERR_RESET = 0x0
+        DFA_DMA_CSR_BSY = 0x10000
+        DFA_DMA_CSR_BSY_OFFSET = 16
+        DFA_DMA_CSR_BSY_RESET = 0x0
+        DFA_DMA_CSR_EN_WE = 0x2000
+        DFA_DMA_CSR_EN_WE_OFFSET = 13
+        DFA_DMA_CSR_EN_WE_RESET = 0x0
+        DFA_DMA_CSR_EN = 0x1000
+        DFA_DMA_CSR_EN_OFFSET = 12
+        DFA_DMA_CSR_EN_RESET = 0x0
+        DFA_DMA_CSR_SZ_WE = 0x800
+        DFA_DMA_CSR_SZ_WE_OFFSET = 11
+        DFA_DMA_CSR_SZ_WE_RESET = 0x0
+        DFA_DMA_CSR_SZ = 0x7ff
+        DFA_DMA_CSR_SZ_OFFSET = 0
+        DFA_DMA_CSR_SZ_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DMA_CPU_L
+        DFA_DMA_CPU_L = 0x1e08
+        DFA_DMA_CPU_L_RTLGEN = 0
+        DFA_DMA_CPU_L_ADR = 0xfffffffc
+        DFA_DMA_CPU_L_ADR_OFFSET = 2
+        DFA_DMA_CPU_L_ADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DMA_CPU_U
+        DFA_DMA_CPU_U = 0x1e0c
+        DFA_DMA_CPU_U_RTLGEN = 0
+        DFA_DMA_CPU_U_ADR = 0xffffffff
+        DFA_DMA_CPU_U_ADR_OFFSET = 0
+        DFA_DMA_CPU_U_ADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_LFSR
+        DFA_LFSR = 0x1e10
+        DFA_LFSR_RTLGEN = 0
+        DFA_LFSR_SEED = 0xffffffff
+        DFA_LFSR_SEED_OFFSET = 0
+        DFA_LFSR_SEED_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_CSR
+        DFA_IPP_LOG_CSR = 0x1e40
+        DFA_IPP_LOG_CSR_SIZE_WE = 0x20000
+        DFA_IPP_LOG_CSR_SIZE_WE_OFFSET = 17
+        DFA_IPP_LOG_CSR_SIZE_WE_RESET = 0x0
+        DFA_IPP_LOG_CSR_SIZE = 0x1fe0
+        DFA_IPP_LOG_CSR_SIZE_OFFSET = 5
+        DFA_IPP_LOG_CSR_SIZE_RESET = 0x0
+        DFA_IPP_LOG_CSR_TRIG_WE = 0x10
+        DFA_IPP_LOG_CSR_TRIG_WE_OFFSET = 4
+        DFA_IPP_LOG_CSR_TRIG_WE_RESET = 0x0
+        DFA_IPP_LOG_CSR_GBL = 0x8
+        DFA_IPP_LOG_CSR_GBL_OFFSET = 3
+        DFA_IPP_LOG_CSR_GBL_RESET = 0x0
+        DFA_IPP_LOG_CSR_SEL = 0x4
+        DFA_IPP_LOG_CSR_SEL_OFFSET = 2
+        DFA_IPP_LOG_CSR_SEL_RESET = 0x0
+        DFA_IPP_LOG_CSR_EN_WE = 0x2
+        DFA_IPP_LOG_CSR_EN_WE_OFFSET = 1
+        DFA_IPP_LOG_CSR_EN_WE_RESET = 0x0
+        DFA_IPP_LOG_CSR_EN = 0x1
+        DFA_IPP_LOG_CSR_EN_OFFSET = 0
+        DFA_IPP_LOG_CSR_EN_RESET = 0x1
+        # Definitions for DFA_rev0::DFA_IPP_LOG_FILT
+        DFA_IPP_LOG_FILT = 0x1e44
+        DFA_IPP_LOG_FILT_TYPE_EN_WE = 0x100
+        DFA_IPP_LOG_FILT_TYPE_EN_WE_OFFSET = 8
+        DFA_IPP_LOG_FILT_TYPE_EN_WE_RESET = 0x0
+        DFA_IPP_LOG_FILT_CPLD_EN = 0x80
+        DFA_IPP_LOG_FILT_CPLD_EN_OFFSET = 7
+        DFA_IPP_LOG_FILT_CPLD_EN_RESET = 0x0
+        DFA_IPP_LOG_FILT_CPL_EN = 0x40
+        DFA_IPP_LOG_FILT_CPL_EN_OFFSET = 6
+        DFA_IPP_LOG_FILT_CPL_EN_RESET = 0x0
+        DFA_IPP_LOG_FILT_MW64_EN = 0x20
+        DFA_IPP_LOG_FILT_MW64_EN_OFFSET = 5
+        DFA_IPP_LOG_FILT_MW64_EN_RESET = 0x0
+        DFA_IPP_LOG_FILT_MW32_EN = 0x10
+        DFA_IPP_LOG_FILT_MW32_EN_OFFSET = 4
+        DFA_IPP_LOG_FILT_MW32_EN_RESET = 0x0
+        DFA_IPP_LOG_FILT_MR64_EN = 0x8
+        DFA_IPP_LOG_FILT_MR64_EN_OFFSET = 3
+        DFA_IPP_LOG_FILT_MR64_EN_RESET = 0x0
+        DFA_IPP_LOG_FILT_MR32_EN = 0x4
+        DFA_IPP_LOG_FILT_MR32_EN_OFFSET = 2
+        DFA_IPP_LOG_FILT_MR32_EN_RESET = 0x0
+        DFA_IPP_LOG_FILT_EN_WE = 0x2
+        DFA_IPP_LOG_FILT_EN_WE_OFFSET = 1
+        DFA_IPP_LOG_FILT_EN_WE_RESET = 0x0
+        DFA_IPP_LOG_FILT_EN = 0x1
+        DFA_IPP_LOG_FILT_EN_OFFSET = 0
+        DFA_IPP_LOG_FILT_EN_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_CMP0
+        DFA_IPP_LOG_CMP0 = 0x1e48
+        DFA_IPP_LOG_CMP0_CMP = 0xffffffff
+        DFA_IPP_LOG_CMP0_CMP_OFFSET = 0
+        DFA_IPP_LOG_CMP0_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_CMP1
+        DFA_IPP_LOG_CMP1 = 0x1e4c
+        DFA_IPP_LOG_CMP1_CMP = 0xffffffff
+        DFA_IPP_LOG_CMP1_CMP_OFFSET = 0
+        DFA_IPP_LOG_CMP1_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_CMP2
+        DFA_IPP_LOG_CMP2 = 0x1e50
+        DFA_IPP_LOG_CMP2_CMP = 0xffffffff
+        DFA_IPP_LOG_CMP2_CMP_OFFSET = 0
+        DFA_IPP_LOG_CMP2_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_MSK0
+        DFA_IPP_LOG_MSK0 = 0x1e58
+        DFA_IPP_LOG_MSK0_MSK = 0xffffffff
+        DFA_IPP_LOG_MSK0_MSK_OFFSET = 0
+        DFA_IPP_LOG_MSK0_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_MSK1
+        DFA_IPP_LOG_MSK1 = 0x1e5c
+        DFA_IPP_LOG_MSK1_MSK = 0xffffffff
+        DFA_IPP_LOG_MSK1_MSK_OFFSET = 0
+        DFA_IPP_LOG_MSK1_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_MSK2
+        DFA_IPP_LOG_MSK2 = 0x1e60
+        DFA_IPP_LOG_MSK2_MSK = 0xffffffff
+        DFA_IPP_LOG_MSK2_MSK_OFFSET = 0
+        DFA_IPP_LOG_MSK2_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_PTR
+        DFA_IPP_LOG_PTR = 0x1e68
+        DFA_IPP_LOG_PTR_WADR_WE = 0x80000000
+        DFA_IPP_LOG_PTR_WADR_WE_OFFSET = 31
+        DFA_IPP_LOG_PTR_WADR = 0x3ff0000
+        DFA_IPP_LOG_PTR_WADR_OFFSET = 16
+        DFA_IPP_LOG_PTR_WADR_RESET = 0x0
+        DFA_IPP_LOG_PTR_RADR_WE = 0x8000
+        DFA_IPP_LOG_PTR_RADR_WE_OFFSET = 15
+        DFA_IPP_LOG_PTR_RADR = 0x1fff
+        DFA_IPP_LOG_PTR_RADR_OFFSET = 0
+        DFA_IPP_LOG_PTR_RADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_LOG_RDAT
+        DFA_IPP_LOG_RDAT = 0x1e70
+        DFA_IPP_LOG_RDAT_DATA = 0xffffffff
+        DFA_IPP_LOG_RDAT_DATA_OFFSET = 0
+        DFA_IPP_LOG_RDAT_DATA_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_IPP_PKT_ERR
+        DFA_IPP_PKT_ERR = 0x1e74
+        DFA_IPP_PKT_ERR_BYTE = 0x20
+        DFA_IPP_PKT_ERR_BYTE_OFFSET = 5
+        DFA_IPP_PKT_ERR_BYTE_RESET = 0x0
+        DFA_IPP_PKT_ERR_TYPE = 0x10
+        DFA_IPP_PKT_ERR_TYPE_OFFSET = 4
+        DFA_IPP_PKT_ERR_TYPE_RESET = 0x0
+        DFA_IPP_PKT_ERR_POIS = 0x8
+        DFA_IPP_PKT_ERR_POIS_OFFSET = 3
+        DFA_IPP_PKT_ERR_POIS_RESET = 0x0
+        DFA_IPP_PKT_ERR_LEN = 0x4
+        DFA_IPP_PKT_ERR_LEN_OFFSET = 2
+        DFA_IPP_PKT_ERR_LEN_RESET = 0x0
+        DFA_IPP_PKT_ERR_FRM = 0x2
+        DFA_IPP_PKT_ERR_FRM_OFFSET = 1
+        DFA_IPP_PKT_ERR_FRM_RESET = 0x0
+        DFA_IPP_PKT_ERR_PCIE = 0x1
+        DFA_IPP_PKT_ERR_PCIE_OFFSET = 0
+        DFA_IPP_PKT_ERR_PCIE_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_CSR
+        DFA_OPA_LOG_CSR = 0x1e78
+        DFA_OPA_LOG_CSR_SIZE_WE = 0x20000
+        DFA_OPA_LOG_CSR_SIZE_WE_OFFSET = 17
+        DFA_OPA_LOG_CSR_SIZE_WE_RESET = 0x0
+        DFA_OPA_LOG_CSR_SIZE = 0x1fe0
+        DFA_OPA_LOG_CSR_SIZE_OFFSET = 5
+        DFA_OPA_LOG_CSR_SIZE_RESET = 0x0
+        DFA_OPA_LOG_CSR_TRIG_WE = 0x10
+        DFA_OPA_LOG_CSR_TRIG_WE_OFFSET = 4
+        DFA_OPA_LOG_CSR_TRIG_WE_RESET = 0x0
+        DFA_OPA_LOG_CSR_GBL = 0x8
+        DFA_OPA_LOG_CSR_GBL_OFFSET = 3
+        DFA_OPA_LOG_CSR_GBL_RESET = 0x0
+        DFA_OPA_LOG_CSR_SEL = 0x4
+        DFA_OPA_LOG_CSR_SEL_OFFSET = 2
+        DFA_OPA_LOG_CSR_SEL_RESET = 0x0
+        DFA_OPA_LOG_CSR_EN_WE = 0x2
+        DFA_OPA_LOG_CSR_EN_WE_OFFSET = 1
+        DFA_OPA_LOG_CSR_EN_WE_RESET = 0x0
+        DFA_OPA_LOG_CSR_EN = 0x1
+        DFA_OPA_LOG_CSR_EN_OFFSET = 0
+        DFA_OPA_LOG_CSR_EN_RESET = 0x1
+        # Definitions for DFA_rev0::DFA_OPA_LOG_FILT
+        DFA_OPA_LOG_FILT = 0x1e7c
+        DFA_OPA_LOG_FILT_TYPE_EN_WE = 0x100
+        DFA_OPA_LOG_FILT_TYPE_EN_WE_OFFSET = 8
+        DFA_OPA_LOG_FILT_TYPE_EN_WE_RESET = 0x0
+        DFA_OPA_LOG_FILT_CPLD_EN = 0x80
+        DFA_OPA_LOG_FILT_CPLD_EN_OFFSET = 7
+        DFA_OPA_LOG_FILT_CPLD_EN_RESET = 0x0
+        DFA_OPA_LOG_FILT_CPL_EN = 0x40
+        DFA_OPA_LOG_FILT_CPL_EN_OFFSET = 6
+        DFA_OPA_LOG_FILT_CPL_EN_RESET = 0x0
+        DFA_OPA_LOG_FILT_MW64_EN = 0x20
+        DFA_OPA_LOG_FILT_MW64_EN_OFFSET = 5
+        DFA_OPA_LOG_FILT_MW64_EN_RESET = 0x0
+        DFA_OPA_LOG_FILT_MW32_EN = 0x10
+        DFA_OPA_LOG_FILT_MW32_EN_OFFSET = 4
+        DFA_OPA_LOG_FILT_MW32_EN_RESET = 0x0
+        DFA_OPA_LOG_FILT_MR64_EN = 0x8
+        DFA_OPA_LOG_FILT_MR64_EN_OFFSET = 3
+        DFA_OPA_LOG_FILT_MR64_EN_RESET = 0x0
+        DFA_OPA_LOG_FILT_MR32_EN = 0x4
+        DFA_OPA_LOG_FILT_MR32_EN_OFFSET = 2
+        DFA_OPA_LOG_FILT_MR32_EN_RESET = 0x0
+        DFA_OPA_LOG_FILT_CAP_EN_WE = 0x2
+        DFA_OPA_LOG_FILT_CAP_EN_WE_OFFSET = 1
+        DFA_OPA_LOG_FILT_CAP_EN_WE_RESET = 0x0
+        DFA_OPA_LOG_FILT_CAP_EN = 0x1
+        DFA_OPA_LOG_FILT_CAP_EN_OFFSET = 0
+        DFA_OPA_LOG_FILT_CAP_EN_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_CMP0
+        DFA_OPA_LOG_CMP0 = 0x1e80
+        DFA_OPA_LOG_CMP0_CMP = 0xffffffff
+        DFA_OPA_LOG_CMP0_CMP_OFFSET = 0
+        DFA_OPA_LOG_CMP0_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_CMP1
+        DFA_OPA_LOG_CMP1 = 0x1e84
+        DFA_OPA_LOG_CMP1_CMP = 0xffffffff
+        DFA_OPA_LOG_CMP1_CMP_OFFSET = 0
+        DFA_OPA_LOG_CMP1_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_CMP2
+        DFA_OPA_LOG_CMP2 = 0x1e88
+        DFA_OPA_LOG_CMP2_CMP = 0xffffffff
+        DFA_OPA_LOG_CMP2_CMP_OFFSET = 0
+        DFA_OPA_LOG_CMP2_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_CMP3
+        DFA_OPA_LOG_CMP3 = 0x1e8c
+        DFA_OPA_LOG_CMP3_CMP = 0xffffffff
+        DFA_OPA_LOG_CMP3_CMP_OFFSET = 0
+        DFA_OPA_LOG_CMP3_CMP_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_MSK0
+        DFA_OPA_LOG_MSK0 = 0x1e90
+        DFA_OPA_LOG_MSK0_MSK = 0xffffffff
+        DFA_OPA_LOG_MSK0_MSK_OFFSET = 0
+        DFA_OPA_LOG_MSK0_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_MSK1
+        DFA_OPA_LOG_MSK1 = 0x1e94
+        DFA_OPA_LOG_MSK1_MSK = 0xffffffff
+        DFA_OPA_LOG_MSK1_MSK_OFFSET = 0
+        DFA_OPA_LOG_MSK1_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_MSK2
+        DFA_OPA_LOG_MSK2 = 0x1e98
+        DFA_OPA_LOG_MSK2_MSK = 0xffffffff
+        DFA_OPA_LOG_MSK2_MSK_OFFSET = 0
+        DFA_OPA_LOG_MSK2_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_MSK3
+        DFA_OPA_LOG_MSK3 = 0x1e9c
+        DFA_OPA_LOG_MSK3_MSK = 0xffffffff
+        DFA_OPA_LOG_MSK3_MSK_OFFSET = 0
+        DFA_OPA_LOG_MSK3_MSK_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_PTR
+        DFA_OPA_LOG_PTR = 0x1ea0
+        DFA_OPA_LOG_PTR_WADR_WE = 0x80000000
+        DFA_OPA_LOG_PTR_WADR_WE_OFFSET = 31
+        DFA_OPA_LOG_PTR_WADR = 0x3ff0000
+        DFA_OPA_LOG_PTR_WADR_OFFSET = 16
+        DFA_OPA_LOG_PTR_WADR_RESET = 0x0
+        DFA_OPA_LOG_PTR_RADR_WE = 0x8000
+        DFA_OPA_LOG_PTR_RADR_WE_OFFSET = 15
+        DFA_OPA_LOG_PTR_RADR = 0x1fff
+        DFA_OPA_LOG_PTR_RADR_OFFSET = 0
+        DFA_OPA_LOG_PTR_RADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_LOG_RDAT
+        DFA_OPA_LOG_RDAT = 0x1ea8
+        DFA_OPA_LOG_RDAT_DATA = 0xffffffff
+        DFA_OPA_LOG_RDAT_DATA_OFFSET = 0
+        DFA_OPA_LOG_RDAT_DATA_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_OPA_PKT_ERR
+        DFA_OPA_PKT_ERR = 0x1eac
+        DFA_OPA_PKT_ERR_LEN = 0x2
+        DFA_OPA_PKT_ERR_LEN_OFFSET = 1
+        DFA_OPA_PKT_ERR_LEN_RESET = 0x0
+        DFA_OPA_PKT_ERR_CMD = 0x1
+        DFA_OPA_PKT_ERR_CMD_OFFSET = 0
+        DFA_OPA_PKT_ERR_CMD_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_DTA
+        DFA_DBG_DTA = 0x1eb0
+        DFA_DBG_DTA_DATA = 0xffffffff
+        DFA_DBG_DTA_DATA_OFFSET = 0
+        DFA_DBG_DTA_DATA_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_DTA_P
+        DFA_DBG_DTA_P = 0x1eb4
+        DFA_DBG_DTA_P_ADR = 0x1fff
+        DFA_DBG_DTA_P_ADR_OFFSET = 0
+        DFA_DBG_DTA_P_ADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_DCPL
+        DFA_DBG_DCPL = 0x1eb8
+        DFA_DBG_DCPL_DATA = 0xffffffff
+        DFA_DBG_DCPL_DATA_OFFSET = 0
+        DFA_DBG_DCPL_DATA_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_DCPL_P
+        DFA_DBG_DCPL_P = 0x1ebc
+        DFA_DBG_DCPL_P_ADR = 0x3fff
+        DFA_DBG_DCPL_P_ADR_OFFSET = 0
+        DFA_DBG_DCPL_P_ADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_DMRX
+        DFA_DBG_DMRX = 0x1ec0
+        DFA_DBG_DMRX_DATA = 0xffffffff
+        DFA_DBG_DMRX_DATA_OFFSET = 0
+        DFA_DBG_DMRX_DATA_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_DMRX_P
+        DFA_DBG_DMRX_P = 0x1ec4
+        DFA_DBG_DMRX_P_ADR = 0x7ff
+        DFA_DBG_DMRX_P_ADR_OFFSET = 0
+        DFA_DBG_DMRX_P_ADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_ISDC
+        DFA_DBG_ISDC = 0x1ec8
+        DFA_DBG_ISDC_DATA = 0xffffffff
+        DFA_DBG_ISDC_DATA_OFFSET = 0
+        DFA_DBG_ISDC_DATA_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_DBG_ISDC_P
+        DFA_DBG_ISDC_P = 0x1ecc
+        DFA_DBG_ISDC_P_ADR = 0x7f
+        DFA_DBG_ISDC_P_ADR_OFFSET = 0
+        DFA_DBG_ISDC_P_ADR_RESET = 0x0
+        # Definitions for DFA_rev0::DFA_LINK_STAT0
+        DFA_LINK_STAT0 = 0x1ed0
+        DFA_LINK_STAT0_LTSSM = 0x3f000000
+        DFA_LINK_STAT0_LTSSM_OFFSET = 24
+        DFA_LINK_STAT0_LEC = 0x7c0000
+        DFA_LINK_STAT0_LEC_OFFSET = 18
+        DFA_LINK_STAT0_LEC_RESET = 0x0
+        DFA_LINK_STAT0_FED = 0x20000
+        DFA_LINK_STAT0_FED_OFFSET = 17
+        DFA_LINK_STAT0_FED_RESET = 0x0
+        DFA_LINK_STAT0_NFED = 0x10000
+        DFA_LINK_STAT0_NFED_OFFSET = 16
+        DFA_LINK_STAT0_NFED_RESET = 0x0
+        DFA_LINK_STAT0_CED = 0x8000
+        DFA_LINK_STAT0_CED_OFFSET = 15
+        DFA_LINK_STAT0_CED_RESET = 0x0
+        DFA_LINK_STAT0_PWR_STATE = 0x6000
+        DFA_LINK_STAT0_PWR_STATE_OFFSET = 13
+        DFA_LINK_STAT0_MXRDREQ = 0x1c00
+        DFA_LINK_STAT0_MXRDREQ_OFFSET = 10
+        DFA_LINK_STAT0_MXPAYLD = 0x300
+        DFA_LINK_STAT0_MXPAYLD_OFFSET = 8
+        DFA_LINK_STAT0_SPEED = 0xc0
+        DFA_LINK_STAT0_SPEED_OFFSET = 6
+        DFA_LINK_STAT0_WIDTH = 0x30
+        DFA_LINK_STAT0_WIDTH_OFFSET = 4
+        DFA_LINK_STAT0_STAT = 0xc
+        DFA_LINK_STAT0_STAT_OFFSET = 2
+        DFA_LINK_STAT0_DWN = 0x1
+        DFA_LINK_STAT0_DWN_OFFSET = 0
+        # Definitions for DFA_rev0::DFA_LINK_STAT1
+        DFA_LINK_STAT1 = 0x1ed4
+        DFA_LINK_STAT1_BUSN = 0xff0
+        DFA_LINK_STAT1_BUSN_OFFSET = 4
+        DFA_LINK_STAT1_TXSTATE = 0xc
+        DFA_LINK_STAT1_TXSTATE_OFFSET = 2
+        DFA_LINK_STAT1_RXSTATE = 0x3
+        DFA_LINK_STAT1_RXSTATE_OFFSET = 0
+        # Definitions for DFA_rev0::DFA_CFG_MEM
+        DFA_CFG_MEM = 0x1ed8
+        DFA_CFG_MEM_DAT = 0xffffffff
+        DFA_CFG_MEM_DAT_OFFSET = 0
+        # Definitions for DFA_rev0::DFA_CFG_MEM_P
+        DFA_CFG_MEM_P = 0x1edc
+        DFA_CFG_MEM_P_ADR = 0x3ff
+        DFA_CFG_MEM_P_ADR_OFFSET = 0

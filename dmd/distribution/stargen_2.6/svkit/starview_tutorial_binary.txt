@@ -1,0 +1,593 @@
+StarView: Version 1.2.3 (Binary Kit) - April 2004
+
+StarView is a graphical tool providing diagnostic and analytical 
+functions for components within a StarFabric. The StarView Graphical 
+User Interface (GUI) is supported on Windows and Linux systems and the 
+StarView Agent is supported on Windows, Linux and VxWorks systems.
+
+
+
+Installation
+
+StarView is provided as a .zip archive file. Install it by unzipping it 
+to a directory. On Linux, see the man page for "unzip" which is 
+provided on Linux. Use the -a option to extract the files in Unix text
+format. For Windows, obtain a copy of WinZip from www.winzip.com.
+
+The full binary kit contains folders for linux, vxWorks and windows and
+each has executable or object files appropriate for that operating
+system. 
+
+
+The StarView Executable
+
+The StarView GUI executable for Windows systems is named starview.exe. 
+For Linux systems, it is named starview. The executable has a local mode 
+and a remote mode.
+
+In local mode, a StarFabric bus driver must be configured on that system
+and a discovery of the fabric must have been previously initiated. In
+this case, the StarView View executable can accept one parameter which
+specifies the fabric instance (default = 0). 
+
+In remote mode, the StarView executable is used in conjunction with the
+StarView Agent to establish a network connection to another system which
+is running a StarFabric bus driver. It accepts no parameters.
+
+In some cases, the StarView executable requires certain new features
+which are supported only by newer versions of the StarFabric bus
+drivers. If this condition is reached, StarView will display the version
+of the driver which is required and the version which it detected.
+In this case, StarView will not attempt to use the unsupported driver.
+You should update to the required driver before using StarView. For
+example, StarView V1.2.2 requires V1.2.2 of the driver. Previous driver
+versions are not supported. 
+
+
+The StarView Agent
+
+Any Linux, Windows or VxWorks system which supports TCP/IP sockets can
+use the StarView Agent. When invoked, the Agent will display the version
+of the Agent, the fabric instance on which it has been invoked, the name
+and IP address of the system running the Agent, the port number in use
+and the date on which the Agent was built. A separate port is required
+for each fabric instance to which StarView will connect.
+
+For Windows and Linux, the Agent is supplied in executable format as
+svagent.exe (Windows) and svagent (Linux). The Agent accepts two
+parameters. The first parameter specifies the port number to use
+(default = 4243) and the second parameter specifies the fabric instance
+(default = 0). 
+
+For VxWorks, the Agent is supplied as a downloadable object. These
+objects are dependent on a CPU and toolchain and not on a BSP. For x86
+boards and systems, the image is sf_I80486_dlapp_svagent.out. This object
+can be downloaded to any system or board based on the Intel x86
+architecture, including Pentium variants. Warnings produced by the
+Tornado tools when downloading a 486 image to a Pentium system can be
+safely ignored. For PowerPC boards and systems, the image is
+sf_PPC604_dlapp_svagent.out. This object can be downloaded to any system
+or board based on the PowerPC 604 architecture. For both objects, the
+name of the Agent's entry point is sv_agent(). The Agent accepts two
+parameters. The first parameter specifies the port number to use
+(default = 4243) and the second parameter specifies the fabric instance
+(default = 0).
+
+
+Starting StarView
+
+If the StarView GUI is able to communicate with a StarFabric bus driver 
+on the system on which it is running, it will display the local fabric. 
+If it is unable to communicate with a local bus driver, the following 
+window will be displayed:
+
+	StarView failed to open a connection with the StarFabric driver.
+	Make sure that the StarFabric driver is loaded.
+	Do you want to make a remote connection?"
+
+Select "Yes" to open a network connection with another system which is 
+running a StarFabric bus driver and the StarView Agent. Select "No" to 
+continue on the local system without a fabric. The "Open Remote Fabric"
+option on the "Setup" menu will allow you to connect to a remote Agent
+later. You can also load a previously saved fabric into StarView using
+the "Open Fabric File" option on the "File" menu. A default.svf fabric
+is shipped with StarView.
+
+If a remote connection is selected, the "Open Remote Fabric" window will 
+be displayed. In it are options for specifying the name or IP address 
+of a system running the StarView Agent and the port to use for the 
+connection. If the network socket connection is successful, the remote
+fabric will be displayed. 
+
+StarView will save the names or IP addresses of the most recent remote 
+connections established in the file .hosthistory in your StarView 
+directory. Entries in this file are added when you press the return key 
+after entering a new name or address. If you wish to connect to a system
+without adding a new entry, click on the "Open Remote Fabric" button
+without pressing the return key. Entries are removed by selecting the
+entry and then pressing the "Delete" button. The .hosthistory file can
+also be edited directly.
+
+StarView has two main windows, Graph and Data, which can be selected by 
+tabs near the top of the window. The default display is Graph.
+
+
+The StarView Graph Window 
+
+The StarView Graph window displays a graph of the fabric in which each 
+StarFabric component is represented. The SG20xx bridge is represented 
+by a square. The SG10xx switch is represented by a circle. Other types
+of StarFabric components may be represented by other shapes in the
+future. Each component is shown with its Fabric ID (FID) in blue letters
+inside its representation.
+
+By default, all physical inter-component links are shown. The following
+color schemes and pattenrs are used to denote various conditions
+detected in the fabric:
+
+ - Links operating normally are shown with a thin solid black line. 
+ - Bundled links are shown with a wide solid black line.
+ - Links reporting that their synchronization state is not fully 
+   synchronized are shown with a red dotted line.
+ - Links reporting that either their Traffic Enable or Link Partner
+   Traffic Enable bits are not set are shown with a yellow dotted line.
+ - If a component fails to read either its link partner's register
+   address space or its own register address space, the link is shown
+   with a red dashed-dotted line.
+ - If one node detects an adjacency with some other node but the other
+   node does not detect a corresponding adjaceny to the first node,
+   the link is shown with a magenta (purple) line. This is known as a
+   "half duplex link" and indicates either a software or hardware error
+   condition. 
+
+There are two formats for drawing the graph, toggled on the "Setup" 
+menu. The default is "Show Local Head" in which the graph is drawn using
+the shortest path among a parent component and its children. The other
+format is "Show Root Head" in which the turn count of the FID specifies
+the level at which a particular component is drawn.
+
+There are several buttons at the right side of the Graph window which 
+control the display. The "HideCon/ShowCon" button alternatively hides 
+and shows all links. It can be used in conjunction with the 
+"ColorTC/UncolorTC" button which will change the color of those links 
+with the same turn count. The initial state of these buttons is ShowCon 
+and UncolorTC.
+
+The "HideTcCon/ShowTcCon" button alternatively hides and shows links
+with different turn counts. With a large fabric, this feature can be
+useful for eliminating link congestion in the display. The initial state
+of this button is HideTcCon. However, the initial state of ShowCon
+automatically negates the effect of HideTcCon. The subsequent selection
+of ShowTcCon automatically negates ShowCon and shows only those links
+with different turn counts. The ColorTC/UncolorTC button has no effect
+when links of the same turn count are hidden with the ShowTcCon button.
+
+All links can be hidden by selecting both HideCon and HideTcCon 
+simultaneously. With this option selected, all the links for a given 
+component can be shown by left double-clicking on that component.
+
+The "Command" button opens the command window, which provides command 
+line interface to StarView and is discussed later.
+
+If StarView is representing links with more than one style line, a line 
+legend will be displayed in the upper left hand corner of the Graph 
+window. In this case, a Graph button named "ShowLegend/HideLegend" will 
+also be displayed. The initial state is ShowLegend. Selecting 
+HideLegend will remove the legend.
+
+The "Quit" button ends the StarView session.
+
+
+The StarView Data Window 
+
+The StarView Data window represents the fabric as StarView received 
+data about the fabric from the bus driver. There are several buttons to 
+the right side of the Data window.
+
+The "Clear" button clears the data screen.
+
+The "Read File" button displays the static fabric information currently 
+being used by StarView. It is necessary to save the fabric to a file 
+using the "Save Fabric File" option on the File Menu before using the 
+"Read File" option.
+
+The "Device Info" button displays information about the fabric in use.
+It is not necessary to save the fabric to a file first.
+
+The "Command" button opens the command window, which provides command 
+line interface to StarView and is discussed later.
+
+The "Quit" button ends the StarView session.
+
+
+The StarView Command Window
+
+The Command window supports many useful commands for configuring, 
+manipulating, diagnosing and testing a fabric. All commands and their 
+flags should be specified in lower case. The following summary is also 
+available by typing "help" in the command window:
+
+reg[ister]...access registers space contents
+loop.........loop specified command repeatedly
+elp..........access registers using ELP mechanism
+leds.........find a component and repeatedly cycle its link LEDs
+co[nn].......send connection object commands
+gr[aph]......send graph object commands
+mc[ast]......send multicast commands
+wait.........wait command
+time.........time command
+goback.......goback command
+his[tory]....history command
+f2h..........convert fid format to hex
+h2f..........convert hex to fid format
+srom.........update SROM contents
+flash........update Flash ROM contents
+sa[ve].......save text to a file
+log..........enable log file
+unlog........disable log file
+v[er]........display StarView  version
+sh[ow].......load the file
+c[lear]......clear display
+p[rint]......print parameters
+lo[ad].......read and execute script
+close_agent..close svagent on the server
+debug_on.....enable to show fid format
+debug_off....disable to show fid format
+num_command..num command in the history
+e[xit].......exit StarView app.
+
+By default, the 30 most recent commands entered are stored in the file 
+.commandhistory in your StarView directory and are available using the 
+up arrow key. The number of commands stored can be customized using the 
+"num_command" command as described above.
+
+A StarView command script can be useful to execute a known set of
+commands repeatedly. StarView will attempt to execute all lines in the
+script except for those beginning with a pound sign (#) or
+a double slash (//), which are treated as comments.
+
+
+Using the Mouse in the Graph Window
+
+One or more components can be selected by left clicking on each 
+component, one at a time. All selected components can be deselected by 
+double-clicking anywhere on the graph window background which is not 
+occupied by a component.
+
+
+Pop Up Menus
+
+A right mouse click on any component will produce a pop up menu with 
+several options.
+
+The "Show Ports" option displays information about the ports of the last 
+component selected. For each port, the FID of adjacent components is
+shown in both FID format and hexadecimal format. The links making up
+each port are also shown. Following the last port, summary information
+is displayed including the total number of adjacenct components (nadj),
+the FID of the parent component (pFID) and the total number of children
+components (nch).
+
+The "Show SFC Header" option displays the StarFabric Component
+registers of the last component selected. Each SFC register is shown
+with a short description of the register (REG), the value of the
+register (VALUE) and, in some cases, a translation of the value (DECODE)
+
+The "Make Connection" option displays a window which allows you to make
+a connection between two components.
+
+The "Make Redundant Connection" option displays a window which allows you
+to make a redundant connection between two components.
+
+The "Show/Remove Connection" option displays information about the
+software connections of the last component selected. The connection can
+be removed by clicking the "connHandle" with the right mouse button and
+selecting "Remove Connection" from the pop-up menu.
+
+The "Make Multicast" option displays a window which allows you to make
+a multicast group between a source component and one or more destination
+components.
+
+The "Show/Remove Multicast" option displays information about the
+multicast groups which are sourced at the last component selected. A
+group can be removed by clicking the "groupNum" with the right mouse
+button and selecting "Remove Multicast Group" from the pop-up menu.
+
+The "Show Credits" option displays information about the credits of the 
+last component selected. For each port, statistics on the Class of
+Service Credits and Turn Credits for both write frames (wr) and request
+frames (rq) are displayed.
+
+The "Tune Bit" option allows you to manage the tunable parameters of 
+the last component selected. The number and type of these parameters 
+varies depending on the component type. When a particular tune bit is 
+selected, its numerical offset within that component’s register space 
+is displayed. Use this offset and the appropriate hardware reference 
+manual to obtain complete information on the feature.
+
+The following tune bits are available for the SG20xx bridge:
+
+Data Retention		Data Retention
+Write Combining		Write Combining
+Fast BB (AR Root) 	Fast back to back writes (Address Routed, Root)
+Fast BB (AR Leaf) 	Fast back to back writes (Address Routed, Leaf)
+Fast BB (PR)      	Fast back to back writes (Path Routed)
+Manage Delay Trans	Manage delay transaction policy 
+MemRead Prefetch=4L    	Set Memory Read Prefetch to 4 Lines
+MemRead Prefetch=2L    	Set Memory Read Prefetch to 2 Lines
+MemReadLine Prefetch=8L	Sets Memory Read Line Prefetch to 8 Lines
+MemReadLine Prefetch=2L	Set Memory Read Line Prefetch to 2 Lines
+MemReadMul Prefetch=16L	Set Memory Read Multiple Prefetch to 16 Lines.
+MemReadMul Prefetch=4L	Set Memory Read Multiple Prefetch to 4 Lines.
+Scratch Offset		Scratchpad Registers 
+Port State Offset	Port State Table
+Link State Offset	Link State Table
+
+The following tune bits are available for the SG10xx switch:
+
+Scratch Offset		Scratchpad Registers 
+Port State Offset	Port State Table
+Link State Offset	Link State Table
+
+The "Show Register" option displays a window which allows you to enter
+a Channel 255 register offset for a given component. The 4-byte value
+at that offset is displayed in a window which is updated once/sec. To 
+change the three alert ranges shown, modify or create the file
+reg_range.txt in your StarView directory and enter the three new ranges,
+one per line, as integers. By pressing CTRL+S, the information
+displayed can be saved to a file named
+table_(FID)_Show_Reg_offset_0x(offset)_at_(hour)_(minute).txt, where
+"(FID)" is the FID in hex, "(offset)" is the register offset in hex,
+and "(hour)_(minute)" is the time at which the save operation was
+initiated.
+
+The "Show ELP Registers" option opens a windows which shows StarFabric
+registers for the selected component using the StarFabric Extended List
+Pointer (ELP) mechanism. The right side of the window shows information
+about the ELP itself. On the left side of the window, individual
+registers can be displayed. When selected, the value of that register is
+displayed in a window which is updated once/sec. To change the three
+alert ranges shown, modify or create the file reg_range.txt in your
+StarView directory and enter the three new ranges, one per line, as
+integers. By pressing CTRL+S, the information displayed can be saved to
+a file named table_(FID)_Show_ELPs_at_(hour)_(minute).txt, where
+"(FID)" is the FID in hex, and "(hour)_(minute)" is the time at which
+the save operation was initiated.
+
+
+The "Flash LEDs/Restore LEDs" option finds a component within a fabric
+given its FID. The "Flash" option repeatedly cycles the link LEDs of the
+most recently selected component. The "Restore" option returns the LEDs
+of that component to their original state. Only one component may use
+this feature at a time.
+
+The "Set Alias Name" option allows you to give a component a name which
+is displayed instead of its FID. The mode is toggled by the "Show Alias
+Names/Show FIDs" option on the Setup menu.
+
+The "Show All Shortest Paths" option on the pop up menu displays 
+information about the paths between the last component selected and all 
+other components. If two or more paths exist with the same number of 
+turns, one additional path will be shown.
+
+The "Show All Paths" option displays information about all the paths 
+between two nodes. With the source node selected, right click on the 
+destination node and select Show All Paths. The paths will be displayed 
+graphically as well as in a subordinate window. In this case, a 
+"Windows" icon will appear on the main Graph window. Clicking on it 
+will bring all subordinate windows to the foreground. Clicking on any 
+of the paths in the subordinate window will cause that path alone to be 
+shown graphically.
+
+The "Show Shortest Path" option displays information about the shortest 
+path between two nodes as calculated during discovery. With the source 
+node selected, right click on the destination node and select Show 
+Shortest Path. The path will be displayed graphically.
+
+The "Show Connection Path" option displays information about the paths 
+between two nodes if a software connection exists between them. With 
+the source node selected, right click on the destination node and 
+select Show Connection Path. The path will be displayed graphically.
+
+The "Show Calculated Shortest Paths" option displays information about 
+the shortest path between two nodes as calculated by StarView. With the 
+source node selected, right click on the destination node and select 
+Show Calculated Shortest Path. The path will be displayed graphically. 
+If two or more paths exist with the same number of turns, one 
+additional path will be shown.
+
+
+
+Drop Down Menus
+
+
+The File Menu
+
+The "Print Fabric" option sends the fabric currently being displayed to 
+a printer.
+
+The "Save Fabric File" option saves fabric data of the current fabric.
+
+The "Open Fabric File" option opens fabric data previously saved by 
+Save Fabric File. A default.svf fabric is shipped with StarView.
+
+The "Save Alias Names" option saves the aliases previously set using
+the "Set Alias Name" option. Saves aliases can be used subsequently
+on similar fabrics. 
+
+The "Open Alias Names" option opens a set of alises saved using the
+"Save Alias Names" option and applies them to the current fabric, if
+possible.
+
+The "Save Layout" option saves the layout of the fabric currently being 
+displayed. This can be used to display this fabric in the future in a 
+user-defined layout instead of in StarView’s default layout.
+
+The "Open Layout" option opens a fabric layout previously saved using 
+Save Layout. A default.svl layout is shipped with StarView.
+
+The "Save Picture" option saves the display currently in the Graph 
+window. However, this option does not save the actual fabric data.
+
+The "Open Picture" option opens a picture previously saved using Save 
+Picture. A default.svp picture is shipped with StarView.
+
+The "Exit" option exits StarView.
+
+
+The Setup Menu
+
+The "Open Remote Fabric" option establishes a network connection to
+system running the StarView Agent.  
+
+The "Close Remote Fabric" option closes a network connection to a
+system running the StarView Agent.  
+
+The "Local Fabric" option connects to the local fabric.
+
+The "Refresh Fabric" option retrieves updated fabric data from the bus 
+driver and displays results.
+
+The "Coef X" options set a coefficient which moves components with the 
+same turn count for a better graphical representation. A positive 
+coefficient moves components up; a negative one moves them down. Zero 
+returns to the default.
+
+The "Turn Tight" option turns the last selected component one turn to 
+the right.
+
+The "Turn Left" option turns the last selected component one turn to 
+the left.
+
+The "Change Order" option changes the fabric layout to the mirror image 
+of the current fabric.
+
+The "Show Root Head/Show Local Node Head" option changes the 
+layout order of the fabric between FID based and shortest path based.
+
+The "Show Default Layout/Show Custom Layout" option allows a
+user-defined layout to be retained after an Open Remote Fabric, an Open
+Local Fabric or a Refresh Fabric operation. If the "Custom" option is
+selected, the fabric will be redrawn using the current layout. If the
+"Default" option is selected, the fabric will be redrawn using a default
+layout. User-defined layouts should be saved using the "Save Layout"
+option if they will be used more than once.
+
+The "Show Aliases/Show FIDs" option toggles how components are displayed
+in the Graph Window. If "Show Aliases" is selected, any alias set by the
+"Set Alias" option is displayed instead of that component's FID. If 
+"Show FIDs" is selected, all components are displayed by FID.
+
+The "Rotate Nodes/Do Not Rotate Nodes" option set rotation parameters. 
+When enabled, StarView may apply its own rotation parameters for 
+displaying a fabric. When disabled, the fabric will always be displayed 
+with the same rotation parameters.
+
+
+
+The Tools Menu
+
+The "Show Credits" option opens a window which shows all fabric credits 
+and is updated once/sec. By pressing CTRL+S, the information displayed 
+can be saved to a file named table_ShowCredit_at_(hour)_(minute).txt, 
+where "(hour)_(minute)" is the time at which the save operation was
+initiated.
+
+
+The "Show 8B10B" option opens a window which shows 8B10B and CRC errors 
+in the fabric and is updated once/sec. To change the three alert ranges 
+shown, modify or create the file 8b10b_range.txt in your StarView 
+directory and enter the three new ranges, one per line, as integers. By 
+pressing CTRL+S, the information displayed can be saved to a file named
+table_Show_8B10B_at_(hour)_(minute).txt, where "(hour)_(minute)" is the
+time at which the save operation was initiated.
+
+The "Show Frames/Lines" option opens a window which shows frames, lines
+and other statistics in the fabric and is updated once/sec. To change
+the three alert ranges shown, modify or create the file line_range.txt
+in your StarView directory and enter the three new ranges, one per line,
+as integers. By pressing CTRL+S, the information displayed can be saved
+to a file named table_ShowFrames_at_(hour)_(minute).txt, where
+"(hour)_(minute)" is the time at which the save operation was initiated.
+
+
+The "Show Lines" option opens a window which shows lines in MB/sec and
+which is updated once/sec. To change the three alert ranges shown,
+modify or create the file line_range.txt in your StarView directory and
+enter the three new ranges, one per line, as integers. By pressing
+CTRL+S, the information displayed can be saved to a file named
+table_ShowLines_at_(hour)_(minute).txt, where "(hour)_(minute)" is the
+time at which the save operation was initiated.
+
+The "Show Kb/Show Mb" option changes the units displayed in the "Show
+Frames" and "Show Lines" windows. When "Show Kb" is selected, the
+units are kilo-lines or kilo-frames (i.e. divided by 1024) and 
+kilobytes/sec. When "Show Mb" is selected, the units are mega-lines or
+mega-frames (i.e. divided by 1024*1024) and megabytes/sec.
+
+The "Zoom xx%" options change the scale of the display relative to the 
+current display.
+
+The "Oct" option shows Chip Info data (on Data Window) in octal format.
+
+The "Dec" option shows Chip Info data (on Data Window) in decimal 
+format.
+
+The "Hex" option shows Chip Info data (on Data Window) in hexadecimal 
+format.
+
+The "0/0/0" option shows Chip Info data (on Data Window) in FID format.
+
+The "Data Font" option selects a font size for the Command Window and
+Data Window.
+
+Note that only one window which updates every second can be active at 
+once. When you start additional such windows, only the window most 
+recently started will be updated. A notation is made in the caption of 
+the inactive window giving the time it became inactive. Inactive 
+windows cannot be reactivated. However, new ones can be started with or 
+without closing old ones.
+
+
+The Help Menu
+
+The "StarView Help" option prints this information. The "About 
+StarView" option gives a short explanation of StarView.
+
+StarView Input Shortcuts
+
+Show All Shortest Paths 				CTRL+RMB
+Show All Paths 						CTRL+SHIFT+RMB
+Show Shortest Path 					SHIFT+LMB
+Show Connection Path 					CTRL+LMB
+
+File Menu Shortcuts
+
+Print Fabric						CTRL+P
+Save Fabric File  					CTRL+S
+Open Fabric File  					CTRL+O
+Exit  							ALT+F4
+
+Setup Menu Shortcuts
+
+Open Remote Fabric					F2
+Close Remote Fabric					SHIFT+F2
+Local Fabric  						F3
+Refresh FABRIC						F5
+coef 0 							F6	
+turn right  						CTRL+R
+turn left   						CTRL+L
+Change Order  						F7
+Change To Root Head/Local Node Head			F8	
+
+Tools Menu Shortcuts
+
+ZOOM 70%    						SHIFT+F11 
+ZOOM 120%   						F11
+ZOOM default      					F12
+
+Help Menu Shortcuts
+
+StarView help						F1 
+About StarView						CTRL+F1
+

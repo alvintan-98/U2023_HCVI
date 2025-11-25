@@ -1,0 +1,1067 @@
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|Phoenix Native CPI4 FPGA                                                                                                                             |
+|xxx-xxxx-00 Rev. 0.13                                                                                                                                |
+|                                                                                                                                                     |
+|Revised: 24-May-2023 14:45                                                                                                                           |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+a
+1     INTRODUCTION     4
+      1.1   Key Requirements 4
+      1.2   Overview   4
+                            Figure 1: CPIn4 providing the slot interface to the instrument hardware   5
+2     REFERENCE  6
+      2.1   Terminology      6
+                            Table 1: Terminology   6
+      2.2   Reference Documents    6
+                            Table 2: Reference Documents 6
+3     Design Detail    7
+                            Figure 2: Overall CPIn block diagram    7
+      3.1   PCIe front end   8
+           3.1.1.1     PCIe packet tagging   8
+                            Figure 3: CPI originated Memory Request tag field format 8
+           3.1.1.2     PCIe IP core     8
+           3.1.1.3     PCIe Input Packet Processor 8
+                            Figure 4 - PCIe InPacket Processor      9
+           3.1.1.4     PCIe Output arbitrator      9
+                            Figure 5 - PCIe OutPacket Processor     10
+      3.2   Segment0 - CPI Management Interface    10
+           3.2.1.1     Status mirror and tagging   10
+           3.2.1.2     Access to all CPI contents  10
+                            Figure 6: CPIn4 - Segment 0 high-level register map      11
+      3.3   DMA engine 11
+      3.4   DataSequencer    11
+      3.5   Sequencer Ram Manager  11
+                            Figure 7: Sqram logical block diagram   12
+      3.6   Status Poller    12
+      3.7   Status & Interrupt control  13
+                            Figure 8: Interrupt and Status mirror block diagram (Phx_CPIn_FS.doc)     13
+           3.7.1.1     Interrupt and Status Register Overview 13
+                            Table 3: Mirror and Interrupt Control Registers    13
+                            Table 4: Mirror and Interrupt Status Registers     13
+           3.7.1.2     Mirror Memory Format  14
+                            Figure 9: CPU Memory image of mirrored status      15
+      3.8   Serial Communication Interfaces   15
+           3.8.1.1     JTag Master Interface 15
+           3.8.1.2     SPI Master Interface  15
+           3.8.1.3     I2C interface    15
+4     Debug and Analysis     16
+           4.1.1.1     Segment Interface Debug     16
+5     Device Detail    17
+      5.1   Device specifics 17
+                            Table 5: Altera EP2AGX95EF29C5    17
+           5.1.1.1     Preliminary  DC Specification    17
+           5.1.1.2     IO pin tables    17
+6     Register Interface     19
+      6.1   CPI Register Map 19
+                            Figure 11: System level view of CPI register space 19
+           6.1.1.1     CPI management page allocation   20
+           6.1.1.2     Segment management page allocation     20
+      6.2   CPI Management Registers    20
+           6.2.1.1     CPI - Segment0 Control      20
+           6.2.1.2     CPI Seg0 Interrupt Control  20
+           6.2.1.3     CPI EventBus Control  20
+                            Table 6: CPI Segment0 Event Bus Control registers  20
+           6.2.1.4     CPI Seg0 Debug control      22
+           6.2.1.5     Seg0 page 4, 8, 12 and 16 Read only Access to SegIF page 0    22
+           6.2.1.6     Seg0 Page 4 Serial Read Only  Registers      23
+           6.2.1.7     CPI Seg1, Seg2, Seg3 and Seg4 Debug Control  23
+      6.3   Segment Management Registers      23
+           6.3.1.1     Segment Control (Page0)     23
+           6.3.1.2     Segment Remote (Page0)      23
+           6.3.1.3     Segment Serial Interfaces   23
+7     SPECIFICATIONS   24
+                            Table 8: CPIn Specifications Table      24
+      7.1   Detail of spec conditions   25
+      7.2   Reliability      25
+8     MISCELLANEOUS    26
+      8.1   Calibration      26
+      8.2   Test & Diags     26
+      8.3   EDVT  26
+      8.4   Design Tools     26
+      8.5   Component Issues 26
+9     HISTORY    27
+      9.1   Revision History 27
+      9.2   27
+      9.3   Decision Journal 27
+           9.3.1.1     CPIn4 reviews    27
+      9.4   Included History 27
+10    Appendix   28
+      10.1  Archived items   28
+      10.2  Embedded VISO drawings 28
+                            Figure 12: Embedded Visio doc with all document drawings 28
+
+
+   INTRODUCTION
+
+   This document describes the Functionality of the Common Phoenix Interface 4 SegBus used for native Phoenix instruments,  referred  to  as  the
+   CPIn4 FPGA.   Major changes from CPIN are noted in Blue Bold.
+
+1 Key Requirements
+
+   The CPIn4 is the sole interface device for a Phoenix instrument.  It  provides  link  from  the  CPU  to  the  connection  to  the  instrument
+   capabilities.  It also handles the interface to the Phoenix EventBus for execution control of instrument.
+
+
+         . Must implement the spirit of the Phoenix Databus capabilities, as defined in the Phoenix Databus PPS document for a CPI device.
+
+         . Must be a cost effective solution. The Altera Arria II GX EP2AG95EF29C5 has been chosen for the initial design with the following
+           attributes.
+
+         . Must self configure from EEPROM and be functional on the PCIe fabric without SW intervention.
+
+         . Will not meet 100ms PCIe specification for boot from power on.
+
+         . Must provide four SegBus interfaces, with two adjustable speeds (200MB and 400MB) and clock source (50MHz and 100MHz). The clock
+           source is either 50Ref or clk100 for all 4 SegBus Interfaces. The speed can be adjusted per SegBus Interface.
+
+         . Must provide EventBus interaction, including fail support.
+
+         . Fail events have a resolution of 10ns (100 MHz)
+
+         . Sync events have a resolution of 30ns (33 MHz)
+
+         . Must provide a configurable Resource support from 32 to 256 resources, BAR space allocation.
+
+         . Must support per instance configuration of the PCI memory space allocation requirements from same bit image, configured by board
+           level strapping pins
+
+         . Must provide communication support for JTAG, I2C, and SPI interfaces (Same quantity as CPIn)
+
+         . DMA control of the data-flow for maximum through-put with minimal CPU involvement.
+
+
+2 Overview
+
+   The CPIN4 is a variant of the CPIn and this document is an addendum to the CPIn FS showing where changes have been made to the  CPIn  to  give
+   access to an additional 2 segbuses.
+
+   The CPIn4 is the system communication FPGA to be used on all Phoenix instruments that require two extra segbus interfaces on the  backend.  In
+   this role it is the communication back-bone for the instrument. It communicates on PCIe, thru the off-the-shelf fabric switches,  providing  a
+   direct connection back to the CPU.  Internally it provides the data-handling mechanisms to allow the instrument to efficiently manage and move
+   data to/from CPU memory. It has the Event Bus control to allow the instrument to  participate  effectively  in  any  test-scenario  with  full
+   application control and synchronization capability.
+
+
+   The drawbacks of the added segbuses are smaller sequencer memory and that the transfer rate of Gen1  PCIe  caps  out  at  800MB/s.  The  total
+   sequence memory does not increase with the CPIq, so each segment gets half the memory of a CPIn  segment.   Instead  of  the  250-300MB/s  per
+   segment of a CPIn, each segment will be limited by the four lane PCIe to a max of roughly 200MB/s per segment  when  all  are  attempting  max
+   transfers.
+
+
+   The benefits of the added segbuses in CPIq over CPIn is that the CPIq sequencers and segment sequencers allow for double the support  of  both
+   Concurrent Test and Hardware Multisite.
+              [pic]
+
+                                     Figure 1: CPIn4 providing the slot interface to the instrument hardware
+
+   The layout for the slot and associated support devices interconnect is expected to be "Copy and Pasted"  on  all  native  Phoenix  instruments
+   which use the CPIn4 FPGA.  The only change in physical layout should be on the usage and tracing of the instrument SegBus and Event interfaces
+   provided by the CPIn4.
+
+   REFERENCE
+
+
+1 Terminology
+
+   Terms, acronyms, and special-use words in this document. Also see next section on Document Conventions
+
+
+                                                               Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|CPI                            |Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for|
+|                               |the instrument over the PCI express interface                                                                        |
+|CPIn                           |Common Phoenix Interface variant for Native Phoenix instruments with up to 2 segbuses                                |
+|CPIn4                          |Common Phoenix Interfave variant for Native Phoenix instruments with up to 4 segbuses                                |
+|DUT                            |Device Under Test                                                                                                    |
+|EEPROM                         |Electrically Erasable Programmable Read Only Memory                                                                  |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|Hydrant                        |Register access interface to a memory composed of a Data / Address register pair.                                    |
+|null register                  |Non-existent register, where written data is ignored and reads back as all 0's                                       |
+|PIO                            |Programmed read/write access to hardware capabilities on an individual register basis.                               |
+|RTC                            |Runtime Clock, Maintaining a coherent time alignment across all instruments in the system.                           |
+|SegBus                         |Segment Bus Interface provided to Instrument logic by CPI                                                            |
+|SPI                            |Serial Peripheral Interface - simple 3 wire component interconnect                                                   |
+|THCTL                          |Test Head Control board, providing the PCIe and EventBus interface to the instrument CPI.                            |
+|TLP                            |PCIe Transaction layer packet used for communicating to/from the PCIe logic block.                                   |
+|TPD                            |Transaction Packet Data, a simplified partially process PCIe packet for internal communication.                      |
+
+
+2 Reference Documents
+
+   The following documents or files are pertinent to this Specification.
+
+                                                           Table 2: Reference Documents
+
+|DESCRIPTION                                       |DOCUMENT                             |Location/URL etc.                                                   |
+|Phoenix Databus PPS Specification                 |Phoenix_DataBus.doc                  |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                  |                                     |/Technical_Spec__Documents_-_Approved/                              |
+|Phoenix FPGA Loading Definition                   |Phoenix_Databus_FPGA_Loading.doc     |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                  |                                     |/Technical_Spec__Documents_-_Approved/                              |
+|Phoenix native instrument CPI FPGA                |Phx_CPIn_FPGA.doc                    |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering|
+|                                                  |                                     |/Technical_Spec__Documents_-_Ready_for_Approval/                    |
+|IS CPIn segment                                   |Phx_IS_CPIn_segment.doc              |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                  |                                     |FPGA/CPIn/                                                          |
+|CPIn segment Infifo                               |Phx_IS_CPIn_seginfifo.doc            |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                  |                                     |FPGA/CPIn/                                                          |
+|CPIn DMA IS                                       |Phx_IS_CPIn_DMA.doc                  |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                  |                                     |FPGA/CPIn/                                                          |
+|CPIn Status Poller IS                             |Phx_CPIn_StatPol.doc                 |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                  |                                     |FPGA/CPIn/                                                          |
+|CPIn Data Sequencer IS                            |Phx_IS_CPIn_DataSeq.doc              |http://pdeng.ltx.com/projects/Phoenix/Phase_3_-_Design./Engineering/|
+|                                                  |                                     |FPGA/CPIn/                                                          |
+
+
+   Design Detail
+
+   As described in Phoenix Databus specification, the CPI is the sole interface device for the  Phoenix  system.   It  links  the  slot  supplied
+   signals for Databus communication and EventBus control to the Instrument capabilities.  On the native Phoenix instrument this is provided by a
+   CPIn4 FPGA implementing fourSegBus interfaces for instrument interaction and control.
+
+
+   Figure 2 shows the overall CPIn4 block diagram, which can be conceptually divided into three top-level areas:
+         . PCIe front end, providing the Databus connection using a Vendor supplied IP core.
+
+         . Segment interfaces, providing the data-path way to the Instrument hardware and capabilities.
+
+         . EventBus control, providing the runtime synchronization control required of a Phoenix instrument.
+
+
+
+                                                                      [pic]
+
+                                                       Figure 2: Overall CPIn block diagram
+
+   The Segment interface is the major component in the topology.  Internally it contains several key blocks used in the communication and
+   management of the Instrument hardware.
+         . DMA engine, providing a high-bandwidth pathway from CPU memory into the instrument.
+
+         . Status Poller, providing instrument status back to the CPU without SW involvement
+
+         . Data sequencer, providing time-coherent execution control of instrument hardware.
+
+         . SegBus interface, providing an externally defined interface speed for Databus communication.
+
+         . EventBus interface, providing access to synchronization events used in the runtime test process.
+
+
+
+   A simplified segment interface (SegZero) is used for access to the CPI internal control capabilities, which provides access to:
+         . Status / Error handler, which maintains the instrument status image in CPU memory and provides CPU notification, by the way of
+           interrupts when needed.
+
+         . EventBus control, providing CPU access to the Instrument global EventBus control.
+
+         . Debug and analysis support, providing access to the various memories and debug control structures provided in the CPI to achieve a
+           robust system communication bus.
+
+
+
+   Additionally, the CPI provides a set of Industry standard communication interfaces used to store data, upload FPGA images, and control power
+   on the instrument.
+         . DDR2 interface, used for storage of the DataSequencer's instruction sets
+
+         . JTag interface, used to load down-stream Instrument FPGA's
+
+         . SPI interface, used to store cal factors in non-volatile memory and reload the CPI code eeprom
+
+         . I2C interface, used for PCB ID support and power control when needed.
+
+
+1 PCIe front end
+
+
+1 PCIe packet tagging
+
+   To facilitate efficient packet routing and enhance debug analysis the PCIe packet includes a tag field that packet originator fills in.   This
+   is mandatory for all MemoryRequest packets.  For a read it is copied into the completion return packet to facilitate routing.  On writes it is
+   informational only.  For CPI originated MemoryRequest packets the tag field is encoded as show in Figure  3.  The  CPIn4  will  use  the  PCIe
+   extended tag mode but will restrict the tag size to 6-bits. Bits [1:0] will be used to convey routing information to  allow  up  to  4  SegBus
+   modules (0, 1, 2 & 3) and bits [5:2] will be used for outstanding Read Requests allowing for up to 16 outstanding reads per DMA engine.
+                                                                      [pic]
+
+                                             Figure 3: CPI originated Memory Request tag field format
+
+
+2 PCIe IP core
+
+      The PCIe IP core is a vendor supplied Hard-logic macro from Altera.
+
+
+      The PCIe IP core must support dynamic re-configuration of the PCIe BAR mask register.  This is  ok  for  our  usage  because  our  power-up
+      sequence for the CPI is disconnected from the PCIe initialization process and does not need to meet the  100ms  time  limit  the  PCI  spec
+      dictates.
+
+3 PCIe Input Packet Processor
+
+      The PCIe Input Packet Processor is a non-buffered packet passing interface similar to CPIn.  The main difference is arbitrating 2 new
+      segments (each containing a MRx and CPL) as shown in Figure 4.  This requires updates to the FSM and control and additional logging in the
+      TLP log for the new segments.
+      BAR5 supports CPI broadcast writes. See CPIn FS [2] for further details.
+
+
+                                                                      [pic]
+
+                                                        Figure 4 - PCIe InPacket Processor
+
+
+4 PCIe Output arbitrator
+
+      The PCIe Output arbitrator is a non-buffered packet passing interface.  The main difference is arbitrating 2 new segments, updating the FSM
+      and updating the TLP log for the new segments as shown in Figure 5.
+                                                                      [pic]
+
+                                                       Figure 5 - PCIe OutPacket Processor
+
+
+
+
+
+
+
+
+      2 Segment0 - CPI Management Interface
+
+
+
+
+      1 Status mirror and tagging
+
+      The tag value usage is maintained and is used to assure status is coherent with the segment0 data-flow  commands.   Here  the  written  tag
+      value is directly mirrored back to the CPU on the next status update. The tag transfer mechanism is integrated with the Status  Poller  for
+      Segments 1, 2, 3 and 4 and is designed to insure that changes resulting from tags up to  the  current  SegmentStatus.Tag  value  have  been
+      reflected.
+
+
+
+      2 Access to all CPI contents
+
+      All CPI capabilities are accessible from the Segment0 register space as shown in Figure 6.  This provides access to the CPI Register Map as
+      detailed in section 6.1.
+
+
+              [pic]
+
+                                               Figure 6: CPIn4 - Segment 0 high-level register map
+
+
+
+
+      3 DMA engine
+
+      The Segment IF contains a specialized DMA engine to do all the heavy lifting for high speed  data  transfers  to  and  from  the  Segment's
+      register space. The DMA engine is being kept the same as the CPIn and expanded from being in only segments  1  and  2  (for  the  CPIn)  to
+      include segments 3 and 4 as well (for the CPIn4).
+
+
+4 DataSequencer
+
+   The Segment IF contains a Data Sequencer for usage in managing system test activities. The Data Sequencer logic is being kept the same as  the
+   CPIn and expanded from being in only segments 1 and 2 (for the CPIn) to include segments 3 and 4 as well (for the CPIn4).
+
+5 Sequencer Ram Manager
+
+      The Sqram Manager provides data storage to the Data Sequencer for the instructions used during runtime execution.  The  sequencers  operate
+      at a 500ns instruction rate which must be achieved by the SDRam interface. The access ports are shown in Figure 7.  This requires the CPIn4
+      to speed up the frequency of the DDR2 Memory to 266MHz.  The FPGA speed grade has been increased to support this memory speed and  possible
+      faster speeds.
+
+
+          [pic]
+
+                                                      Figure 7: Sqram logical block diagram
+
+      The data storage is provided using a low-cost DDR 2 Ram device. These devices are structured as a set of four or  eight  independent  data-
+      banks using a shared synchronous (pipe-lined) interface.
+
+
+      Implementation details will be based on the memory compiler from the FPGA vendor. Currently it is setup for a burst mode of 4, the only
+      available option. The Sqram controller also manages the auto pre-charge and refresh timing features of the interface to keep latency at a
+      minimum in data sequencer mode. The various requestors of the interface are time sliced, with the data sequencers receiving the appropriate
+      amount during run-time to guarantee data will arrive in time. The interface is based on a 266 MHz DDR.  (Confirmed in simulation for a 2
+      clock latency margin)
+
+
+      The memory size is targeted to be 64MByte (512Mb). The board layout is setup so that larger devices could be used with  the  higher  memory
+      simply being inaccessible, if they are available as a lower-cost choice.  The size of the memory has not been  changed  thus  each  segment
+      will have half the memory allocated compared to the original CPIN.
+
+
+      When not in Runtime mode, memory access is available in a time-sliced fashion, but with bigger slices since  timing  isn't  critical.  This
+      will achieve a higher data-rate for loading the memory.
+
+
+
+      6 Status Poller
+
+      The Segment IF contains a general purpose Status Poller which off-loads the need for direct CPU register reads of Segment status, by
+      directly mirroring the status back into CPU memory.  The Status Poller logic is being kept the same as the CPIn and expanded from being in
+      only segments 1 and 2 (for the CPIn) to include segments 3 and 4 as well (for the CPIn4).
+
+
+
+      7 Status & Interrupt control
+
+      The Interrupt manager combines the separate segment needs and provides a single control point  for  interrupts  to  the  PCIe  fabric.   It
+      includes the Mirror data handler, as shown in Figure 8. These two  entities  are  linked  together  because  they  both  require  lock-step
+      interaction between the HW and Kernel driver.  It is a natural tie because status is what generates an interrupt event.   Both  the  status
+      and interrupt cause are then mirrored to the CPU.
+
+
+   [pic]
+
+                                      Figure 8: Interrupt and Status mirror block diagram (Phx_CPIn_FS.doc)
+
+
+1 Interrupt and Status Register Overview
+
+      The registers used to control mirror and interrupt generation are shown in Table 3: Mirror and Interrupt Control Registers. The  associated
+      status registers are shown in Table 4: Mirror and Interrupt Status Registers.
+
+
+                                                 Table 3: Mirror and Interrupt Control Registers
+
+|Programming Registers      |          |                       |                                                                  |
+|Mirror Mask                |55:0      |MIR_MSKL/U             |Set to 1 to mask status and interrupt updates.                    |
+|Interrupt Enable           |56:0      |ITR_ENAL/U             |Set to 1 to enable an interrupt based on changes to the           |
+|                           |          |                       |corresponding seg_stat registers using the programmed interrupt   |
+|                           |          |                       |settings. Bit 56 enables an interrupt when the seg_statu tag value|
+|                           |          |                       |changes.                                                          |
+|Interrupt Polarity         |55:0      |ITR_POLL/U             |Set to 1 to for rising edge or high true interrupts. Set to 0 for |
+|                           |          |                       |falling edge or low true interrupts. Not used by the tag compare  |
+|                           |          |                       |logic.                                                            |
+|Interrupt Mode             |55:0      |ITR_MODL/U             |Set to 1 for edge detected interrupts or 0 for level sensitive    |
+|                           |          |                       |interrupts. Not used by the tag compare logic.                    |
+|Interrupt Edge             |55:0      |ITR_EDGL/U             |Set to 1 for positive and negative edge interrupts. Set to 0 for  |
+|                           |          |                       |positive edge interrupts only. Input to edge detection is after   |
+|                           |          |                       |the status polarity inversion. Not used by the tag compare logic. |
+
+
+
+
+                                                  Table 4: Mirror and Interrupt Status Registers
+
+|Status Registers           |Bits      |Register Name          |Description                                                       |
+|Segment 0 Status           |63:0      |SEG0_STATL/U           |Propagated tagdelay value, SDRAM, event, PCI and watchdog status  |
+|Segment 1/2/3/4 Status     |63:0      |SEG_STATL/U            |Status poller tagdelay value, status poller generated pbits,      |
+|                           |          |                       |segment and module status bits.                                   |
+|Cause Rise                 |55:0      |ITR_CAUSL/U            |Latched single edge detect status. ITR_CAUS is always used to     |
+|                           |          |                       |generate Mirrored Cause when ITR_MOD is set to 1. The edge        |
+|                           |          |                       |detected is controlled by the value in ITR_POL.                   |
+|Cause Fall                 |55:0      |ITR_CFALL/U            |Latched double edge detect status. ITR_CFALL is used to generate  |
+|                           |          |                       |Mirrored Cause when interrupts are being generated from both      |
+|                           |          |                       |edges.                                                            |
+|Mirrored Status            |63:0      |N/A                    |Mirrored status indicates the status at the time of the update to |
+|                           |          |                       |CPU memory. It is not directly readable by the CPU.               |
+|Mirrored Cause             |56:0      |N/A                    |Mirrored Cause indicates the state of the cause bits at the time  |
+|                           |          |                       |of the update to CPU memory. It is not directly readable by the   |
+|                           |          |                       |CPU. Bit 56 asserted always indicates a change in the delaytag    |
+|                           |          |                       |value.                                                            |
+|Change Accumulate          |56:0      |MIR_ACCL/U             |Indicates that the corresponding Mirrored Cause bit has been      |
+|                           |          |                       |asserted since the last time MIR_ACC was cleared.                 |
+|Change Count               |15:0      |MIR_CTR                |Counts the number of mirror status updates. Cleared by writing to |
+|                           |          |                       |MIR_ACCU[24].                                                     |
+
+
+
+
+      From a timing standpoint the Mirror data and Interrupt have a fixed relationship to maintain coherency for the system SW. The mirrored data
+      must precede any interrupt it may have created. For this and to minimize congestion in the system, the mirroring and interrupt circuit  run
+      based on the CPI 500ns Tick time, where:
+      Mirror data is checked and transmitted if necessary each tick_time. When a mirror change is caused by an interrupt, the interrupt is
+      generated after the mirror status update. When the mirror data transmission completes is variable depending on congestion in the system.
+
+      Re-checking is held off for 2-8 cycles depending on the hold off value programmed in ITR_CTL.
+
+      This provides adequate update speed and also assures the system bus is not overwhelmed in normal operation.
+
+
+      To facilitate error detection, a watchdog mechanism is provided to detect when the frequency of interrupts is too  high.  The  watchdog  is
+      programmable to detect 32 mirror updates in a programmable period of 32-256 tick-times.  Once  triggered,  the  SW  must  clear  the  error
+      condition for the mirroring and interrupt process to resume.  To help isolate the error condition, each segment contains an update counter,
+      MIR_CTR, and an accumulated change status, MIR_ACC. These are cleared under register control, accumulating all following actions,  and  can
+      be used to identify the cause of the watch-dog condition.
+
+2 Mirror Memory Format
+
+      The Mirrored Cause and Status data is fed directly to the Mirror packet formatter where it who is linked to the  Output  arbitrator.   Once
+      triggered and granted transmission by the output arbitrator, the Mirror Packet Formatter writes the mstatus and mcause data directly to CPU
+      memory using the layout shown in Figure 9: CPU Memory image of mirrored status.
+
+      All cause and status data for all segments is sent on every update. Segment 0 is captured and sent last to assure it  contains  the  latest
+      status and interrupt cause for the entire CPI.
+
+
+ [pic]
+
+                                                  Figure 9: CPU Memory image of mirrored status
+
+   The status bit mapping details are defined in the following registers:
+      Segment0 - CPIN FS (SEG0_STATL & SEG0_STATU)
+         . Segments 1,2,3,4 - CPIN FS (SEG_STATL & SEG_STATU)
+
+
+8 Serial Communication Interfaces
+
+
+1 JTag Master Interface
+
+      No Additional JTAG Master inerfaces were added in the CPIN4 new segments, 3 and 4.
+      (Registers/Controller exist but are not connected to external pins of the CPIN4)
+
+2 SPI Master Interface
+
+      No Additional SPI Master inerfaces were added in the CPIN4 new segments, 3 and 4.
+
+3 I2C interface
+
+      No Additional I2C inerfaces were added in the CPIN4 new segments, 3 and 4.
+
+   Debug and Analysis
+
+
+
+
+      1 Segment Interface Debug
+
+   Certain RAM buffers in the segment have hydrant read ports mapped to segment 0 space. These hydrant registers are documented in the CPI Seg1,
+   Seg2, Seg3 and Seg4 Debug Control section and are prefixed with DBG_.  The memories that can be read are the same as implemented in the CPIN.
+
+   .
+
+
+
+
+   Device Detail
+
+
+1 Device specifics
+
+      The Altera Arria2 GX is the target device for the initial CPIn4 design. The initial CPIn4 design is estimated to fit in the 95 device with
+      the 780-pin FBGA package at the mid-speed grade.
+
+                                                          Table 5: Altera EP2AGX95EF29C5
+
+|Capability                             |Quantity            |Comments                                                     |
+|PCIe lanes                             |12                  |PCIe uses 4                                                  |
+|User IO                                |432                 |                                                             |
+|Block-Ram (9k bits)                    |612                 |5508 Kbits                                                   |
+|Flip-Flops                             |74,940              |                                                             |
+|ALM                                    |37,470              |74,940 6-input LUTs                                          |
+|Size                                   |29mmx29mm           |1mm ball spacing                                             |
+|Configuration size                     |13,186,170          |.hexout filesize                                             |
+|Configuration size                     |6,297,121           |raw binary file (.rbf) filesize                              |
+
+
+
+      1 Preliminary  DC Specification
+
+        The CPIn4 power requirement is targeted to be less then 4W total based on an ambient temperature of 25 C, no heat sink, and airflow of
+        200 lfm (1.0m/s). See the CPIn4 Power Estimate for details in calculating the DC requirements. The supply current requirements are as
+        follows:
+
+
+
+
+        |Supply             |Voltage                              |Typical       |Current               |Maximum Current (A)                  |
+|Vcc                |0.9                                  |2,992         |mA                    |TBD                                  |
+|Vccd_pll           |0.9                                  |53            |mA                    |TBD                                  |
+|Vcca_pll           |2.5                                  |35            |mA                    |TBD                                  |
+|Vccio              |2.5                                  |23            |mA                    |TBD                                  |
+|Vccio              |1.8                                  |152           |mA                    |TBD                                  |
+|Vccio              |1.5                                  |345           |mA                    |TBD                                  |
+|Vccpd              |2.5                                  |220           |mA                    |TBD                                  |
+|Vcca               |2.5                                  |340           |mA                    |TBD                                  |
+|Vcch_gxb           |1.5                                  |98            |mA                    |TBD                                  |
+|Vccl_gxb           |1.1                                  |200           |mA                    |TBD                                  |
+|Vcccb              |1.5                                  |22            |mA                    |TBD                                  |
+
+
+
+
+
+
+        2 IO pin tables
+
+      Refer to the CPIn4 I/O spreadsheet for a detailed mapping of the IO pins.
+
+
+
+
+
+   Register Interface
+
+
+1 CPI Register Map
+
+   The CPI FPGA fully occupies the available PCIe address space to offer all the  capabilities  of  the  PCI-express  fabric  to  the  Instrument
+   developer. To facilitate this access, the available  PCI  BAR  spaces  are  mapped  into  non-prefetchable  memory-space  with  the  following
+   assignments:
+         . BAR0: CPI internal register space with a fixed 32kByte memory footprint.
+         . BAR1: Segment1 register space supports 0 to 256 resources with a memory footprint of 32k to 4Mbytes.
+         . BAR2: Segment2 register space supports 0 to 256 resources with a memory footprint of 32k to 4Mbytes.
+         . BAR3: Segment3 register space supports 0 to 256 resources with a memory footprint of 32k to 4Mbytes.
+         . BAR4: Segment4 register space supports 0 to 256 resources with a memory footprint of 32k to 4Mbytes.
+         . BAR5: Used for CPI broadcast. Defined same as BAR1 if BAR 1 and BAR2 sizes are the same non-zero value. See CPIn FS [2] for details
+           on the CPI broadcast feature.
+
+
+                                                                       [pic]
+
+                                                Figure 10: System level view of CPI register space
+
+   Figure 10 shows an overall view of the CPI register space as seen from the CPU. From a control standpoint the space is divided three major
+   areas, using the page concept (64 registers per page) provided by the Phoenix Data-Bus:
+         . 4 pages for management of the global CPI capabilities
+
+         . 4 pages for management of the Segment capabilities, which is replicated for each SegBus instance.  The segment control space used for
+           runtime control of the segment capabilities is also available as Page0 in each of the associated segments memory space, as a global
+           resource item.
+
+         . 4 pages for Facilities management, directly mapping the FPGA-IP provided management interface into the CPI memory space.  For the
+           PCIe Management interface this is a read-only capability.  The FPGA System Monitor provides measurement capability of the internal
+           FPGA temperature and power-rails.  Note that no actual registers exist in firmware for the Facilities management at this time.
+
+         . BAR5 supports broadcast writes (see CPIn FS [2] for further details)
+
+
+
+   In general the CPI is a large data-flow processor where the data is largely self directed. The main control simply provides direction on  when
+   to trigger data generation or consumption requests.  This results in a relatively small set of unique control registers.  The  large  part  of
+   the CPI register interface involves debug and analysis view-ports in to the CPI internal workings.  The goal of this is to assure the CPI  can
+   deliver a robust system Databus environment.
+
+1 CPI management page allocation
+
+      Overall CPI global control has 256 registers allocated, separated into 4 separate pages.
+         . CPI-Segment0 Control, for initial setup of the CPI operating conditions and error / status handling support.
+
+         . CPI-Interrupt Control, used by the Kernel driver for interrupt processing.
+
+         . Instrument-level eventBus control.
+
+         . Debug and analysis support for the CPI global capabilities.
+
+
+2 Segment management page allocation
+
+      Each of the SegBus interfaces has 256 registers allocated for their control, as shown in Figure 10.  These are grouped as 4 separate pages.
+         . Segment Control, for general runtime control of the segment, known as the Page0 register space.
+
+         . Interrupt Control, used by the Kernel driver for managing interrupt and status mirroring on the segment.
+
+         . Data-Sequencer debug
+
+         . Segment-Interface debug
+
+      These are then replicated for each instance of the SegBus interface in the Segment0 (PCI BAR0) memory map. The  Segment  Control  registers
+      are also mapped to Page0 in the Segment memory map for general usage by the driver runtime SW.
+
+2 CPI Management Registers
+
+
+1 CPI - Segment0 Control
+
+   The register definition has remained the same for Segment0, Page0 space, thus the register definition in CPIn is to be used for software and
+   firmware for the CPIn4 design.
+
+2 CPI Seg0 Interrupt Control
+
+   The register definition has remained the same for Segment0, Page1 space, thus the register definition in CPIn is to be used for software and
+   firmware for the CPIn4 design.
+
+
+   This includes the .xml extraction for Segmen0 Page5 for seg1, and Segment0 Page9 for seg2, and Segment0 Page13 for seg3, and Segment0 Page17
+   for Seg4.
+
+
+
+      3 CPI EventBus Control
+
+      The register definition has remained the same for Segment0, Page2 space, thus the register definition in CPIn is to be used for software
+      and firmware for the CPIn4 design.  There are new additional registers in this space that are defined below The register addresses start at
+      the top of the page (0x2FC) and count down.
+<Fpga name=CPIN4>
+<Module name=CPI_Seg0_Event >
+
+                                                Table 6: CPI Segment0 Event Bus Control registers
+
+|Address       |Name                            |Function                                                          |Do Not Test                |
+|0x2E0         |EV3RATE0                        |RATE0 mode event enhancement in seg 1                             |Skip                       |
+|0x2E4         |EV4RATE0                        |RATE0 mode event enhancement in seg 2                             |Skip                       |
+|0x2E8         |EV3FRMCTR                       |Frame Event Counter for segment 3 slave                           |Skip                       |
+|0x2EC         |EV4FRMCTR                       |Frame Event Counter for segment 4 slave                           |Skip                       |
+|0x02F0        |EFAILXP                         |Event Fail bit crosspoint                                         |                           |
+|0x02F4        |EFAILRTD                        |Eent Fail bit round Trip delay                                    |                           |
+|0x02F8        |EV3DBG                          |Event Interface for Segment 3 Debug                               |Skip                       |
+|0x02FC        |EV4DBG                          |Event Interface for Segment 4 Debug                               |Skip                       |
+
+
+   <Register size=32>
+
+1: EV3RATE0
+   This controls the revised features in rate0 operation in segment 1. The spare signals between the CPI and the segment slave fpga are
+   repurposed for transmission of the OPC events. Also the MSYNC is driven from the CPI through this line when required. This allows retrofit in
+   instruments which have not connected MSYNC from the CPI to the segment fpga. The PatternStart and Resume opcodes for instance may use moon
+   counters which rely on MSYNC.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[7]         |WE        |-           |FRC_WE: Write enable for bits [6:4]                                                             |
+|[6]         |RW        |0           |FRC: force data on to the the 6 ddr data bits to slave                                          |
+|[5:4]       |RW        |0           |XDAT: if FRC then read/write 2 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 2 bits of ddr data from slave                                              |
+|            |          |            |To be used for diagnostic testing in conjunction with EV3DBG                                    |
+|[3]         |WE        |-           |MSYNC_WE:                                                                                       |
+|[2]         |RW        |0           |MSYNC: Enable the spare line to transmit local msync ouput signal instead of the OPC event. To  |
+|            |          |            |be used when the down stream fpga has enabled msync in a target register such as MOON_REF_50_CNT|
+|            |          |            |MSYNC_EN field.                                                                                 |
+|[1]         |WE        |-           |EN_WE:                                                                                          |
+|[0]         |RW        |0           |EN: Enable Rate0 Opcode Events                                                                  |
+|            |          |            |This means SB3_Spare 0 output buffer is enabled to drive to the instrument fpga and SB3_Spare 1 |
+|            |          |            |remains an input signal.                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+2: EV4RATE0
+   This controls the revised features in rate0 operation in segment 1. The spare signals between the CPI and the segment slave fpga are
+   repurposed for transmission of the OPC events. Also the MSYNC is driven from the CPI through this line when required. This allows retrofit in
+   instruments which have not connected MSYNC from the CPI to the segment fpga. The PatternStart and Resume opcodes for instance may use moon
+   counters which rely on MSYNC.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[7]         |WE        |-           |FRC_WE: Write enable for bits [6:4]                                                             |
+|[6]         |RW        |0           |FRC: force data on to the the 6 ddr data bits to slave                                          |
+|[5:4]       |RW        |0           |XDAT: if FRC then read/write 2 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 2 bits of ddr data from slave                                              |
+|            |          |            |To be used for diagnostic testing in conjunction with EV4DBG                                    |
+|[3]         |WE        |-           |MSYNC_WE:                                                                                       |
+|[2]         |RW        |0           |MSYNC: Enable the spare line to transmit local msync ouput signal instead of the OPC event. To  |
+|            |          |            |be used when the down stream fpga has enabled msync in a target register such as MOON_REF_50_CNT|
+|            |          |            |MSYNC_EN field.                                                                                 |
+|[1]         |WE        |-           |EN_WE:                                                                                          |
+|[0]         |RW        |0           |EN: Enable Rate0 Opcode Events                                                                  |
+|            |          |            |This means SB4_Spare 0 output buffer is enabled to drive to the instrument fpga and SB4_Spare 1 |
+|            |          |            |remains an input signal.                                                                        |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+3: EV3FRMCTR
+   The FRAME events generated by the slave fpga on segment 3 are counted in this register. The counter is reset by STARTPAT and RESUME events
+   received from the Event Switch which are forwarded to the slave. Those which do not match the ID of the slave are discarded. The counter is
+   incremented each time the slave sends a Frame Event to the CPI. The counter wraps at maximum.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |R         |-           |DAT: Frame event count from slave segement 3                                                    |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+4: EV4FRMCTR
+   The FRAME events generated by the slave fpga on segment 4 are counted in this register. The counter is reset by STARTPAT and RESUME events
+   received from the Event Switch which are forwarded to the slave. Those which do not match the ID of the slave are discarded. The counter is
+   incremented each time the slave sends a Frame Event to the CPI. The counter wraps at maximum.
+
+
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |R         |-           |DAT: Frame event count from slave segement 4                                                    |
+
+
+   </BitField>
+   </Register>
+
+
+   <Register size=32>
+
+5: EFAILXP
+   This register provides a crosspoint to generate 4 different fail signals.
+   e.g. FAIL0 = OR(FAIL0_MSK[3:0] AND SegFAIL[3:0] )
+   The results of Fail0 and Fail1 are sent to the Event Switch. Fail2 and Fail3 are delayed by the equivelant of the fail round trip and returned
+   to the segments. The fail returned to each segment is determined by the FAILn_MSK in which it participates.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[28]        |WE        |            |FAIL3_MSK_WE:                                                                                   |
+|[27:24]     |RW        |0           |FAIL3_MSK: Mask for local Fail3 bit (seg4, seg3, seg2, seg1)                                    |
+|[23:21]     |          |            |RESERVED                                                                                        |
+|[20]        |WE        |            |FAIL2_MSK_WE:                                                                                   |
+|[19:16]     |RW        |0           |FAIL2_MSK: Mask for local Fail2 bit (seg4, seg3, seg2, seg1)                                    |
+|[15:13]     |          |            |RESERVED                                                                                        |
+|[12]        |WE        |            |FAIL1_MSK_WE:                                                                                   |
+|[11:8]      |RW        |0           |FAIL1_MSK: Mask for Fail1 bit to Event Switch (seg4, seg3, seg2, seg1)                          |
+|[7:5]       |          |            |RESERVED                                                                                        |
+|[4]         |WE        |            |FAIL0_MSK_WE:                                                                                   |
+|[3:0]       |RW        |15          |FAIL0_MSK: Mask for Fail0 bit to Event Switch (seg4, seg3, seg2, seg1)                          |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+6: EFAILRTD
+   This register provides a programmable delay which is the equivelant of the fail round trip and is used for delaying FAIL2 and FAIL3 to match
+   externally generated fail paths. External path delays can be measured using the ERXLOG and ETXLOG difference in RTC value.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31:4]      |          |            |RESERVED                                                                                        |
+|[3]         |WE        |            |RTD_WE:                                                                                         |
+|[2:0]       |RW        |2           |RTD: Delay value with 10ns lsb. There is an offset of 140ns minimum delay.                      |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+7: EV3DBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads back 1 until event is detected. Note that   |
+|            |          |            |ERX_CSR_EN field must be set to allow events into the slave event module from the slot rx       |
+|            |          |            |module.                                                                                         |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the the 6 ddr data bits to slave                                          |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[21:20]     |RC        |            |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |RC        |            |OPC: readback of the last Opcode event received from the CPIn, fast rate only                   |
+|[15:8]      |RC        |            |OPR: readback of the last Opcode event operand received from the CPIn, fast rate only           |
+|[7:0]       |RC        |0           |EV:  readback of the user events received from CPIn                                             |
+
+
+   </BitField>
+   </Register>
+   <Register size=32>
+
+8: EV4DBG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[31]        |W         |0           |ALGN_EN: alignment enable - write a one to force the slave event rx alignment based on event(1) |
+|            |          |            |that should be sent after this enable is set. Reads back 1 until event is detected. Note that   |
+|            |          |            |ERX_CSR_EN field must be set to allow events into the slave event module from the slot rx       |
+|            |          |            |module.                                                                                         |
+|[30]        |WE        |            |FRC_WE: Write enable for bits[29:23]                                                            |
+|[29]        |RW        |0           |FRC: force data on to the the 6 ddr data bits to slave                                          |
+|[28:23]     |RW        |            |XDAT: if FRC then read/write 6 bits of ddr data to slave                                        |
+|            |          |            |If !FRC then read of 6 bits of ddr data from slave                                              |
+|[21:20]     |RC        |            |FAIL: readback of the last Fail events received from the CPIn, fast rate only                   |
+|[19:16]     |RC        |            |OPC: readback of the last Opcode event received from the CPIn, fast rate only                   |
+|[15:8]      |RC        |            |OPR: readback of the last Opcode event operand received from the CPIn, fast rate only           |
+|[7:0]       |RC        |0           |EV:  readback of the user events received from CPIn                                             |
+
+
+   </BitField>
+   </Register>
+   </Module>
+   </Fpga>
+
+
+
+      4 CPI Seg0 Debug control
+
+   The register definition in CPIn is to be used for the CPIn4.  The CPIN document has been updated to define the previously reserved bits for
+   segment 3 and 4 in the registers IPP_LOG_CSR, IPP_LOG_FILT, OPA_LOG_CSR and OPA_LOG_FILT.   Additionally, the completion stamp in IPP_LOG_RDAT
+   and OPA_LOG_RDAT (previously padded with 0) is now specified for BARS 3 & 4.  The CPIN4 will add implementation of these defined bits.
+
+5 Seg0 page 4, 8, 12 and 16 Read only Access to SegIF page 0
+
+   The register definition has remained the same for Segment0, Page4 and Segment0, Page8 space, thus the register definition in CPIn is to be
+   used for software and firmware for the CPIn4 design.
+
+
+   This includes the .xml extraction for Segmen0 Page12 for seg3, and Segment0 Page16 for seg4.
+
+
+6 Seg0 Page 4 Serial Read Only  Registers
+
+      Existing CPIn registers apply to CPIN4 as segments 3 and 4 do not support I2C nor SPI controllers.
+
+7 CPI Seg1, Seg2, Seg3 and Seg4 Debug Control
+
+   The register definition has remained the same for Segment0, Page7 and Segment0, Page11 space, thus the register definition in CPIn is to be
+   used for software and firmware for the CPIn4 design.
+
+
+   This includes the .xml extraction for Segmen0 Page15 for seg3, and Segment0 Page18 for seg4.
+
+3 Segment Management Registers
+
+
+1 Segment Control (Page0)
+
+Most register in Segment page 0 are mirrored for reading in SegZero page 4, 8, 12, 16 register space. Excluded are registers that would change
+the state of the module if read or that reside external to the CPI.   As these register definitions are unchanged from CPIn, CPIN4 utilizes the
+same naming as CPIN.
+
+
+2 Segment Remote (Page0)
+
+This section defines the registers that exist in the SegBus remote module. These registers are not readable from seg0 as they do not exist in
+the CPI logic.  They are part of the page0 space as they are a required part of the segment control interface. If the segment is not connected,
+these registers do not exist.
+
+The definitions are identical to CPIN on the CPIN4 thus useage of CPIN definition is maintained.
+
+3 Segment Serial Interfaces
+
+Existing CPIn registers apply to CPIN4 as segments 3 and 4 do not support I2C nor SPI controllers.
+
+
+
+
+
+
+
+
+
+
+   SPECIFICATIONS
+
+Specifications for the Databus define the targeted (calculated) system initialization and reset times.
+
+                                                        Table 7: CPIn Specifications Table
+
+|Number   |DESCRIPTION                     |Internal Target               |External Target                |Customer published spec?              |
+|         |                                |                              |                               |                                      |
+|         |                                |(Spec we would like to        |(Spec we have 80% confidence   |                                      |
+|         |                                |achieve)                      |that we will achieve)          |                                      |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   1 Design Tools
+
+   The <Instrument Name> was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |Quartus 2                                                    |                    |
+|Synthesis, PAR                                               |Quartus 2                                                    |                    |
+
+
+
+   2 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+   HISTORY
+
+
+1 Revision History
+
+|DATE          |REV       |WHO                  |DESCRIPTION                                                                                                  |
+|10/31/11      |0.1       |A. Peltz             |Initial creation of Phx_CPIn4_FPGA.doc.                                                                      |
+|11/15/11      |0.3       |A. Peltz             |Add Inpacket proc and outpacket proc updated IS information                                                  |
+|11/30/11      |0.4       |A. Peltz             |Add ERX4_CSR register.  Segbus changed from SSTL1.8 to SSTL1.5                                               |
+|11/30/11      |0.5       |A. Peltz             |Change ERX4_CSR to ETX4_CSR                                                                                  |
+|12/5/12       |0.6       |A. Peltz             |Post Firmware Review updates                                                                                 |
+|03/22/12      |0.7       |A. Peltz             |Added IPP_LOG_RDAT and OPA_LOG_RDAT notes under Seg0 Debug control and added notes that SB_50REF for all 4   |
+|              |          |                     |segments instead of per segment.                                                                             |
+|05/16/14      |0.8       |M. Amy               |Changed reset value to 0xf for FAIL0_MSK in EFAILXP                                                          |
+|11/09/15      |0.9       |T. Alton             |Added registers EV3FRMCTR, EV4FRMCTR to count slave frame events                                             |
+|07/09/20      |0.10      |S. Boyd              |Added clarification to overview of CPIn vs CPIq differences                                                  |
+|2/10/23       |0.11      |T. Alton             |Added EV3RATE0 and EV4RATE0 to match updates in CPIn, local version in FPD2.0 build in March 2022            |
+|3/2/23        |0.12      |S. Davis             |Updated section 6.1 and Figures 6 and 10 to indicate BAR5 supports CPI broadcast                             |
+|5/24/23       |0.13      |D. McConnell         |Changed registers EV3RATE0 and EV4RATE0 to be 'Skip'                                                         |
+|              |          |                     |                                                                                                             |
+2
+
+
+3 Decision Journal
+
+
+1 CPIn4 reviews
+
+
+
+
+
+
+
+
+      4 Included History
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   Appendix
+
+
+1 Archived items
+
+
+
+
+      2 Embedded VISO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size small.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 11: Embedded Visio doc with all document drawings
+

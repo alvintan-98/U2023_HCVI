@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!-- GX1   IncidentEdge DriveAlign Calibration Patterns
+
+File:	GX1_IncidentEdge_DriveAlign.xml	
+
+Purpose: Patterns for GX1 IncidentEdge DriveAlign
+
+History:
+		06/03/2015 Adel Sawaya.  
+			Created, 
+
+Description:
+
+This pattern creates a measurement (calibration) patterns for Compare Alignment.
+	1. 1st pair of cal compare registers....... EH   (even cycles: 0, 2, 4...)
+	2. 2nd pair of cal compare registers....... EH2/EL2 (odd cycles:  1, 3, 5...)
+
+
+Each measurement pattern gets its own sequencer and its own segment list (an SOT).
+There is only 1 segment with only 1 pattern per sequencer.
+
+The patterns are specified to generate fail counts because the fail counters in the StgPat are
+used.
+
+In any case, the patterns do not stop for any fail count.
+No capture data is generated.
+
+The period is exactly 200.0 nsecs (50 MHz) which may be stretched in real time by the master
+oscillator.
+
+The values for LoadAddress of any segment list or pattern start at 0000 in increments of 0x0100
+
+
+
+NOTE_TIMING
+	T0 is the only global timeset used in this pattern.
+	(There are 4 global timesets, T0 thru T3, which comprise a total of 4 x 64 = 512 entries.)
+	LTS0 is the only local timeset used.  
+	(The first 64 channels in the global timeset are mapped to T0 by default.)
+
+	Fail Counters are reset (cleared and not counting) at the beginning of the pattern.
+	So there is no need to have prolog vectors with X data that perform FCA=3 and FCA=1.
+	And all patterns will begin on an 8-byte boundary.
+
+-->
+<XMLData>
+
+<!-- ************ Sequence Block ************ See NOTE_SEQUENCE -->
+
+
+
+	<!-- ************ Compare EH Sequencers ************ -->
+	<!-- ************ By default it will load the sequence after the patterns********* -->
+	
+<Sequence Name="Norm" HwType="GX1">
+  <List Type="Parallel" LoadAddress="0x0000" StopOnFail="OFF">
+     <Segment Start="begin_Norm" End="endof_Norm" DC="OFF" />
+  </List>
+</Sequence>
+
+<Sequence Name="Clock" HwType="GX1">
+  <List Type="Parallel" LoadAddress="0x0100" StopOnFail="OFF">
+     <Segment Start="begin_Clock" End="endof_Clock" DC="OFF" />
+  </List>
+</Sequence>
+
+<Sequence Name="VTT_DH" HwType="GX1">
+  <List Type="Parallel" LoadAddress="0x0200" StopOnFail="OFF">
+     <Segment Start="begin_VTT_DH" End="endof_VTT_DH" DC="OFF" />
+  </List>
+</Sequence>
+
+<Sequence Name="VTT_DL" HwType="GX1">
+  <List Type="Parallel" LoadAddress="0x0300" StopOnFail="OFF">
+     <Segment Start="begin_VTT_DL" End="endof_VTT_DL" DC="OFF" />
+  </List>
+</Sequence>
+
+<!-- ************ Timing Block ************** See NOTE_TIMING -->
+
+<Timing  Name="DrvAlignmentTimingCal" HwType="GX1" Period="100.0ns" Segment="1-3" >
+	<LTS0 Period = "100.0ns" >
+	<Timeset Chans="0-63" TX="20.0ns" RX="27.0ns" EN="20.0ns" />
+	</LTS0>
+
+	<LTS2 Period = "100.0ns" >
+	<Timeset Chans="0-63" TX="120.0ns" RX="27.0ns"  EN="20.0ns"/>
+	</LTS2>
+
+	<LTS3 Period = "100.0ns" >
+	<Timeset Chans="0-63" RX="27.0ns" />
+	</LTS3>
+
+</Timing>
+
+<!-- ************ Pattern Block ************** See NOTE_PATTERNS -->
+<!-- vector symbol 'M' is used in falling Clock Mode only 
+	vector symbol 'V' is used in Clock Mode only as the background data for rising and falling -->
+<Palette HwType="GX1" Segment="1-3" >
+	<Format Chans="0-63" >
+		<FS2 TGData="1" TGIO="1" Exp="1" Mask="0" />  <!-- symbol 'M' --> 
+		<FS3 TGData="0" TGIO="1" Exp="0" Mask="1" />  <!-- symbol 'V' like 'X' but with data zero --> 
+		<FS7 TGData="2" TGIO="0" Exp="1" Mask="0" />  <!-- symbol '7' like 'X' with a strobe for a 1 --> 
+	</Format>
+</Palette>
+
+
+<Pattern Name="Pat_Norm" Type="Parallel" LoadAddress="0x8000" TS="0" Segment="1-3" >
+  <Pattrec Label="begin_Norm"  Vector="[1 ]64"  uInst="FCA OFF   LOOPHEAD 18"/> <!-- Warm-up for 40 cycles--> 
+  <Pattrec                     Vector="[0 ]64"  />
+  <Pattrec                     Vector="[1 ]64"  uInst="          LOOPTO    0" />
+  <Pattrec                     Vector="[0 ]64"  /> 
+ 
+  <Pattrec                     Vector="[M ]64"  uInst="FCA FAILS LOOPHEAD 48" /> <!-- Count for 100 cycles--> <!-- Always compare in Even-->  <!-- even for Compare -->
+  <Pattrec                     Vector="[0 ]64"/>
+  <Pattrec                     Vector="[M ]64"  uInst="          LOOPTO    0" /> <!-- even for Compare -->
+  <Pattrec                     Vector="[0 ]64"/> 
+
+  <Pattrec                     Vector="[1 ]64"  uInst="FCA OFF              " /> <!-- Stop counting fails -->
+  <Pattrec                     Vector="[0 ]64"  />
+  <Pattrec                     Vector="[1 ]64"  />
+  <Pattrec Label="endof_Norm"  Vector="[0 ]64"  />
+</Pattern>
+
+
+<Pattern Name="Pat_Clock" Type="Parallel" LoadAddress="0x8200" TS="0" Segment="1-3" >
+  <Pattrec Label="begin_Clock"    Vector="[V ]64"     TS="2" />   <!-- even for Compare -->
+  <Pattrec                     Vector="[V ]64"  TS="3"/>
+  <Pattrec                     Vector="[V ]64"  TS="3"/>         <!-- even for Compare -->
+  <Pattrec                     Vector="[V ]64"  TS="3"/>
+  <Pattrec                     Vector="[V ]64"  TS="3"/>         <!-- even for Compare -->
+  <Pattrec                     Vector="[V ]64"  TS="3"/>
+  <Pattrec                     Vector="[0 ]64"  TS="2"/>  <!-- reset to even,B Cycle. Driver turns on -->         <!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64"  TS="3"/>  <!-- odd, A Cycle -->        
+
+  <Pattrec                     Vector="[1 ]64"   TS="2"  uInst="FCA OFF   LOOPHEAD 18"/> <!-- Warm-up for 40 cycles--> <!-- even, B Cycle --> <!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64"   TS="3" />                                       <!-- odd, A Cycle -->
+  <Pattrec                     Vector="[1 ]64"   TS="2" uInst="          LOOPTO    0" />          <!-- even,B Cycle --> <!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64"   TS="3"/>                                        <!-- odd, A Cycle -->
+  <Pattrec                     Vector="[1 ]64"   TS="2"/>                                         <!-- even,B Cycle --><!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64"   TS="3"/>                                         <!-- odd,A Cycle -->
+ 
+  <Pattrec                     Vector="[M ]64" TS="2"  uInst="FCA FAILS LOOPHEAD 48" /> <!-- Count for 100 cycles-->  <!-- even,B Cycle --> <!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64" TS="3" />                                                              <!-- odd, A Cycle -->
+  <Pattrec                     Vector="[M ]64" TS="2" uInst="          LOOPTO    0" />                                <!-- even,B Cycle --> 
+  <Pattrec                     Vector="[1 ]64" TS="3"/>                                                               <!-- odd, A Cycle -->
+
+  <Pattrec                     Vector="[V ]64"  TS="3"uInst="FCA OFF              " /> <!-- Stop counting fails -->
+  <Pattrec                     Vector="[V ]64"  TS="2"/>
+  <Pattrec                     Vector="[V ]64"  TS="3"/>
+  <Pattrec Label="endof_Clock"    Vector="[V ]64"  TS="2"/>
+</Pattern>
+
+
+<Pattern Name="Pat_VTT_DL" Type="Parallel" LoadAddress="0x8400" TS="0" Segment="1-3" >
+  <Pattrec Label="begin_VTT_DL"  Vector="[X ]64"  uInst="FCA OFF   LOOPHEAD 18"/> <!-- Warm-up for 40 cycles--> 
+  <Pattrec                     Vector="[0 ]64"  />
+  <Pattrec                     Vector="[X ]64"  uInst="          LOOPTO    0" />
+  <Pattrec                     Vector="[0 ]64"  /> 
+ 
+  <Pattrec                     Vector="[7 ]64"  uInst="FCA FAILS LOOPHEAD 48" /> <!-- Count for 100 cycles--> <!-- Always compare in Even-->  <!-- even for Compare -->
+  <Pattrec                     Vector="[0 ]64"/>
+  <Pattrec                     Vector="[7 ]64"  uInst="          LOOPTO    0" /> <!-- even for Compare -->
+  <Pattrec                     Vector="[0 ]64"/> 
+
+  <Pattrec                     Vector="[X ]64"  uInst="FCA OFF              " /> <!-- Stop counting fails -->
+  <Pattrec                     Vector="[0 ]64"  />
+  <Pattrec                     Vector="[X ]64"  />
+  <Pattrec Label="endof_VTT_DL"  Vector="[X ]64"  />
+</Pattern>
+
+<Pattern Name="Pat_VTT_DH" Type="Parallel" LoadAddress="0x8600" TS="0" Segment="1-3" >
+  <Pattrec Label="begin_VTT_DH"  Vector="[X ]64"  uInst="FCA OFF   LOOPHEAD 18"/> <!-- Warm-up for 40 cycles--> 
+  <Pattrec                     Vector="[1 ]64"  />
+  <Pattrec                     Vector="[X ]64"  uInst="          LOOPTO    0" />
+  <Pattrec                     Vector="[1 ]64"  />
+  
+  <Pattrec                     Vector="[7 ]64"  uInst="FCA FAILS LOOPHEAD 48" /> <!-- Count for 100 cycles--> <!-- Always compare in Even-->  <!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64"/>
+  <Pattrec                     Vector="[7 ]64"  uInst="          LOOPTO    0" /> <!-- even for Compare -->
+  <Pattrec                     Vector="[1 ]64"/> 
+
+  <Pattrec                     Vector="[X ]64"  uInst="FCA OFF              " /> <!-- Stop counting fails -->
+  <Pattrec                     Vector="[1 ]64"  />
+  <Pattrec                     Vector="[X ]64"  />
+  <Pattrec Label="endof_VTT_DH"  Vector="[X ]64"  />
+</Pattern>
+
+
+</XMLData>

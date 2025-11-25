@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="MEMDAT">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x224
+    </address>
+    <resource_mask>
+      0,8..79
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Internal Memory Measurement data read hydrant
+          This a debug only data hydrant for reading and writing internal firmware measurement data memory.  There is a separate memory for each of the 10 ADC's:
+          Resource 0-7   maps to ADC_1, channels 1-8
+          Resource 8-15 maps to ADC_2  channel 9-17 etc.
+          Note: Disabled channels will return sample data of 0
+          Address 0-63 will contain accumulated sample data. Each sample is 27b but will be sign extended to 32b.
+          Each read or write operation to MEMDAT advances the MEMDAT_P register pointer.
+          Note, for details on the format of measurements in measurement memory and how this correlates to ADC channel input voltages, refer to the "Measurements" section in the main text of this document.
+          Refer to Figure 60 for MEMDAT (aka Internal Memory) organization.
+    </register_description>
+    <memory depth="1024" pointer="MEMDAT_P" field="ADR" >
+    </memory>
+    <bit_field name="VAL" column="4">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="SIGN">
+        25
+      </param>
+      <param name="MODE">
+        2s-comp
+      </param>
+      <field_description>
+        Read measurement and memory write hydrant data.   For read operations, this is the 27b per channel accumulated sample data (sign extended to 32b).
+            [31:0]    -  ADC 27-bit 2s complement
+            accumulated sample value
+            (sign extended to 32b)
+      </field_description>
+      <param name="LSB">
+        95.367e-6
+      </param>
+    </bit_field>
+  </register>

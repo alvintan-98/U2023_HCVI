@@ -1,0 +1,160 @@
+procedure Src_msr_multitone (CONN_TYPE,flatness_limits)
+
+in string[30]     : CONN_TYPE
+in_out float_test : flatness_limits
+
+body
+
+  const 
+    
+    --dig setup:
+    Fs = 105Mhz                                         --sampling rate of the dighsb 
+    N  = lword (Fs/TONE_SPACING) --3500               --# of samples to be collected by dig
+    RANGE = 1V           
+  
+    --awg setup:
+    Fs_awg = 1000.*N_awg*30 --sampling rate of awghsb
+    N_awg = 32768/4         --# of samples to be sourced by awg
+    RANGE_awg = 1V          --Range {0.156250..2.500000}
+    START_FREQ = 300KHz
+    TONE_SPACING = Fs_awg/N_awg
+    STOP_FREQ = 51MHz
+    NUM_OF_TONES = word((STOP_FREQ - START_FREQ)/TONE_SPACING +1) --number of frequencies in the multitone signal
+
+  end_const
+  
+  local
+    boolean         : use_sync_trig_dig = false
+    boolean         : use_sw_trig_dig = false
+ 
+    boolean         : use_sync_trig_awg = false
+    boolean         : use_sw_trig_awg = false
+    boolean         : reset_awg_fifo = false
+  
+    boolean         : setup_hsb = true 
+    boolean         : init = false
+    
+    pin             : cxrf_pin
+    word list [1]   : hsdigb_3wl
+    word list [1]   : cxrf_4wl
+    word            : hsdigb_3w
+    word            : cxrf_4w
+    float           : result, cap_time, source[N_awg], awg_mem_rdbk[N_awg], mag_dB_norm_S2[N/2+1],mag_dB_norm_S1[N/2+1]
+    float           : mag_src[N_awg/2+1], mag_dB_src[N_awg/2+1]
+
+    multisite float           : cap[N], mag[N/2+1], mag_dB[N/2+1], mag_dB_norm[N/2+1], max_spur_dB, max_harm_dB
+    multisite float           : fund_dB, noise, snr, sinad, thd, sfdr, sfdr_10per, max_dB, min_dB, flatness
+    multisite float           : sum_harms 
+    multisite boolean: DIG_OVERRANGED, DIG_TIMED_OUT
+    word list [MAX_SITES]       : sitelist
+    word                        : site, sites, siteidx, which_tones[NUM_OF_TONES], start_bin, stop_bin, tone_step
+    integer                     : i, fund_bin, M1_5_loc, m10_per_loc, p10_per_loc 
+    string[10]                  : source_pat = "multitone", meas = "Cap"
+    word                        : regValue
+  endlocal
+
+  sitelist = get_active_sites() 
+  sites = word(len(sitelist))
+
+for siteidx = 1 to sites do 
+  site = sitelist[siteidx]
+  deactivate sites sitelist
+  activate site site
+  wait(1ms)
+  
+  --initialize awghsb  --hsawgb_pin hw
+  --initialize dighsb  
+  --wait(10ms)    
+  
+   
+  --source = sine_frequency( Fs_awg, N_awg, 1V, TONE_FREQ )
+  
+  start_bin = word (START_FREQ / (Fs_awg) * float (N_awg) )    
+  tone_step = word ( TONE_SPACING / ( Fs_awg/float (N_awg) ) )   
+  Build_tone_harmonics (start_bin, tone_step, which_tones)              
+  Create_multitone_new (source, which_tones, true, 0.0)                  --corrects for sinx/x
+  
+  while ( max (source) > 1V  ) or ( min (source) < -1V) do
+        source = 0.9 * source
+  end_while
+  
+  mag_src = power_fft(source)
+  mag_src[1] = 0.0  --exclude DC
+  mag_dB_src  = 10.0*log(mag_src+0.001pF) 
+    
+  --  setup awghsb source 
+  set  awghsb hsawgb_pin to max RANGE_awg lpf  mhz50 -- mhz100 --mhz75
+  set  awghsb hsawgb_pin offset to ground
+  set  awghsb hsawgb_pin  clock to internal
+  set  awghsb hsawgb_pin sample rate to Fs_awg  
+  load awghsb hsawgb_pin pattern source_pat with source
+  Connect_AWGHSB (hsawgb_pin, CONN_TYPE)
+
+  
+  --now setup dighsb:
+  set dighsb hsdigb_pin to max RANGE lpf bypass --mhz40 --mhz22 --mhz28
+  set dighsb hsdigb_pin offset to ground
+  set dighsb hsdigb_pin  clock to internal
+  set dighsb hsdigb_pin sample rate to Fs  
+  define dighsb hsdigb_pin capture meas  as N points
+  Connect_DIGHSB (hsdigb_pin, CONN_TYPE)
+  wait(50ms)
+   
+  --start the source 
+  start awghsb hsawgb_pin pattern source_pat
+ 
+  wait(10mS)  --10ms is NOT enough!? (poor measure if wait after changing DDS is <15ms)
+  
+  --start the measure
+    cap_time = 0ms
+    --start_timer
+    --measure dighsb hsdigb_pin for N points into cap timeout into DIG_TIMED_OUT overrange into DIG_OVERRANGED 
+    start dighsb hsdigb_pin capture meas
+    wait(1s)
+    wait for dighsb  hsdigb_pin  timeout 0.5s into DIG_TIMED_OUT
+    read dighsb hsdigb_pin overrange  into DIG_OVERRANGED 
+    
+    start_timer
+    read dighsb hsdigb_pin capture meas into cap    
+    
+    cap_time = stop_timer
+    --println(stdout,"",cap_time,"sec total to capture and readback",N, " points for all sites.")
+
+    -- do some DSP:
+    start_bin = word (START_FREQ / (Fs) * float (N) +1)    
+    stop_bin =  word (STOP_FREQ / (Fs) * float (N) +1)
+    tone_step = word ( TONE_SPACING / ( Fs/float (N) ) )  --in # of bins
+  
+
+       if  DIG_TIMED_OUT[site] then
+               println(stdout," DIGHSB timed out on site ",site)
+       elseif DIG_OVERRANGED[site] then
+               println(stdout," DIGHSB overranged on site ",site)
+       else
+        
+            mag[site] = power_fft(cap[site])
+            mag_dB[site]  = 10.0*log(mag[site] ) 
+            mag[site,1] = 0.0  --exclude DC
+            wait(0ms)  --break here 
+            
+            --calc flatness
+            max_dB[site] = max ( mag_dB[site,start_bin : stop_bin] )
+            min_dB[site] = min ( mag_dB[site,start_bin : stop_bin] )
+            flatness[site] = max_dB[site] - min_dB[site]
+        end_if --timeout
+        
+    stop dighsb hsdigb_pin
+    stop awghsb hsawgb_pin
+
+    disconnect awghsb hsawgb_pin
+    disconnect dighsb hsdigb_pin
+
+end_for  --site
+
+activate sites sitelist
+wait(1ms)
+
+--dlog:
+test_value flatness with flatness_limits
+
+end_body

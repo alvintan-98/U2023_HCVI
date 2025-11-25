@@ -1,0 +1,8 @@
+#include "impl/arrayof/ArrayOfBasicVar.cpp"
+#include "impl/arrayof/ArrayOfRefs.cpp"
+#include "include/UTLErrorHandler.hxx"
+#include "include/VarInternals.h"
+#include "include/user/ArrayOfRefVars.h"
+#include "include/templates/VarCommonArrayOf.h"
+#include "impl/arrayof/ArrayOfPinM.cpp"
+#include "impl/arrayof/ArrayOfPinML.cpp"

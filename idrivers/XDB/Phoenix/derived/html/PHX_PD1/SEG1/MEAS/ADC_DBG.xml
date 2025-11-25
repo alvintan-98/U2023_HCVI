@@ -1,0 +1,184 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="ADC_DBG">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x23C
+    </address>
+    <resource_mask>
+      0,8..312
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      ADC debug register for enabling/disabling ADCs,      
+          This register is intended for ADC debug and NOT for normal operation.
+          The ADC_EN bit can be used to exclude an ADC from measurement operations.  What this means, is that the measurement engine in the FPGA will
+          operate as if the ADC is not part of the machine.  Its BUSY outputs will be ignored and will not gate the measurement engine state machine.
+          While in this mode, any sample data from the ADC will still be accumulated and stored in capture memory.
+          The SPI_CLK_SPEED bit can be used to change the speed of the SPI interface.  Three settings are available, SPI_CLK_SPEED=1, for default 45.833
+          MHz operation, and SPI_CLK_SPEED=2 for 30.555 MHz operation, and SPI_CLK_SPEED=3 for 22.917MHz operation. SPI_CLK_SPEED=0 is illegal.
+          IMPORTANT NOTE: The reset values of SPI_CLK_SPEED, SPI_RD_CYCLE, and SPI_RD_CYCLE_FIRST are set for correct operation at SPI_CLK_SPEED==1.  If
+          SPI_CLK_SPEED is change to 2 or 3, SPI_RD_CYCLE and SPI_RD_CYCLE_FIRST should be adjusted to ensure correct operation at the new SPI clock
+          speed.
+    </register_description>
+    <bit_field name="ADC_CFG_WR_ERR" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that erroneous data was written to the ADC device configuration register.  If
+            this bit is set, the erroneous data written to the ADC is stored in the ADC_CFG_WR_ERR_DAT field.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_CFG_WR_ERR_DAT" column="1">
+      <bit_mask>
+        0x7FFF0000
+      </bit_mask>
+      <bitrange>
+        30:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This is the 15-bit configuration data written to the ADC device when an error in that
+            data was detected as indicated by the ADC_CFG_WR_ERR bit. ADC_CFG_WR_ERR is asserted following a SPI
+            transaction with the ADC where the configuration write data in the SPI output shift register did not match
+            the data in the ADC_CFG register.
+      </field_description>
+    </bit_field>
+    <bit_field name="SPI_CLK_SPEED_WE" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable bit for SPI_CLK_SPEED bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="SPI_CLK_SPEED" column="1">
+      <bit_mask>
+        0x00006000
+      </bit_mask>
+      <bitrange>
+        14:13
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        0: Illegal  1: 45.833MHZ  2: 30.555MHz   3: 22.917MHz
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_PERF" column="1">
+      <bit_mask>
+        0x00001FF8
+      </bit_mask>
+      <bitrange>
+        12:3
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Records the time taken, in units of 10nsec, for the last conversion operation in the associated
+            ADC.  This is the time from the issuance of a convert pulse to the ADC to the time when the BUSY signal
+            from the ADC returns low to signal the end of the conversion.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_TIMEOUT" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit monitors for a time-out situation in the ADC that includes the associated resource.
+            It is set when the time between a convert pulse being issued to the ADC and the resulting BUSY signal from
+            the ADC going high is greater than 520nsec.  Note that this is a "sticky" bit; once set it can only be
+            cleared by a software write.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_EN_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ADC_EN bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_EN" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Enables ADC measurements for the ADC that includes the associated resource.  When accumulating ADC
+            samples as part of a measurement operation, the measurement engine in the PDIG FPGA will normally monitor
+            all ADC control interfaces and will only complete accumulation of the current sample when all ADCs have
+            successfully completed a conversion opertation.  Using this bit, an ADC can be ignored and excluded from
+            this process, meaning that the measurement engine will complete acculumulation of the current sample when
+            only those ADCs that have the ADC_EN bit set have completed their conversion operations. 0: ADC will be
+            ignored (all eight channels) 1: ADC conversion completion will gate completion of the current measurement
+            engine accumulate operation.  Note that in addition to measurement operations, ADC_CFG_RD and ADC_CFG write
+            operations will not be supported for ADCs where the ADC_EN bit is not set.
+      </field_description>
+    </bit_field>
+  </register>

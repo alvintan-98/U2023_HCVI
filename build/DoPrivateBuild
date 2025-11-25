@@ -1,0 +1,2787 @@
+#!/usr/bin/perl -w
+
+#-----------------------------------------------------------------------------
+#
+# Usage: DoPrivateBuild name location [arguments]
+#
+#-----------------------------------------------------------------------------
+
+use strict;
+use warnings;
+use FileHandle;
+use IPC::Open3;
+use File::Basename;
+use File::Path qw(make_path);
+
+# Avoid interference from the user's environment.
+
+SetupEnv();
+
+# Used in error and info messages instead $0 (which my be not basename)
+my $PROGNAME = basename($0);
+
+# We need to initialize the signal handler and start time as soon as possible.
+push @INC, "/user/tools/bld_utils/bin/SETIPerlModules";
+require cm_proc_tree;
+
+$SIG{INT} = \&interrupt_handler;
+
+my $START = time;
+my $STARTSTRING = scalar localtime();
+my $processors = 0;	# Number of CPU cores / processors on the host.
+
+# Setup global variables.
+
+my $ARCH_NAME = $ENV{ARCH_NAME};
+my $BUILD_NAME;
+my $BUILD_LOCATION;
+my $BUILD_TYPE = "opt";
+my $BUILD_BITS = "64";  # default to 64-bit builds
+my $PRODUCT = "unison";
+my $GNUMAKE = "";       # default to clearmake
+my $LOG_DIR;
+my $SUMMARY_FH;
+my %ISSUES;
+my @OK_ARGV;
+my $DO_CLEAN = 0;
+my $DO_CLEANALL = 0;
+my $SILENT = 0;
+my $GCDAVIEW = 0;
+my $DO_RUNTEST = 1;
+my $DO_LOW_PRIORITY = 0;
+my $DO_DRYRUN = 0;
+my $DO_QA = 0;
+my $MASTER_OS;
+my $BUILD_NUMBER = 0;
+
+my $DO_KW = 0;
+
+$ISSUES{"Info"}    = 0;
+$ISSUES{"Error"}   = 0;
+$ISSUES{"Warning"} = 0;
+$ISSUES{"Failure"} = 0;
+
+# For instrumental analysis
+
+my $INSTRUMENT_OPTION;
+
+my %INSTRUMENT_MODES = (
+	# Instrument mode	# Variable		# Value
+	valgrind => ['DO_VALGRIND', 'xml' ],
+	gcov     => ['DO_GCOV',     'text'],
+	helgrind => ['DO_HELGRIND', 'xml' ],
+	unused =>    ['DO_UNUSED',    'text'],
+	klocwork => ['DO_KLOCWORK', 'text'],
+        gprof =>    ['DO_GPROF',    'text']
+);
+
+my $VIEW;
+my $PROJ;
+
+# Klocwork home directory for -klocwork builds
+# We assume that latest is always a local symlink pointing to the correct release
+my $KLOCWORK_PATH =   '/user/tools/LINUX/Development/klocwork/latest';
+
+# Here is the top dir of where klocwork DB is located
+my $KLOCWORK_TABLES = '/bldstore1/klocwork/tables';
+my @KLOCWORK_FILES = ();
+
+# Web server running clockwork
+my $KLOCWORK_HOST = 'mil-build5-cnt6.ltx-credence.com';
+my $KLOCWORK_PORT = '8080';
+my $KLOCWORK_URL = "http://$KLOCWORK_HOST:$KLOCWORK_PORT";
+
+# Number of sumultaneous jobs run by klocwork
+my $KLOCWORK_JOBS = 8;
+
+# Klocwork project may be different from main project name
+my $KLOCWORK_PROJECT = undef;
+
+# Full list of of all build phases, in the build sequence
+
+my @ALL_PHASES = 
+(
+	"prebuild",
+	"library",
+	"executable",
+	"postbuild",
+	"buildtest",
+	"serialtest",
+	"runtest",
+	"doc",
+	"autocheck",
+	"wrapup"
+);
+
+# Mandatory phases. If not executed then the build will be considered incomplete
+
+my @PHASES_MUST = 
+(
+	"prebuild",
+	"library",
+	"executable",
+	"postbuild",
+	"buildtest",
+	"serialtest",
+	"runtest",
+	"wrapup"
+);
+
+# Actual phases that will be run
+
+my %PHASES;
+
+foreach my $phase (@ALL_PHASES)
+{
+	$PHASES{$phase} = 1;
+}
+
+$PHASES{"autocheck"} = 0;	# Skip by default
+
+# List of helgrind modes 
+
+my @HELGRIND_MODES = 
+(
+	'lite', 
+	'quick',
+	'medium',
+	'slow'
+); 
+
+# Default helgrind mode
+my $HELGRIND_MODE = 'medium';
+
+# Track the winkin view, if any - for developer but not nightly builds
+my $WINK_VIEW = "";
+
+# These  variables are needed for proper loading of new RXP format
+my @SEVERITIES = (
+	'error',
+	'ignore',
+	'warning',
+	'failure',
+	'info'
+);
+
+my @FAMILIES = @ALL_PHASES;
+my %REGEX_STRUCT;	# Default data structure to keep the regular expressions.
+
+# These hashes are for quick searching of severity/family using exists key
+my %SEVERITIES_HASH = map {$_ => undef} @SEVERITIES;
+my %FAMILIES_HASH = map {$_ => undef} @FAMILIES;
+
+my %HELGRIND_HASH = map {$_ => undef} @HELGRIND_MODES;
+
+# Export variable DO_PRIVATE_BUILD to differ from manual cgmake run
+$ENV{"DO_PRIVATE_BUILD"} = 1;
+
+# Since ARGV is usually modified below, need a storage to keep initial
+# ARGV content
+my @ARGV_INITIAL = @ARGV;
+
+# Storage to collect/print runtime statistics for each phase
+my %STATS = (__TOTAL_DIRS__ => 0, __TOTAL_TIME__ => 0, __TOTAL_ISSUES__ =>
+	     {error => 0, failure => 0, info => 0, warning => 0}
+	     );
+
+# For debug purposes, the DPB_XML_ONLY flag prevents running the
+# build and just concentrates on logs.
+
+CheckPlatform();
+ResetInstrumentModes();
+ScanCommandLine();
+
+Clean() if ($DO_CLEAN || $DO_CLEANALL);
+SetWinkinView();
+CreateDirectories() if (!defined $ENV{DPB_XML_ONLY});
+CreateSummaryFiles();
+ApplyInstrumentMode();
+OpenSummaryFile();
+LoadRegexFile();
+PreBuildScript();
+
+# Lets go...
+
+BuildPhases() if (!defined $ENV{DPB_XML_ONLY});
+
+# The build is done.
+
+CreateTestReport();
+CreateGcovReport() if (defined $ENV{'DO_GCOV'});
+CreateVgReport() if (defined $ENV{'DO_VALGRIND'});
+CreateHgReport() if (defined $ENV{'DO_HELGRIND'});
+CreateUnReport() if (defined $ENV{'DO_UNUSED'});
+CreateKwReport() if (defined $ENV{'DO_KLOCWORK'});
+FinishUp();
+PostBuildScript();
+
+# Was it built successfully?
+
+exit ($ISSUES{"Error"} + $ISSUES{"Warning"} + $ISSUES{"Failure"} > 0) ? 1 : 0;
+
+
+#------------------------------------------------------------------------------
+#
+# Set all environment variables to known values to avoid interference from
+# the user's environment.
+#
+#------------------------------------------------------------------------------
+
+sub SetupEnv
+{
+	# Remove existing variables.
+
+	foreach my $env (keys %ENV)
+	{
+		# Permit these variables.
+
+		next if ($env eq "DPB_XML_ONLY");
+		next if ($env eq "HOME");
+		next if ($env eq "LM_LICENSE_FILE");
+		next if ($env eq "SQUISH_LICENSEKEY_DIR");
+		next if ($env eq "OSTYPE");
+
+		# remove everthing else.
+
+		delete $ENV{$env};
+	}
+
+	# Add some known fixed variables.
+
+	$ENV{ARCH_NAME} = getArchName();
+	$ENV{PATH}      = "/bin:/usr/bin:/usr/atria/bin:.";
+	$ENV{TESTER}    = "VX6";
+	if (!defined($ENV{OSTYPE}))
+	{
+		my $ostype = Chomp(`uname`);
+		$ostype =~ tr/[A-Z]/[a-z]/;
+		$ENV{OSTYPE} = $ostype;
+	}
+
+	# Set this before the build starts so it can be used in any Makefile
+
+	my $USER = GetCurrentUser();
+	if ($USER eq "build")
+	{
+		$ENV{CYDOY_VERSION} = Chomp(`/user/tools/bld_utils/bin/view2bldate -p -n`);
+	}
+	else
+	{
+		$ENV{CYDOY_VERSION} = '1.0.0';
+	}
+}
+
+
+#------------------------------------------------------------------------------
+#
+#------------------------------------------------------------------------------
+
+sub BuildPhases
+{
+	BackupPhaseLogs();
+	
+	PrintHeader();
+
+	my $cnt = 0;
+	my $vncPid = 0;
+	my $metacityPid = 0;
+	my $nice_opt = ($DO_LOW_PRIORITY) ? "/bin/nice -n 10" : "";
+        
+	# Setting klocwork dir and backing it up if needed
+	my $KW_OUT_DIR = '';
+	if ($DO_KW)
+	{
+		$KW_OUT_DIR = "$LOG_DIR/klocwork";
+		
+		# Backing up if exists
+		BackupFileOrDir($KW_OUT_DIR);
+		
+		# Recreating in any case
+		DoCommand("/bin/mkdir -p $KW_OUT_DIR");;		
+	}	
+
+	if (!$DO_QA)
+	{
+	system("/vobs/build/autocheck/check-unassigned-component-files -build $BUILD_NAME -cleanup > $LOG_DIR/cleanup-unassigned-component-files.txt 2>&1");
+	unlink "$LOG_DIR/cleanup-unassigned-component-files.txt" if ( -z "$LOG_DIR/cleanup-unassigned-component-files.txt" );
+	}
+	
+        system("/vobs/build/autocheck/check-unassigned-component-files-top-level -build $BUILD_NAME -cleanup > $LOG_DIR/cleanup-unassigned-component-files-top-level.txt 2>&1");
+        unlink "$LOG_DIR/cleanup-unassigned-component-files-top-level.txt" if ( -z "$LOG_DIR/cleanup-unassigned-component-files-top-level.txt" );
+
+	foreach my $phase (@ALL_PHASES)
+	{
+		next if (!$PHASES{$phase});	# Skip this phase?
+
+		WaitForMasterOs($phase);
+
+		if ((($phase eq "serialtest") || ($phase eq "runtest")) && ($vncPid == 0))
+		{
+			$vncPid = StartVnc();
+			$metacityPid = StartMetacity();
+		}
+
+		if ($phase eq "doc") # don't wink-in during doc phase
+		{
+			$ENV{CCASE_MAKEFLAGS} = "-V";
+		}
+		++$cnt;
+		$ENV{CCASE_MAKEFLAGS} = "-n -u -V" if ($DO_DRYRUN);
+
+		my $topdir = "/vobs/build/top";
+		if ($DO_QA)
+		{
+			$topdir = "/vobs/build/qatop";
+		}
+		my $cgmakeCmd = "$nice_opt /vobs/build/scripts/cgmakep $GNUMAKE -dir $topdir $phase PRODUCT=$PRODUCT TARGET_NAME=$BUILD_NAME BUILD_TYPE=$BUILD_TYPE";
+
+		if ($DO_KW)
+		{
+			# Disable winking
+			$ENV{CCASE_MAKEFLAGS} =  '-V';				
+			# Add klocwork lib directory 	
+			my $KW_LIB = "$KLOCWORK_PATH/lib/ix86-pc-linux"; 	
+			if ($ENV{LD_LIBRARY_PATH})
+			{
+				$ENV{LD_LIBRARY_PATH} .= ":$KW_LIB";	
+			}		
+			else
+			{
+				$ENV{LD_LIBRARY_PATH} = $KW_LIB;	
+			}			
+
+	
+			# If running Klocwork we need to inject into the normal process of cgmake
+			my $KW_OUT = "$KW_OUT_DIR/klocwork_$phase.out";
+			my $KW_CMD = "$KLOCWORK_PATH/bin/kwinject --output $KW_OUT";
+			LogCommand($phase, "$KW_CMD $cgmakeCmd");
+			# Store list of log files for further processing
+			push @KLOCWORK_FILES, $KW_OUT;			
+		}
+		else
+		{
+			if ( ($ENV{DO_GPROF} && ($phase eq "runtest")) ||
+			     ($phase eq "serialtest") )  # always do the serialtest phase serially...yep
+                        {
+                            $cgmakeCmd = "export THROTTLE_LEVEL=3; $cgmakeCmd";
+                        }
+                        $ENV{LD_LIBRARY_PATH} = "";
+			LogCommand($phase, $cgmakeCmd);
+		}
+
+		PrintPhaseStatistics($cnt, $phase);
+	}
+
+	KillAndWait($metacityPid);
+	KillAndWait($vncPid);
+
+	PrintTotalStatistics();
+}
+
+
+#----------------------------------------------------------------------------
+#
+# Backup all phase logs at once
+#
+#----------------------------------------------------------------------------
+
+sub BackupPhaseLogs
+{
+	for my $phase (@ALL_PHASES)
+	{
+		my $logFile = "$LOG_DIR/BuildLog-$phase.txt";
+		my $logBackup = "$LOG_DIR/BuildLog-$phase.$START.back";
+		
+		BackupFileOrDir($logFile, $logBackup);
+	}
+
+	BackupFileOrDir("$LOG_DIR/AutoCheck.xml", "$LOG_DIR/AutoCheck.$START.back");
+	BackupFileOrDir("$LOG_DIR/autocheck_report", "$LOG_DIR/autocheck_report.$START.back");
+}
+
+
+#----------------------------------------------------------------------------
+#
+# Backup file or directory (move to the object suffixed by build start time
+# in the same directory where original is located)
+#
+#----------------------------------------------------------------------------
+
+sub BackupFileOrDir
+{
+	my ($originalObject, $targetObject) = @_;
+		
+	if (-e $originalObject)
+	{
+		$targetObject ||= "$originalObject.$START.back";
+		rename($originalObject, $targetObject) ||
+			warn "$PROGNAME: Warning: rename(): $originalObject: $!\n";
+	}
+}
+
+
+#----------------------------------------------------------------------------
+#
+# This sets the DISPLAY environment variable.
+#
+#----------------------------------------------------------------------------
+
+sub StartVnc
+{
+	# Loop through various display numbers until we find a free one. We
+	# start with a higher display number to avoid interference with users.
+
+	foreach my $display (50..99)
+	{
+		my $pid = open3(0, \*CHILD_OUT, \*CHILD_OUT, "Xvnc :$display -geometry 1680x1050 -SecurityTypes=None");
+		while (<CHILD_OUT>)
+		{
+			# If we get the expected greeting, then the VNC server is running.
+
+			if (/^Xvnc.*built/)
+			{
+				$ENV{DISPLAY} = ":$display";
+
+				# The first Qt-based program to run will always fail. So
+				# start one here to make sure that testcases will run ok.
+
+				if ( -x "/opt/ltx/releases/$BUILD_NAME/inhouse/$ARCH_NAME/bin/fixQtError")
+				{
+				DoCommand("/opt/ltx/releases/$BUILD_NAME/inhouse/$ARCH_NAME/bin/fixQtError");
+				}
+
+				return $pid;
+			}
+		}
+
+		close(CHILD_OUT);
+		waitpid($pid, 0);
+	}
+}
+
+
+#----------------------------------------------------------------------------
+#
+# The GUIs of some testcases don't exit unless a window manager is running.
+# This is a bit of a hack. Ideally the GUI code should be fixed, but it
+# might be buried deap in Xt.
+#
+#----------------------------------------------------------------------------
+
+sub StartMetacity
+{
+	my $pid = fork();
+
+	exec("/usr/bin/metacity > /dev/null 2>&1") if ($pid == 0);
+	die "$PROGNAME: Error: can't fork metacity.\n" if ($pid == -1);
+
+	return $pid;
+}
+
+
+#----------------------------------------------------------------------------
+#
+# Create convenient runtest reports if needed
+#
+#----------------------------------------------------------------------------
+
+sub CreateTestReport
+{
+	# No runtest, nothing to create
+	return if (!$DO_RUNTEST);
+
+	# Otherwise we need to make sure that log directory exists
+	return if (! -e "$LOG_DIR/test_logs");
+
+	# Running the script to create the reports
+	`/user/tools/bld_utils/bin/gen_testlog --all $LOG_DIR/test_logs`;
+
+	return $?;
+}
+
+#----------------------------------------------------------------------------
+#
+# Create convenient unused functions report if needed
+#
+#----------------------------------------------------------------------------
+sub CreateUnReport
+{
+	
+	# Copy the global filter file to the build directory
+	my $filter_src = '/vobs/build/scripts/un.filters';
+	my $filter_trg = "$LOG_DIR/un.filters";
+
+	DoCommand("cp -f $filter_src $filter_trg");
+
+	# Run external script to create the report
+	`/user/tools/bld_utils/bin/un_gen --silent --filter=$filter_src --backup --out=$LOG_DIR/un_report --build=$BUILD_NAME`;		
+	
+	return $?;
+}
+
+
+#----------------------------------------------------------------------------
+#
+# Create convenient helgrind report if needed
+#
+#----------------------------------------------------------------------------
+
+sub CreateHgReport
+{
+	# Fix the permissions	
+	DoCommand("/bin/chmod -R 755 $LOG_DIR/helgrind");
+	
+	# Run external script to create the report
+	`/user/tools/bld_utils/bin/hg_gen --silent --depth=4 --backup -o $LOG_DIR/helgrind_report $LOG_DIR/helgrind`;	
+
+	return $?;
+}
+
+#----------------------------------------------------------------------------
+#
+# Create convenient Valgrind report if needed
+#
+#----------------------------------------------------------------------------
+
+sub CreateVgReport
+{
+	# Fix the permissions
+	DoCommand("/bin/chmod -R 755 $LOG_DIR/valgrind");	
+	
+	# Run external script to create the report
+	`/user/tools/bld_utils/bin/vg_gen --silent --depth=4 --backup -o $LOG_DIR/valgrind/html $LOG_DIR/valgrind`;
+
+	return $?;
+}
+
+#----------------------------------------------------------------------------
+#
+# Create Klocwork report if needed
+#
+#----------------------------------------------------------------------------
+
+sub CreateKwReport
+{
+	if (scalar @KLOCWORK_FILES)
+	{
+		my $status = 0;
+
+		$KLOCWORK_PROJECT = $PROJ if (! $KLOCWORK_PROJECT);
+
+		my $tabdir = $KLOCWORK_TABLES . '/' . lc($KLOCWORK_PROJECT);
+		my $site = $KLOCWORK_URL . '/' . $KLOCWORK_PROJECT;
+
+		# Checking if the project exists or we need to create it
+		my $cmd = "$KLOCWORK_PATH/bin/kwadmin --url $KLOCWORK_URL list-projects";
+		print "$cmd\n";
+		my @ret = `$cmd`;				
+		
+		die "$PROGNAME: Error: '$cmd' has returned non-success error code.\n" if ($?);
+		
+		chomp @ret;
+		my %tmp = map {$_ => undef} @ret;		
+		
+		if (! exists $tmp{$KLOCWORK_PROJECT})
+		{
+			# Project does not exist, creating it
+			$cmd = "$KLOCWORK_PATH/bin/kwadmin --url $KLOCWORK_URL create-project $KLOCWORK_PROJECT";
+			print "$cmd\n";
+			`$cmd`;
+			$status += $?;
+			die "$PROGNAME: Error: '$cmd' has returned non-success error code.\n" if ($?);						
+		}
+				
+        # Remove references to clang from the log files before we ask
+        # Klocwork to process them
+
+        foreach my $file (@KLOCWORK_FILES)
+        {
+            system("/usr/bin/sed '{/clang/D}' -i $file");
+        }
+
+		# Processing build info
+		$cmd = "$KLOCWORK_PATH/bin/kwbuildproject --force --url $site --tables-directory $tabdir --jobs-num $KLOCWORK_JOBS " . join(' ', @KLOCWORK_FILES);
+		print "$cmd\n";
+		`$cmd`;
+
+		# We do not die if error code is non-success, because kwbuildproject returns 0
+		# only when project is clean for errors, which is not feasible. So we just unform
+		# about error code, but to do not exit the script.	
+		warn  "$PROGNAME: Warning: '$cmd' has returned non-success error code.\n" if ($?);
+
+		# Bringing the data up and setting the name
+		$cmd = "$KLOCWORK_PATH/bin/kwadmin --url $KLOCWORK_URL load --name $BUILD_NAME $KLOCWORK_PROJECT $tabdir";
+		print "$cmd\n";
+		`$cmd`;		
+		die "$PROGNAME: Error: '$cmd' has returned non-success error code.\n" if ($?);		
+		
+		# Using a special script to extract totals for build summary page
+		# and corporate dashboards
+		my $totals_file = "$LOG_DIR/klocwork/totals.txt";		
+		
+		$cmd = "/user/tools/bld_utils/bin/klocwork_get_totals --output=$totals_file --server=$KLOCWORK_HOST --port=$KLOCWORK_PORT --project=$KLOCWORK_PROJECT --build=$BUILD_NAME";
+		print "$cmd\n";
+		`$cmd`;
+		
+		$status += $?;
+		
+		return $status;
+
+	}	
+}
+
+#----------------------------------------------------------------------------
+#
+# Create convenient GCOV report if needed
+#
+#----------------------------------------------------------------------------
+
+sub CreateGcovReport
+{
+	if ($GCDAVIEW == 0)
+	{
+		my $GCDA_DIR = "/tmp/gcda.$$";
+		for my $f (`find $GCDA_DIR -type f`)
+		{
+			chomp $f;
+			my $nf = $f;
+			$nf =~ s,^$GCDA_DIR,,;
+			my $cpcmd = "/bin/cp $f $nf";
+			my $cpst = system $cpcmd;
+			print "Note: Status of $cpst from: $cpcmd\n" if ($cpst);
+		}
+		system "/bin/rm -rf $GCDA_DIR";
+	}
+
+	# Run external script to create the report
+	LogCommand("coverage", "/user/tools/linux/Development/ccase_cstate_tools/ucov $LOG_DIR/coverage");
+
+	return $?;
+}
+
+
+#----------------------------------------------------------------------------
+#
+# Execute external script to deal with any infrastructure work before the
+# build starts.
+#
+#----------------------------------------------------------------------------
+
+sub PreBuildScript
+{
+	my $pre_script = "/user/tools/bld_utils/bin/pre_build";
+	if ( -x $pre_script ) {
+		`$pre_script $BUILD_NAME > /dev/null 2>&1`;
+	}
+
+}
+
+
+#----------------------------------------------------------------------------
+#
+# Execute external script to deal with any infrastructure work after the
+# build has run.
+#
+#----------------------------------------------------------------------------
+
+sub PostBuildScript
+{
+	my $post_script = "/user/tools/bld_utils/bin/post_build";
+	if ( -x $post_script ) {
+		`$post_script $BUILD_NAME > /dev/null 2>&1`;
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Get count of directories build (actually entered then left) for given phase
+#
+#-----------------------------------------------------------------------------
+
+sub GetDirectoryStatistics
+{
+	my $phase = shift; # name of the phase to collect statistics for
+	
+	my $logfile = "$LOG_DIR/BuildLog-$phase.txt";
+	return 0 if (! -e $logfile);
+	
+	if (! open(FIN, "<$logfile"))
+	{
+		warn "$PROGNAME: Warning: open(): $logfile: $!.\n";
+		return 0;
+	}
+	
+	my $count = 0;
+	
+	while (<FIN>)
+	{
+		++$count if (/Leaving directory/i);
+	}
+	close(FIN);
+	
+	return $count;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Print formatted statistics line for given phase ()
+#
+#-----------------------------------------------------------------------------
+
+sub PrintPhaseStatistics
+{
+	return if ($SILENT);
+	
+	my $cnt   = shift; # number of current phase
+	my $phase = shift; # phase name;
+	
+	# How many phases are we running?
+
+	my $nphases = 0;
+	foreach my $phase (@ALL_PHASES)
+	{
+		++$nphases if ($PHASES{$phase});
+	}
+
+	# Print the title before the first phase.
+
+	if ($cnt == 1)
+	{ 
+		print "------------------------------------------------------------------\n";
+		print "count phase       dirs  errors  failures  warnings  info  duration\n";
+		print "------------------------------------------------------------------\n";
+	}
+
+	my $stats = GetPhaseStatistics($phase);
+
+	printf("%2d/%-2d %-10s %5d %7d %9d %9d %5d  %2d:%02d:%02d\n",
+		$cnt, $nphases,
+		ucfirst($phase), $stats->{dirs},
+		$stats->{error}, $stats->{failure},
+		$stats->{warning}, $stats->{info},
+		$stats->{hours}, $stats->{minutes}, $stats->{seconds});
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Get counts of errors, failures, info and warnings as well as duration for
+# given phase. This function is called from PrintPhaseStatistics
+#
+#-----------------------------------------------------------------------------
+
+sub GetPhaseStatistics
+{
+	my $phase = shift;
+
+	my $logfile = "$LOG_DIR/BuildSummary.xml";
+	
+	my %stats_ = (hours => 0, minutes => 0, seconds => 0, warning => 0, error => 0, failure => 0, info => 0, dirs => 0);
+	
+	return \%stats_ if (! -e $logfile);
+	
+	if (! open(FIN, "<$logfile"))
+	{
+		warn "$PROGNAME: Warning: open(): $logfile: $!.\n";
+		return \%stats_;
+	}
+	
+	my $ucphase = ucfirst($phase);
+	while(<FIN>)
+	{
+		if (/<Target>/)
+		{
+			while(<FIN>)
+			{		
+				last if (/<\/Target>/);
+		
+				if (/<Name>\s*$ucphase\s*<\/Name>/i)
+				{
+					while (<FIN>)
+					{
+						if (/<Duration>/i)
+						{
+							while (<FIN>)
+							{
+								last if (/<\/Duration>/i);
+							
+								if (/<Hours>\s*(\d+)<\/Hours>/i)
+								{
+									$stats_{hours} = $1;
+									next;
+								}
+							
+								if (/<Minutes>\s*(\d+)<\/Minutes>/i)
+								{
+									$stats_{minutes} = $1;
+									next;
+								}
+								
+								if (/<Seconds>\s*(\d+)<\/Seconds>/i)
+								{
+									$stats_{seconds} = $1;
+								}
+							}
+						}
+		
+						if (/<Severity>\s*(\S+)\s*<\/Severity>/i)
+						{
+							my $severity = lc $1;
+							
+							$stats_{$severity} = 0 if (! exists $stats_{$severity});
+							++$stats_{$severity};
+						}
+					}
+				}
+			} # While FIN
+		} # Target
+	}
+	
+	close(FIN);
+	
+	$stats_{dirs} = GetDirectoryStatistics($phase);	
+		
+	$STATS{$phase} = {};
+	
+	while (my ($k, $v) = each %stats_)
+	{
+		$STATS{$phase}->{$k} = $v;
+	}	
+	
+	# Accumulating totals 
+	$STATS{__TOTAL_DIRS__} += $stats_{dirs}; 
+	$STATS{__TOTAL_TIME__} += $stats_{seconds} + $stats_{minutes} * 60 + $stats_{hours} * 3600;
+	$STATS{__TOTAL_ISSUES__}->{warning} += $stats_{warning};
+	$STATS{__TOTAL_ISSUES__}->{failure} += $stats_{failure};
+	$STATS{__TOTAL_ISSUES__}->{error} += $stats_{error};
+	$STATS{__TOTAL_ISSUES__}->{info} += $stats_{info};
+	
+	return \%stats_;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Print basic header information about build name, path, view, type and phases
+# to be built in given build.
+#
+#-----------------------------------------------------------------------------
+
+sub PrintHeader
+{
+	return if ($SILENT);
+		
+	print "Build path: $BUILD_LOCATION\n";
+	print "Build type: $BUILD_TYPE\n";
+	print "Build bits: $BUILD_BITS\n";
+        if ($BUILD_NUMBER)
+        {
+           print "Build num:  $BUILD_NUMBER\n";
+        }
+	print "Build mode: $INSTRUMENT_OPTION\n" if ($INSTRUMENT_OPTION);
+
+	my $op_mode = CheckForIncompleteOperation();
+	if (defined $op_mode)
+	{
+		print ucfirst($op_mode) . " status: not complete\n";				
+	}
+	
+	# These lines are similar to the "status" output
+
+	my $host = Chomp(`hostname`);
+	printf "Target:  %-30s Host: $host\n", $BUILD_NAME;
+	printf "View:    %-30s Arch: $ARCH_NAME\n", $VIEW;
+	printf "Winkin:  %-30s Priority: ", $WINK_VIEW;
+	($DO_LOW_PRIORITY) ? print "low\n" : print "normal\n";
+	printf "Started: %-30s Cores: $processors\n", $STARTSTRING;
+    printf "Product: %-30s\n", $PRODUCT;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Print total statistics (directories, errors, warnings, etc...) for the build
+#
+#-----------------------------------------------------------------------------
+
+sub PrintTotalStatistics
+{
+	return if ($SILENT);
+	
+	my $hours   = int($STATS{__TOTAL_TIME__} / 3600);
+	my $minutes = int($STATS{__TOTAL_TIME__} / 60) % 60;
+	my $seconds = $STATS{__TOTAL_TIME__} % 60;
+	
+	print "------------------------------------------------------------------\n";
+	printf("      %-10s %5d %7d %9d %9d %5d  %2d:%02d:%02d\n",
+		"Total",
+		$STATS{__TOTAL_DIRS__},
+		$STATS{__TOTAL_ISSUES__}->{error},
+		$STATS{__TOTAL_ISSUES__}->{failure},
+		$STATS{__TOTAL_ISSUES__}->{warning},
+		$STATS{__TOTAL_ISSUES__}->{info},
+		$hours, $minutes, $seconds);
+	print "------------------------------------------------------------------\n";
+
+	my $status = "pass";
+
+	foreach my $phase (@PHASES_MUST)
+	{
+		if (!$PHASES{$phase})
+		{
+			$status = "incomplete";
+		}
+	}
+
+	$status = "fail" if ($ISSUES{"Error"} + $ISSUES{"Warning"} + $ISSUES{"Failure"} > 0);
+	
+	print "Build is done (status: $status)\n";
+}
+
+
+#---------------------------------------------------------------------------
+#
+# Get name of current user. Used to compose default build location path
+# We do not use USER variable but operate with $<. So this function will work
+# normally with 'rau' command as well.
+#
+#---------------------------------------------------------------------------
+
+sub GetCurrentUser
+{
+	return scalar getpwuid($<);
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Get home directory of current user ($< is used, works correctly with 'rau')
+#
+#-----------------------------------------------------------------------------
+
+sub GetCurrentHomeDir
+{
+	return (getpwuid($<))[7];	
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Get current view. No need to start build if view is not set, also we need
+# view name to compose default build name, if it's skipped in arguments
+#
+#-----------------------------------------------------------------------------
+
+sub GetCurrentViewName
+{
+	my $cmd = "/usr/atria/bin/cleartool pwv -short";
+	my $cview = `$cmd`;
+	
+	if ($?) # Failed to run ct pwv -short: no reason to continue if problems with cleartool
+	{
+		die "$PROGNAME: Error: failed to determine current view. \nCommand '$cmd' has returned non-success status.\n";		
+	}
+	
+	if ($cview =~ /\s+NONE\s+/ ) # No view is set. No reason to continue
+	{
+		die "$PROGNAME: Error: view is not set. Cannot continue.\nPlease set a view with 'cleartool setview' and re-run $PROGNAME.\n";
+	}
+	
+	chomp $cview;	
+	return $cview;
+}
+
+#-----------------------------------------------------------------------------
+#
+# Get current view. 
+#
+#-----------------------------------------------------------------------------
+
+sub GetCurrentProjectName
+{
+	
+	my $cmd = "/usr/atria/bin/cleartool lsproj  -short -cview";
+	my $proj = `$cmd`;
+	
+	if ($?) # Failed to run ct lsproj -short: no reason to continue if problems with cleartool
+	{
+		die "$PROGNAME: Error: failed to determine current project. \nCommand '$cmd' has returned non-success status.\n";		
+	}
+		
+	chomp $proj;	
+	return $proj;	
+		
+}
+#-----------------------------------------------------------------------------
+#
+# If the build location is missing from the command-line, then default it
+# to <homedir>/builds. However, if a master OS type has been specified that
+# we need to synchronize with, then use it's build location instead.
+#
+#-----------------------------------------------------------------------------
+
+sub FixBuildLocation
+{
+	if (defined($MASTER_OS))
+	{
+		WaitForMasterOs("");
+
+		$BUILD_LOCATION = readlink("/opt/ltx/releases/$BUILD_NAME");
+		$BUILD_LOCATION =~ s/\/[^\/]+$//;
+	}
+
+	if (!defined $BUILD_LOCATION)
+	{
+		$BUILD_LOCATION = GetCurrentHomeDir()."/builds";
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Default build name is <view_name>_<build_type>, for the cases when build name
+# is missing in command line arguments
+#
+#-----------------------------------------------------------------------------
+
+sub GetDefaultBuildName
+{
+	return (defined $VIEW)?$VIEW:GetCurrentViewName() . "_$BUILD_TYPE";
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Show help screen 
+#
+#-----------------------------------------------------------------------------
+
+sub ShowHelp
+{
+	my $phases_str = join("\n\t", @ALL_PHASES);
+
+print "
+$PROGNAME -<help|info|usage|version>
+$PROGNAME [build_name] [build_path] [arguments]
+	
+   build_name     Name of the build to run (default: view name is used)
+   build_path     NFS-visible directory to build in (default: <home_dir>/builds)
+   
+   Note: if one argument is given, it's always treated as build name.
+   
+   Arguments:
+   
+   -g                          Build with debug information (debug build)
+   -m32                        Build with 32-bit mode enabled (default is 64-bit)
+   -m64                        Build with 64-bit enabled (default mode)
+   -clean                      Clean derived objects in view before build
+   -cleanall                   Clean all (except checked-out) files inview before build
+   -sync <os-type>             Synchronize with another build
+   -product <name>             Build the product-specific directories
+   -dryrun                     Print all commands to run, but do not actually
+                               run them
+   -low                        Run build with lower priority (with less initial
+                               priority with thread count set to half of usual)
+                               Running build in low priority mode do not load
+                               workstation as much as usually and allows to work
+                               on other tasks in parallel with the build, but
+                               also may seriously (up to several times) increase
+                               build time
+
+   
+   -skip <phase1>[,<phaseN>]   Skip given build phase(s)
+   -phase <phase1>[,<phaseN>]  Build only given build phase(s)
+   
+   Note: if both present, first -skip will be ignored (with warning)
+   
+   -qa <file>                  Support for QA builds which mimic customer installs.
+                               Run buildtest,serialtest,runtest phases excluding 
+                               the directories listed in file
+   -noart
+   -notest                     Skip building and running of unit tests
+                               (same as -skip buildtest,serialtest,runtest)
+   -longtest                   Deprecated
+
+   -autocheck                  Enable autocheck scripts 
+                               (hunts issues in build logs) 
+
+   -gcov                       Enables Gnu coverage build
+   -gcdaview                   Enables Gcov data to output in the view (old method)
+   -gprof                      Enables Gnu profiler build
+   -valgrind                   Enables valgrind enabled build (memcheck tool)
+   
+   -helgrind                   Enables helgrind enabled build (valgrind's
+                               helgrind tool for threading race checks)
+   -helgrind_mode              any of lite,quick,medium,slow modes for race
+                               checks, defaults to medium
+   
+   -unused                     Enables reporting of unused (compiled but not
+                               referenced) functions
+   
+   -klocwork                   Enables generation of Klocwork reports
+   -klocwork_project           Name of the Klockwork project to write data
+                               to, defaults to project name taken from view
+   
+   Note: Only debug builds may be used with instruments above, only one
+         instrument may be used at a time, if any of DO_<instrument_name>
+	 environment variables is set - it will be ignored.
+
+   -gwcc                       Enables GWCC build (reports unused macro
+                               definitions and include paths)
+
+   -help
+   -info
+   -usage
+   -version                    Show this help and exit
+   
+   -cfg <cfg_file>             Path to cfg file
+   
+   Note: cfg file contains one command line argument (beginning with dash)
+         on a line and if argument requires value, then value on the right
+	 separated by space. Blank lines and lines starting with hash are
+	 ignored. cfg file may not store build name, build path or another -cfg
+	 argument. Cfg file is loaded first if defined, then rest of command
+	 line arguments are processed.
+
+   ENV=value                   Pass in an environment variable to the build.
+                               Most environment variables are deleted before
+                               the build starts in order to avoid inconsistent
+                               builds.
+
+   Note: build phases (in order of build) are:\n\t$phases_str\n
+";
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Find index of given string in in @ARGV or return -1 if not found 
+#
+#-----------------------------------------------------------------------------
+
+sub FindArgIndex
+{
+	my $line = shift;
+	
+	for (my $i = 0; $i <= $#ARGV; $i++)
+	{
+		return $i if ($line eq $ARGV[$i]);
+	}
+
+	return -1;
+}
+
+
+#-----------------------------------------------------------------------------
+# 
+# Load config file and add the content to @ARGV
+#
+#-----------------------------------------------------------------------------
+
+sub LoadCfgFile
+{
+	my $file = shift;
+	
+	open(FIN, "<$file") || die "$PROGNAME: Error: open(): $file: $!.\n";
+	
+	my $lineno = 0;
+	
+	my @cfg_args = ();
+	
+	while (<FIN>)
+	{
+		++$lineno;
+		
+		next if (/^\s*#/); # Ignoring full line comments
+		next if (/^\s*$/); # Ignoring blank lines
+		
+		s/^\s+//; s/\s+$//; # Removing trailing and leading spaces (this also chomps)
+		
+		my ($arg, $val) = split(/\s+/, $_, 2);
+		
+		if ($arg !~ /^\-/)
+		{
+			warn "$PROGNAME: Warning: $file:$lineno: Line is not -<arg> [<value>] format. Ignored.\n";
+			next;
+		}
+		
+		# For the case if somemone uses -cfg in cfg file :)
+		if ($arg eq 'cfg')
+		{
+			warn "$PROGNAME: Warning: $file:$lineno: Nested -cfg arguments are not supported. Ignored.\n";
+			next;
+		}
+		
+		push @cfg_args, $arg;
+		push @cfg_args, $val if (defined $val);
+	}
+	
+	# Now unshifting cfg_args into ARGV in correct order
+	
+	while (my $v = pop @cfg_args)
+	{
+		unshift @ARGV, $v;
+	}
+
+	close(FIN);
+}
+
+
+sub CheckPlatform
+{
+	my $good = 0;
+	my $file = "/vobs/build/scripts/DoPrivateBuild.archlist";
+
+	open(ALIST, "<$file") || die "$PROGNAME: Error: open(): $file: $!.\n";
+	
+	while (my $line = <ALIST>)
+	{
+		chomp $line;
+		$good = 1 if ($line eq $ARCH_NAME);
+	}
+	close(ALIST);
+
+	if (!$good)
+	{
+		ErrorExit("attempt to build on unsupported architecture $ARCH_NAME - see /vobs/build/scripts/DoPrivateBuild.archlist");
+	}
+}
+
+#-----------------------------------------------------------------------------
+#
+# scan %ENV for variables named as keys in %INSTRUMENT MODE and reset them if
+# defined
+#
+#-----------------------------------------------------------------------------
+
+sub ResetInstrumentModes
+{
+	for my $instr (keys %INSTRUMENT_MODES)
+	{
+		my $var = $INSTRUMENT_MODES{$instr}->[0];
+		
+		if (exists $ENV{$var})
+		{
+			warn "$PROGNAME: Info: Environment variable $var is set. Will be ignored.\n";
+			delete $ENV{$var};
+			
+		}
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# set instrument mode if needed
+#
+#-----------------------------------------------------------------------------
+
+sub ApplyInstrumentMode
+{
+	if (defined($INSTRUMENT_OPTION))
+	{
+		if ($BUILD_TYPE ne 'dbg')
+		{
+			warn "$PROGNAME: Info: running $INSTRUMENT_OPTION in non-debug (-g) mode may provide less information.\n";
+		}
+
+		my ($var, $val) = @{$INSTRUMENT_MODES{$INSTRUMENT_OPTION}};
+		$ENV{$var} = $val;
+
+		if ($var eq "DO_GCOV")
+		{
+			# GCov should run in single threaded mode
+			# to prevent concurrent modifications of the same file 
+
+			# warn "Info: GCOV build will run in single-threaded mode to avoid concurrency issues.\n";
+			# $ENV{THROTTLE_LEVEL} = 3;
+			if ($GCDAVIEW == 0)
+			{
+				my $GCDA_DIR = "/tmp/gcda.$$";
+				system "rm -rf $GCDA_DIR > /dev/null 2>&1";
+		
+				DoCommand("/bin/mkdir -p $GCDA_DIR");
+				$ENV{GCOV_PREFIX} = $GCDA_DIR;
+				$ENV{GCOV_PREFIX_STRIP} = "0";
+			}
+		}
+
+		if ($var eq "DO_HELGRIND")
+		{
+			$ENV{HELGRIND_MODE} = $HELGRIND_MODE;
+		}
+		
+		if ($var eq "DO_KLOCWORK")
+		{
+
+			# Global flag to check that we are in Klocwork mode
+			$DO_KW = 1;
+												
+			
+		}
+		
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# If not running as build, but a regular joe and if CCASE_WINKIN_VIEWS is not
+# set, set it to the nightly build view matching the CentOS version and debug
+#
+#-----------------------------------------------------------------------------
+
+sub SetWinkinView
+{
+	my $USER = GetCurrentUser();
+	if ($USER ne "build" && !defined $ENV{CCASE_WINKIN_VIEWS}) {
+		my $dbg = "";
+		if ($BUILD_TYPE eq "dbg") {
+			$dbg = "d";
+		}
+
+		my $cnum = "62"; # default to CentOS 6.2
+		my $rel = Chomp(`/usr/bin/lsb_release -d`);
+		if ($rel =~ /.* (\d)\.(\d)[\. ].*/) {
+			$cnum = $1 . $2;
+			if ($cnum eq "610") {
+				$cnum = "62";
+			}
+			if ($cnum eq "79") {
+				$cnum = "72";
+			}
+			if ($cnum =~ /^9/) {
+				$cnum = "91";
+			}
+		}
+
+		my $pname = $PROJ;
+		my @bld_views = `/usr/atria/bin/cleartool lsview -s "*_${pname}_C${cnum}${dbg}" 2>&1`;
+
+		# only one matching view and not a cleartool error message...
+
+		if ($#bld_views == 0 && $bld_views[0] !~ /Error:/) {
+			chomp($bld_views[0]);
+			$WINK_VIEW = $bld_views[0];
+			$ENV{CCASE_WINKIN_VIEWS} = $WINK_VIEW;
+		}
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Process command line arguments
+#
+#-----------------------------------------------------------------------------
+
+sub ScanCommandLine
+{
+	# Checking if DoPrivateBuild has been invoked with help argument?
+	# If yes then show help and exit with success status
+
+	if (grep /^\-\-?(help|info|usage|version)/, @ARGV)
+	{
+		ShowHelp();
+		exit 0;		
+	}
+	
+	# -h as a separate argument is handled separately, otherwise
+	# using -helgrind will show help
+
+	if (grep /^\-\-?h$/, @ARGV)
+	{
+		ShowHelp();
+		exit 0;		
+	}
+	
+	# First we are going to check if the view is set.
+	# No reason to build if view is not set.
+
+	$VIEW = GetCurrentViewName();
+
+	# Get project name too - it will be used in several places
+
+	$PROJ = GetCurrentProjectName();
+
+	# Setting default build name and location if needed
+
+	if ($ARGV[0] !~ /^\-/)
+	{
+		$BUILD_NAME = $ARGV[0];
+		shift @ARGV;
+		
+		if ($ARGV[0] !~ /^\-/)
+		{
+			$BUILD_LOCATION = $ARGV[0];
+			shift @ARGV;
+		}
+	}
+	
+	# Reading cfg file if any and unshifting the arguments to @ARGV 
+
+	my $cfg_index = FindArgIndex('-cfg');
+	if ($cfg_index > -1)
+	{
+		my $config_file = $ARGV[$cfg_index + 1];
+		
+		if (! defined $config_file ||
+			$config_file =~ /^\s*$/ ||
+			$config_file =~ /^\-/)
+		{
+			die "$PROGNAME: Error: -cfg requires a value (path to config file)\n.";
+		}
+		
+		splice(@ARGV, $cfg_index, 2);
+		LoadCfgFile($config_file);
+	}
+	
+	# Supported arguments
+
+	my %supported = (
+		-autocheck => 1,
+		-clean => 1, 
+		-cleanall => 1, 
+		-dryrun => 1, 
+		-g  => 1,
+		-gcov => 1,
+                -gcdaview => 1,
+		-gnumake => 1,
+		-gwcc => 1,
+		-helgrind => 1,
+		-helgrind_mode => 2,	
+		-low => 1,
+		-m64 => 1,
+		-m32 => 1,
+		-noart => 1,
+		-notest => 1,
+		-phase => 2,
+		-product => 2,
+		-qa => 2,
+                -patch => 2,
+		-silent => 1,
+		-skip => 2,
+		-sync => 2,
+		-unused => 1,
+		-valgrind => 1,
+		-klocwork => 1,
+                -gprof => 1,
+                -klocwork_project => 2
+	);
+	
+	my %unsupported =
+	(
+		-align => 1, -build_jobs => 2, -c => 1, -cadence => 1, -cdimage => 1,
+		-comment => 1, -cw_env => 1, -guitest => 1, -insure_env => 1, 
+		-link_cadence => 2, -nocross => 1,
+		-longtest  => 1,
+		-m  => 1,
+		-purecov_all => 1, -purecov_cad => 1, -purecov_env => 1,
+		-purify_all => 1, -purify_cad => 1, -purify_env => 1,
+		-p => 1,
+		-quantify_all => 1, -quantify_cad => 1, -quantify_env => 1,
+		-scm => 1,
+		-t => 2, -T => 1,
+		-ws4 => 1, -ws6 => 1, -ws7 => 1, -xrun => 1, -xrun_batch => 1,
+		-assert => 1,
+		-auto_sqa => 1,
+		-auto_sqa_batch => 1,
+		-nchk => 1,
+		-sqa => 1,
+		-sqa_batch => 1
+	);
+	
+	my $skippedPhases = 0;
+	my $usedPhases    = 0;
+
+        my $build_mode_defined = 0;
+
+
+	while (my $arg = shift @ARGV)
+	{
+		if ($unsupported{$arg})
+		{
+			warn "$PROGNAME: Note: the \"$arg\" option is no longer supported. Ignored.\n";
+			shift @ARGV if ($unsupported{$arg} == 2);
+		}
+		
+		elsif ($supported{$arg})
+		{
+			
+			if    ($arg eq "-clean")   	{ $DO_CLEAN = 1; }
+			elsif ($arg eq "-cleanall")	{ $DO_CLEANALL = 1; }
+			elsif ($arg eq "-silent") 	{ $SILENT = 1;  }
+			elsif ($arg eq "-g")     	{ $BUILD_TYPE = "dbg";}
+			elsif ($arg eq "-m64")     	{ $BUILD_BITS = 64; ++$build_mode_defined;}
+			elsif ($arg eq "-m32")          { $BUILD_BITS = 32; ++$build_mode_defined;}
+			elsif ($arg eq "-gnumake")	{ $GNUMAKE = $arg; }  # pass through to cgmakep
+			elsif ($arg eq "-gwcc")		{ $ENV{'DO_GWCC'} = 'yes'; }	
+			elsif ($arg eq "-gcdaview") 	{ $GCDAVIEW = 1;  }
+			elsif ($arg eq "-valgrind" ||
+			       $arg eq "-gcov"     ||
+			       $arg eq "-helgrind" ||
+			       $arg eq "-unused"   ||
+			       $arg eq "-klocwork" ||
+				   $arg eq '-gprof')
+			{
+				my $v = $arg;
+				$v =~ s/^\-//;
+
+				if (defined($INSTRUMENT_OPTION))
+				{
+					if ($v eq $INSTRUMENT_OPTION)
+					{
+						warn "$PROGNAME: Note: $INSTRUMENT_OPTION appears more than once. Ignoring second appearance.\n";
+					}
+					else
+					{					
+						warn "$PROGNAME: Note: $INSTRUMENT_OPTION and $v cannot be used together. Ignoring $v.\n";
+					}
+				}
+				else
+				{
+					$INSTRUMENT_OPTION = $v;
+				}
+                if ($arg eq '-klocwork')
+				{
+					# Only user 'build' is allowed to run klocwork builds (yet)
+					my $u = GetCurrentUser();
+					if ($u ne 'build')
+					{
+						die "$PROGNAME: Error: only user 'build' is allowed to run klocwork build\n";
+					}
+				}	
+			}
+
+			elsif ($arg eq "-noart" || $arg eq "-notest")
+			{
+				$PHASES{"buildtest"} = 0;
+				$PHASES{"serialtest"}   = 0;
+				$PHASES{"runtest"}   = 0;
+				$skippedPhases = 1;
+			}
+
+			elsif ($arg eq "-autocheck")
+			{
+				$PHASES{"autocheck"} = 1;
+			}
+			elsif ($arg eq "-product")
+			{
+				$PRODUCT = lc(shift(@ARGV));
+			}
+
+                        elsif ($arg eq "-low")
+                        {
+				# Set low priority mode (to run cgmakep with nice -n 10)
+
+                            $DO_LOW_PRIORITY = 1;
+                            
+				# Set a special variable to make throttle know
+				# that the number of threads must be half
+			
+                            $ENV{DPB_LOW_PRIORITY} = 1;
+			}                        
+
+                        elsif ($arg eq "-dryrun")
+			{
+				$DO_DRYRUN = 1;
+			}
+
+                        elsif ($arg eq "-sync")
+			{
+				$MASTER_OS = shift(@ARGV);
+			}
+            elsif ($arg eq "-patch")
+            {
+                $BUILD_NUMBER = shift (@ARGV);
+            }
+
+                        elsif ($arg eq "-qa")
+			{
+				my $qaFile = shift(@ARGV);
+				&QaBuild($qaFile);
+				foreach my $phase (keys %PHASES)
+				{
+					$PHASES{$phase} = 0;
+				}
+				$PHASES{"buildtest"}  = 1;
+				$PHASES{"serialtest"} = 1;
+				$PHASES{"runtest"}    = 1;
+				$DO_QA = 1;
+			}
+
+			elsif ($arg eq "-skip" || $arg eq "-phase")
+			{
+				# Erase all the default phases. But only the first time -phase
+				# is used. It could be on the command line more than once.
+
+				if (($arg eq "-phase") && !$usedPhases)
+				{
+					foreach my $phase (keys %PHASES)
+					{
+						$PHASES{$phase} = 0;
+					}
+				}
+
+				my $val = shift @ARGV;
+				
+				my @t1 = split(/\s*,\s*/, lc $val);
+				for my $t (@t1)
+				{
+					my @t2 = split(/\s+/, $t);
+					
+					foreach my $phase (@t2)
+					{
+						if (defined($PHASES{$phase}))
+						{
+					if ($arg eq "-skip")
+					{
+								$PHASES{$phase} = 0;
+								$skippedPhases = 1;
+					}
+					else
+					{
+								$PHASES{$phase} = 1;
+								$usedPhases = 1;
+				}
+			}
+						else
+						{
+							warn "$PROGNAME: Ingoring unrecognized phase: $phase.\n";			
+						}
+					}
+				}
+			}
+
+			elsif ($arg eq "-helgrind_mode")
+			{
+				my $val = shift @ARGV;
+				$val = lc $val;
+
+				if (! exists $HELGRIND_HASH{$val})
+				{
+					warn "$PROGNAME: Note: $val mode is not supported for helgrind tool. Ignoring.\n";			
+				}	
+				else
+				{
+					$HELGRIND_MODE = $val;
+				}
+			}			
+			elsif ($arg eq "-klocwork_project")
+			{
+				my $val = shift @ARGV;
+				$KLOCWORK_PROJECT = $val;
+				if ($val !~ /^\w/)
+				{
+					die "$PROGNAME: klocwork project name must not begin with non-alphanumeric character\n";	
+				}
+
+			}
+		
+
+
+			}			
+        elsif ($arg =~ /(\S+)\s*=\s*(\S.*)/)
+        {
+            # An environment variable has been specified
+
+            $ENV{$1} = $2;
+            print "Set $1 to $ENV{$1}\n";
+        }
+		else
+		{
+		# If we have reached here then we have an unknown argument
+
+		warn "$PROGNAME: Note: the \"$arg\" is not supported. Use -help for available options. Ignored.\n";
+	}
+	}
+
+        if ($build_mode_defined > 1)
+        {
+            warn "$PROGNAME: Note: -m32 and/or -m64 appear more than once, the last argument will take over.\n "
+        }
+
+
+	if ($usedPhases && $skippedPhases)
+	{
+		warn "$PROGNAME: Note: -phase and -skip are mutually exclusive.\n";
+	}
+	
+	if (!defined $BUILD_NAME)
+	{
+		$BUILD_NAME = GetDefaultBuildName();
+	}
+	elsif ($BUILD_NAME =~ /\//)
+	{
+		ErrorExit("build name must not contain '/'");
+	}
+
+	$ENV{TARGET_NAME} = $BUILD_NAME;
+	FixBuildLocation();
+    if ($BUILD_NUMBER)
+    {
+        $ENV{UTL_TPRA_BUILD_NUMBER} = $BUILD_NUMBER;
+        my $dir = "$BUILD_LOCATION/$BUILD_NAME/working/$ARCH_NAME";
+        eval {make_path($dir)};
+        open(FH, ">", "$BUILD_LOCATION/$BUILD_NAME/working/$ARCH_NAME/BuildNumber") or die $!;
+        print FH "$BUILD_NUMBER";
+        close FH;
+    }
+
+	$DO_RUNTEST = ($PHASES{"serialtest"} || $PHASES{"runtest"});
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Prepare for a QA build by creating a copy of the top dir to qatop and update
+# the copy of dirlist.mk to exclude what is listed in the QAFILE
+# 
+#-----------------------------------------------------------------------------
+
+sub QaBuild
+{
+my ($qaf) = @_;
+my @qaExclude = ();
+
+	if ( -f $qaf )
+	{
+		open QAFILE, "<$qaf" || die $!;
+		while (my $line = <QAFILE>)
+		{
+			chomp $line;
+			# Ignore blank lines or comments
+			next if ($line =~ /^\s*$/ || $line =~ /^\s*#/);
+			$line =~ s/\s//g;
+			push @qaExclude,"$line "; # space at the end to only match line with space backslash in dirlist.mk
+		}
+		close QAFILE;
+	}
+	my $qatop = "/vobs/build/qatop";
+	system "/bin/rm -rf $qatop";
+	mkdir $qatop;
+	foreach my $file (glob("/vobs/build/top/*"))
+	{
+		if ($file =~ /\/dirlist\.mk$/)
+		{
+			open DLIN, "<$file" || die $!;
+			open DLOUT, ">$qatop/dirlist.mk" || die $!;
+			while (my $line = <DLIN>)
+			{
+				my $found = 0;
+				foreach my $exdir (@qaExclude)
+				{
+					$found = 1 if ($line =~ /$exdir/);
+				}
+				if (!$found)
+				{
+					print DLOUT $line;
+				}
+			}
+			close DLOUT;
+			close DLIN;
+		}
+		else
+		{
+			system "/bin/cp $file $qatop";
+		}
+	}
+}
+
+#-----------------------------------------------------------------------------
+#
+# Clean out the view and build destination by deleting all the derived
+# objects.
+# 
+#-----------------------------------------------------------------------------
+
+sub Clean
+{
+	# Delete the derived objects in the view.
+	# If the "rm -rf" command hits an inaccessible file that cannot be deleted,
+	# then it gives up and any other files later on the command line are not
+	# deleted too. Hence we repeat the deletion using "xargs -l" so that it
+	# gives the files to rm one at a time. This is slow, but the first rm will
+	# have deleted most of the files.
+
+	if ($DO_CLEANALL)
+	{
+		DoCommand("/usr/atria/bin/cleartool lsprivate -do -other | grep -v checkedout | /usr/bin/xargs -n 100 -P 4 /bin/rm -rf");
+		DoCommand("/usr/atria/bin/cleartool lsprivate -do -other | grep -v checkedout | /usr/bin/xargs -l /bin/rm -rf");
+	}
+	else
+	{
+		DoCommand("/usr/atria/bin/cleartool lsprivate -do | /usr/bin/xargs -n 100 -P 4 /bin/rm -f");
+		DoCommand("/usr/atria/bin/cleartool lsprivate -do | /usr/bin/xargs -l /bin/rm -f");
+	}
+
+	# Now delete the build destination.
+
+	DoCommand("/bin/rm -rf $BUILD_LOCATION/$BUILD_NAME");
+	DoCommand("/bin/rm -rf /opt/ltx/releases/$BUILD_NAME");
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub MatchLineToRegexs
+{
+	my $family = shift;
+	my $line = shift;
+	
+	# We do not check for family existence, because we have verified
+	# correctness of families in LoadRegexFile
+	
+	for my $dataset (@{$REGEX_STRUCT{$family}})
+	{
+		my ($regex, $severity, $case) = @{$dataset};
+		
+		my $regex_result = undef;
+		
+		# Organizing matching with respect to case control.
+
+		if ($case)
+		{
+			$regex_result = ($line =~ /$regex/i)?1:0;
+		}
+		else
+		{
+			$regex_result = ($line =~ /$regex/)?1:0;
+		}
+		
+		# We match. Now let's see what severity is it.
+
+		if ($regex_result)
+		{
+			# If severity is ignore, we return undef 
+
+			return ($severity eq "ignore") ? undef : $severity;
+		}
+	}
+
+	# If we have reached here then none of the regular expressions have
+	# been matched, So we return undef
+	
+	return undef;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Regular expressions file must be loaded before checking for any issues.
+#
+#-----------------------------------------------------------------------------
+
+sub LoadRegexFile
+{
+	# External file containing the regular expressions for log parsing.
+
+	my $regexFile = "$LOG_DIR/DoPrivateBuild.rxp";
+	DoCommand("cp -f /vobs/build/scripts/DoPrivateBuild.rxp $regexFile") if (!defined $ENV{DPB_XML_ONLY});
+
+	# Now load it in and parse its contents.
+
+	open(FIN, "< $regexFile") || die $!;
+	my $lineno = 0;
+	
+	while(<FIN>)
+	{
+		
+		++$lineno;
+		
+		# Ignoring blank lines
+		next if (/^\s*$/);
+		# Ignoring comments
+		next if (/^\s*#/);
+
+		# Removing leading and trailing spaces, not using chomp
+		# in order to eliminate all trailing spaces, not just new line
+		s/^\s+//; s/\s+$//;
+		
+		# File format is:
+		# <family> <regexp> <severity> [<case> ]
+		# family is any of build, test
+		# severity is any of failure,error,warning,ignore
+		# case control is any of case,nocase, when omitted it's case (case sensitive)
+		# The keywords above are not case sensitive
+		# if regexp contains leading or trailing spaces, it should be quoted
+		
+		my @tmp = split(/\s+/, $_);
+
+		my $last_elem = lc $tmp[$#tmp];
+
+		my $case = 'case';
+		my $severity = 'ignore';
+		
+		my $lastval = pop @tmp;
+		
+		if (lc $lastval eq 'case' || lc $lastval eq 'nocase')
+		{
+			$case = $lastval;
+			s/\s+$lastval$//;
+			
+			$case = lc $lastval;
+			
+			@tmp = split(/\s+/, $_);	
+			$lastval = pop @tmp;	
+			
+		}
+
+		$case = ($case eq 'case')?1:0;
+		
+		
+		if (! exists $SEVERITIES_HASH{lc $lastval})
+		{
+			#warn "$REGEXP_FILE: $lineno: unknown severity $lastval. Skipping line\n";
+			next;			
+		}
+		
+		$severity = lc $lastval;
+		s/\s+$lastval$//;
+		
+		
+				
+		@tmp = split(/\s+/, $_);
+		
+		my $fams = shift @tmp;
+		my @fams_tmp = split(/\,/, $fams);
+		my @families = ();
+		my @families_strip = ();
+		
+		for my $f (@fams_tmp)		
+		{
+			
+			push @families_strip, $f;
+			
+			if (exists $FAMILIES_HASH{lc $f} || lc $f eq 'all')
+			{
+				
+				if (lc $f eq 'all')
+				{
+					push @families, @FAMILIES;	
+				}
+				else
+				{
+					push @families, $f;
+				}
+
+			}
+			else
+			{
+				#warn "$REGEXP_FILE: $lineno: unknown  family $f. Skipping line\n";
+				next;				
+			}
+			
+			
+		}
+
+		# Getting rid of duplication
+		my %tmp_hash = map {$_ => undef} @families;
+		@families = keys %tmp_hash;
+		
+		if (! scalar @families)
+		{
+			#warn "$REGEXP_FILE: $lineno: no supported families found in line. Skipping line\n";
+			next;
+		}
+		
+		my $fstring = join(",", @families_strip);
+		
+		s/^$fstring\s+//;
+		
+		my $regexp = $_;
+		
+		if ($regexp =~ /^([\'\"])(.*)([\'\"])$/)
+		{
+			# Rare case, if string looks like 'smth" (different quotes)
+			# However since we have decided to be strict, we catch it
+			# too...
+			if ($1 ne $3)
+			{
+				#warn "$REGEXP_FILE: $lineno: Improper quotation for regexp $regexp. Skipping line.\n";
+				next;
+			}
+			
+			$regexp = $2;
+		}		
+		
+	
+		for my $family  (@families)
+		{
+			if (! exists $REGEX_STRUCT{$family})
+			{
+			    $REGEX_STRUCT{$family} = [];
+			}
+			
+	
+			$regexp = qr/$regexp/;
+			# Loading the value to global structure
+			push @{$REGEX_STRUCT{$family}}, [$regexp, $severity, $case];			
+
+		}
+			
+		
+	} # End of file paring loop
+
+	close(FIN);
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Create the directories we need to build into.
+
+#-----------------------------------------------------------------------------
+
+sub CreateDirectories
+{
+	if (!-e "/opt/ltx")
+	{
+		DoCommand("/bin/mkdir -p /opt/ltx");
+		DoCommand("/bin/chmod 777 /opt/ltx");
+	}
+
+	if (!-e "/opt/ltx/releases")
+	{
+		ErrorExit("/opt/ltx/releases does not exist");
+	}
+
+	if (!-e "$BUILD_LOCATION/$BUILD_NAME")
+	{
+		DoCommand("/bin/mkdir -p $BUILD_LOCATION/$BUILD_NAME");
+	}
+
+	# Is the /opt/ltx/releases link missing or incorrect.
+
+	my $link = readlink("/opt/ltx/releases/$BUILD_NAME");
+
+	if (!defined($link) || ($link ne "$BUILD_LOCATION/$BUILD_NAME"))
+	{
+		DoCommand("/bin/rm -rf /opt/ltx/releases/$BUILD_NAME");
+		DoCommand("/bin/ln -s --target-directory=/opt/ltx/releases $BUILD_LOCATION/$BUILD_NAME");
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub CreateSummaryFiles
+{
+	# Figure out the location of the log directory.
+
+	$LOG_DIR = $BUILD_LOCATION."/".$BUILD_NAME."/working/".$ARCH_NAME;
+
+	if (!defined $ENV{DPB_XML_ONLY})
+	{
+		DoCommand("/bin/mkdir -p $LOG_DIR");
+
+		if ($BUILD_TYPE eq "dbg")
+		{
+			DoCommand("/bin/touch $LOG_DIR/DebugBuild");
+		}
+		else
+		{
+			DoCommand("/bin/rm -rf $LOG_DIR/DebugBuild");
+		}
+
+		if ($BUILD_BITS eq "64")
+		{
+			DoCommand("/bin/touch $LOG_DIR/64bitBuild");
+		}
+		else
+		{
+			DoCommand("/bin/rm -rf $LOG_DIR/64bitBuild");
+		}
+
+        open(FILE, "> $LOG_DIR/Product") || die $!;
+        print FILE "$PRODUCT\n";
+        close(FILE);
+
+        my $proj   = `/usr/atria/bin/cleartool lsproject -cview`;
+        my $view   = `/usr/atria/bin/cleartool pwv`;
+        my $stream = `/usr/atria/bin/cleartool lsstream -s`;
+
+        open(INFO, "> $LOG_DIR/ViewInfo") || die $!;
+        print INFO "ct lsproject -cview\n";
+        print INFO "$proj";
+        print INFO "ct lsproject pwv\n";
+        print INFO "$view";
+        print INFO "ct lsproject lsstream -s\n";
+        print INFO "$stream";
+        close(INFO);
+
+        DoCommand("/usr/atria/bin/cleartool catcs > $LOG_DIR/ConfigSpec");
+	}
+
+	# Create the summary file (backing up any existing old file).
+
+	rename("$LOG_DIR/BuildSummary.xml", "$LOG_DIR/BuildSummary.$START.xml") if (-e "$LOG_DIR/BuildSummary.xml");
+
+	rename("$LOG_DIR/test_logs", "$LOG_DIR/test_logs.$START") if ($DO_RUNTEST && -e "$LOG_DIR/test_logs");
+	$SUMMARY_FH = new FileHandle;
+	open($SUMMARY_FH, "> $LOG_DIR/BuildSummary.xml") || die $!;
+	autoflush $SUMMARY_FH 1;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+sub CheckForIncompleteOperation
+{
+	my $act = Chomp(`/usr/atria/bin/cleartool lsactivity -cact`);
+	
+	# Check if we have rebase/deliver which is currently in progress
+	if (defined $act)
+	{
+		if ($act =~ /\s*\S+\s+(rebase|deliver)\./)
+		{
+			return $1;
+		}
+	}
+
+	return undef;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub OpenSummaryFile
+{
+	# Put some initial info into the summary file.
+
+	print $SUMMARY_FH "<?xml version=\"1.0\"?>\n";
+	print $SUMMARY_FH "<BuildSummary>\n";
+
+	StoreTime("Start", $START, "  ");
+
+	# What are our command line arguments?
+
+	print $SUMMARY_FH "  <CommandLine>\n";
+	print $SUMMARY_FH "    <BuildName>$BUILD_NAME</BuildName>\n";
+	print $SUMMARY_FH "    <BuildLocation>$BUILD_LOCATION</BuildLocation>\n";
+
+	foreach my $arg (@ARGV_INITIAL)
+	{
+		print $SUMMARY_FH "    <Argument>$arg</Argument>\n";
+	}
+	print $SUMMARY_FH "  </CommandLine>\n";
+
+	# Dumping phase schedule
+
+	print $SUMMARY_FH "  <Schedule>\n";
+	print $SUMMARY_FH "    <Product>$PRODUCT</Product>\n";
+
+	for my $phase (@ALL_PHASES)
+	{
+		my $p = ucfirst lc $phase;	
+
+		print $SUMMARY_FH "    <ScheduledTarget>\n";	
+		print $SUMMARY_FH "      <Name>$p</Name>\n";
+	
+		my $run = ($PHASES{$phase}) ? "Yes" : "No";	
+
+		print $SUMMARY_FH "      <Run>$run</Run>\n";
+		print $SUMMARY_FH "    </ScheduledTarget>\n"; 
+	}
+
+	print $SUMMARY_FH "  </Schedule>\n";
+
+	# What is our environment?
+
+	print $SUMMARY_FH "  <Environment>\n";
+	foreach my $env (sort keys %ENV)
+	{
+		my $value = XmlQuote($ENV{$env});
+
+		print $SUMMARY_FH "  <Variable>\n";
+		print $SUMMARY_FH "    <Name>$env</Name><Value>$value</Value>\n";
+		print $SUMMARY_FH "  </Variable>\n";
+	}
+	print $SUMMARY_FH "  </Environment>\n";
+
+	# Get some info about the host.
+
+	my $hostname = Chomp(`/bin/uname -n`);
+	my $osname   = Chomp(`/bin/uname`);
+	my $kernel   = Chomp(`/bin/uname -r`);
+	my $release  = Chomp(`/usr/bin/lsb_release -d`);
+	$release =~ s/.*:\s*//;
+
+	my $modelName;
+	my $cpuMhz;
+	my $bogomips;
+	my $memTotal;
+
+	open(CPUINFO, "/proc/cpuinfo") || die $!;
+	while (<CPUINFO>)
+	{
+		++$processors if /processor.*: (.*)/;
+		$modelName = $1 if /model name.*: (.*)/;
+		$cpuMhz    = $1 if /cpu MHz.*: (.*)/;
+		$bogomips  = $1 if /bogomips.*: (.*)/;                
+	}
+	close(CPUINFO);
+
+	open(MEMINFO, "/proc/meminfo") || die $!;
+	while (<MEMINFO>)
+	{
+		$memTotal = $1 if /MemTotal:\s+(.*)/;
+	}
+	close(MEMINFO);
+
+	# And write it to the summary file.
+
+	print $SUMMARY_FH "  <Host>\n";
+	print $SUMMARY_FH "    <Name>$hostname</Name>\n";
+	print $SUMMARY_FH "    <Os>\n";
+	print $SUMMARY_FH "      <Name>$osname</Name>\n";
+	print $SUMMARY_FH "      <Release>$release</Release>\n";
+	print $SUMMARY_FH "      <Kernel>$kernel</Kernel>\n";
+	print $SUMMARY_FH "    </Os>\n";
+	print $SUMMARY_FH "    <Processor>\n";
+	print $SUMMARY_FH "      <ModelName>$modelName</ModelName>\n" if (defined($modelName));
+	print $SUMMARY_FH "      <Processors>$processors</Processors>\n" if (defined($processors));
+	print $SUMMARY_FH "      <CpuMhz>$cpuMhz</CpuMhz>\n" if (defined($cpuMhz));
+	print $SUMMARY_FH "      <Bogomips>$bogomips</Bogomips>\n" if (defined($bogomips));
+	print $SUMMARY_FH "    </Processor>\n";
+	print $SUMMARY_FH "    <Memory>\n";
+	print $SUMMARY_FH "      <MemTotal>$memTotal</MemTotal>\n" if (defined($memTotal));
+	print $SUMMARY_FH "    </Memory>\n";
+	print $SUMMARY_FH "  </Host>\n";
+
+	# Add information about the build's view.
+
+	# Setting this variable to have all clearcase printed dates in
+	# YYYY-mm-ddTHH:MM format for easy parsing in future
+	$ENV{CCASE_ISO_DATE_FMT} = 1;		
+	
+	my $viewDetails;
+	open(CS, "/usr/atria/bin/cleartool lsview -long -properties $VIEW |") || die $!;
+	while (<CS>)
+	{
+		$viewDetails .= $_;
+	}
+	close(CS);
+
+
+
+	my $configSpec;
+	open(CS, "/usr/atria/bin/cleartool catcs |") || die $!;
+	while (<CS>)
+	{
+		$configSpec .= $_;
+	}
+	close(CS);
+	$configSpec = XmlQuote($configSpec);
+
+	my $project  = XmlQuote(Chomp(`/usr/atria/bin/cleartool lsproject -cview`));
+	my $activity = XmlQuote(Chomp(`/usr/atria/bin/cleartool lsactivity -cact`));
+	my $privateDos = Chomp(`/usr/atria/bin/cleartool lsprivate -do | wc -l`);
+
+	print $SUMMARY_FH "  <ClearCase>\n";
+	print $SUMMARY_FH "    <View>$VIEW</View>\n";
+	print $SUMMARY_FH "    <Project>$project</Project>\n";
+	print $SUMMARY_FH "    <Activity>$activity</Activity>\n";
+	print $SUMMARY_FH "    <ConfigSpec>\n$configSpec</ConfigSpec>\n";
+	print $SUMMARY_FH "    <ViewDetails>\n$viewDetails</ViewDetails>\n";
+	print $SUMMARY_FH "    <Private>\n";
+	print $SUMMARY_FH "      <DerivedObjects>$privateDos</DerivedObjects>\n";
+	print $SUMMARY_FH "    </Private>\n"; 
+	print $SUMMARY_FH "  </ClearCase>\n";
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub LogIssueToSummary
+{
+	my($severity, $directory, $file, $line, $msg) = @_;
+
+	$severity = ucfirst($severity);
+	$msg = XmlQuote($msg);
+
+	print $SUMMARY_FH "    <Issue>\n";
+	print $SUMMARY_FH "      <Severity>$severity</Severity>\n";
+	print $SUMMARY_FH "      <Directory>$directory</Directory>\n";
+	print $SUMMARY_FH "      <Logfile>$file</Logfile>\n";
+	print $SUMMARY_FH "      <Line>$line</Line>\n";
+	print $SUMMARY_FH "      <Message>$msg</Message>\n";
+	print $SUMMARY_FH "    </Issue>\n";
+
+	$ISSUES{$severity} += 1;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Write the final summary info to the summary file.
+#
+#-----------------------------------------------------------------------------
+
+sub FinishUp
+{
+	# What is the total number of issues?
+
+	my %totals;
+	print $SUMMARY_FH "  <Counts>\n";
+
+	foreach my $severity ("Error", "Failure", "Warning", "Info")
+	{
+		print $SUMMARY_FH "    <$severity>$ISSUES{$severity}</$severity>\n";
+	}
+
+	print $SUMMARY_FH "  </Counts>\n";
+
+	# How long did the whole build take?
+
+	my $end = time;
+	StoreTime("End", $end, "  ");
+	StoreDuration($START, $end, "  ");
+
+	# All done...
+
+	print $SUMMARY_FH "</BuildSummary>\n";
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Store a time value into the build summary.
+#
+#-----------------------------------------------------------------------------
+
+sub StoreTime
+{
+	my ($label, $time, $indent) = @_;
+
+	my $lt = localtime($time);
+	print $SUMMARY_FH "$indent<$label>\n";
+	print $SUMMARY_FH "$indent  <Time>$lt</Time>\n";
+	print $SUMMARY_FH "$indent  <Seconds>$time</Seconds>\n";
+	print $SUMMARY_FH "$indent</$label>\n";
+}
+
+#-----------------------------------------------------------------------------
+#
+# Calculates and stores a duration into the build summary.
+#
+#-----------------------------------------------------------------------------
+
+sub StoreDuration
+	{
+	my ($start, $end, $indent) = @_;
+
+	# How long did the build take?
+
+	my $hours   = int(($end - $start) / 3600);
+	my $minutes = int(($end - $start) / 60) % 60;
+	my $seconds = ($end - $start) % 60;
+
+	print $SUMMARY_FH "$indent<Duration>\n";
+	print $SUMMARY_FH "$indent  <Hours>$hours</Hours>\n";
+	print $SUMMARY_FH "$indent  <Minutes>$minutes</Minutes>\n";
+	print $SUMMARY_FH "$indent  <Seconds>$seconds</Seconds>\n";
+	print $SUMMARY_FH "$indent</Duration>\n";
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# A nicer way to execute system commands.
+#
+#-----------------------------------------------------------------------------
+
+sub DoCommand
+{
+	my ($command, $expected) = @_;
+	$expected = defined($expected) ? $expected : 0;	# The default is zero.
+
+	my $result = system($command) >> 8;
+
+	if ($result != $expected)
+	{
+		ErrorExit("could not execute \"$command\".\nReturn value was $result rather than the expected $expected.");
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Execute a system command and log it's output.
+#
+#-----------------------------------------------------------------------------
+
+sub LogCommand
+{
+	my ($phase, $command) = @_;
+
+	# Declaration of variables used to keep library dependency info
+
+	my %dir2lib;
+	my %lib2dir;
+	my %depends;
+		
+	# Create a new log file.
+
+	my $logFile = "$LOG_DIR/BuildLog-$phase.txt";
+	open(LOG_FH, "> $logFile") || die $!;
+	autoflush LOG_FH 1;
+	print LOG_FH $command . "\n";
+
+	my $logLineNo = 0;
+	my $start = time;
+
+	# Write header info to the summary.
+
+	print $SUMMARY_FH "  <Target>\n";
+	print $SUMMARY_FH "    <Name>".ucfirst($phase)."</Name>\n";
+	StoreTime("Start", $start, "    ");
+
+	my @hierarchy;
+
+	# Execute the command and read all its output.
+
+	my $pid = open3(0, \*CHILD_OUT, \*CHILD_OUT, "$command");
+	while (<CHILD_OUT>)
+	{
+		++$logLineNo;
+		print LOG_FH $_;
+
+		# Collect any library dependency info that is printed.
+
+		if (/^LIBRARY_DEPENDENCIES/)
+		{
+			chomp();
+			my ($dummy, $directory, $library, @dependencies) = split;
+			$library =~ s/^lib//;
+
+			$dir2lib{$directory} = $library;
+			push(@{$lib2dir{$library}}, $directory);
+
+			foreach my $dep (@dependencies)
+			{
+				push(@{$depends{$directory}}, $dep);
+			}
+		}
+
+		# Where are we?
+
+		push(@hierarchy, $1) if (/Entering directory (.*)/);
+		pop(@hierarchy) if (/Leaving directory/);
+
+		# Did anything go wrong?
+
+		my $severity = MatchLineToRegexs($phase, $_);
+		if (defined $severity)
+		{
+			my $dir = "";
+			$dir = $hierarchy[$#hierarchy] if ($#hierarchy >= 0);
+
+			LogIssueToSummary($severity, $dir, $logFile, $logLineNo, Chomp($_));
+		}
+	}
+
+	close(CHILD_OUT);
+	waitpid($pid, 0);
+	close(LOG_FH);
+
+	# Process dependency info if needed.
+
+	if (lc($phase) eq "prebuild")
+	{
+		open(DEPS, "> /vobs/build/top/dependencies-generated.mk") || die $!;
+
+		my $now = localtime;
+		print DEPS "# Dependencies file generated on: $now \n";
+
+		# For each directory, figure out what other directories it depends on.
+
+		foreach my $dir (sort keys %dir2lib)
+		{
+			next if (!defined($depends{$dir}));
+		
+			my $maindep = "$dir/library";
+		
+			foreach my $dependency (@{$depends{$dir}})
+			{
+				$dependency =~ s/\-l//g;
+
+				# If multiple directories build the same named library,
+				# then we can't tell them apart. So depend on all of them.
+
+				foreach my $i (0..$#{$lib2dir{$dependency}})
+				{
+					my $libdep = "$lib2dir{$dependency}[$i]/library";
+
+					# Avoid cyclic dependencies if a library depends on
+					# another library built in the same directory.
+
+					if ($libdep ne $maindep)
+					{
+						print DEPS "$maindep: $libdep\n";
+					}
+				}
+			}
+		}
+		
+		close(DEPS);
+	}
+
+	# Write trailer info to the summary.
+
+	my $end = time;
+	StoreTime("End", $end, "    ");
+	StoreDuration($start, $end, "    ");
+
+	print $SUMMARY_FH "  </Target>\n";
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# Quote the string to be safe to place in XML file
+# It's a partial implementation of XML::Quote's XmlQuote_min(),
+# just re-writing it in perl to avoid headache with installation of new CPAN
+# module for perl.
+#
+#-----------------------------------------------------------------------------
+
+sub XmlQuote
+{
+	my $msg = shift;	
+
+	# '"'==0x22	&quot;	
+	# '&'==0x26	&amp;	
+	# '\''==0x27	&apos;	
+	# '<'==0x3C	&lt;	
+	# '>'==0x3E	&gt;	
+
+	# First & should be replaced, if any, otherwise we can get a mess
+
+	$msg =~ s/\&/\&amp;/g;
+	$msg =~ s/\"/\&quot;/g;
+	$msg =~ s/\'/\&apos;/g;
+	$msg =~ s/\</\&lt;/g;
+	$msg =~ s/\>/\&gt;/g;
+
+	return $msg;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# If we are building two or more OS types into the same build destination,
+# then one of the builds will be the "master" and we will be the "slave".
+# If a master OS type has been specified, then wait for it to complete a
+# phase before we start the same phase.
+#
+#-----------------------------------------------------------------------------
+
+sub WaitForMasterOs
+{
+	my ($phase) = @_;
+
+	# Are we running is master-slave mode?
+
+	return if (!defined($MASTER_OS));
+
+	# Wait for the master's summary file to be created.
+
+	my $masterSummary = "/opt/ltx/releases/$BUILD_NAME/working/$MASTER_OS/BuildSummary.xml";
+
+	while (1)
+	{
+		last if -e $masterSummary;
+		sleep(60);
+	}
+
+	# If we don't have to wait for a phase, then we are done.
+
+	return if ($phase eq "");
+
+	# Wait for the specified phase to be completed.
+
+	$phase = ucfirst($phase);
+
+	my $found = 0;
+	while (!$found)
+	{
+		my $target = 0;
+		my $match  = 0;
+		my $completed  = 0;
+
+		open(MSUM, "$masterSummary") || die $!;
+		while (<MSUM>)
+		{
+			if (/<Target>/)
+			{
+				$target = 1;
+				$match  = 0;
+			}
+
+			if ($target == 1)
+			{
+				$match = 1 if (/<Name>$phase<\/Name>/);
+			}
+
+			if (/<\/Target>/)
+			{
+				$target = 0;
+				$found = 1 if ($match);
+			}
+
+			# SPR163755 - fail-safe in case build we're syncing with finished
+			# but didn't run the phase we're waiting for -brinaldo 2016-08-29
+			if (/<\/BuildSummary>/)
+			{
+				$completed  = 1;
+			}
+			# SPR163755
+		}
+		close(MSUM);
+
+		last if ($found || $completed);
+		sleep(60);
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub KillAndWait
+{
+	my ($pid) = @_;
+
+	if ($pid != 0)
+	{
+		kill("KILL", $pid);
+		waitpid($pid, 0);
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub getArchName
+{
+	my $arch   = Chomp(`arch`);
+	my $os     = Chomp(`uname`);
+	my $kernel = Chomp(`uname -r`);
+
+	$os =~ tr/[A-Z]/[a-z]/;
+	$kernel =~ s/-.*//;
+
+	return $arch."_".$os."_".$kernel;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+# A more useful chomp function.
+#
+#-----------------------------------------------------------------------------
+
+sub Chomp
+{
+	my ($arg) = @_;
+
+	if (defined($arg))
+	{
+		chomp($arg);
+		return $arg;
+	}
+	else
+	{
+		return "";
+	}
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub ErrorExit
+{
+	print STDERR "$PROGNAME: Error: @_\n";
+	exit 1;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub interrupt_handler
+{
+	print "CTRL-C has been pressed, stopping the build...\n";
+
+	signalAllChildren(1);	# Hangup, ask nicely first
+	signalAllChildren(9);	# Kill, if that didn't work...
+
+	exit 1;
+}
+
+
+#-----------------------------------------------------------------------------
+#
+#-----------------------------------------------------------------------------
+
+sub signalAllChildren
+{
+	my($signalNum) = @_;
+
+	my %signalled;
+	my $didSomething;
+	my $proc_tree = cm_proc_tree->new;
+
+	# Keep going until all children have been signalled.
+
+	do
+	{
+		$didSomething = 0;
+
+		# Get the list of processes started by us.
+
+		my @children = @ {$proc_tree->get_descending_list($$)};
+		print "Killing $#children processes\n";
+
+		shift @children;	# Remove top process to avoid suicide
+
+		# And signal them, children before parents.
+
+		for (my $i = $#children; $i >= 0; --$i)
+		{
+			# Skip processes that we've already signalled.
+
+			if (!defined($signalled{$children[$i]}))
+			{
+				kill($signalNum, $children[$i]);
+
+				$didSomething = 1;
+				$signalled{$children[$i]} = 1;
+			}
+		}
+
+		# Give them a chance to die before we check again.
+
+		sleep(1);
+	}
+	while ($didSomething == 1);
+}
+

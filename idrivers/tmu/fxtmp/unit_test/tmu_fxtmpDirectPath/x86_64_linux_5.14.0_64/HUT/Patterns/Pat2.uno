@@ -1,0 +1,70 @@
+Unison:U1.0c:S5.3;
+Pattern MyPattern {
+Type Logic;
+PinList = "PatPins";
+PinUsage "PatPins" = FX;
+AliasMap LTXC_MSDMap;
+Default WaveformTable t0;
+
+SyncRef { Trig1 }
+
+// 000 001 11111
+// 012 890 12345 
+
+$TrigImmediate
+  *00X XXX XXXXX*; 
+  *00X XXX XXXXX*;
+  *00X XXX XXXXX*;
+  *00X XXX XXXXX*;
+  *00X XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *11X XXX XXXXX*;
+  *11X XXX XXXXX*;
+  *11X XXX XXXXX*; [TRIG]
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; <JMP TrigImmediate>
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; <STOP_IDLE>
+ 
+ $TrigOnPin
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*; 
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *1XX XXX XXXXX*;
+  *1XX XXX XXXXX*;
+  *1XX XXX XXXXX*; [TRIG]
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; <JMP TrigOnPin>
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; <STOP_IDLE>
+  
+ $TrigOnSyncRef
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*; 
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*;
+  *0XX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; [TRIG] 
+  *1XX XXX XXXXX*;
+  *1XX XXX XXXXX*;
+  *1XX XXX XXXXX*; 
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; <JMP TrigOnSyncRef>
+  *XXX XXX XXXXX*;
+  *XXX XXX XXXXX*; <STOP_IDLE>
+ 
+ }

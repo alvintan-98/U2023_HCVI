@@ -1,0 +1,280 @@
+
+  This file contains information on converting SlickEdit 2.3 macros
+  to SlickEdit.
+
+  Perform the following steps to convert your SlickEdit configuration
+  changes (key bindings, config menu changes) to SlickEdit
+
+    *  Install SlickEdit into a different directory as SlickEdit.
+    *  Run the LIST-SOURCE command from the Configuration menu in
+       SlickEdit to list the macro source for changes you have made.
+       This will create a file called "userdefs.e".  Copy the "userdefs.e"
+       file to the SlickEdit macros directory (defaults to
+       "c:\vslick\macros").  This is done so that the correct
+       "slick.sh" include file will be found.
+    *  Run SlickEdit and type "cleanup" on the command line.  All
+       options that are still present in SlickEdit will be
+       converted.
+    *  Save the resulting file created by cleanup and type "userdefs"
+       on the command line to apply the changes to SlickEdit.
+
+  To convert a macro source file you have written, perform the
+  following steps:
+
+
+   *  Install SlickEdit into a different directory as SlickEdit.
+   *  Copy the macro source file you want to convert to the 
+      SlickEdit macros directory (defaults to "c:\vslick\macros") or
+      you own personal macros directory.  If you do create a separate
+      directory for your SlickEdit macros, make sure this
+      directory is found before any duplicate in a SlickEdit directory.
+      This can be accomplished by editing "vslick.ini" and placing your
+      macros directory in the VSLICKPATH environment variable.
+   *  Run SlickEdit
+   *  Edit the macro source file in a SlickEdit macros
+      directory you wish to convert.
+   *  Type "tconvert" on the command line.  Our converter can convert
+      about 95% of your macro source.  Typical conversion problems
+      are documented below.
+
+
+Command Definition Problems.  DEFC --> _command.
+
+   Sample convertion
+
+      SlickEdit 2.3 source
+          defc both_yank (','MODIFY_ARG2)
+
+
+      Slick-C source conversion
+          // Convert MODIFY_ARG2 to MARK_ARG2.  Since READ_ONLY_ARG2 is not present,
+          // our read only hook function knows not to run this command.
+          // TEXT_BOX_ARG2 indicates that the command works on the command line and
+          // any dialog box text box or combo box.
+          // EDITORCTL_ARG2 indicates that the command maybe used in a pop-up
+          // editor control (our calculor has one).  Our multiple clipboard support
+          // has a view button which displays an editor control in read only mode.
+         _command paste() name_info(','MARK_ARG2|TEXT_BOX_ARG2|EDITORCTL_ARG2)
+         {
+         }
+
+   Some ARG2 constants have been removed or renamed.
+
+      MODIFY_ARG2    When present, remove it and use MARK_ARG2.
+      DELETE_ARG2    When present, remove it and use MARK_ARG2. Call
+                     maybe_delete_selection() as the first statement
+                     in your macro.
+
+   You will need to OR in (|) some of the ARG2 constants below to get
+   your commands to run in various situations such as Read only mode. The
+   text version required you to prefix commands which on the command line
+   and edit window with "both_".  This convention is not used in
+   SlickEdit.  Use CMDLINE_ARG2 or TEXT_BOX_ARG2 constants.
+
+
+      NCW_ARG2                  // Command allowed when there are no MDI child windows.
+      ICON_ARG2                 // Command allowed when active window is icon.
+      CMDLINE_ARG2              // Command allowed/operates on command line.
+
+      MARK_ARG2                 // ON_SELECT psuedo event should pass control on
+                                // to this command and not deselect text first.
+      READ_ONLY_ARG2            // Command is allowed in read-only mode
+      QUOTE_ARG2                // Indicates that this command must be quoted when
+                                // called during macro recording.  Needed only if
+                                // command name is an invalid identifier or
+                                // keyword.
+      LASTKEY_ARG2              // Command requires last_event value to be set
+                                // when called during macro recording.
+      MACRO_ARG2                // This is a recorded macro command. Used for
+                                // completion.
+      TEXT_BOX_ARG2             // function operates on text box control.
+      NOEXIT_SCROLL_ARG2        // Do not exit scroll caused by using scroll bars.
+      EDITORCTL_ARG2            // Command allowed in editor control.
+
+
+
+Converting macro which call selection_list
+
+   Unfortunately, SlickEdit does not yet support pop-up menus with selection
+   characters.  Other selection lists may be converted similar to the example below.
+   See help on _sellist_form for detailed information on calling this dialog box.
+
+
+      SlickEdit 2.3 source
+
+          load_files '+i +t'   /* Create temp buffer and window. */
+          if rc then return(1) endif
+          delete_line             /* Remove blank line. */
+          insert_line ' LPT1'
+          insert_line ' LPT2'
+          insert_line ' PRN'
+          .modify=0;window_height=.Noflines;window_width=30
+          printer_device=selection_list(window_height,window_width,
+                                        'Select a Printer Device')
+          if printer_device='' then
+             return(1)
+          endif
+          message 'printer_device='printer_device
+
+
+      Slick-C source conversion
+
+         orig_view_id=_create_temp_view(temp_view_id);
+         if (orig_view_id=='') return(1);  // Error already displayed.
+         // insert_line works but may not be supported in the future.
+         _lbadd_item(' LPT1');
+         _lbadd_item(' LPT2');
+         _lbadd_item(' PRN');
+
+         //IMPORTANT.  We must activate the original view so that the hidden
+         // window is not active when we show the dialog box.  Otherwise,
+         // strange things happen.
+         activate_view(orig_view_id);
+
+         printer_device=show('-modal _sellist_form',
+                  'Select a Printer Device',
+                  SL_VIEWID|SL_SELECTCLINE,  // Flags. Indicate input_data is view id
+                                             // Select first line in list.
+                  temp_view_id,	            // input_data
+                  "",                        // buttons
+                  '?This is a help message'	// help item
+                 );
+
+         if (printer_device=='') {
+            return(1);
+         }
+         message 'printer_device='printer_device
+
+
+
+Converting QUERY macros
+
+   While our _sellist_form is a powerful translation of selection_list.  Our
+   _textbox_form is currently less powerful than QUERY.  However, you can use
+   the dialog editor to create event driven dialog boxes which blow the
+   doors off of QUERY.  See help on _textbox_form for detailed information
+   on calling this dialog box.
+
+   Example 1
+
+      SlickEdit macro source
+         status=query('-x test3 -i FILE Filename::'||
+                      '-i ENV Environment variable name: PATH',
+                      '','','Help message','title','subtitle')
+         if isnumber(status) then return(1) endif
+         parse value status with . . result_view_id
+         get_view_id view_id;activate_view result_view_id
+         .line=.Noflines%2
+         down;get_line file_name
+         down;get_line env_name
+         delete_buffer;quit_view;activate_view view_id
+         message 'file_name='file_name' env_name='env_name
+
+      Slick-C source conversion
+         // Subtitle not supported. -i not supported yet.  Can use p_completion property
+         // to define completion for event driven dialog boxes.
+         status = show('-modal _textbox_form',
+                       'Title',           // Form caption
+                       TB_VIEWID_OUTPUT|TB_QUERY_COMPAT,	//flags
+                       '',               //use default textbox width
+                       '?Help message',  //Help item.
+                       '',               //Font (not yet supported)
+                       'test3',          //Retrieve Name.  Usually use name of command.
+                       'Filename:',
+                       'Environment Variable Name:PATH'
+                      );
+
+         if (status=='') {
+            return(COMMAND_CANCELLED_RC);
+         }
+         result_view_id=status;
+         get_view_id view_id;activate_view result_view_id
+         p_line=p_Noflines intdiv 2
+         down;get_line file_name
+         down;get_line env_name
+         _delete_buffer;_quit_view;activate_view view_id
+         message 'file_name='file_name' env_name='env_name
+
+   Example 2
+
+      SlickEdit macro source
+         load_files '+c +t'
+         if rc then
+            message  nls('Could not create dialog window')'. 'get_message(rc)
+            return(1)
+         endif
+         delete_line
+         /* a dash ('-') not followed by a query option character is used */
+         /* to force query to respect spaces that follow for aligning prompts */
+         insert_line '-            ASCIIZ name of class:'
+         insert_line '- ASCIIZ name of window procedure:'
+         get_view_id view_id
+         prev_view
+         /* Shows help on setupext command */
+         status=query('','','','.setupext command',
+                   'Title of query',
+                   'Enter=Select  Esc=Cancel  F1=Help',
+                   view_id)
+         if isnumber(status) then
+            return(status)
+         endif
+         get_view_id view_id
+         parse value status with . . result_view_id
+         activate_view result_view_id
+         top
+         down .Noflines%2
+         get_line class_name
+         down
+         get_line proc_name
+         delete_buffer;quit_view
+         activate_view view_id
+         message 'class_name='class_name' proc_name='proc_name
+
+      Slick-C source conversion
+         orig_view_id=_create_temp_view(temp_view_id);
+         if (orig_view_id=='') return(1);  // Error already displayed
+         _lbadd_item('ASCIIZ name of class:');
+         _lbadd_item('ASCIIZ name of window procedure:');
+
+         activate_view(orig_view_id)  // Don't forget this!!!
+
+         // Subtitle not support.  -i not support.  Can use p_completion property
+         // to define completion for event driven dialog boxes.
+         status = show('-modal _textbox_form',
+                       'Title of query',  // Form caption
+                       TB_VIEWID_OUTPUT|TB_VIEWID_INPUT|TB_QUERY_COMPAT,	//flags
+                       '',	//use default textbox width
+                       'setupext',        //Help item.
+                       '',                //Font (not yet supported)
+                       'test3',           //Retrieve Name.  Usually use name of command.
+                       temp_view_id
+                      );
+
+         if (status=='') {
+            return(COMMAND_CANCELLED_RC);
+         }
+         result_view_id=status;
+         get_view_id view_id;activate_view result_view_id
+         top
+         down p_Noflines intdiv 2
+         get_line class_name
+         down
+         get_line proc_name
+         _delete_temp_view();  // delete_buffer;quit_view also works
+         activate_view view_id
+         message 'class_name='class_name' proc_name='proc_name
+
+
+Miscellanous functions convertion problems.
+
+  set_keytab_pointer      No longer available.  The root event table
+                          can no longer be changed.  Use the
+                          p_mode_eventtab property to set the mode
+                          event table for a buffer.
+
+  say,says                No longer available.  Scrolling messages can be displayed
+                          in a status window while your function loops.  The
+                          SlickEdit file manager does this.
+
+
+

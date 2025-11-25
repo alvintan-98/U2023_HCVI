@@ -1,0 +1,13 @@
+include /vobs/lc-comp/cosmos/environment/make/base.mk
+
+COPY_SOURCES := \
+	libjemalloc.so \
+	libjemalloc.so.2
+
+COPY_SRC := /vobs/release/$(ARCH_NAME)/$(LIB)/vendor
+COPY_DEST := $(ARCH_DEST)/$(LIB)/vendor
+
+include /vobs/lc-comp/cosmos/environment/make/copy.mk
+
+/vobs/release/$(ARCH_NAME)/$(LIB)/vendor/%: $(JEMALLOC_DIR)/lib/%
+	$(copy-file-or-directory-or-link)

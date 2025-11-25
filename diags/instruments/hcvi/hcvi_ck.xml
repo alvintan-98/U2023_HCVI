@@ -1,0 +1,685 @@
+<?xml version="1.0"?>
+<TaskDescription>
+    <Group Name="HCVIChecker">
+        <Attribute>Check</Attribute>
+        <ExtName>HCVI Checker</ExtName>
+        <Description>Task data for HCVI checker</Description>
+        <Parent>Root</Parent>
+        <Order>1300</Order>
+        <Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+        <Library>libsystem.so</Library>   <!-- Required Syntax -->
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>hcvi_DCV</Value> </Parameter>
+        <STDF>hcvi_ck</STDF>
+        <HWType>HCVI</HWType>
+        <TesterType>PHX</TesterType>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Loadboard>Removed</Loadboard>
+    </Group>
+
+    <Task Name="HCVIChecker_Board_ID">
+        <ExtName>Board ID Ck</ExtName>
+        <Description>This test records a part number, a board revision, a serial number, a board name and the FPGA version.</Description>
+        <Order>10</Order>
+        <Parent>HCVIChecker</Parent>
+        <Attribute>Check,Mandatory</Attribute>
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+    </Task>
+    
+    <Task Name="HCVIChecker_LoadDefaultCal">
+        <Attribute>Mandatory</Attribute>
+        <ExtName>LoadDefaultCal</ExtName>
+        <Description>This task loads default cal values to memory and hardware</Description>
+        <Order>20</Order>
+        <Parent>HCVIChecker</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_LoadDefaultCal</Value> </Parameter>
+    </Task>
+ 
+    <Group Name="HCVIChecker_CommonTests">
+        <ExtName>Common Instrument Checker</ExtName>
+        <Description>Checker tasks common to all instruments</Description>
+        <Order>30</Order>
+        <Parent>HCVIChecker</Parent>
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+    <Task Name="HCVIChecker_CommonTests_CpiLoadPortTest">
+        <Parent>HCVIChecker_CommonTests</Parent>
+        <ExtName>CPI Load Port Chk</ExtName>
+        <Description>Test to verify connections between the THCTL and the CPI programming on the instrument by checking the availability of cpi spi code flash eeprom.</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_CommonTests_DmaBurstTest">
+        <Parent>HCVIChecker_CommonTests</Parent>
+        <ExtName>DMA Burst Chk</ExtName>
+        <Description>Test to verify DMA burst write and read for CPI_LFSR and SBUS_LFSR hydrants.</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dma_Burst_Test</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>AddrSeed,Verbose</Value> </Parameter>
+        <Parameter Name="AddrSeed"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+    
+    <Group Name="HCVIChecker_InstrumentCheckers">
+        <ExtName>HCVI Instrument Checker</ExtName>
+        <Description>Instrument-specific checker tasks for HCVI</Description>
+        <Order>40</Order>
+        <Parent>HCVIChecker</Parent>
+    </Group>
+
+    <Task Name="HCVIChecker_LBPresentBypass">
+        <Attribute>Mandatory</Attribute>
+        <ExtName>LB Present Bypass</ExtName>
+        <Description>This task will override the LB Present signal to allow DCV to run without a loadboard. The Reset at the end of the Chk/Cal/Ver group will restore the override.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_LBPresentBypass</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_SafetyChk">
+        <Attribute>Mandatory</Attribute>
+        <ExtName>Safety Chk</ExtName>
+        <Description>This task will check LB Present, Cable, and PS Fan errors.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_Safety</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>IgnoreErrors,RunLbCableFanTests,RunRailTest,RunFvMvTest,RunVclampsTest</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="IgnoreErrors"> <Type>Bool</Type>  <Value>false</Value>   </Parameter>
+        <Parameter Name="RunLbCableFanTests"> <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="RunRailTest">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="RunFvMvTest">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="RunVclampsTest">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Limits Name="MiTolerance">  <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+	    <Limits Name="MvTolerance">  <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+    </Task>
+        
+    <Task Name="HCVIChecker_HCVIPowerMonitorChk">
+        <ExtName>Power Monitor Chk</ExtName>
+        <Description>This is a standardized test for CPI-based instruments that monitor the channel voltage level of the power manager and sequencer IC (ADM1266).</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_PowerMonitor</Value> </Parameter>
+
+        <Limits Name="P12V_MON">    <Type>Float</Type> <Expect>12</Expect>    <LowLimit>11.0</LowLimit> <HighLimit>13.0</HighLimit>  </Limits>
+        <Limits Name="P0V9_MON">    <Type>Float</Type> <Expect>0.9</Expect>   <LowLimit>0.7</LowLimit>  <HighLimit>1.1</HighLimit>   </Limits>
+        <Limits Name="P1V0_MON">    <Type>Float</Type> <Expect>1.0</Expect>   <LowLimit>0.8</LowLimit>  <HighLimit>1.2</HighLimit>   </Limits>
+        <Limits Name="P1V1_MON">    <Type>Float</Type> <Expect>1.1</Expect>   <LowLimit>0.9</LowLimit>  <HighLimit>1.3</HighLimit>   </Limits>
+        <Limits Name="P1V5_MON">    <Type>Float</Type> <Expect>1.5</Expect>   <LowLimit>1.3</LowLimit>  <HighLimit>1.7</HighLimit>   </Limits>
+        <Limits Name="P1V8_MON">    <Type>Float</Type> <Expect>1.8</Expect>   <LowLimit>1.6</LowLimit>  <HighLimit>2.0</HighLimit>   </Limits>
+        <Limits Name="P2V5_MON">    <Type>Float</Type> <Expect>2.5</Expect>   <LowLimit>2.3</LowLimit>  <HighLimit>2.7</HighLimit>   </Limits>
+        <Limits Name="P3V3_MON">    <Type>Float</Type> <Expect>3.3</Expect>   <LowLimit>3.1</LowLimit>  <HighLimit>3.5</HighLimit>   </Limits>
+        <Limits Name="P5V_RLY_MON"> <Type>Float</Type> <Expect>5.0</Expect>   <LowLimit>4.5</LowLimit>  <HighLimit>5.5</HighLimit>   </Limits>
+        <Limits Name="P12V_RLY_MON"><Type>Float</Type> <Expect>11.4</Expect>  <LowLimit>10.5</LowLimit> <HighLimit>12.5</HighLimit>  </Limits>
+        <Limits Name="48V_I_SENSE"> <Type>Float</Type> <Expect>0</Expect>     <LowLimit>0</LowLimit>    <HighLimit>0.42</HighLimit>  </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVITemperatureMonitorChk">
+        <ExtName>Temperature Monitor Chk</ExtName>
+        <Description>This test checks and dlogs the temperature sensors (Outlet, Inlet, Power, DUT I/O).</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_TemperatureMonitor</Value> </Parameter>
+        <Limits Name="Outlet"> <Type>Float</Type> <Expect>25.0</Expect> <LowLimit>10.0</LowLimit> <HighLimit>50.0</HighLimit> </Limits>
+        <Limits Name="Inlet"> <Type>Float</Type> <Expect>25.0</Expect> <LowLimit>10.0</LowLimit> <HighLimit>50.0</HighLimit> </Limits>
+        <Limits Name="Power"> <Type>Float</Type> <Expect>25.0</Expect> <LowLimit>10.0</LowLimit> <HighLimit>75.0</HighLimit> </Limits>
+        <Limits Name="DUT I/O"> <Type>Float</Type> <Expect>25.0</Expect> <LowLimit>10.0</LowLimit> <HighLimit>50.0</HighLimit> </Limits>
+        <Parameter Name="DcvMode">         <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->                         
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIDataBusChk">
+        <ExtName>Databus Chk</ExtName>
+        <Description>This test is the same as Register Test but is not an engineering mode test and tests a smaller subset of registers. Only includes FPGA_DIAG and COEFF_CAL_P in this test.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_RegisterTest</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TestCrossTalkMethod,Verbose</Value> </Parameter>
+        <!-- TestCrossTalkMethod = 0   : No cross talk test
+                                 = 1   : Use DMA on other pins
+                                 = 2   : Use single read per resource
+        -->
+        <Parameter Name="TestCrossTalkMethod"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+    
+    <Task Name="HCVIChecker_HCVIDdrBistTestChk">
+        <ExtName>DDR BIST Chk</ExtName>
+        <Description>This test checks the DDR external memory integrity using a Built-In-Self-Test control interface with different data patterns (all 0s, all 1s, alt 01, LFSR).</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"><Type>String</Type><Value>HCVI_DdrBistTest</Value></Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"><Type>String</Type><Value>Verbose</Value></Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIDdrMemoryTestChk">
+        <ExtName>DDR Memory Chk</ExtName>
+        <Description>This test checks the DDR external memory integrity using direct memory read/write of different data patterns (all 0s, all 1s, alt 01, LFSR).</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"><Type>String</Type><Value>HCVI_DdrMemoryTest</Value></Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"><Type>String</Type> 
+            <Value>Verbose,StartAddr,Length,Inc,NumOfPrints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="StartAddr"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="Length"> <Type>Int</Type> <Value>131072</Value> </Parameter>
+        <Parameter Name="Inc"> <Type>Int</Type> <Value>128</Value> </Parameter>
+        <Parameter Name="NumOfPrints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+    
+    <Task Name="HCVIChecker_HCVIEventBusChk">
+        <ExtName>Event Bus Chk</ExtName>
+        <Description>This test checks the trigger lines coming into CPIN from the backplane and routed through to HCVI FPGAs and status of clk100 reference clk and 50MHz clock.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type><Value>HCVI_EventBus</Value> </Parameter>
+        <Limits Name="SBUS_STAT_REF"> <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+        <Limits Name="SBUS_STAT_RATE"> <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIBusAccessChk">
+        <ExtName>Bus Access Chk</ExtName>
+        <Description>This test checks the communication from segment FPGA to all the instrument peripheral components.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_BusAccess</Value> </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIRelayTests">
+        <ExtName>Relay Chk</ExtName>
+        <Description>Check all internal relays/switches/resistors on the HCVI board </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_RelayTests</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose,RunPerSlotRelaysTest,RunPerChanRelaysTest</Value>
+        </Parameter>
+        <Parameter Name="Verbose">                 <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="RunPerSlotRelaysTest">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="RunPerChanRelaysTest">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIResistorChk">
+        <ExtName>Resistor Chk</ExtName>
+        <Description>Check the 6 calibration reference resistors using the THCTL.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_Resistor</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> 
+            <Type>String</Type>
+            <Value>Verbose</Value> </Parameter>
+        <Parameter Name="Verbose">      <Type>Int</Type>     <Value>0</Value>     </Parameter>
+        <Limits Name="Resistor_1_Ohm">    <Type>Float</Type> <Expect>1.0</Expect> <HighLimit>1.02</HighLimit> <LowLimit>0.98</LowLimit> </Limits>
+        <Limits Name="Resistor_10_Ohm">   <Type>Float</Type> <Expect>1.0</Expect> <HighLimit>1.02</HighLimit> <LowLimit>0.98</LowLimit> </Limits>
+        <Limits Name="Resistor_100_Ohm">  <Type>Float</Type> <Expect>1.0</Expect> <HighLimit>1.02</HighLimit> <LowLimit>0.98</LowLimit> </Limits>
+        <Limits Name="Resistor_1K_Ohm">   <Type>Float</Type> <Expect>1.0</Expect> <HighLimit>1.02</HighLimit> <LowLimit>0.98</LowLimit> </Limits>
+        <Limits Name="Resistor_10K_Ohm">  <Type>Float</Type> <Expect>1.0</Expect> <HighLimit>1.02</HighLimit> <LowLimit>0.98</LowLimit> </Limits>
+        <Limits Name="Resistor_100K_Ohm"> <Type>Float</Type> <Expect>1.0</Expect> <HighLimit>1.02</HighLimit> <LowLimit>0.98</LowLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIGateTest">
+        <ExtName>Gate Chk</ExtName>
+        <Description>This test checks that the output of each channel can be enabled and disabled on command. The test will check the Gate On in FV, Gate On on FI and Gate Off Lo-Z and Gate Off Hi-Z. The Loopback Test will force 2V on ChA and 4mA on ChB and test all combinations of the gate modes. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_GateTest</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose,GateTestForceV,GateTestForceI,LoopbackTest</Value>
+        </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="GateTestForceV">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="GateTestForceI">   <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="LoopbackTest">     <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Limits Name="MiTolerance">  <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+	    <Limits Name="MvTolerance">  <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIMVChk">
+        <ExtName>Measure Voltage Chk</ExtName>
+        <Description>This test checks that the ADCs measure voltage basic function work on all supported voltage ranges (100mV, 1.25V, 2.5V, 5V, 10V, 25V, 60V). The first enabled channel will force voltage and all other channels will connect to it through the calbus. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_MeasureVoltage</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>SelectRange,Samples</Value>
+        </Parameter>
+        <Parameter Name="SelectRange">      <Type>Float</Type> <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+	    <Limits Name="MvTolerance">  <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIFVChk">
+        <ExtName>Force Voltage Chk</ExtName>
+        <Description>This test checks that the DACs force voltage basic functionality work on all supported voltage ranges (2.5V, 5V, 10V, 25V, 60V) via simple loopback on each channel. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_ForceVoltage</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>SelectRange,Samples</Value>
+        </Parameter>
+        <Parameter Name="SelectRange">      <Type>Float</Type> <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+	    <Limits Name="FvTolerance">  <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIFIMIChk">
+        <ExtName>Force Current Measure Current Chk</ExtName>
+        <Description>Tests the basic functionality of the FI (and MI) for all supported ranges (5uA, 50uA, 500uA, 5mA, 50mA, 500mA, 5A, 30A). </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_ForceCurrentMeasureCurrent</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>SelectRange,Samples,SelectBWRange,Skip30ARange,Verbose,UseStartMeasure,DumpData,PlotData,UseGateTrigger</Value>
+        </Parameter>
+        <Parameter Name="SelectRange">     <Type>Float</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">         <Type>Int</Type>     <Value>2048</Value>  </Parameter>
+        <Parameter Name="SelectBWRange">   <Type>Float</Type>   <Value>80000</Value>  </Parameter>
+        <Parameter Name="Skip30ARange">    <Type>Bool</Type>    <Value>true</Value>   </Parameter>
+        <Parameter Name="Verbose">         <Type>Int</Type>     <Value>0</Value>      </Parameter>
+        <Parameter Name="UseStartMeasure"> <Type>Bool</Type>    <Value>true</Value>   </Parameter>
+        <Parameter Name="DumpData">        <Type>Bool</Type>    <Value>false</Value>  </Parameter>
+        <Parameter Name="PlotData">        <Type>Bool</Type>    <Value>false</Value>  </Parameter>
+        <Parameter Name="UseGateTrigger">  <Type>Bool</Type>    <Value>false</Value>  </Parameter>
+        <Limits Name="MvTolerance">        <Type>Float</Type>   <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+        <Limits Name="MiTolerance">        <Type>Float</Type>   <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIVClampChk">
+        <ExtName>Voltage Clamp Chk</ExtName>
+        <Description>Tests the basic functionality of voltages clamps of each channel. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_VoltageClamp</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Samples,SelectBWRange,DelayTime,ReadAlarmsFromRegister</Value>
+        </Parameter>
+        <Parameter Name="Samples">                 <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+        <Parameter Name="SelectBWRange">           <Type>Float</Type> <Value>5000</Value>   </Parameter>
+        <Parameter Name="DelayTime">               <Type>Float</Type> <Value>10e-3</Value>  </Parameter>
+        <Parameter Name="ReadAlarmsFromRegister">  <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+	    <Limits Name="VClampGainSpec">    <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+        <Limits Name="VClampOffsetSpec">  <Type>Float</Type> <Expect> 0.6</Expect>  <LowLimit> 0.6</LowLimit>  <HighLimit> 0.6</HighLimit> </Limits>
+        <Limits Name="AlarmClampMax">     <Type>Float</Type> <Expect>1.0</Expect>   <LowLimit>1.0</LowLimit>   <HighLimit>1.0</HighLimit> </Limits>
+        <Limits Name="AlarmClampMin">     <Type>Float</Type> <Expect>1.0</Expect>   <LowLimit>1.0</LowLimit>   <HighLimit>1.0</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIIClampChk">
+        <ExtName>Current Clamp Chk</ExtName>
+        <Description>Tests the basic functionality of current clamps of each channel. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_CurrentClamp</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Samples,SelectIRange,SelectBWRange,Skip30ARange,DelayTime,ReadAlarmsFromRegister</Value>
+        </Parameter>
+        <Parameter Name="Samples">                 <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+        <Parameter Name="SelectIRange">            <Type>Float</Type> <Value>0</Value>      </Parameter>
+        <Parameter Name="SelectBWRange">           <Type>Float</Type> <Value>20000</Value>  </Parameter>
+        <Parameter Name="Skip30ARange">            <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="DelayTime">               <Type>Float</Type> <Value>10e-3</Value>   </Parameter>
+        <Parameter Name="ReadAlarmsFromRegister">  <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+	    <Limits Name="MiTolerance">       <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+        <Limits Name="AlarmClampMax">     <Type>Float</Type> <Expect>1.0</Expect>   <LowLimit>1.0</LowLimit>   <HighLimit>1.0</HighLimit> </Limits>
+        <Limits Name="AlarmClampMin">     <Type>Float</Type> <Expect>1.0</Expect>   <LowLimit>1.0</LowLimit>   <HighLimit>1.0</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIAlarmChk">
+        <ExtName>Alarm Chk</ExtName>
+        <Description>Checks the alarms bit set by the FPGA are set when the hardware conditions trigger them.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_Alarm</Value>
+        </Parameter> <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose,Samples,DelayTime,AlarmTestOnMV,AlarmTestOnMI,ReadAlarmsFromRegister</Value>
+        </Parameter>
+        <Parameter Name="Verbose">                 <Type>Int</Type>   <Value>0</Value>     </Parameter>
+        <Parameter Name="Samples">                 <Type>Int</Type>   <Value>2048</Value>  </Parameter>
+        <Parameter Name="DelayTime">               <Type>Float</Type> <Value>10e-3</Value> </Parameter>
+        <Parameter Name="AlarmTestOnMV">           <Type>Bool</Type>  <Value>true</Value>  </Parameter>
+        <Parameter Name="AlarmTestOnMI">           <Type>Bool</Type>  <Value>true</Value>  </Parameter>
+        <Parameter Name="ReadAlarmsFromRegister">  <Type>Bool</Type>  <Value>true</Value>  </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIBandwidthChk">
+        <ExtName>Bandwidth Chk</ExtName>
+        <Description>Test all supported bandwidth settings in FV and FI mode</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_Bandwidth</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose,UseSetupFV,UseSetupFI,SelectBWRange,Samples,PlotData,FV_pForceV,FV_nForceV,FI_pForceI,FI_nForceI</Value>
+        </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="UseSetupFV">       <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="UseSetupFI">       <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="SelectBWRange">    <Type>Float</Type> <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+        <Parameter Name="PlotData">         <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+        <Parameter Name="FV_pForceV">       <Type>Float</Type> <Value>0.250</Value>  </Parameter>
+        <Parameter Name="FV_nForceV">       <Type>Float</Type> <Value>-0.250</Value> </Parameter>
+        <Parameter Name="FI_pForceI">       <Type>Float</Type> <Value>0.001</Value>  </Parameter>
+        <Parameter Name="FI_nForceI">       <Type>Float</Type> <Value>-0.001</Value> </Parameter>
+        
+        <Limits Name="FV_BW_5kHz">    <Type>Float</Type> <Expect> 4.9e3 </Expect> <LowLimit> 4.16e3 </LowLimit> <HighLimit> 5.67e3 </HighLimit> </Limits>       
+        <Limits Name="FV_BW_10kHz">   <Type>Float</Type> <Expect> 10.5e3 </Expect> <LowLimit> 8.36e3 </LowLimit> <HighLimit> 12.6e3 </HighLimit> </Limits>       
+        <Limits Name="FV_BW_20kHz">   <Type>Float</Type> <Expect> 23.4e3 </Expect> <LowLimit> 17.17e3 </LowLimit> <HighLimit> 29.7e3 </HighLimit> </Limits>       
+        <Limits Name="FV_BW_40kHz">   <Type>Float</Type> <Expect> 40e3   </Expect> <LowLimit> 34.5e3 </LowLimit> <HighLimit> 45.5e3 </HighLimit> </Limits>       
+        <Limits Name="FV_BW_80kHz">   <Type>Float</Type> <Expect> 92e3  </Expect> <LowLimit>  65e3 </LowLimit> <HighLimit> 115e3 </HighLimit> </Limits>       
+        <Limits Name="FV_BW_160kHz">  <Type>Float</Type> <Expect> 200.2e3 </Expect> <LowLimit> 124e3 </LowLimit> <HighLimit> 366e3 </HighLimit> </Limits>
+
+        <Limits Name="FI_BW_5kHz">    <Type>Float</Type> <Expect> 4.5e3 </Expect> <LowLimit> 2.0e3 </LowLimit> <HighLimit> 7.0e3 </HighLimit> </Limits>      
+        <Limits Name="FI_BW_10kHz">   <Type>Float</Type> <Expect> 9.0e3 </Expect> <LowLimit> 3.5e3 </LowLimit> <HighLimit> 14.5e3 </HighLimit> </Limits>   
+        <Limits Name="FI_BW_20kHz">   <Type>Float</Type> <Expect> 18.0e3 </Expect> <LowLimit>10.5e3 </LowLimit> <HighLimit> 25.5e3 </HighLimit> </Limits>   
+        <Limits Name="FI_BW_40kHz">   <Type>Float</Type> <Expect> 36.5e3   </Expect> <LowLimit> 23.5e3 </LowLimit> <HighLimit> 49.5e3 </HighLimit> </Limits>      
+        <Limits Name="FI_BW_80kHz">   <Type>Float</Type> <Expect> 73.0e3  </Expect> <LowLimit> 45e3 </LowLimit> <HighLimit> 101.0e3 </HighLimit> </Limits>       
+        <Limits Name="FI_BW_160kHz">  <Type>Float</Type> <Expect> 135.0e3  </Expect> <LowLimit> 91e3 </LowLimit> <HighLimit> 179e3 </HighLimit> </Limits>     
+        <Limits Name="FI_BW_320kHz">  <Type>Float</Type> <Expect> 261.0e3  </Expect> <LowLimit> 166e3 </LowLimit> <HighLimit> 356e3 </HighLimit> </Limits>       
+        <Limits Name="FI_BW_640kHz">  <Type>Float</Type> <Expect> 490.0e3  </Expect> <LowLimit> 290e3 </LowLimit> <HighLimit> 690e3 </HighLimit> </Limits>       
+
+        <Limits Name="Tolerance">    <Type>Float</Type> <Expect> 0.3</Expect> <LowLimit> 0.3</LowLimit> <HighLimit> 0.3</HighLimit> </Limits>        
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIFloatChk">
+        <ExtName>FVMV Float Chk</ExtName>
+        <Description>Checks the floating capability of each channel. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_FvMvFloat</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type><Value>Verbose</Value></Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Limits Name="MvTolerance">              <Type>Float</Type> <Expect> 0.05</Expect> <LowLimit> 0.05</LowLimit> <HighLimit> 0.05</HighLimit> </Limits>
+        <Limits Name="MiTolerance">              <Type>Float</Type> <Expect> 0.10</Expect> <LowLimit> 0.10</LowLimit> <HighLimit> 0.10</HighLimit> </Limits>
+        <Limits Name="MiToleranceGndCommClosed"> <Type>Float</Type> <Expect> 0.17</Expect> <LowLimit> 0.17</LowLimit> <HighLimit> 0.17</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIVMonitorChk">
+        <ExtName>Voltage Monitor Chk</ExtName>
+        <Description>Checks the basic functionality of voltage monitors of each channel. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_VoltageMonitor</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIIMonitorChk">
+        <ExtName>Current Monitor Chk</ExtName>
+        <Description>Checks the basic functionality of current monitors of each channel. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_CurrentMonitor</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVICreditChk">
+        <ExtName>Credit Chk</ExtName>
+        <Description>Checks the hardware Vmonitor and Imonitor works together with the firmware to provide the correct timing and thermo shutdown per the credit table. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_Credit</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose,Samples,ReadAlarmsFromRegister,SelectChannel,SelectVRange,SelectIRange</Value>
+        </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+        <Parameter Name="ReadAlarmsFromRegister">  <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="SelectChannel">    <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="SelectVRange">     <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="SelectIRange">     <Type>Int</Type>   <Value>0</Value>      </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVICurrentLimiterChk">
+        <ExtName>Current Limiter Chk</ExtName>
+        <Description>Checks the current limiter. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_CurrentLimiter</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Samples,SelectChannel,SelectIRange,SelectBWRange,CurrentLimiterResistance,CurrentLimiterDynamic,CurLimSampStart,CurLimSampEnd,ClampSampStart,ClampSampEnd,DumpData</Value>
+        </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+        <Parameter Name="SelectChannel">    <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="SelectIRange">     <Type>Float</Type> <Value>0</Value>      </Parameter>
+        <Parameter Name="SelectBWRange">    <Type>Float</Type> <Value>40000</Value>  </Parameter>
+        <Parameter Name="CurrentLimiterResistance">  <Type>Bool</Type>   <Value>true</Value>      </Parameter>
+        <Parameter Name="CurrentLimiterDynamic">     <Type>Bool</Type>   <Value>true</Value>      </Parameter>
+        <Parameter Name="CurLimSampStart">  <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="CurLimSampEnd">    <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="ClampSampStart">   <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="ClampSampEnd">     <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="DumpData">         <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIVRailChk">
+        <ExtName>Rail Chk</ExtName>
+        <Description>Checks that the initialize, config, and programmable rails of each channel work within the expected ranges. </Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_Rail</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>NumTestPoints,Verbose,Samples</Value>
+        </Parameter>
+        <Parameter Name="NumTestPoints">    <Type>Int</Type>   <Value>4</Value>      </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIVRelayCycleCount_Chk">
+        <ExtName>Relays Cycle Count Chk</ExtName> 
+        <Attribute>Factory</Attribute>    
+        <Description>Report cycles count of the instrument relays.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>HCVI_RelayCount</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="RelayCycleCountReset"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type>
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>  
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIVRelayCycleCountReset">
+        <ExtName>Relays Cycle Count Reset</ExtName>      
+        <Attribute>Tool,Factory</Attribute>
+        <Description>Reset relay cycles counts of the instrument from GUI.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>HCVI_RelayCount</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="RelayCycleCountReset"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type>
+            <Value>Verbose,FilesDirectoryPath</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="FilesDirectoryPath"> <Type>String</Type> <Value>/tmp/</Value> </Parameter>  
+    </Task>
+    
+    <Task Name="HCVIChecker_HCVINoiseChk">
+		<ExtName>Noise Chk</ExtName>
+		<Description>This test checks the noise level on each ADC channel with calibration resistor connected using a voltage source by measuring standard deviation AC component of MV </Description>
+		<Parent>HCVIChecker_InstrumentCheckers</Parent> 
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>HCVI_Noise</Value>
+		</Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="EngNoiseChk">       <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>NoiseCheck,DelayTime,UseStartMeasure,Samples,BreakBeforeStart,NoiseCheckVI,Verbose,DoMVRange,DoMIRange,DoEDVT,DumpData,PlotTimeDomain,PlotFreqDomain,BwSel,iRangeSel,vRangeSel,ItemSel,rLoadFI,rLoadFV,SkipHigherBWs,RichDebugFI,BreakBeforeStart,ShortInputFI,</Value>
+		</Parameter>
+        <Parameter Name="NoiseCheck">        <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="DelayTime">         <Type>Float</Type> <Value>1000</Value>   </Parameter>
+        <Parameter Name="UseStartMeasure">   <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+        <Parameter Name="Samples">           <Type>Int</Type>   <Value>2048</Value>   </Parameter>
+        <Parameter Name="BreakBeforeStart">  <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+        <Parameter Name="NoiseCheckVI">      <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+        <Parameter Name="Verbose">           <Type>Int</Type>   <Value>0</Value>      </Parameter>
+		<Parameter Name="DoMVRange">         <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="DoMIRange">         <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="DoEDVT">            <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="DumpData">          <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="PlotTimeDomain">    <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="PlotFreqDomain">    <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="BwSel">             <Type>Float</Type> <Value>0</Value>      </Parameter>
+		<Parameter Name="iRangeSel">         <Type>Float</Type> <Value>0</Value>      </Parameter>
+		<Parameter Name="vRangeSel">         <Type>Float</Type> <Value>0</Value>      </Parameter>
+		<Parameter Name="ItemSel">           <Type>Int</Type>   <Value>-1</Value>     </Parameter>
+		<Parameter Name="rLoadFI">           <Type>Float</Type> <Value>10</Value>    </Parameter>    
+		<Parameter Name="rLoadFV">           <Type>Float</Type> <Value>0</Value>      </Parameter>    
+		<Parameter Name="SkipHigherBWs">     <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="RichDebugFI">       <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="BreakBeforeStart">  <Type>Bool</Type>  <Value>false</Value>  </Parameter>
+		<Parameter Name="ShortInputFI">      <Type>Bool</Type>  <Value>true</Value>   </Parameter>
+
+        <Limits Name="V_RMS">           <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.003 </LowLimit> <HighLimit> 0.003 </HighLimit> </Limits>
+		<Limits Name="I_RMS">           <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.003 </LowLimit> <HighLimit> 0.003 </HighLimit> </Limits>
+		<Limits Name="V_RMS_0.1V">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00153 </LowLimit> <HighLimit> 0.00153 </HighLimit> </Limits>
+        <Limits Name="V_RMS_1V">     <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00180 </LowLimit> <HighLimit> 0.00180 </HighLimit>   </Limits>
+		<Limits Name="V_RMS_2.5V">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00225 </LowLimit> <HighLimit> 0.00225 </HighLimit> </Limits>
+		<Limits Name="V_RMS_5V">     <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00300 </LowLimit> <HighLimit> 0.00300 </HighLimit> </Limits>
+		<Limits Name="V_RMS_10V">    <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00450 </LowLimit> <HighLimit> 0.00450 </HighLimit> </Limits>
+		<Limits Name="V_RMS_25V">    <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00900 </LowLimit> <HighLimit> 0.00900 </HighLimit> </Limits>
+		<Limits Name="V_RMS_60V">    <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.01950 </LowLimit> <HighLimit> 0.01950 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_5uA">    <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -1.5e-6 </LowLimit> <HighLimit> 1.5e-6 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_50uA">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -10e-6 </LowLimit> <HighLimit>  10e-6</HighLimit> </Limits>
+		<Limits Name="I_StdDev_500uA">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -100e-6 </LowLimit> <HighLimit> 100e-6 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_5mA">    <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -150e-6 </LowLimit> <HighLimit> 150e-6 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_50mA">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -1e-3 </LowLimit>  <HighLimit> 1e-3 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_500mA">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -10e-3 </LowLimit> <HighLimit> 10e-3 </HighLimit> </Limits>
+		<Limits Name="V_StdDev_MVRng_2.5V_FVRng_10V_IRng_5mA">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.010 </LowLimit> <HighLimit> 0.010 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_MVRng_2.5V_FVRng_10V_IRng_5mA">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -16e-6 </LowLimit> <HighLimit> 16e-6 </HighLimit> </Limits>
+		<Limits Name="V_StdDev_MVRng_2.5V_FVRng_100V_IRng_5mA"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.011 </LowLimit> <HighLimit> 0.011 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_MVRng_2.5V_FVRng_100V_IRng_5mA"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -16e-6 </LowLimit> <HighLimit> 16e-6 </HighLimit> </Limits>
+		<Limits Name="V_StdDev_MVRng_25V_FVRng_10V_IRng_5mA">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.015 </LowLimit> <HighLimit> 0.015 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_MVRng_25V_FVRng_10V_IRng_5mA">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -16e-6 </LowLimit> <HighLimit> 16e-6 </HighLimit> </Limits>
+		<Limits Name="V_StdDev_MVRng_25V_FVRng_60V_IRng_5mA">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.016 </LowLimit> <HighLimit> 0.016 </HighLimit> </Limits>
+		<Limits Name="I_StdDev_MVRng_25V_FVRng_60V_IRng_5mA">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -16e-6 </LowLimit> <HighLimit> 16e-6 </HighLimit> </Limits>
+
+        <Limits Name="V_StdDev_MVRng_2.5V_FVRng_10V_IRng_50mA_0">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.001 </LowLimit> <HighLimit> 0.001 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_2.5V_FVRng_10V_IRng_50mA_1">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.001 </LowLimit> <HighLimit> 0.001 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_2.5V_FVRng_10V_IRng_50mA_0">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_2.5V_FVRng_10V_IRng_50mA_1">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_2.5V_FVRng_60V_IRng_50mA_0"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.001 </LowLimit> <HighLimit> 0.001 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_2.5V_FVRng_60V_IRng_50mA_1"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.003 </LowLimit> <HighLimit> 0.003 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_2.5V_FVRng_60V_IRng_50mA_0"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_2.5V_FVRng_60V_IRng_50mA_1"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_25V_FVRng_10V_IRng_50mA_0">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.003 </LowLimit> <HighLimit> 0.003 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_25V_FVRng_10V_IRng_50mA_1">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.003 </LowLimit> <HighLimit> 0.003 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_25V_FVRng_10V_IRng_50mA_0">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_25V_FVRng_10V_IRng_50mA_1">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_25V_FVRng_60V_IRng_50mA_0">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.003 </LowLimit> <HighLimit> 0.003 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_25V_FVRng_60V_IRng_50mA_1">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.004 </LowLimit> <HighLimit> 0.004 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_25V_FVRng_60V_IRng_50mA_0">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_25V_FVRng_60V_IRng_50mA_1">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit>  -8e-6 </LowLimit> <HighLimit>  8e-6 </HighLimit> </Limits>
+
+        <Limits Name="V_StdDev_MVRng_2.5V_FVRng_10V_IRng_50mA_FV">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.001  </LowLimit> <HighLimit> 0.001  </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_2.5V_FVRng_60V_IRng_50mA_FV"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.0029 </LowLimit> <HighLimit> 0.0029 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_25V_FVRng_10V_IRng_50mA_FV">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.0038 </LowLimit> <HighLimit> 0.0038 </HighLimit> </Limits>
+        <Limits Name="V_StdDev_MVRng_25V_FVRng_60V_IRng_50mA_FV">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -0.00425 </LowLimit> <HighLimit> 0.00425 </HighLimit> </Limits>
+
+        <Limits Name="I_StdDev_MVRng_0.1V_FVRng_2.5V_IRng_50mA_FI">  <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -20.2e-6 </LowLimit> <HighLimit> 20.2e-6 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_0.1V_FVRng_2.5V_IRng_5mA_FI">   <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -8.5e-6 </LowLimit> <HighLimit> 8.5e-6 </HighLimit> </Limits>
+        <Limits Name="I_StdDev_MVRng_0.1V_FVRng_2.5V_IRng_500uA_FI"> <Type>Float</Type> <Expect> 0.0 </Expect> <LowLimit> -1.5e-6 </LowLimit> <HighLimit> 1.5e-6 </HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_HCVIV30APowerDomainChk">
+        <ExtName>30A Power Domain Chk</ExtName>
+        <Description>Checks the 30A power domain of the HCVI and its corresponding.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_30APowerDomain</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type>
+            <Value>Verbose,Samples,PlotData</Value>
+        </Parameter>
+        <Parameter Name="Verbose">          <Type>Int</Type>   <Value>0</Value>      </Parameter>
+        <Parameter Name="Samples">          <Type>Int</Type>   <Value>262144</Value> </Parameter>
+        <Parameter Name="PlotData">        <Type>Bool</Type>    <Value>false</Value>  </Parameter>
+    </Task>
+
+     <Task Name="HCVIChecker_HCVIAmmeterCompensationChk">
+        <ExtName>Ammeter Compensation Chk</ExtName>
+        <Description>Checks channel rise time (10%-90%) of a small voltage step with Ammeter Compensation Off then On and logs improvement ratio.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_AmmeterCompensation</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type>
+            <Value>Verbose,Samples,SelectBWRange,PlotTimeDomain,SaveDataPath,VRange,IRange,StartForceV,StopForceV,StartPer,StopPer</Value>
+        </Parameter>
+        <Parameter Name="Verbose">       <Type>Int</Type>    <Value>0</Value>       </Parameter>
+        <Parameter Name="Samples">       <Type>Int</Type>    <Value>10000</Value>   </Parameter>
+        <Parameter Name="SelectBWRange">       <Type>Int</Type>    <Value> 5000 </Value> </Parameter>
+        <Parameter Name="PlotTimeDomain">      <Type>Bool</Type>   <Value> false </Value> </Parameter>
+        <Parameter Name="SaveDataPath">        <Type>String</Type> <Value>/tmp</Value> </Parameter>
+        <Parameter Name="VRange">        <Type>Float</Type>  <Value>2.5</Value>     </Parameter>
+        <Parameter Name="IRange">        <Type>Float</Type>  <Value>5e-6</Value>    </Parameter>
+        <Parameter Name="StartForceV">   <Type>Float</Type>  <Value>0.0</Value>     </Parameter>
+        <Parameter Name="StopForceV">    <Type>Float</Type>  <Value>0.25</Value>    </Parameter>
+        <Parameter Name="StartPer">      <Type>Float</Type>  <Value>0.1</Value>     </Parameter>
+        <Parameter Name="StopPer">       <Type>Float</Type>  <Value>0.9</Value>     </Parameter>
+
+        <Limits Name="SRV_5kHz_Off">     <Type>Float</Type>  <Expect>430e-6</Expect> <LowLimit>90e-6</LowLimit>  <HighLimit>772e-6</HighLimit> </Limits>
+        <Limits Name="SRV_5kHz_On">      <Type>Float</Type>  <Expect>75e-6</Expect>  <LowLimit>50e-6</LowLimit>  <HighLimit>85e-6</HighLimit>  </Limits>
+        <Limits Name="Ratio">            <Type>Float</Type>  <Expect>0.175</Expect>  <LowLimit>0.001</LowLimit>  <HighLimit>0.35</HighLimit>   </Limits>
+        <Limits Name="Tolerance">        <Type>Float</Type>  <Expect>0.35</Expect>   <LowLimit>0.35</LowLimit>   <HighLimit>0.35</HighLimit>  </Limits>
+    </Task>
+    
+    <Task Name="HCVIChecker_HCVIDutIoChk">
+        <ExtName>Dut IO Chk</ExtName>
+        <Description>Checks the DUT switches and pogo pins. Requires HCVI Dut I/O Fingerboard and Mainstreet loadboard</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Loadboard>MAINSTREET</Loadboard>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_DutIO</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type><Value>Verbose,SkipFingercardCheck,HfLfTest,HfLsTest,HsLfTest,HsLsTest,HexSenseTests,ResistanceTests,Samples</Value></Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type><Value>0</Value></Parameter>
+        <Parameter Name="SkipFingercardCheck"> <Type>Bool</Type><Value>false</Value></Parameter>
+        <Parameter Name="HfLfTest"> <Type>Bool</Type><Value>true</Value></Parameter>
+        <Parameter Name="HfLsTest"> <Type>Bool</Type><Value>true</Value></Parameter>
+        <Parameter Name="HsLfTest"> <Type>Bool</Type><Value>true</Value></Parameter>
+        <Parameter Name="HsLsTest"> <Type>Bool</Type><Value>false</Value></Parameter>
+        <Parameter Name="HexSenseTests"> <Type>Bool</Type><Value>false</Value></Parameter>
+        <Parameter Name="ResistanceTests"> <Type>Bool</Type><Value>true</Value></Parameter>
+        <Parameter Name="Samples"> <Type>Int</Type><Value>2048</Value></Parameter>
+        
+        <Limits Name="HfLf_Close"> <Type>Float</Type> <Expect>30e-6</Expect> <LowLimit>-100e-6</LowLimit> <HighLimit>100e-6</HighLimit> </Limits>
+        <Limits Name="HfLf_Open">  <Type>Float</Type> <Expect>2.5</Expect> <LowLimit>2.25</LowLimit> <HighLimit>2.75</HighLimit> </Limits>
+        <Limits Name="HfLs_Close"> <Type>Float</Type> <Expect>2.03</Expect> <LowLimit>1.827</LowLimit> <HighLimit>2.233</HighLimit> </Limits>
+        <Limits Name="HfLs_Open">  <Type>Float</Type> <Expect>5.0</Expect> <LowLimit>4.5</LowLimit> <HighLimit>5.5</HighLimit> </Limits>
+        <Limits Name="HsLf_Close"> <Type>Float</Type> <Expect>2.03</Expect> <LowLimit>1.827</LowLimit> <HighLimit>2.233</HighLimit> </Limits>
+        <Limits Name="HsLf_Open">  <Type>Float</Type> <Expect>5.0</Expect> <LowLimit>4.5</LowLimit> <HighLimit>5.5</HighLimit> </Limits>
+
+        <Limits Name="Hs_ContactRes">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+        <Limits Name="HsLs_ContactRes">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+        <Limits Name="Ls_ContactRes">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+        <Limits Name="Hf_Resistance">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+        <Limits Name="Lf_Resistance">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+        <Limits Name="PogoAndTrace_Resistance"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="HCVIChecker_LbPresentReset">
+        <Attribute>Mandatory</Attribute>
+        <ExtName>LB Present Reset</ExtName>
+        <Description>This task will override the LB Present signal to allow DCV to run without a loadboard. The Reset at the end of the Chk/Cal/Ver group will restore the override.</Description>
+        <Parent>HCVIChecker_InstrumentCheckers</Parent>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>HCVI_LBPresentReset</Value> </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+   <Task Name="HCVIChecker_Cleanup">
+		<Attribute>Mandatory</Attribute>
+		<ExtName>Cleanup</ExtName>
+		<Description>Checker Cleanup</Description>
+		<Parent>HCVIChecker_InstrumentCheckers</Parent>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker -->
+		<Parameter Name="DCV_TEST_CLASS">
+		    <Type>String</Type>
+		    <!-- Same cleanup task for Cal and Vrf -->
+		    <Value>HCVI_Cleanup</Value>
+		</Parameter>
+	</Task>
+
+</TaskDescription>

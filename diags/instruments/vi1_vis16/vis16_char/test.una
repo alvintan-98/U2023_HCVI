@@ -1,0 +1,120 @@
+Unison-UDS:U0.2:S4.3;
+
+__ApplicationLibrary SimpleLib {
+   __LibraryPath = "SimpleLib";
+   __BuildPath = "SimpleLib/tmpfiles";
+   __LibraryType = __Debug;
+   __Source = "./Testcase.cpp";
+   __CompilerFlags = "-g -I/vobs/idrivers/system/diag/ -I/vobs/idrivers/dev/include -I/vobs/lc-comp/core/corelib/ -I/vobs/lc-comp/cosmos/cosmlib/ -I/vobs/idrivers/include/dev/  -I/vobs/idrivers/include/dev/ -I/vobs/dmd/system/include/ -I/vobs/idrivers/XDB/Phoenix/derived/ -I/vobs/lc-comp/core/testerbus/";
+}
+__PinType InOut {
+    __Type = Digital;
+    __Direction = Bidirect;
+    __Mux = __False;
+}
+__PinType PowerPin {
+    __Type = Digital;
+    __Direction = Input;
+    __Mux = __False;
+}
+
+__PinType my_pt {
+    __Type = Power;
+}
+
+__BinMap MainBinMap {
+    __Bin GoodDUT = 1;
+    __Bin BadDUT = 2;
+    __Bin evResetBin = 0;
+}
+__Bin GoodDUT {
+    __Number = 1000;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin BadDUT {
+    __Number = 2000;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__TestProg Testcase {
+    __ParamCheck = 0;
+    __Mode = UDSBoardUser;
+        __AdapterBoard = AdapterBoard_0;
+        __Flow = MainFlow;
+        __BinMap = MainBinMap;
+        __Mode = 0x00000000, 0x00000000, 0x00000001;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __CalMethod = __Expression { __String = "CalMethod:Focused"; }
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __SearchPaths {
+          "./";
+        }
+}
+__Flow MainFlow {
+    OnStart = StartFlow;
+    OnLoad = OnLoadFlow;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+__SubFlow StartFlow {
+    __Node StartFlow_DMDtest_53 {
+        __XCoord = (458,83);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "2000000";
+        __Exec = DMDtest;
+    }
+    __NameFormat = "{SubFlow}_{Exec}_{GCounter}";
+    __StartNode = StartFlow_DMDtest_53;
+}
+__SubFlow OnLoadFlow {
+    __NameFormat = "{SubFlow}_{Exec}_{GCounter}";
+}
+__Test UTest_0 {
+    __PortExpression[0] = __Expression { __String = "TRUE"; }
+    __PortExpression[1] = __Expression { __String = "TRUE"; }
+    __Block[0] = {
+        __Title = Block1;
+    }
+}
+__Test DMDtest {
+    __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS OR NOT TestProgData.evFastBinning"; }
+    __PortExpression[1] = __Expression { __String = "TRUE"; }
+    __Block[0] = {
+        __Title = Block1;
+        __TestMethod {
+            __Name = TestCFM;
+            pins = __Expression { __String = "pin1+pin2"; }
+        }
+    }
+}
+__AdapterBoard AdapterBoard_0 {
+	__Pin { __Name = pin1; __XCoord = (0,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __Instrument { "VIS16" }; __SlotChannel[1] = @Slot0.VI_4; __SlotChannel[2] = @Slot0.VI_12; }
+	}
+	__Pin { __Name = pin2; __XCoord = (100,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __Instrument { "VIS16" }; __SlotChannel[1] = @Slot0.VI_14; __SlotChannel[2] = @Slot0.VI_15; }
+	}
+	__Pin { __Name = pin3; __XCoord = (200,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __Instrument { "VIS16" }; __SlotChannel[1] = @Slot0.VI_1; __SlotChannel[2] = @Slot0.VI_3; }
+	}
+	__Pin { __Name = pin4; __XCoord = (300,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __Instrument { "VIS16" }; __SlotChannel[1] = @Slot0.VI_6; __SlotChannel[2] = @Slot0.VI_7; }
+	}
+	__MaxSite = 2;
+	__SyncToConfig = __True;
+}

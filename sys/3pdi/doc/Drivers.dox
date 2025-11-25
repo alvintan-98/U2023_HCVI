@@ -1,0 +1,2976 @@
+// *************************************************************************************
+//  Module      : Drivers.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2002-2012.  All rights reserved.
+// *************************************************************************************
+
+/// @defgroup Drivers Driver Overview
+/// @{
+/// @ingroup Overview
+///
+/// @par Table Of Contents
+/// @ref dr100 \n
+/// @ref dr200 \n
+/// ........ @ref dr210 \n
+/// ........ @ref dr220 \n
+/// ........ @ref dr230 \n
+/// ........ @ref dr240 \n
+/// ........ @ref dr250 \n
+/// ........ @ref dr260 \n
+/// ........ @ref dr270 \n
+/// ........ @ref dr280 \n
+/// ........ @ref dr290 \n
+/// ........ @ref dr2A0 \n
+/// ........ @ref dr2B0 \n
+/// @ref dr300 \n
+/// ........ @ref dr310 \n
+/// ........ @ref dr320 \n
+/// ........ @ref dr330 \n
+/// @ref dr400 \n
+/// ........ @ref dr410 \n
+/// ........ @ref dr420 \n
+/// ........ @ref dr430 \n
+/// ........ @ref dr440 \n
+/// ........ @ref dr450 \n
+/// ........ @ref dr451 \n
+/// ........ @ref dr456 \n
+/// ........ @ref dr460 \n
+/// ........ @ref dr470 \n
+/// ........ @ref dr480 \n
+/// ........ @ref dr490 \n
+/// ........ @ref dr4A0 \n
+/// ........ @ref dr4B0 \n
+/// ........ @ref dr4C0 \n
+/// ........ @ref dr4D0
+///
+/// @par Important: Preventing Name Conflicts
+/// The instrument driver development includes the definition of the following names of various artifacts that need to be unique across the system and need to be approved by LTX-Credence upfront.
+///- Instrument name
+///- Driver name (generic or physical)
+///- Instrument board name
+///- Instrument inventory unit names
+///- Resource names
+///- Hardware type names
+///- Unit test names
+/// @par
+/// As it can be seen further in the document the instrument name can be used as a keyword in the rest of the names. Please contact LTX-Credence for the approval of the instrument name and follow the naming schemes suggested in this document.
+/// 
+/// 
+/// @section dr100 Introduction
+/// The instrument drivers in Unison are essentially plug-ins that implement the control of instruments through user APIs and system calls. There are two major categories of drivers:
+///- Generic drivers \n
+/// Each generic driver represents a family of instruments (e.g. digital, VI, DSP, RF, TMU) that have a similar programming model.
+/// These drivers define the procedural API interface for the user. The APIs are generic in the sense that if a certain setup is to be performed on different instruments that support it, the exact same APIs should be used to code it regardless of the fact that it may be executed on different instruments.  \n
+/// There are two subcategories of generic drivers, application and diagnostic. The diagnostic drivers provide a superset of the application APIs, adding other services in support of the diagnostic programs. See the Unison guide for developing diagnostic programs on how to configure a program to act that way and cause the diagnostic generic drivers to be loaded. \n
+/// The generic drivers also include Graphical Debug Tool (GDT) support for the family of instruments they represent. The GDT panels are typically based on the generic application APIs and that makes it possible to code them at the generic driver level and configure them with information (e.g. instrument block diagram and controls) originating from the instrument-specific drivers.
+///
+///- Physical drivers \n
+/// These drivers contain the knowledge of how to control a given instrument and respond to calls originating from application and diagnostic APIs as well as other system calls (e.g. the model interface in support of setup GUI objects).
+///
+/// @image html Drivers1.jpg  
+///
+/// Note that a given instrument may need to support multiple generic interfaces. For example, a digital instrument would support the digital APIs for setting up digital levels, modes, and timing and at the same time VI APIs for PPMU control and perhaps TMU APIs if it has a time-measurement unit. That requires a separate physical driver to interface with the corresponding generic driver (digital, VI, and TMU). 
+///
+/// The calls to the generic drivers are symbol-based, i.e. the driver needs to be loaded prior to the caller and its symbols are made public. Therefore the developers of such drivers need to be careful with the use and naming of non-static global variables 
+///
+/// All calls to the physical drivers are handled through the property management infrastructure. Each generic driver publishes the overall set of features (aka properties) it recognizes. Then each physical driver registers the subset of features it actually supports, which allows the system to provide non-symbolically-linked interfaces to the physical driver. The global symbols of the physical drivers are not explicitly available to callers from the run-time process. 
+///
+/// The following diagram illustrates the information paths from the user to the physical drivers through the Property Manager.
+/// 
+/// @image html Drivers2.jpg  
+/// 
+/// The generic and physical drivers are compiled as shared libraries and loaded prior to loading a test program (application or diagnostic). \n
+/// It is possible to call one driver from another. It must always be done through the property interface in order to prevent library dependencies.
+/// @section dr200 System Infrastructure 
+/// The following system components exist in support of instrument drivers. Some require the drivers to register with them, others don't. Please refer to the online documentation of the corresponding classes and services for details.
+/// @subsection dr210 Unison Driver
+/// All unison drivers need to derive an object from the UTL_DRIVER class. The instantiation is performed by a global function in each driver library which is called by the system at the time the library is opened.
+///
+/// The driver object constructor needs to report the name of the driver and its type (generic or physical). The physical driver constructor has to also register the types of boards (aka hardware types) it supports. A hardware type is an identifier for an instrument or a variation of such that has unique functionality from the user perspective. 
+///
+/// The system uses the virtual methods of the driver class to perform the following transactions with the driver.
+///- Inventory exchange (SetBoardIDs and GetBoardIDs methods) \n
+/// This transaction occurs only for physical drivers. \n
+/// The GetBoardIDs method is intended for the driver to detect its boards and report them to the system. The use of this method is being phased out with the equivalent functionality provided by the configuration drivers. \n
+/// The SetBoardIDs method passes the detected boards to the driver. In simulate mode that's the way for the driver to find out what configuration it needs to simulate. This is also helpful for drivers that need to communicate to other drivers and this way they can find what other resources are available in the system. \n
+/// Both methods return a flag indicating if the driver should be unloaded for a lack of boards or not. All drivers are open by default to be given a chance to detect relevant hardware.
+///
+///- Initialization (Initialize method) \n
+/// The generic drivers need to register in this method the names and IDs of the properties they support. \n
+/// This transaction occurs for physical drivers only if they have not been unloaded for a lack of related hardware. In this method they need to instantiate and register their property objects. They also need to register the resource types they support. A resource type is a term for a group of tester resources (aka channels) with the same functionality. For example, a system board may have sync channel, power channels, I2C bus channels, analog bus channels and a resource type needs to be registered for each type of such resources. Most instruments support a single resource type. The resource types and the names of the resources (channels) that belong to them can be seen in PackageTool. In the case where it makes sense for a single physical driver to support multiple variants of a board which constitute different hardware types, i.e. have different user features, such resources can be handled either with the same or different resource types.
+///
+///- Event processing (ProcessEvent method) \n
+/// This method is called by the system to notify drivers of events such as program load, pin map update, program on-load section start, start of test, end of test, program unload, etc.
+///
+///- Message exchange (BroadcastMessage and ReceiveMessage methods) \n
+/// These methods allow a driver to broadcast a message to all other drivers and receive such messages itself. 
+///
+/// Apart from the object derived from the UTL_DRIVER class, the generic drivers contain also the implementation of user APIs and an object derived from the UTL_GDT_INSTRUMENT class in support of the Graphical Debug Tool (GDT). 
+///
+/// The user APIs are implemented as static methods in a class with a global instance (e.g. VI, RF, DSP, DIGITAL) . The property manager infrastructure is used to pass the arguments to physical drivers and read results back. 
+///
+/// The GDT object responds to virtual methods for passing the instrument status to the GUI and the opposite way. It utilizes primarily the user APIs to accomplish that, but it can also use the property manager interface for parameters that are not exposed to the user through APIs.
+///
+/// The physical drivers consist of the object derived from the UTL_DRIVER class and property objects that will be explained further down. The instrument diagnostics are also executed through the property interface. 
+///
+/// The drivers need to register various artifacts with the system. That is accomplished with methods of the base UTL_DRIVER class for convenience. That class also provides methods for obtaining instances of various manager classes outlined below (property manager, delay manager, resource managed).
+/// @subsection dr220 Driver Manager
+/// This is a singleton of the UTL_DRIVER_MANAGER class. It performs the following functions.
+///- Find and load generic and physical drivers \n
+/// It searches for drivers in the build tree and subsequently in a directory outside the build to allow a 3rd party to develop and install their own drivers.
+///
+///- In order for a driver to be recognized by the Driver Manager, it needs to be located at a specific location and needs to have a global function with a predefined name registering an instance derived from the UTL_DRIVER class. For example, the VI generic driver is located at /ltx/idrivers/vi/apps in the build and the driver for the HDVI instrument is located at /ltx/idrivers/vi/hdvi.
+///
+///- Exchange information with drivers about simulated or detected boards. \n
+///
+///- Broadcast system events (e.g. start of test, end of test, etc.)  to drivers.  \n
+/// @subsection dr230 Resource Manager
+/// The term tester resource is generally used to identify an instrument channel. The tester resource names need to be used in PackageTool to map device pins to tester channels, i.e. to define the pin map for a given adapter board. The following related terms need to be understood because they are frequently used in the driver domain.
+///- Resource type name and ID \n
+/// The resource type represents a group of tester resources from one or multiple slots that belong to the same type of instrument and have identical functionality. For most instruments there a single resource type that encompasses all resources of the tester for that instrument type. The resource type name is typically identical to the instrument name (e.g. HDVI, OVI, VI16, VIS16, HCOVI, AWGMW, DIGHSB, etc.) The system boards usually support multiple resource types (e.g. SDUCBIT, SDUP5V, SDUSYNC, etc.) The resource type ID is an integer number for a quick lookup. It's dynamically allocated at program load depending on the tester configuration.
+///
+///- Hardware type name and ID \n
+/// The hardware type represents a unique feature set from a user perspective. Typically there is one hardware type for each resource type. The deviation of the norm occurs when a new variant of the instrument comes into existence and that variant has a minor but recognizable difference from its predecessor. Again, that is a difference from a user perspective and not a non-functional change to the board. In such a scenario it makes sense both variants to share the majority of the code, but there is still a need to know which resource supports the new feature and which doesn't and that's where the hardware type is helpful (e.g. DIGHSB_BL2 and DIGHSB_BL3 hardware types). The drivers register hardware type names during their construction and obtain integer IDs in return. The IDs are allocated at that time based on the tester configuration. 
+///
+///- Resource instance \n
+/// Since the resource type represents all channels in the system for a given instrument type, the resource instance is an integer number indicating a given channel of that instrument type. For example, the HDVI instrument has 72 channels per board and in a 20-slot tester can have up to 72*20 resource instances. From the instance number alone one cannot infer which slot or instrument is meant.
+///
+///- Instrument slot and board channel \n
+/// All instrument field-replaceable units (FRU) in the system need to be associated with a slot in a crate. In most cases only two crates are used - test head and mainframe rack. The test head itself may contain multiple cages (aka modules or buckets), but from the system software perspective they represent one big crate where the slot numbers start from the beginning of the first cage and end at the end of the last. The slot numbers start from zero and since they are absolute within the crate, the cage number can be inferred from them. For example, a 3-module DiamondX test head has slots from 0 to 95, where each module has 32 slots reserved for it. \n
+/// The board channel is a number representing an instrument channel within a given slot, i.e. the slot cannot be inferred from the board channel. For example, the HDVI instrument has 72 channels per board and the board channel number can vary from 0 to 71. The board channel numbers are typically zero based on DiamondX and Diamond and one-based on the X series testers.
+///
+///- Resource name and ID \n
+/// The resource name and ID identify a given tester channel in the current tester configuration. The resource type, instance, slot, and board channel can be inferred from them. The resource IDs are dynamically allocated at program load depending on the tester configuration. Because of the generic nature of the digital resources their names are plain numbers starting from 0 and spanning slots and cages (e.g. "0", "96", etc.) The names of the rest of the resources contain typically start with the resource type name, then a one-based instance number follows and there can be a suffix if the instrument channel has multiple terminals where it can be switch alternatively. For example, HDVI72, DIGHSB2AP, DIGMW3N.
+///
+/// Consider the following overall example of the resource identification for a 72-channel HDVI board and a 96-channel DPIN96 board.
+/// 
+/// @image html Drivers3.jpg  
+/// 
+/// The resource manager is a singleton of the UTL_RESOURCE_MANAGER class. It provides top-level resource identification services. For example, for a given resource ID all attributes of that resource can be obtained (name, resource type name and ID, hardware type name and ID, instance, slot, board channel, and whether the resource is installed in the system or not. For performance reasons the system operates mostly using the IDs. The resource names are essential for program file load/save as well as the user interface (PackageTool, error messaging, etc.)
+///
+/// To achieve that the physical driver needs to register an object derived from the UTL_RESOURCE_DESCRIPTOR class. Typically only the virtual GetSlotAndChannel method needs to be implemented.
+/// The resource attributes can be obtained from the pin iterator object at each step of the pin/site iteration typically performed in physical drivers.
+/// @subsection dr240 Driver Properties
+/// Generally speaking, the driver property is a parameter that can be passed to a driver or read back from it. A physical driver can be called for such a transaction in the following scenarios.
+///- The user passes parameters through the generic APIs. This is the predominant case.
+///
+///- The user passes parameters through a GUI setup object. The drivers receive such calls via the model interface where the resultant property call is just an event upon which the driver has the action to gather the actual user parameters.
+///
+///-  The driver call is for internal purposes and the passed data does not correspond to user parameters. This can occur from user APIs, the model interface, or the debug tools (e.g. GDT).
+///
+/// Each driver property is implemented as an object indirectly derived from the UTL_PROPERTY class and other high level classes that are intended for handling values of different types. The derived property objects dwell in the physical drivers. The objects need to implement virtual methods such as GetConstraints, Validate, Read, and Write as necessary in order to respond to the above types of transactions. The base property classes perform the following functions.
+///
+///- Maintain optional cache \n
+/// This allows the physical driver to store the last property value and use that instead of reading the hardware back as necessary and to be able to also ignore the redundant commands to the hardware. The base classes support methods for access to the cache and redundancy checking. The property cache supports bus sequences where the cache changes need to be rolled back after a sequence has been recorded and applied later after the sequence has been executed. The physical driver is responsible for updating the cache to keep it synchronized with the state of the instrument. \n
+/// The property cache availability is limited to pin-based and other non-array properties as indicated in the class diagrams further down.
+///
+///- Constraint support \n
+/// The properties allow the developer to report minimum and maximum valid values for use for property value validation and other areas of the system where value limits are required. Constant and variable, i.e. mode-dependent constraints are supported. \n
+/// The constraints are specific to the numerical properties only. The developer can provide a set of valid values for enumerated properties as well. 
+///
+///- Validation of numerical properties \n
+/// Provided property constraints, the property base class can validate the property value and output a uniform error information. The developer can override the base validation method as necessary.
+///- Required methods reminder \n
+/// The base classes have a default implementation for the constraints, read, write, and validate (if applicable) methods which when called (e.g. from generic drivers or model interfaces) remind the developer that such methods have not been implemented. 
+///
+///  The property classes can be classified based on the parameter type the following way.
+///- Boolean (BoolS, BoolM, BoolS1D, BoolS2D, BoolM1D, BoolM2D)
+///- Integer (IntS, IntM, IntS1D, IntS2D, IntM1D, IntM2D)
+///- Unsigned (UnsignedS, UnsignedM, UnsignedS1D, UnsignedS2D, UnsignedM1D, UnsignedM2D)
+///- Float (FloatS, FloatM, FloatS1D, FLoatS2D, FloatM1D, FloatM2D)
+///- Enumerated (EnumS, EnumM, EnumM1D)
+///- String (StringS, StringM, StringS1D, StringS2D, StringM1D, StringM2D)
+///- Structure (UTL_GENERIC_STRUCT)
+///- Fundamental integer (int)
+///- Pin (PinM, PinML)
+///- Anonymous (BasicVar type)
+///
+/// The property classes can be classified based on the cache availability and its organization the following way.
+///- Pin-based M1D \n
+/// The cache has one element for each channel of the instrument. The passed data goes along with pin information and is of an M1D type where there is one M type element for each pin of the transaction, i.e. there is a provision for unique data for each pin and site. This is the predominant type of properties.
+///
+///- Pin-based M2D \n
+/// These properties are intended for reading and writing waveforms where there can be a unique 1D array of values for each pin and site. These properties do not support cache.
+///
+///- Basic, non pin-based for S and M types of data \n
+/// The cache matches the type of the passed value. The calls to these properties do not go along with any pin information and due to that the system writes such data to all subscribing drivers and in the event of a read, it reads it from the first subscribing driver it finds. All drivers are obligated to implement such properties. There is a very limited use for them (e.g. a timeout value, VI measure method).
+///
+///- Basic, non pin-based without cache \n
+/// These are the rest of the non pin-based properties for arrays, pin, and BasicVar values.
+///
+/// The following diagrams illustrate the base property classes for use in drivers. The highlighted property types are most frequently used.
+/// 
+/// @image html Drivers4.jpg  
+/// 
+/// @image html Drivers5.jpg  
+///
+/// The driver developer needs to derive property objects from the above leaf classes and implement the virtual constraints, validate, read, and write methods as necessary. The development kit includes driver templates where the applicable property classes have been stubbed in. The properties have a description parameter passed in at construction time which indicates if the property will not use cache and it doesn't support certain methods (e.g. Validate, Write, Read).
+///
+/// The properties need to be registered with the system. They are registered by name and ID by the generic drivers in which the property IDs need to be unique within each generic driver. The property IDs for the generic drivers supplied by the system are defined in support header files available to 3rd party developers (e.g. UTLVISupport.h, UTLCbitSupport.h, UTLDspSupport.h). 
+///
+/// The physical drivers need to instantiate and register property objects during their own initialization. The connection between the property calls in the generic drivers or elsewhere and the actual property objects in the physical drivers is established at run time through the property IDs. 
+///
+/// Property instantiation and registration examples can be found further in this document.
+/// @subsection dr250 Property Manager
+/// There is one instance of the UTL_PROPERTY_MANAGER class for each generic driver and all the communication to the physical drivers complying with the property interface established by that generic driver goes through the corresponding property manager. It performs the following functions.
+///- Register hardware types \n
+/// A hardware type is an identifier for an instrument or a variation of such that has unique functionality from the user perspective. Only the physical drivers register such hardware types and that's done by name. It must happen in the driver constructor using the UTL_DRIVER::RegisterHardwareType method of the driver base class. \n
+/// As it can be seen further down, each tester channel is associated with a hardware type which allows the Property manager to determine which driver should receive a given property call based on the pin information that may go along with it.
+///
+///- Register properties\n
+/// The generic driver needs to register the property name, ID and attributes at first through the UTL_DRIVER::RegisterPropertyName method. That's done in its Initialize method as we will see later.\n
+/// The physical driver needs to register an instance of a class of the UTL_PROPERTY base for each property it supports. That's done in its Initialize method using the UTL_DRIVER::RegisterProperty method.
+///
+///- Provide APIs for generic drivers to call physical ones and for physical drivers to call each other and for a physical driver to cal itself. Such methods are WriteProperty, ReadProperty, ValidateProperty, GetProperty, GetPropertyConstraints. \n
+/// WriteProperty executes the Validate method of the property (if available) and then the Write method. If the latter is also not available, the value will be stored in the property cache if that's available. In the case of a valid Write method, it's its responsibility to update the cache. \n
+/// The ReadProperty method executes the Read method of the property and no validation is performed. \n
+/// The GetProperty method will retrieve the value from the cache if available; otherwise it will call the Read method of the property. \n
+/// There are many overloaded prototypes of these methods in support of the different value types. For pin-based properties pins are passed along with the value which lets the property manager send the call only to physical drivers that have registered the hardware types used in the mapping for those pins. 
+/// 
+/// There are two flavors of property manager methods that use pins. One that accepts the PinML type and is intended for calls coming from the user APIs, and another that accepts the utl_IPinML type which is the same type the property methods see. The utl_IPinML versions of the property manager APIs are intended for a driver to call another when pins in the utl_IPinML form are available. \n
+/// The PinML type represents a pin group as defined in PackageTool or created on the fly. It contains an instrument resource (channel) for each pin and site. 
+///
+/// The utl_IPinML type represents the combination of a PinML object and a filter to apply for iteration purposes. The property manager constructs a utl_IPinML object for each driver that needs to be called for a given PinML such that the property methods can iterate through the pin group and the associated value and see only the pins, sites, resources, and value elements the given driver is responsible for.
+///
+/// The property manager calls the drivers serially. The passed value is not filtered and it's important for the property Read method to modify only the elements of that value pertaining to the resources of the given driver.
+/// 
+/// The following diagram illustrates the transformation of the pin information from the user domain to the physical driver properties. OVInn and HCOVInn are identifier for channels of the OVI and HCOVI instruments. \n
+/// Iteration examples can be found further in the document.
+/// 
+/// @image html Drivers6.jpg  
+///
+/// @subsection dr260 Stored States Manager
+/// The stored states manager is a singleton of the UTL_STORED_STATES_MANAGER class that records deferred property cache updates. It's used by the base property classes that support cache to report each new value being stored into the cache. During bus sequence recording this manager collects all property cache updates and removes the redundancies. Then at bus sequence execution time it executes the cache updates in order to keep the property cache synchronized with the hardware. The infrastructure allows the driver developer to create a property class for the management of a unique type of cache that is not supported by the system out of the box. It can report its changes to the stored states manager using objects of the UTL_CACHE_UPDATE base.
+/// @subsection dr270 Delay Manager
+/// The delay manager singleton (UTL_DELAY_MANAGER) provides services for executing and queuing delays. In general, setup properties that require a settling delay before the user can see the effect of their execution should queue a delay with the QueueSystemDelay method. The delay manager accumulates these delays from all setup statements and the generic drivers perform a call prior to executing action statements (Start, Measure, Execute, Gate) to wait for the remainder of the accumulated system delay. If the user calls the API for immediate delay, it will wait for the accumulated system delay to expire first. This ensures that the DUT settling has started before the user delay is executed.
+///
+/// The delay manager also ensures that if a bus sequence is being recorded, the delays are transformed into post and wait sequencer op-codes in order to take effect at the time the sequence is executed.
+///
+/// The purpose of the queued system delays is to help mitigate the compatibility issues when porting programs to different instruments and tester platforms. It's not a 100% solution since the settling can vary from channel to channel, depend on the load differently, can't be always optimum and it's not acceptable (for performance reasons) to assume a worse-case scenario. \n
+///
+/// The following setting statements require settling delays to be queued by the physical driver.
+///- Connect/disconnect involving a relay \n
+/// The connect and release times are usually different and typical values should be used.
+///
+///- Sampling/pattern clock settling \n
+/// If the clock settling is linear, it's recommended to queue a delay only for the delta from the previous value. A typical value should be used.
+///
+///- Force voltage \n
+/// It's recommended to queue a settling delay for VI instruments in force-voltage mode assuming open clamps and no load and let the user add a delay to accounting for the load effects. It's recommended to characterize the settling time from zero to various output voltages within 1% of the target value and derive proportional and offset factors (T = A* |Vnew - Vold| + B) in relation with the output voltage change. These factors typically depend on the force V and measure I ranges as well as on the compensation settings. Such delays should be posted only if the instrument is gated on or is being gated on or off. A 10us-accuracy is acceptable. We are not recommending queuing delays in force current mode since these largely depend on the load.
+///
+/// There are TIME.* built-in functions to enable and disable the queuing of system delays. They have a direct effect on the delay manager. The delays are enabled by default.\n
+/// The delay manager provides a method to retrieve the last queued delay which can be used in unit tests (EUT) to check out the delays queued in various scenarios by the driver.
+/// @subsection dr280 Waveform Manager
+/// There are two singletons of the waveform manager class (UTL_WAVEFORM_MANAGER) that manage generic waveform information for DSP and VI instruments such as waveform type (arbitrary, sine, ramp), number of samples, sample rate, filter frequency, range, etc. This information is fed to the manager by the generic DSP and VI drivers and is accessible to the physical drivers.
+/// @subsection dr290 RF Setup Manager
+/// The RF setup manager is a singleton of the UTL_RF_SETUP_MANAGER class that manages RF setup information such as mode and attributes for each RF pin that is part of a given setup. This manager is fed with information by the generic RF driver similar to the waveform managers. The need for this infrastructure is driven by the use of shared resources in the RF instrumentation. These can be RF synthesizers, AWG, and digitizer instruments, which need to be allocated on a per RF setup basis. This information is accessible from the physical drivers.
+/// @subsection dr2A0 Graphical Debug Tool Support
+/// The physical drivers are required to implement panels for the Graphical Debug Tool (GDT). This consists of two parts -  an XML file with the instrument diagram including the GUI controls layout and an object derived from the UTL_GDT_INSTRUMENT class to interact with the tool. \n
+/// The diagram file can be developed with the off-line gdtedit tool. It may consist of one or multiple tabs. The tool allows the developer to draw graphical symbols using primitives and place GUI controls such as pull-down and edit boxes, check boxes, clickable relays, etc. All artifacts that will change content or attributes at run time need to be named. See the gdtedit tool documentation for details.
+///
+/// The UTL_GDT_INSTRUMENT class has virtual methods for derived classes to implement in order to get control when the GUI needs to be updated from the hardware (GetProperties), when the user has changed GUI content which may require related diagram artifacts to be updated in accordance (CheckProperties), when the hardware needs to be updated from the GUI (ApplyProperties), and when an action button from the diagram is pressed (DoOperation).
+///
+/// The derived class would typically use the generic user APIs to get and set properties to the physical driver, but it's also possible to use the property manager interface to access properties for which there are no user APIs. The UTL_GDT_INSTRUMENT class provides methods for the derived class to set and get GUI properties. The properties need to be registered at construction time and their names must match the names of the corresponding controls in the XML diagram.
+///
+/// This setup allows the code of the derived class to be fairly independent of the specific instrument. The base class provides a method to determine if a given control object is available in the XML and that lets the derived class execute related calls to the driver and the GUI only if the that functionality is present. Each generic driver includes such a derived class which physical drivers can inherit from and register with the system in their Initialize method. That reduces the GDT support development to the creation of the XML file with the gdtedit tool and the registration of such a class, relying on the implementation in the generic driver. The only code customization the physical driver needs to do is load valid values for the enumerated pull-down controls which are specific to the instrument.
+///
+/// The system requires a separate instance derived from UTL_GDT_INSTRUMENT to be registered for each hardware type. If a driver supports multiple hardware types, that allows it to have a different diagram for each hardware type. \n
+/// The driver templates provided by the driver development kit include superset diagrams which can be used for a starting point and be pared down to the features supported by the given instrument. 
+///
+/// If the panel needs to differ a lot from the generic implementation in the generic driver, nothing prevents the physical driver from creating its own derived class and XML file.
+///
+/// Examples of GDT support code can be found further in this document.
+/// @subsection dr2B0 Infrastructure summary
+/// The following class diagram illustrates the generic driver (VI) content and relationship with infrastructure components. 
+/// 
+/// @image html Drivers7.jpg  
+///
+/// The following class diagram illustrates the physical driver content and relationship with infrastructure components for a fictitious VI instrument called PPS. 
+/// 
+/// @image html Drivers8.jpg  
+/// 
+/// @section dr300 Generic Driver
+/// As mentioned before, the generic drivers are built as shared libraries. They are opened at run time before the physical drivers and their symbols are made available to all libraries opened after that, including application ones.
+/// From a source file perspective the generic driver consists of the following files:
+///- A header file for inclusion in user programs (e.g. VI.h)
+/// It defines the user APIs, enumerations, and the class that contains the APIs. The build system ensures it's installed where it can be accessed by applications.
+///
+///- One or more driver source files (e.g. VI.cpp, VIGDT.cpp) \n
+/// They contain the implementation of a class derived from UTL_DRIVER, the class containing the user APIs, and a class derived from UTL_GDT_INSTRUMENT.
+///
+///- A superset XML GDT diagram (e.g. VI.xml) \n
+/// The class derived from UTL_GDT_INSTRUMENT is implemented based on that. It should be used as a starting point for the GDT XMLs that go with the physical drivers.
+///
+///- A header file for inclusion in physical drivers (e.g. VISupport.h) \n
+/// This file contains the property ID definitions and structures for passing to physical drivers. It needs to be located where it can be accessible from related physical drivers during the build.
+///
+/// Please refer to the provided templates and the file tree documentation for the exact locations of these files.
+/// @subsection dr310 Driver Class Construction, Initialization, and Instantiation
+/// Consider the following example of a driver class as part of a generic driver.
+///
+/// @code
+/// // VI.cpp
+/// 
+/// // Include the driver infrastructure definitions:
+/// #include "UnisonDriver.h"
+/// #include "target_name.h"
+/// 
+/// // Global pointers for access to infrastructure managers:
+/// static UTL_PROPERTY_MANAGER* VIPropertyManager;
+/// static UTL_DELAY_MANAGER*    VIDelayManager = 
+///        	UTL_DELAY_MANAGER::GetDelayManager();
+/// 
+/// // The driver class:
+/// class VI_DRIVER : public UTL_DRIVER
+/// {
+/// public:
+///        VI_DRIVER (): 
+///        	UTL_DRIVER ("vi", BUILD_ID, UTL_DRIVER_TYPE_GENERIC_APPS) {}
+///        void Initialize(UTL_DRIVER_MODE driver_mode, bool hwInstalled);
+/// };
+/// 
+/// void VI_DRIVER::Initialize (UTL_DRIVER_MODE driver_mode, bool hwInstalled)
+/// {
+/// 	if (!hwInstalled) return;
+///        
+///        // Register property names
+///        RegisterPropertyName (VI_PR_FORCEV_SETUP, "Force V setup",   				"", UTL_PROPERTY_TYPE_EXTERNAL, 
+///        	UTL_PROPERTY_VALUE_STRUCT_GENERIC_PINML);
+///        RegisterPropertyName (VI_PR_HS_CONNECT_MODE, "High Sense Connect Mode",			"",    UTL_PROPERTY_TYPE_EXTERNAL, UTL_PROPERTY_VALUE_ENUM_PM1D);
+///        RegisterPropertyName (VI_PR_VFORCE, "Force V",				
+///        	"V",   UTL_PROPERTY_TYPE_EXTERNAL,UTL_PROPERTY_VALUE_FLOAT_PM1D);
+///        RegisterPropertyName (VI_PR_VFORCE_RANGE, "Force V Range",		
+///        	"V",   UTL_PROPERTY_TYPE_EXTERNAL, UTL_PROPERTY_VALUE_FLOAT_PM1D, 
+///        	PINTYPE_VOLTAGE);
+///        RegisterPropertyName (VI_PR_MEASURE_IRANGE, "Measure I Range",			"A",   UTL_PROPERTY_TYPE_EXTERNAL,UTL_PROPERTY_VALUE_FLOAT_PM1D);
+/// 	...
+///        
+///        // Grab a pointer to the property manager for access from user APIs:    
+///        VIPropertyManager = GetPropertyManager();
+/// }
+/// 
+/// // A global pointer for access to driver base class methods as needed:
+/// VI_DRIVER* VIDriver;
+/// 
+/// // The driver instantiation function:
+/// extern "C" UTL_DRIVER* get_vi_driver_instance()
+/// {
+///        VIDriver = new VI_DRIVER();
+///        return VIDriver;
+/// }
+/// @endcode
+///
+/// As it can be seen in the above example, the driver class for a generic driver needs to have only a constructor and the Initialize method implemented. The constructor needs to pass the driver name, the build ID and the driver type to the base class. The name needs to be unique among the generic drivers. The build ID is provided by the header files so that the binary of the driver can have a notion of the system build it was compiled against. The driver manager provides a service to find a driver based on a build ID 
+///
+/// The Initialize method registers the properties by specifying ID, name, units, property type, and an optional pin type constraint. The ID needs to be unique within the generic driver. The property type has to do with whether the property manager should report an error if the physical driver being addressed has no such property (e.g. UTL_PROPERTY_TYPE_EXTERNAL) or it should ignore that and proceed to the next driver (e.g. UTL_PROPERTY_TYPE_INTERNAL). This mechanism allows new properties and APIs to be added without having to update older drivers to report an error for unsupported features.
+/// 
+/// The pin type constraint (e.g. PINTYPE_VOLTAGE, PINTYPE_CURRENT or other digital level constraints) instructs the Validate method of the numerical pin-based property base classes to account for min/max user constraints from the pin type object. The user can define such constraints in PackageTool and this way he can impose limits to the values that are allowed for the corresponding pins or declare their intention of ganging VI pins for a higher current or voltage output. The following screenshot shows the pin type editor in PackageTool.
+/// 
+/// @image html Drivers9.jpg  
+///
+/// The driver Initialize method can also retrieve and store pointers to various system managers (property, delay, etc.) for a quick access as needed. 
+///
+/// The last segment in the code example shows the instantiation of the driver class. The name of the method is important - "get_<driver name>_driver_instance" - where the driver name has to match the name of the directory where the driver library is located.
+/// @subsection dr320 User API Class
+/// As mentioned before, the user APIs implemented in the generic driver must be encapsulated in a class that needs to reside in the UTL name space. They should be defined as static for performance reasons and the class should not include member variables. Consider the following example API header file.
+///
+/// @code
+/// // VI.h
+/// #pragma once
+/// 
+/// namespace UTL {
+/// 	
+/// // Enum definition:
+/// enum VI_GATE_STATE
+/// {
+/// 	VI_GATE_ON,                
+/// 	VI_GATE_OFF_LOZ,           
+///        VI_GATE_OFF_HIZ            
+/// };
+/// typedef EnumS<VI_GATE_STATE>		VIGateStateS;
+/// typedef EnumM<VI_GATE_STATE>		VIGateStateM;
+/// typedef EnumM1D<VI_GATE_STATE>	VIGateStateM1D;
+/// 
+/// // API class:
+/// class UTL_VI
+/// {
+///        static void Gate (const PinML& Pins, const VIGateStateM& State);
+///        static void Gate (const PinML& Pins, const VIGateStateM1D& State);
+///        
+///        static void ForceV (const PinML& Pins, const FloatM& Vforce, 
+///        	const FloatM& Vrange);
+///        static void ForceV (const PinML& Pins, const FloatM1D& Vforce, 
+///        	const FloatM1D& Vrange);
+///     
+///        static FloatM   GetForceV (const PinM& Pin);
+///        static FloatM1D GetForceV (const PinML& Pins);
+///     
+///        static void MeasureVAverage (const PinM& Pin, FloatM& Result, 
+///        	const FloatM& SimulatedValue);
+/// 	static void MeasureVAverage (const PinML& Pins, FloatM1D& Result, 
+///        	const FloatM& SimulatedValue);
+///        static void MeasureVAverage (const PinML& Pins, FloatM1D& Result, 
+///        	const FloatM1D& SimulatedValue);
+/// 	...
+/// };
+/// 
+/// // Global instance of the class:
+/// extern  UTL_VI VI; 
+/// 
+/// }   // namespace UTL
+/// @endcode
+/// 
+/// The enumerated types need to be defined as fundamental C types and then S, M, and M1D structured variable types need to be provided as shown above.
+/// The following requirements apply.
+///- The API class, its global instance, and the support enumerations must be defined in the UTL name space.
+///
+///- The developer must adhere to the capitalization and "const" standard in the example.
+///
+///- Only structured variable types should be used in user APIs.
+///
+///- For each API pin-based API signatures accepting M and M1D types should be provided where all non-pin arguments are either of M or M1D types. The M types accept fundamental C/C++, S, and M values. The M1D types accept only M1D values. 
+///
+///- It's acceptable to support only S types for enumerations in setup APIs, but the corresponding Get API must support an M1D return value.
+///
+///- For each pin-based API that returns a value, a prototype that handles a single pin (PinM) and another for a pin list (PinML) should be provided.
+///
+///- A structure-based property should be used when multiple arguments (in addition to pins) need to be passed down to the physical drivers. This allows the drivers to see all arguments at the same time for validation purposes and performance reasons.
+///
+///- The purpose of the Get APIs is to obtain setup values back and they should not be used for reading results. As such they should return to an Lvalue and should not have a simulated value argument.
+///
+///- The APIs that return results from hardware (e.g. Read, Measure) should return a value through the argument list and take a non-optional simulated value as the last argument.
+///
+///- No inline implementations should exist in the API header file for compilation performance reasons. 
+///
+///- The user API header file should include doxygen-style documentation which is used to compose online user manuals. This is not shown in the example for simplicity and is explained separately.
+///
+/// Following is an example of user API implementation matching the API definitions above.
+/// @code
+/// // VI.cpp continued
+/// 
+/// // Property ID and structure definitions: 
+/// #include "UTLVISupport.h"
+/// 
+/// // Global API class instance:
+/// UTL_VI VI;
+/// 
+/// // Gate APIs:
+/// void UTL_VI::Gate (const PinML& pins, const VIGateStateM& state)
+/// {
+///     VIGateStateM1D stateM1D (pins.GetNumPins(), state);
+///     Gate (pins, stateM1D);
+/// }
+/// 
+/// void UTL_VI::Gate (const PinML& pins, const VIGateStateM1D& state)
+/// {
+///     IDRIVER_TRACE();
+/// 
+///     // Wait for system delays:
+///     VIDelayManager->WaitForSystem();  
+/// 
+///     VIPropertyManager->WriteProperty (VI_PR_GATE_STATE, pins, state);
+/// }
+/// 
+/// void UTL_VI::ForceV (const PinML& pins, const FloatM& voltage, 
+///        	const FloatM& range)
+/// {
+///     int num_pins = pins.GetNumPins();
+///     FloatM1D voltageM1D (num_pins, voltage);
+///     FloatM1D rangeM1D   (num_pins, range); 
+///     ForceV (pins, voltageM1D, rangeM1D);
+/// }
+/// 
+/// void UTL_VI::ForceV (const PinML& pins, const FloatM1D& voltage, const 
+///        	FloatM1D& range)
+/// {
+///     IDRIVER_TRACE();
+/// 
+///     VIPropertyManager->WriteProperty (VI_PR_FORCEV_SETUP, pins,  
+///        	UTL_VI_FORCEV_SETUP_STRUCT (UTL_VI_FORCEV_WITH_RANGE_TASK, 
+///        	voltage, range, UTL_VOID));
+/// }
+/// 
+/// FloatM UTL_VI::GetForceV (const PinM& pin)
+/// {
+///     IDRIVER_TRACE();
+/// 
+///     FloatM1D forceM1D(1);
+///     VIPropertyManager->GetProperty (VI_PR_VFORCE, pin, forceM1D);
+///     return forceM1D[0];
+/// }
+/// 
+/// FloatM1D UTL_VI::GetForceV (const PinML& pins)
+/// {
+///     DRIVER_TRACE();
+///     FloatM1D forceM1D (pins.GetNumPins());
+///     VIPropertyManager->GetProperty(VI_PR_VFORCE,  pins, forceM1D);
+///     return forceM1D;
+/// }
+/// 
+/// void UTL_VI::MeasureVAverage (const PinM& pin, FloatM& Results, 
+/// 	const FloatM& simValue)
+/// {
+///     FloatM1D sim_arr    (1, simValue);
+///     FloatM1D ResultsM1D (1);	
+///     MeasureVAverage (pin, ResultsM1D, sim_arr);
+///     Results = ResultsM1D[0];
+/// }
+/// 
+/// void UTL_VI::MeasureVAverage (const PinML& pins, FloatM1D& Results, 
+/// 	const FloatM& simValue)
+/// {
+///     FloatM1D sim_arr (pins.GetNumPins(), simValue);
+///     MeasureVAverage (pins, Results, sim_arr);
+/// }
+/// 
+/// void UTL_VI::MeasureVAverage (const PinML& pins, FloatM1D& Results, 
+/// 	const FloatM1D& simValue)
+/// {
+///     IDRIVER_TRACE();
+/// 
+///     // Clear measurement FIFO. This is another VI statement.
+///     ClearMeasurements (pins);
+/// 
+///     // Resize result array if not sized:
+///     if (Results.GetSize(1) == 0)
+///         Results.Resize(pins.GetNumPins());	
+/// 
+///     // Wait for system delays:
+///     VIDelayManager->WaitForSystem();
+///     
+/// 	// Start the measurement:
+///     VIPropertyManager->WriteProperty (VI_PR_MEASURE_SETUP, pins, 
+///         UTL_VI_MEASURE_SETUP_STRUCT(UTL_VI_MEASURE_VAVERAGE_TASK));
+/// 
+///     // Read the results:
+///     VIPropertyManager->ReadProperty (VI_PR_READ_MEASURE_AVERAGE, pins, 
+///                                      Results, simValue);
+///     // Set the result units if known:
+///     Results.SetUnits("V"); 
+/// }
+/// @endcode
+/// 
+/// The following key points can be observed in the above examples.
+///- Typically, only one of the signatures of a given API has calls to the property manager. The others simply promote lower aggregate types to higher ones and call another signature of the same API. 
+///
+///- The signature that makes the call to the physical driver has to have the IDRIVER_TRACE macro in the beginning. That allows the system to collect profiling information and perform other services at the beginning and the end of the API since it utilizes an object that is destructed automatically upon the return from the API.
+///
+///- The delay manager is called to wait for the accumulated system delays before actions (Start, Measure, Execute, Gate, etc.) to ensure the setup has completed settling. The system delays are posted by the physical drivers since they are instrument-specific.
+///
+///- The statements that return execution results (unlike the Get statements) must obtain the results from the physical drivers through non-structure properties even if they need to return a structure to the user. The corresponding ReadProperty methods of the property manager require a simulated value to be passed in. If that value is different than UTL_VOID, the property manager assigns it directly to the result and it does not call the physical driver in simulate mode. If UTL_VOID is passed in, the Read call of the property will be made and the driver may need to account for the fact that it may be called in simulate mode (e.g. return a zero).
+///
+///- If the units of the result can be inferred from the API, they should be set by the generic driver for a proper display in debug tools. 
+///
+///- No error checking is performed in the generic drivers. That is handled in the physical drivers since it can be instrument-specific.
+///
+/// Following is an example of the support header file (VI.Support.h) where the property IDs and structures are defined.
+/// @code
+/// // VISupport.h
+/// 
+/// #pragma once
+/// 
+/// // VI property IDs:
+/// enum VI_PR
+/// {
+///     VI_PR_GATE_STATE,
+///     VI_PR_FORCEV_SETUP,
+///     VI_PR_MEASURE_SETUP,
+///     VI_PR_VFORCE,
+///     VI_PR_READ_MEASURE_AVERAGE,
+///     ...
+/// };
+/// 
+/// // Task list for the Force V setup structure:
+/// enum UTL_VI_FORCEV_SETUP_TASK
+/// {
+///     UTL_VI_FORCEV_TASK,
+///     UTL_VI_FORCEV_WITH_RANGE_TASK,
+///     UTL_VI_FORCEV_WITH_CLAMPS_TASK,
+///     UTL_VI_SET_ICLAMPS_TASK
+/// };
+/// 
+/// // Force V setup structure:
+/// struct UTL_VI_FORCEV_SETUP_STRUCT: public UTL_GENERIC_STRUCT
+/// {
+///     UTL_VI_FORCEV_SETUP_TASK Task;
+///     const FloatM1D& Vforce; 
+///     const FloatM1D& Vrange;
+///     const FloatM1D& Iclampmax;
+///     const FloatM1D& Iclampmin;
+///     BoolM1D& ReturnClampsProgrammed;    
+/// 
+///     // A flag indicating if the structure is passed down by Levels or 
+///     // Pin Type objects as opposed to a VI.* APIs.
+///     const bool IsCalledFromMclExecutive;
+/// 
+///     // Constructor for UTL_VI_FORCEV_TASK and UTL_VI_FORCEV_WITH_RANGE_TASK:
+///     UTL_VI_FORCEV_SETUP_STRUCT (UTL_VI_FORCEV_SETUP_TASK task,
+///                                 const FloatM1D& vforce, 
+///                                 const FloatM1D& vrange,
+///                                 BoolM1D& returnClampsProgrammed,
+///                                 bool isCalledFromMclExecutive = false):
+///         Task(task), Vforce(vforce), Vrange(vrange), Iclampmax(UTL_VOID),
+///         Iclampmin(UTL_VOID), ReturnClampsProgrammed(returnClampsProgrammed),
+///         IsCalledFromMclExecutive(isCalledFromMclExecutive) {}
+/// 
+///     // Constructor for UTL_VI_FORCEV_WITH_CLAMPS_TASK and 
+///     // UTL_VI_SET_ICLAMPS_TASK
+///     UTL_VI_FORCEV_SETUP_STRUCT (UTL_VI_FORCEV_SETUP_TASK task,
+/// 					  const FloatM1D& vforce, 
+///                                 const FloatM1D& vrange,
+/// 					  const FloatM1D& iclampmax, 
+///                                 const FloatM1D& iclampmin,
+///                                 BoolM1D& returnClampsProgrammed,
+///                                 bool isCalledFromMclExecutive = false):
+///         Task(task), Vforce(vforce), Vrange(vrange), Iclampmax(iclampmax),
+///         Iclampmin(iclampmin), ReturnClampsProgrammed(returnClampsProgrammed),
+///         IsCalledFromMclExecutive(isCalledFromMclExecutive) {}
+/// };
+/// 
+/// // Task list for VI_MEASURE_SETUP structure:
+/// enum UTL_VI_MEASURE_SETUP_TASK
+/// {
+///     UTL_VI_MEASURE_START_TASK,
+///     UTL_VI_MEASURE_VAVERAGE_TASK,
+///     ...
+/// };
+/// 
+/// 
+/// // measure setup structure:
+/// struct UTL_VI_MEASURE_SETUP_STRUCT: public UTL_GENERIC_STRUCT
+/// {
+///     UTL_VI_MEASURE_SETUP_TASK Task;
+///     const VIMeasureTypeS& MeasType; 
+///     const VIMeasureModeM1D& MeasMode;
+///     const FloatM1D& Range;
+///     const UnsignedM1D& Samples;
+///     const FloatM1D& Delay;	
+///     const PinML& RefPins;
+///     const VIFilterTypeS& FilterType;
+///     const FloatM1D& FilterFrequency;	  
+///     const bool IsCalledFromMclExecutive;
+///     const UnsignedM1D& SamplesAverageCount;
+/// 
+///     //Constructor for the VI.Measure* statements:
+///     UTL_VI_MEASURE_SETUP_STRUCT (UTL_VI_MEASURE_SETUP_TASK task):
+/// 		Task(task),
+/// 		MeasType(UTL_VOID),
+/// 		MeasMode(UTL_VOID),
+/// 		Range(UTL_VOID),
+/// 		Samples(UTL_VOID),
+/// 		Delay(UTL_VOID),
+/// 		RefPins(UTL_VOID),
+/// 		FilterType(UTL_VOID),
+/// 		FilterFrequency(UTL_VOID),
+/// 		IsCalledFromMclExecutive(false),
+/// 		SamplesAverageCount(UTL_VOID) {}
+/// 
+///     //Constructor for a VI.StartMeasure statement:
+///     UTL_VI_MEASURE_SETUP_STRUCT (UTL_VI_MEASURE_SETUP_TASK task,
+/// 		const VIMeasureTypeS& measType,
+/// 		const VIMeasureModeM1D& measMode,
+/// 		const FloatM1D& range,
+/// 		const UnsignedM1D& samples,
+/// 		const FloatM1D& delay,
+/// 		const UnsignedM1D& samplesAverageCount):
+/// 		Task(task),
+/// 		MeasType(measType),
+/// 		MeasMode(measMode),
+/// 		Range(range),
+/// 		Samples(samples),
+/// 		Delay(delay),
+/// 		RefPins(UTL_VOID),
+/// 		FilterType(UTL_VOID),
+/// 		FilterFrequency(UTL_VOID),
+/// 		IsCalledFromMclExecutive(false),
+/// 		SamplesAverageCount(samplesAverageCount) {}
+///     ...
+/// };
+/// @endcode
+/// 
+/// 
+/// The following key points can be observed in the above examples.
+///- The support header file (VISupport.h) is separate from the user include file (VI.h) in order to speed up the compilation of user programs.
+///
+///- All definitions must be in the UTL name space. 
+///
+///- Once released, the property IDs should not be changed, otherwise 3rd party drivers will be forced to recompile. Property IDs can only be added at the end of the enumeration type.
+///
+///- The properties that accept a structure for a value will take a structure derived from the UTL_GENERIC_STRUCT class. Each of these structures is typically used for a number of APIs and has a member that indicates which task the physical driver should perform on the data passed with it.
+///
+///- The structures have multiple constructors for use with various APIs in the generic driver.
+/// @subsection dr330 GDT Class 
+/// Before we discuss what is necessary in order to implement a GDT panel, let's take a look at the tool itself. It has tool bar and tab areas. The toolbar provides the following:
+///- Ability to create or select a debug setup as a collection of panels. Those can be chosen by pins or from a list of system instruments (e.g. bus sequencer, DUT site bus, GPIB bus, etc.)
+///
+///- Numerical precision selection
+///
+///- Applying changes to instruments on demand or as soon as a control is toggled (e.g. immediate mode)
+///
+///- Sequencing through pins and sites (<, >, <<,>>)
+/// 
+/// @image html Drivers10.jpg  
+///
+/// The tab area contains a spreadsheet tab that shows all controls in a spreadsheet form and one or more diagram tabs where the controls are arranged around an instrument diagram. Diagrams for only one pin/site or a system instrument are available in the tab area at a time.
+///
+/// The tool handles the spreadsheet view automatically and there is no extra effort to support it from a developer's perspective.
+///
+/// @image html Drivers11.jpg  
+/// 
+/// The diagram development is done with the gdtedit program which outputs an XML file. The typical model is such that the code that makes the diagram work (a class derived from UTL_GDT_INSTRUMENT) is generic and as such it's part of the generic driver. There is a superset XML file that goes with every generic driver which physical driver developers can use to derive instrument-specific diagrams from as long as they don't need to add new controls.
+///
+/// The following diagram outlines the virtual methods and GDT class relationship.
+/// 
+/// @image html Drivers12.jpg  
+///
+/// The UTL_VI_GDT_INSTRUMENT class is to be implemented in the generic driver and MY_VI_GDT_INSTRUMENT class is to be implemented in the physical driver. The latter needs to implement only the InitializeSpecific method where one or more XML diagram files must be registered and the enumerated values for pull-down controls must be defined.
+///
+/// The following example shows the definition of the GDT class and properties in the generic driver. It's located in the support header file since it's intended to be shared with the physical drivers.
+/// @code
+/// // VISupport.h continued
+/// 
+/// class UTL_VI_GDT_Instrument: public UTL_GDT_INSTRUMENT
+/// {
+/// public:
+///     UTL_VI_GDT_Instrument (int hw_type): 
+///        	UTL_GDT_INSTRUMENT ("vi", hw_type) {}
+/// 
+///     int	Initialize		();
+///     void	GetProperties	(const PinML& pins);
+///     void	CheckProperties	(const PinM&  pin);
+///     void	ApplyProperties	(const PinM&  pin);
+///     void	DoOperation		(const PinML& pins, int operation);
+/// 
+///     virtual	void 	InitializeSpecific ();
+/// };
+/// 
+/// // Enumeration for generic GDT properties:
+/// enum VI_GDT_PR
+/// {
+///     VI_GDT_PR_VFORCE,
+///     VI_GDT_PR_VFORCE_RANGE,
+///     VI_GDT_PR_VFORCE_RELAY,
+///     VI_GDT_PR_GATE_STATE,
+///     VI_GDT_PR_MEASURE_VALUE,	
+///     ...
+/// };
+/// 
+/// // Enumeration for GDT operations (diagram buttons):
+/// enum VI_GDT_OP
+/// {
+///     VI_GDT_OP_INITIALIZE,
+///     VI_GDT_OP_READ_ALARMS,
+///     VI_GDT_OP_MEASURE,
+///     VI_GDT_OP_MEASURE_READ_AVE,
+///     ...
+/// };
+/// 
+/// // Enumeration for multiple panels (tabs):
+/// enum VI_GDT_PANEL
+/// {
+///     VI_GDT_PANEL_MAIN,
+///     VI_GDT_PANEL_SECONDARY
+/// };
+/// @endcode
+/// 
+/// As mentioned previously, one or multiple diagrams (panels in the above example) can be supported per hardware type. The diagrams are shown as independent tabs in the GDT. The names of the controls must be unique across all panels for a given hardware type - the UTL_GDT_INSTRUMENT class treats the collection of controls of all such panels as a whole.
+///
+/// The example shows enumerated IDs for the controls (aka GDT properties), operations (aka buttons), and panels. This is for performance reasons when addressing these GUI artifacts.
+///
+/// Following is an example of the VI_GDT_INSTRUMENT::Initialize method where the properties and operations should be registered. 
+/// @code
+/// // VIGDT.cpp
+/// #include "Unison.h"
+/// #include "UnisonDriver.h"
+/// #include "UTLViSupport.h"		
+/// 
+/// int UTL_VI_GDT_Instrument::Initialize()
+/// {
+///     // Register properties (controls):
+///     RegisterProperty (VI_GDT_PR_VFORCE,						  
+///         new UTL_GDT_PROPERTY ("Vforce", GDT_PROPERTY_TYPE_FLOAT, 
+///                               "V", true, "Voltage value to force"));
+///     RegisterProperty (VI_GDT_PR_VFORCE_RANGE,					
+///         new UTL_GDT_PROPERTY ("Vforce Range", GDT_PROPERTY_TYPE_FLOAT, 
+///                               "V", true, "Voltage force range to use"));
+///     RegisterProperty (VI_GDT_PR_VFORCE_RELAY,        
+///         new UTL_GDT_PROPERTY ("Vforce Relay", GDT_PROPERTY_TYPE_BOOLEAN,	   
+///                               NULL, false, "Voltage Force Relay"));     
+///     RegisterProperty (VI_GDT_PR_MEASURE_VALUE,					
+///         new UTL_GDT_PROPERTY ("Measurement", GDT_PROPERTY_TYPE_FLOAT, 
+///                               NULL, false, "Measurement made"));    
+///     RegisterProperty (VI_GDT_PR_GATE_STATE,					  
+///         new UTL_GDT_PROPERTY ("Gate State", GDT_PROPERTY_TYPE_ENUM, 
+///                               NULL, true,	"On, Off LoZ, or Off HiZ"));
+///     ...
+///     // Register operation (buttons):
+///     RegisterOperation (VI_GDT_OP_INITIALIZE,					
+///         new UTL_GDT_OPERATION ("Initialize" ));
+///     RegisterOperation (VI_GDT_OP_READ_ALARMS,					
+///         new UTL_GDT_OPERATION ("Read Alarms"));
+///     RegisterOperation (VI_GDT_OP_MEASURE,					     
+///         new UTL_GDT_OPERATION ("Measure Immed"));
+/// 
+///     ...
+/// 
+///     // Call derived classes to load instrument specific enumerations and 
+///     // diagrams:
+///     InitializeSpecific();		
+/// 
+///     return 0;
+/// }
+/// @endcode
+/// 
+/// The above example shows how properties and operations can be registered.
+/// Each property is an instance of the UTL_GDT_PROPERTY class. The following parameters are passed to the constructor:
+///- Name - it needs to match the name of the property in the XML file.
+///
+///- Type - float, Boolean, enum, etc.
+///
+///- Units
+///
+///- Editable flag - a Boolean flag indicating if the control should be editable or read-only.
+///
+///- Tooltip - an optional tooltip.
+///
+///-  Check flag - an optional Boolean flag indicating if the CheckProperties method should be called when the user changes the property. This is in support of interrelated properties and it gives the GDT instrument object a chance to update a property after the user has changed another and before calling the ApplyProperties method to update the hardware.
+///
+/// Each operation is an instance of the UTL_GDT_OPERATION class. The constructor takes a name that needs to match the name of the corresponding button the XML file.
+///
+/// The Initialize method calls the InitializeSpecific method of the derived classes in order to let them load instrument-specific diagrams and values for the enumerated properties. See the physical driver section for details. Note that the gdtedit tool allows the entry of enumerated values for properties that are not instrument-specific.
+///
+/// Following is an example of the GetProperties method. The GDT calls it to populate the GUI controls for the selected pins. The passed pins are filtered by hardware type, which guarantees that each object derived from UTL_GDT_INSTRUMENT will be looking only at pins of the hardware type it has registered. Since the XML diagrams are registered on a per hardware type basis, the PropertyExists method should be used to determine if the physical driver should be called for a given property or not. Then the SetPropertyValue* methods should be used to pass the values read from the driver to the GDT. 
+///
+/// If different GUI updates need to be done for each pin or site, a pin/site loop needs to be used. This is often the case with graphical primitives such as relays.
+/// @code
+/// // VIGDT.cpp continued
+/// 
+/// void UTL_VI_GDT_Instrument::GetProperties (const PinML& pins)
+/// {
+///     if (PropertyExists (VI_GDT_PR_GATE_STATE))
+///         SetPropertyValueIntM1D (VI_GDT_PR_GATE_STATE, pins, 
+///                                 VI.GetGateState(pins));
+///     if (PropertyExists (VI_GDT_PR_VFORCE))
+///         SetPropertyValueFloatM1D (VI_GDT_PR_VFORCE, pins, 
+///                                   VI.GetForceV(pins));
+///     if (PropertyExists (VI_GDT_PR_VFORCE_RANGE))
+///         SetPropertyValueFloatM1D (VI_GDT_PR_VFORCE_RANGE, pins, 
+///                                   VI.GetForceVRange(pins));
+/// 
+///     if (PropertyExists(VI_GDT_PR_FORCE_TYPE))
+///     {
+///         VIForceTypeM1D viForceType = VI.GetForceType(pins);
+///         SetPropertyValueIntM1D (VI_GDT_PR_FORCE_TYPE, pins, viForceType);
+/// 	  for (SiteIter siter = ActiveSites.Begin(); !siter.End(); siter++)
+/// 	      for (int pIdx = 0; pIdx < npins; pIdx++)
+/// 		    if (viForceType[*siter][pIdx] == VI_FORCE_V)
+/// 		    {
+/// 		        // This relay switches the amp to FV|FI mode:
+///                     SetPropertyValueBoolS (VI_GDT_PR_VFORCE_RELAY, pIdx, 
+///                                            *siter, 1);
+///                     ...
+///                 }
+///                 else
+///                 {
+///                     SetPropertyValueBoolS (VI_GDT_PR_VFORCE_RELAY, pIdx, 
+///                                            *siter, 0);
+///                     ...
+///                 }
+///     }
+///     ...
+/// }
+/// @endcode
+///
+/// To understand this code better, look at the VI GDT screenshot earlier in the document. The force type is an enumerated pull-down control in the upper left corner and the Vforce relay switches the input of the amp to the box where the force voltage and range parameters are.
+///
+/// The following example of the CheckProperties method shows how the state of one property can be changed in response to the change of another before the changes are applies to the hardware. It uses the PropertyHasNewValue method to detect if the user has just changed a property. Note that interrelated properties heed to be indicated to the system as such at construction time as explained earlier. Only one pin is passed to CheckProperties and only one site is active at a time because this type of operation requires serialization.
+/// @code
+/// // VIGDT.cpp continued
+/// 
+/// void UTL_VI_GDT_Instrument::CheckProperties (const PinM& pin)
+/// {
+///     if (PropertyHasNewValue (VI_GDT_PR_FORCE_TYPE, pin))
+///         if (GetPropertyValueIntS (VI_GDT_PR_FORCE_TYPE, pin) == 
+///             VI_FORCE_V)
+///         {
+///             SetPropertyValueBoolM (VI_GDT_PR_VFORCE_RELAY, pin, 1);
+///             ...
+///         }
+///         else
+/// 	  {
+///             SetPropertyValueBoolM (VI_GDT_PR_VFORCE_RELAY, pin, 0);
+///             ...
+///         }
+///     ...
+/// }
+/// @endcode
+/// 
+/// Following is an example of the ApplyProperties method. Its purpose is to transfer the GUI updates to the hardware. Only one pin is passed and one site is active at a time. The PropertyExists and PropertyHasNewValue methods should be used to determine if the instrument APIs should be called.
+/// @code
+/// // VIGDT.cpp continued
+/// void UTL_VI_GDT_Instrument::ApplyProperties (const PinM& pin)
+/// {
+///     if (PropertyExists (VI_GDT_PR_FORCE_TYPE) && 
+///         PropertyHasNewValue (VI_GDT_PR_FORCE_TYPE, pin))
+///     {
+///         UnsignedS	fType = GetPropertyValueIntS (VI_GDT_PR_FORCE_TYPE, pin);
+/// 
+///         switch (fType)
+///         {
+///             case VI_FORCE_V:
+///             {
+///                 FloatS value = GetPropertyValueFloatS (VI_GDT_PR_VFORCE, 
+///                                                        pin);
+///                 FloatS range = GetPropertyValueFloatS 
+///                                    (VI_GDT_PR_VFORCE_RANGE, pin);
+/// 
+///                 UTL_GDT_SYNTAX3 (VI.ForceV, pin, value, range);
+/// 		    break;
+///             }
+///             case VI_FORCE_I:
+///                 ...
+///         }
+///     }
+///     else
+///     {
+///         if (PropertyExists (VI_GDT_PR_VFORCE) && 
+///             PropertyExists (VI_GDT_PR_VFORCE_RANGE) &&
+/// 		(PropertyHasNewValue (VI_GDT_PR_VFORCE, pin) ||   
+///              PropertyHasNewValue (VI_GDT_PR_VFORCE_RANGE, pin)))
+///         {
+///             FloatS value = GetPropertyValueFloatS (VI_GDT_PR_VFORCE, pin);
+///             FloatS range = GetPropertyValueFloatS (VI_GDT_PR_VFORCE_RANGE, 
+///                                                    pin);
+///             UTL_GDT_SYNTAX3 (VI.ForceV, pin, value, range );
+/// 	  }
+///         ...
+///     }
+/// 	
+///     if (PropertyExists (VI_GDT_PR_GATE_STATE) &&
+/// 	  PropertyHasNewValue (VI_GDT_PR_GATE_STATE, pin))
+///     {
+///         VIGateStateS gate_state = (VI_GATE_STATE)GetPropertyValueIntS 
+///                                   (VI_GDT_PR_GATE_STATE, pin);
+///         UTL_GDT_SYNTAX2 (VI.Gate, pin, gate_state);
+///     }
+/// }
+/// @endcode
+///
+/// The above example uses the UTL_GDT_SYNTAX* macros to execute the user APIs. These macros interact with the GDT infrastructure to either perform a call to the specified API with following arguments or simply append this syntax to a buffer for pasting in the application program. This way the the ApplyProperties method serves both purposes. The GDT provides GUI controls for the user to generate syntax as needed. The numerical suffix in the macro name indicates the number of API arguments.
+///
+/// Following is an example of the DoOperation method. It executes driver statements and updates GUI properties as necessary.
+/// @code
+/// // VIGDT.cpp continued
+/// 
+/// void UTL_VI_GDT_Instrument::DoOperation (const PinML& pins, int operation)
+/// {
+///     switch (operation)
+///     {
+///         case VI_GDT_OP_INITIALIZE:
+///         {
+///             VI.Initialize (pins);
+/// 		break;
+///         }
+///         case VI_GDT_OP_READ_ALARMS:
+///         {
+///             int npins = pins.GetNumPins();
+/// 		IntM1D alarms = VI.ReadAlarms (pins);
+/// 		for (SiteIter siter = ActiveSites.Begin(); !siter.End(); siter++) 
+///                 for (int pIdx = 0; pIdx < npins; pIdx++) 
+///                 {
+///                     int const alarm(alarms[*siter][pIdx]);
+///                     if (alarm & VI_ALARM_CLAMP)
+///                         SetPropertyValueBoolS (VI_GDT_PR_ALARM_CLAMP, pIdx, 
+///                                                *siter, 1);
+///                     else
+///                         SetPropertyValueBoolS (VI_GDT_PR_ALARM_CLAMP, pIdx, 
+///                                                *siter, 0);
+///                     if (alarm & VI_ALARM_TEMP)
+///                         SetPropertyValueBoolS (VI_GDT_PR_ALARM_OVER_TEMP, 
+///                                                pIdx, *siter, 1);
+///                     else
+///                         SetPropertyValueBoolS (VI_GDT_PR_ALARM_OVER_TEMP, 
+///                                                pIdx, *siter, 0);
+///                 }
+///             break;
+///         }
+///         case VI_GDT_OP_MEASURE:
+///         {
+/// 		if (PropertyExists(VI_GDT_PR_MEASURE_TYPE))
+/// 		{
+///                 FloatM1D results;
+///                 int npins = pins.GetNumPins();
+///                 IntM1D measType(npins, 0);
+///                 measType = GetPropertyValueIntS (VI_GDT_PR_MEASURE_TYPE, 
+///                                                  pins[0]);
+///                 if (measType == VI_MEASURE_V)
+///                 {
+///                     VI.MeasureVAverage(pins, results, UTL_VOID);
+/// 			  for (SiteIter siter = ActiveSites.Begin(); !siter.End(); 
+///                          siter++)
+///                         for(int pIdx = 0; pIdx < npins; pIdx++)
+///                         {
+///                             SetPropertyValueBoolS (VI_GDT_PR_MEASURE_VRELAY,  
+///                                                    pIdx, *siter, 1);
+///                             SetPropertyValueBoolS (VI_GDT_PR_MEASURE_IRELAY,  
+///                                                    pIdx, *siter, 0 );
+///                             SetPropertyValueFloatS (VI_GDT_PR_MEASURE_VALUE,   
+///                                 pIdx, *siter, results[*siter][pIdx]);
+///                         }
+///                 }
+/// 		    else if (measType == VI_MEASURE_I)
+///                     ...
+///             }
+///         }
+///         ...
+///     }
+/// }
+/// @endcode
+///
+/// @section dr400 Physical Driver
+/// As mentioned before, the physical drivers are built as shared libraries. They are opened at run time after the generic drivers, but unlike the generic drivers, their symbols are not made public to the run time process. In order to communicate with them, the generic drivers use the property interface to which the physical drivers need to subscribe by registering property objects.
+///
+/// From a source file perspective the physical driver consists of the following files:
+///- A NameFilterList file \n
+/// It defines the names of the instrument boards and the part numbers that go with them. This file is translated to a binary format as part of the build process.
+///
+///- A ConfiguratorRules file \n
+/// It defines the inventory rules for the system to determine which instrument channels become available for each valid combination of boards and slots for the given instrument. This file is translated to a binary format as part of the build process.
+///
+///- One or more driver source files (e.g. PPS.cpp) \n
+/// They contain the implementation of a class derived from UTL_DRIVER, the property classes derived from the aforementioned property base classes, and one or more GDT classes typically derived from the corresponding GDT class in the generic driver.
+///
+///- One or more XML GDT diagram (e.g. PPS.xml) \n
+/// Typically, there needs to be an XML file per hardware type supported by the driver. It's acceptable to use the same diagram for multiple hardware types if the different features are not something that can be shown in the GDT or it does not affect the panel. The XML files can be edited with the gdtedit tool using the superset diagram from the generic driver as a starting point.
+///
+/// Please refer to the provided templates and the file tree documentation for the exact locations of these files.
+/// @subsection dr410 Inventory Units
+/// The inventory units (IU) are sets of resource instance numbers. They are uses by the system software to communicate to the user which channels of a given instrument are installed in the tester/simulator. As explained before, the resource instance number is a zero-based integer for digital channels and a one-based number for channels of other instruments. These numbers are absolute, i.e. they go over slots and cages. The IUs have names. For example:
+///- digital[0..127,256..383] \n
+/// The above notation indicates that an IU named "digital" has channels 0 through 127 and 256 through 383 installed.
+///
+///- dighsb_bl1[1..2] \n
+/// The above notation indicates that an IU named "dighsb_bl1" has channels 1 and 2 installed. The bl1 suffix typically indicates that there are multiple board baselines in circulation which have different features from a user perspective, i.e. they correspond to different hardware types, to use a term we described earlier.
+///
+///- dighsb_bl2[3..4] \n
+/// The above notation indicates that an IU named "dighsb_bl2" has channels 3 and 2 installed. It represents another hardware type of the DIGHSB instrument.
+///
+///- dighsb[1.. 4] \n
+/// The above notation indicates that an IU named "dighsb" has channels 1 through 4 installed. In conjunction with the dighsb_bl1 and dighsb_bl2 IUs it indicates that there are 4 channels that support the functionality common between the two base lines.
+///
+/// The "Help|About This Tester" dialog in OpTool shows the IUs after the tester software has been started. Here is an example:
+/// 
+/// @image html Drivers13.jpg  
+/// 
+/// For IUs that have only one channel detected, the [1] notation is not shown by default. \n
+/// There is a built-in function (BIF) that the user can utilize to check if specific channels of a given IU are installed in the system. This is useful if they are after features specific to a given hardware type. The program can otherwise load properly and then fail upon a related statement.
+///
+/// The rules for the IUs need to be described in the ConfiguratorRules files, but before that we need to take a look at the contents of the NameFilterList file.
+/// @code
+/// -- NameFilterList
+/// -- Board Name (max 31 char)-->|  Filter         P/N Pfx  ID  Var Min Var Max
+/// -- ----------------------------  -------------- ------ ----   ------- -------
+/// PPS_4K                           analog         678    1234         0      10
+/// PPS_16K                          analog         678    1234        11      99
+/// PPS_POWER                        analog         678    5678         0      99
+/// @endcode
+/// 
+/// The double dash signifies a comment in the inventory file formats. The filter field is informative. It can be analog, digital, rf_gen, bus_if, pin. The information that follows describes a range of part numbers in the format ppp-nnnn-vv where ppp is a three-digit prefix, nnnn is a four-digit number, and vv is a two-digit variation. The above example tells the system that boards with part numbers from 678-1234-00 through 678-1234-10 will be called PPS_4K and boards from 678-1234-11 through 678-1234-99 will be called PPS_16K. This fictitious PPS instrument supposedly has two versions with a different memory size (4K vs. 16K). PPS_POWER can be a power supply in the tester rack.
+///
+/// The system picks up the binary translations of such files from the driver directories in the installation tree to compose the full list of board names and part numbers it can understand. If multiple physical drivers exist in support of a given board, only one of them should provide this file.
+///
+/// The following example shows a ConfiguratorRules file.
+/// @code
+/// -- ConfiguratorRules
+/// 
+/// #begin
+/// -- Testhead and rack crate definition:
+/// dmdx_testhead = [1] HWCOMPONENT(105, 0, GENERIC_TESTHEAD-?-?)
+/// dmdx_rack     = [1] HWCOMPONENT(104, 0, GENERIC_CRATE-?-?)
+/// 
+/// -- PPS_4K rules:
+/// pps_4k_pins  += [ 1..16] HWCOMPONENT(dmdx_testhead,  0, PPS_4K-?-?)
+/// pps_4k_pins  += [17..32] HWCOMPONENT(dmdx_testhead,  1, PPS_4K-?-?)
+/// pps_4k_pins  += [33..48] HWCOMPONENT(dmdx_testhead,  2, PPS_4K-?-?)
+/// pps_4k_pins  += [49..64] HWCOMPONENT(dmdx_testhead,  3, PPS_4K-?-?)
+/// ...
+/// 
+/// -- PPS_16K rules:
+/// pps_16k_pins +=[ 1..16] HWCOMPONENT(dmdx_testhead,  0, PPS_16K-?-?)
+/// pps_16k_pins +=[17..32] HWCOMPONENT(dmdx_testhead,  1, PPS_16K-?-?)
+/// pps_16k_pins +=[33..48] HWCOMPONENT(dmdx_testhead,  2, PPS_16K-?-?)
+/// pps_16k_pins +=[49..64] HWCOMPONENT(dmdx_testhead,  3, PPS_16K-?-?)
+/// ...
+/// 
+/// -- Public IUs:
+/// IU pps_power = [1..640] HWCOMPONENT(dmdx_rack, 10, PPS_POWER-?-?)
+/// IU pps_4k  = pps_4k_pins  & pps_power 
+/// IU pps_16k = pps_16k_pins & pps_power
+/// IU pps = pps_4k | pps_16k
+/// 
+/// #end
+/// @endcode
+///
+/// There are public and private IUs. The public ones are designated with the IU keyword and will appear in the "About This Tester" dialog. The IU names (dmdx_testhead, dmdx_rack, pps_4k_pins, pps16k_pins, etc.) are defined automatically when first encountered and initialized with an empty channel set. The +, +=, &, I, and ^ (XOR) operators are valid for these bit sets. The notation "[set] HWCOMPONENT (crate_id, slot, board_name-\<min var\>-\<max var\>)" creates such a set if the specified board with a variation number within the specified range exists in the specified slot and crate. The dmdx_testhead and dmdx_rack crate IUs identify the presence of a crate based on a backplane. In Unison the crates with IDs 105 and 104 and backplane names GENERIC_TESTHEAD and GENERIC_RACK are always existent. The rack is typically used for GPIB and other rack-and-stack instrumentation and its slots are loosely assigned for which coordination with LTX-Credence is required.
+///
+/// The PPS_POWER board in the example is used for illustration of the "&" operation where multiple boards are required for a channel.
+/// The pps_4k and pps_16k IUs will let the user determine which PPS channels have 4k or 16k memory. The pps IU is a superset of both. Here is an example "About This Tester" output for these IUs:
+/// @code
+/// IU                  Channels
+/// ==                  ========
+/// pps_4k              [1..16]
+/// pps_16k             [17..32]
+/// pps                 [1..32]
+/// 
+/// Crate         Slot  Board     IU           Channels
+/// =====         ====  =====     ========     ==========
+/// Testhead      0     PPS_4K    pps_4k       [1..16]
+/// Testhead      0     PPS_4K    pps          [1..16]
+/// Testhead      1     PPS_16K   pps_16k      [17..32]
+/// Testhead      1     PPS_16K   pps          [17..32]
+/// @endcode
+///
+/// @subsection dr420 Driver Class Construction and Instantiation 
+/// Consider the following example of a driver class as part of a physical driver.
+/// @code
+/// // PPS.cpp 
+/// 
+/// // Include the OS name (BUILD_ID):
+/// #include "target_name.h"
+/// 
+/// // Pointer to the driver instance:
+/// PPS_DRIVER* PPSDriver;
+/// 
+/// // Global pointers for access to infrastructure managers:
+/// static UTL_PROPERTY_MANAGER* VIPropertyManager;
+/// static UTL_DELAY_MANAGER*    VIDelayManager = 
+///        	UTL_DELAY_MANAGER::GetDelayManager();
+/// 
+/// // Driver class:
+/// class PPS_DRIVER: public UTL_DRIVER
+/// {
+/// public:
+///     // Store the allocated hardware type IDs:
+///     int HWTypePPS4K;
+///     int HWTypePPS16K;
+/// 
+///     // Constructor
+///     PPS_DRIVER (void): 	
+///         UTL_DRIVER ("pps", "vi", BUILD_ID, UTL_DRIVER_TYPE_PHYSICAL)
+///     {
+///         // Register the HW types:
+/// 	  HWTypePPS4K  = RegisterHardwareType ("PPS4K");
+/// 	  HWTypePPS16K = RegisterHardwareType ("PPS16K");
+///     }
+/// 
+///     // Receive the list of detected boards:
+///     void SetBoardIDs (std::vector<UTL_BOARD_ENTRY>& crate_board_info, 
+///     					bool& OkayToUnload);
+///     // Initialize driver
+///     void Initialize (UTL_DRIVER_MODE driver_mode, bool hwInstalled = true);
+/// 
+///     // Process system events
+///     void ProcessEvent (UTL_DRIVER_EVENT driver_event);
+/// };
+/// 
+/// // Driver instantiation:
+/// extern "C" UTL_DRIVER* get_pps_driver_instance()
+/// {
+///     if (!PPSDriver)
+///         PPSDriver = new PPS_DRIVER();
+/// 
+///     return PPSDriver;
+/// }
+/// @endcode
+/// 
+/// The above class implements a typical list of methods a physical driver class would need to implement. 
+///- The constructor instantiates the base class by passing the physical driver name, the name of the generic driver it will report to, the name of the build, and the driver type. It also registers hardware types and saves the allocated IDs. This associates the driver with the hardware types and the VI property manager will know to call this driver for tester resources (aka channels) of the given hardware types. \n
+/// The driver manager provides a service to search for a driver with a given name and a build ID (e.g. U3.0.1) greater or equal to the specified one. This can be useful for inter-driver communication.
+///- The inventory exchange, initialization, and event processing will be discussed in detail further down.
+///- The instantiation is done through a global function. The function name has to adhere to the format get_<driver name>_instance. The driver name needs to match the name of the installation directory for the driver library and the name passed to the UTL_DRIVER constructor. Saving a pointer to the driver instance is helpful since it provides a quick access to important singletons such as the property manager, the delay manager, and other services.
+/// @subsection dr430 Inventory Exchange
+/// Following is a typical implementation of the inventory exchange.
+/// @code
+/// // PPS.cpp continued
+/// 
+/// void PPS_DRIVER::SetBoardIDs(std::vector<UTL_BOARD_ENTRY>& crate_board_info, bool& OkayToUnload) 
+/// {
+///     for (int idx = 0; idx < crate_board_info.size(); ++idx) 
+///         if (strstr((const char *)(crate_board_info[idx].brd_name), "PPS_4K")   
+///         || strstr((const char *)(crate_board_info[idx].brd_name), "PPS_16K")) 
+/// 	  {
+///             OkayToUnload = false;
+///             return; 
+///         }
+///     OkayToUnload = true;
+/// }
+/// @endcode
+/// 
+/// The method walks through the board information array and looks for the name of one or more boards. The board structure contains part number, slot, and other information. The driver can store and use this information as necessary to simulate or control the hardware appropriately. If the OkayToUnload flag is set to true, the driver manager will unload the driver after executing the Initialize method as it will be explained later.
+/// 
+/// The board information is obtained by the system from the unison_config file in simulate mode.
+/// 
+/// The configuration drivers are responsible for detecting the boards and initializing the buses on tester. The system picks up the board information and then feeds it to the physical drivers through this method. See the separate document on the configuration drivers for details on the bus and board detection. 
+/// @subsection dr440 Initialization and Resource Descriptors
+/// The driver manager calls the Initialize method of each physical driver after the inventory exchange has been performed for all drivers. This method has the following purposes.
+///- Register tester resources
+///- Register property objects
+///- Register GDT objects.
+///- Initialize the hardware.
+/// @code
+/// // PPS.cpp continued
+/// 
+/// // Need a constant for the maximum number of channels (e.g. 16 x 40 slots): 
+/// const int PPS_MAX_CHANNELS = 640;  
+/// 
+/// // Property pointers for quick access as needed:
+/// PPS_PR_GATE_STATE*           PPSPRGateState; 
+/// PPS_PR_VFORCE*               PPSPRVForce;
+/// PPS_PR_READ_MEASURE_AVERAGE* PPSPRReadMeasureAverage;  
+/// 
+/// // Driver initialization:
+/// void PPS_DRIVER::Initialize (UTL_DRIVER_MODE driver_mode, bool hwInstalled )
+/// {
+///     if (driver_mode == UTL_DRIVER_MODE_RUNTIME)
+///     {
+///     	  // Register the resource descriptor:
+///         ResDes = new PPS_RESOURCE_DESCRIPTOR ((const char *)"PPS", 
+///         	(const char *)"pps", PPS_MAX_CHANNELS, 16, 1, hwInstalled);
+///         ResDes->AddHardwareType (HWTypePPS4K, "pps_4k");
+///         ResDes->AddHardwareType (HWTypePPS16K, "pps_16k");
+///         RegisterResource (ResDes);
+///     }
+///     
+///     // Stop here if there is no hardware installed:
+///     if (!hwInstalled) return;
+/// 
+///     // Register properties:
+///     RegisterProperty (PPSPRGateState = new PPS_PR_GATE_STATE()); 
+///     RegisterProperty (PPSPRVForce = new PPS_PR_VFORCE());
+///     RegisterProperty (new PPS_PR_FORCEV_SETUP());
+///     RegisterProperty (new PPS_PR_MEASURE_SETUP());
+///     RegisterProperty (
+///         PPSPRReadMeasureAverage = new PPS_PR_READ_MEASURE_AVERAGE());  
+/// 
+///     ...
+/// 
+///     // Levels object support (VI only).
+///     RegisterProperty (new VI_LEVELS_INTERPRETER (this, HWTypePPS4K));
+///     RegisterProperty (new VI_MCL_EXECUTIVE (this, HWTypePPS4K));
+///     RegisterProperty (new VI_PIN_TYPE_INTERPRETER (this, HWTypePPS4K));
+/// 
+///     // Register the GDT objects:
+///     RegisterGDTInstrument (new PPS_GDT_Instrument(HWTypePPS4K));
+///     RegisterGDTInstrument (new PPS_GDT_Instrument(HWTypePPS16K));
+/// 
+///     // Initialize the hardware:
+///     if (driver_mode == UTL_DRIVER_MODE_RUNTIME)
+///     {
+///         ...
+///     }
+///        
+///     // Grab a pointer to the property manager for quick access:    
+///     VIPropertyManager = GetPropertyManager();
+/// }
+/// @endcode
+/// 
+/// The first thing the Initialize method needs to do is describe the instrument DUT site resources (channels). That is done only if the driver is loaded for run-time use as opposed to extended validation purposes. As mentioned before, the extended validation is a mode in which the driver is opened for the system to pick up the hardware type IDs and it's closed shortly after that if no related hardware is found. Then if the user selects hardware types for extended validation for the device pins with the later intent to port the program to other instruments, the driver will be opened again and the Initialize method will be called with the driver_mode argument indicating extended validation mode as opposed to run-time mode. The hwInstalled argument will be true in that case too, although there will be no hardware installed. The extended validation feature is not fully supported at this point and the developers are not required to implement the corresponding Validate method of the driver properties.
+/// 
+/// The resource description is handled by an object derived from the UTL_RESOURCE_DESCRIPTOR class. The first argument of the constructor is the name of the resource type. It appears in PackageTool's resource finder and is typically part of the tester resource (channel) name. The second argument is the name of an inventory unit the object uses to determine which resource instances are installed. Next is the maximum number of resource instances of the instrument a tester can support. Then the number of instances per board follows and then there is a resource instance offset (0 for digital and 1 for all other resources). The last argument is a flag indicating if any such hardware has been detected - it's passed to the Initialize method by the system based on the response from the SetBoardIDs method. If it indicates that the hardware is not available, the system transfers the resource naming knowledge from this descriptor to an internally generated one so that the driver can be safely unloaded and at the same time the system can let the user apply those resource names in inactive PackageTool adapter board objects (aka pin maps).
+/// 
+/// The resource descriptor object provides services for translation of resource names to IDs, IDs to instances and names, etc. It also implements a GetSlotAndChannel method to obtain slot and board channel information for a given resource ID. 
+/// 
+/// The descriptor also provides a service to determine the hardware type of a given resource instance. The hardware types are associated with the resource descriptor through its AddHardwareType method before the descriptor is registered with the system. The second argument of that method is the name of an inventory unit that holds the channels for the given hardware type.
+/// 
+/// The following screenshots show the resource names used in PackageTool and its resource finder for pin map definition.
+/// 
+/// @image html Drivers14.jpg
+/// 
+/// @image html Drivers15.jpg
+/// 
+/// The resource finder is accessible through the context pop-up in the site columns of the pin map. The list on the left side contains the resource type names (i.e. first argument of the resource descriptor constructor). The list on the right side shows the names of the individual resources (channels). 
+/// 
+/// The resource descriptor class defines how the resource names are formed. The base class simply appends the resource type name with the instance number, using an underscore as a separator if the resource type name ends with a digit. The system provides other derived resource descriptor classes that support different naming schemes. For example, the UTL_RESOURCE_MW_DESCRIPTOR is used with DSP instruments and names the resources like MYAWG1P and MYAWG1N, i.e. it provides separate resources for the positive and negative terminals of the channel so that DC parametric measurements can be performed on such resources without extra knowledge of the differential nature of the DSP resources. See the online documentation for other resource descriptor base classes, their naming schemes, and virtualization options.
+/// 
+/// Following is a very common example of such a class in a physical driver:
+/// @code
+/// // PPS.cpp continued
+/// 
+/// // Resource descriptor class:
+/// class PPS_RESOURCE_DESCRIPTOR : public UTL_RESOURCE_DESCRIPTOR
+/// {
+///   public:
+///     PPS_RESOURCE_DESCRIPTOR (char const *typeName, char const *iuName,
+///                              int maxChannels, int maxChannelsPerBoard, 
+///                              int instanceOffset, bool hwInstalled):
+///         UTL_RESOURCE_DESCRIPTOR (typeName, iuName, maxChannels,   
+///             			   maxChannelsPerBoard, instanceOffset, 
+///                                  hwInstalled) {}
+/// 
+///     // Slot and board channel service:
+///     void GetSlotAndChannel (int resource, int &module, 
+///                             int &slot, int &channel) 
+///     {
+///         int instance (GetInstance(resource) - GetInstanceOffset());
+/// 
+///         slot = instance / GetNumChannelsPerBoard();
+///         module = slot / 20; // for 20-slot modules
+///         channel = instance % GetNumChannelsPerBoard();
+///     }
+/// 
+///     // Supported pin types:
+///     bool SupportPinType (int resource, UTL::PINTYPE_TYPE pin_type) const 
+///     {
+///         return pin_type == UTL::PINTYPE_VI_PIN;
+///     }
+/// };
+/// @endcode
+/// 
+/// The virtual GetSlotAndChannel method returns the slot, module, and the board channel for a given resource ID.
+/// 
+/// The virtual SupportPinType method returns true if the resource can be used with the given pin type. It's utilized by the adapter board object validation.
+/// 
+/// If an instrument has very different types of resources which is typically the case with system support boards, each type should have its own resource descriptor registered.
+/// 
+/// Back to the Initialize method, once the descriptors have been registered, the properties should be registered next. More detail on how to define property classes can be found further down. At this point they just need to be instantiated. The structure-based properties typically need to pass the user values to the corresponding atomic properties and having pointers to the atomic properties is useful. 
+/// 
+/// Then the Initialize method needs to register GDT panels. As mentioned earlier, the typical approach is to derive from the GDT instrument class for the superset panel that is part of the generic driver and simply load valid values for the enumerated GDT properties and register the XML files. There needs to be a GDT instrument object for each hardware type the driver supports. More details on these derived objects can be found further down in the GDT section.
+/// 
+/// The last thing the driver Initialize method needs to do in run-time mode is initialize the hardware to match the initial state of the property cache. In case the instrument responds to system reset events that may not be entirely necessary.
+/// 
+/// @subsection dr450 Event Processing
+/// The ProcessEvent method of the driver class provides the option to monitor and respond to system events. Consider the following example:
+/// @code
+/// // PPS.cpp continued
+/// 
+/// void PPS_DRIVER::ProcessEvent (UTL_DRIVER_EVENT driver_event)
+/// {
+///     switch (driver_event)
+///     {
+///         case UTL_DRIVER_EVENT_PROGRAM_PRE_LOAD:             
+///             // Do stuff before each program load:
+///             ...
+///             // Fall through:
+///     	  case UTL_DRIVER_EVENT_POWER_CYCLED:
+///             // Initialize all the cache for instruments that reset themselves
+///             // upon detection of DUT site power down:
+///     		for (int i = 0; i < GetPropertiesNum(); ++i)
+///         	    if (GetProperty(i))
+///             		GetProperty(i)->InitializeCache();
+///     
+///             break;
+///     	  case UTL_DRIVER_EVENT_PROGRAM_POST_UNLOAD:
+///         	// Reset the hardware after the program is unloaded 
+///             ...
+///             break;
+///         case UTL_DRIVER_EVENT_PROGRAM_START: 
+///             // Do stuff at program start if necessary
+///             ...   
+///             break;
+///         case UTL_DRIVER_EVENT_END_OF_TEST:
+///             // Do stuff at the end of test if necessary
+///             ...   
+///             break;
+///         case UTL_DRIVER_EVENT_PROGRAM_PINMAP:
+///             // The pin map has changed and all cached pins should be 
+///             // marked as dirty:
+///             ...   
+///             break;
+///     }
+/// }
+/// @endcode
+/// Presently the drivers get loaded and unloaded for each test program, but in case that changes in the future, a good practice is to unsure the cache is initialized upon the PRE_LOAD event and that the hardware is left in that condition at the POST_UNLOAD event.
+/// 
+/// Note that some instruments have the capability to monitor the DUT site power state backplane signal and shut themselves down upon DUT site power-down for safety reasons. The POWER_CYCLED event is provided to bring the cache back in sync for such instruments.
+/// 
+/// Resetting the hardware upon the end of test in not recommended, unless not doing that can have human-safety implications (e.g. changing parts in sockets under high voltage). The application program is responsible for powering down the DUT in the right sequence and that cannot safely (for the DUT) be replaced by a driver action upon this event.
+/// 
+/// The end-of-test event is also executed upon critical errors in result of parameter validation and if the user hits the reset button in OpTool and TestTool to abort the program execution.
+/// 
+/// @subsection dr451 Segments, Broadcasting, and Multithreading
+/// 
+/// @subsubsection dr452 Segments
+/// The Phoenix bus infrastructure allows concurrent access to the hardware on a per segment basis (see the TesterBus description document). A segment can be a whole board or a fraction of a board. All segments of a board must have the same functionality to ensure efficient usage of the bus capabilities. A DMA engine is available on a per segment basis.
+/// 
+/// @subsubsection dr453 Broadcasting
+/// To achieve high parallel test setup efficiency, the segment firmware is required to support broadcasting (aka pin participation) across all resources (aka channels) of the segment. Depending on the board architecture, the firmware may need to serialize operations (e.g. application of calibration factors or access through interfaces shared between channels), but no serialization should occur in the software for writing the same value to the corresponding registers of multiple channels within a segment. The segment firmware is required to support broadcasting for scalar values only, i.e. if different values need to be programmed per channel, the burden falls on the software to handle it. The software is also responsible for serializing (or parallelizing as we can see further down) the segments. The Unison driver infrastructure provides the necessary tools for that - the UTL_SERIALIZER and UTL_SERIALIZER_PHX_ITER objects.
+/// 
+/// The job of the serializer object is for a given hardware setup operation to analyze the user values and the relevant property cache and determine the following:
+///- Pins for which the operation is redundant and should be ignored.
+///- Individual pins for which the data that needs to be written to the hardware is not scalar and cannot be broadcast.
+///- Subsets of pins with scalar data that can be broadcast.
+/// 
+/// The serializer iterator object serves the following purposes:
+///- Iterate through the resources identified by the serializer as nonredundant.
+///- At every step provide access to scalar user data (aka new values) and property cache (aka old values).
+///- Handle the segment iteration and provide an optional synchronization of each segment with the workstation for the purpose of queuing settling delays in the workstation.
+///- The iteration through individual resources and pin groups is transparent to the driver writer.
+///- Update the property cache at the end of the iteration.
+/// 
+/// @subsubsection dr454 Reading results
+/// To achieve high efficiency of read operations, the driver must use the DMA engine. It allows combining individual register and hydrant access through a DMA description table. The nature of the reading of results, status, and measurements is such that per channel operations are required and that has a direct effect on the parallel test efficiency, which is why such operations must be optimized at all levels from a data manipulation and hardware interaction standpoints.
+/// The driver developer is responsible for the serialization of the segments in that case.
+/// 
+/// @subsubsection dr455 Multithreading
+/// To take advantage of the Phoenix bus capabilities and available cores in the workstation, Unison supports threading per segment. This is handled by the property manager and is gated by the following:
+///- A GUI switch to enable the threading in drivers. The state of that switch is saved in the UNA file.
+///- A bit (UTL_PROPERTY_THREAD_SAFE) in the property description field (UTL_PROPERTY_DESCRIPTION type) which allows each property object to indicate if it's safe to execute it concurrently. This bit is not set by default and the driver developer needs to explicitly specify it to take advantage of the threading opportunities. See the property examples further down for the usage of that bit.
+///- An MCL attribute bit (UTL_MCL_THREAD_SAFE_BIT) to allow each master cell (aka hardware cell) produced by an object interpreter driver property to indicate if it's safe to execute it concurrently. Again, this bit is not set by default and it's up to the driver developer to use it to take advantage of the threading opportunities. With the exception of the digital instruments, the driver developers are not directly involved with the creation of hardware cells, which is why we are not discussing the MCLs in detail in this document. Here is a brief example of how that bit should be used:
+/// 
+/// @code
+/// int mcl_attrs = ((UTL_MCL_THREAD_SAFE_BIT | UTL_MCL_DIGITAL_LEVELS) <<       
+///                   UTL_MCL_ATTR_SHIFT) + MyHWType; 
+/// LevelsColumn.AddHardwareCell (mcl_attrs, UTL::DIG_VIL, 
+///                               pin_expression, value_expression, 0);
+/// @endcode
+/// 
+/// Since the property threading is segment based, it only applies to pin-based properties. For each transaction with such a property the property manager infers the segments of interest from the given pins and, depending on the CPU cores availability and the above gating flags, it determines which property objects can be called in parallel. It sets up the thread context for each call where a resource mask is created of only the subset of resources for the given.
+/// 
+/// It's important to understand that it's NOT guaranteed that a thread-safe property will only get resources from a single segment at a time. Therefore the property needs to account for the serialization of segments. The UTL_SERIALIZER_PHX_ITER object takes care of it for setup properties, but for read properties the driver writer is responsible for that as it can be seen in the examples in the next section.
+/// 
+/// The property cache access is thread-safe as long the property doesn't access cache for channels that are beyond the segment(s) of the transaction which is the predominant case.
+/// 
+/// If the driver needs to implement other types of global cache (e.g. static or global variables or objects), it needs to arbitrate the cache access or disable the threading for properties that use it.
+/// 
+/// Some drivers need to create local structured variables within the properties and that is allowed in multithreaded properties. 
+/// 
+/// The following diagrams illustrate the non-threaded and multithreaded driver call models:
+/// 
+/// @image html Drivers17.gif  
+///
+/// \n
+///
+/// @image html Drivers18.gif  
+/// 
+/// @subsection dr456 Serializer Objects in Support of Broadcasting
+/// 
+/// The driver infrastructure in support of broadcasting (aka pin participation) consists of the following components: criteria container, serializer, and iterator. The next picture illustrates the relationships between these objects. They require the dev/UTLDriverSupport.h file to be included.
+/// 
+/// @image html Drivers19.gif  
+///
+/// @subsubsection dr457 Criteria
+/// Serialization criteria need to be defined first. This is typically done in the property class and the container is populated in the property constructor for a better performance. One or multiple criteria containers per property can be defined as necessary. 
+/// 
+/// A criterion represents a set of multisite/multipin values that need to be examined for equivalency. If the values for all pins and sites for a criterion are the same, i.e. the criterion value is scalar, the data can be broadcast. If the values for all criterions are scalar, the whole transaction can be broadcast. If they are not, the serializer object is to determine subsets of pins for which that will be possible.
+/// 
+/// There are two types of values that can be examined:
+///- User values
+///- Property cache
+/// 
+/// The latter is used when the broadcasting opportunity depends on a parameter that is not being changed with the given transaction and there is no guarantee that all resources have it set to the same value.
+/// 
+/// Consider the following example:
+/// 
+/// @code
+/// // Criteria IDs in the scope of the force voltage setup property class:
+/// enum CRITERIA_ID
+/// {
+///   CRITERIA_ID_FORCE_TYPE,  // V or I
+///   CRITERIA_ID_FORCE_VALUE,  
+///   CRITERIA_ID_FORCE_RANGE,  
+///   CRITERIA_ID_CLAMP_MIN,    
+///   CRITERIA_ID_CLAMP_MAX,    
+///   CRITERIA_ID_GATE_STATE   // On or off
+/// };
+/// 
+/// // Criteria object in the scope of the force voltage setup property class:
+/// UTL_SERIALIZE_CRITERIA Criteria; 
+///     
+/// // Criteria definition in the force voltage setup property constructor.
+/// // ID, type, driver property pointer or NULL, match/constant value (optional).    
+/// Criteria.AddInt    (CRITERIA_ID_FORCE_TYPE,  UTL_CRITERION_CONSTANT, 
+///                         PPSPRForceType, VI_FORCE_V); 
+/// Criteria.AddDouble (CRITERIA_ID_FORCE_VALUE, UTL_CRITERION_SCALAR,   
+///                         PPSPRVForce);
+/// Criteria.AddDouble (CRITERIA_ID_FORCE_RANGE, UTL_CRITERION_SCALAR,   
+///                         PPSPRVRange);
+/// Criteria.AddDouble (CRITERIA_ID_CLAMP_MIN,   UTL_CRITERION_SCALAR,   
+///                         PPSPRIClampMin); 
+/// Criteria.AddDouble (CRITERIA_ID_CLAMP_MAX,   UTL_CRITERION_SCALAR,     
+///                         PPSPRIClampMax); 
+/// Criteria.AddInt    (CRITERIA_ID_GATE_STATE,  UTL_CRITERION_SCALAR,    
+///                         PPSPRGateState);
+/// @endcode
+/// 
+/// A criterion type of UTL_CRITERION_CONSTANT indicates that the user value is constant and is equal to the specified value, VI_FORCE_V in that case. This is useful when this parameter is inferred from the API type as opposed to a user value. Such a parameter cannot prevent broadcasting, but defining a criterion for it and tying it to a property allows the serializer object to examine it for redundancy using the property cache. 
+///
+/// The UTL_CRITERION_SCALAR type is the most common criterion. If user values are passed (we will see later how that's done), they are examined for equivalency. If user values are not passed and there is a property tied to it instead, the property cache is examined for equivalency. If user values and a property are made available at the same time, the user values are examined for equivalency and they are also examined for redundancy with the property cache.
+///
+/// There are other types of criteria for detecting a match or mismatch of the values being examined with a predefined reference. More details on those can be found in the API reference. Those criteria are more difficult to handle because if a value for a given site does not satisfy the match/mismatch criteria, the pin is put on the per pin/site serialize list and the driver writer needs to examine the values again during the iteration since there may be some that match and others that don't match the criteria.
+///
+/// If there is at least one criterion without a property, it constitutes a non-redundant operation and no redundancy checking will be performed for the others. The redundancy checks can be disabled through an argument of the UTL_SERIALIZE_CRITERIA object. This is useful when the operation needs to be performed regardless of the state of the instrument as in a measurement initiation. 
+///
+/// Specifying properties for the criteria also enables the iterator to update the property cache with the user values at the end of the iteration.
+/// 
+/// @subsubsection dr458 Serializer
+/// The serializer object (UTL_SERIALIZER) is typically instantiated in the Write method of a property. Its constructor takes pins and a criteria object. Then the serializer needs to be provided with the user values for all or a subset of the criteria as applicable. Sometimes the user values require adjustment before they can be compared with or stored into the property cache. That needs to be done before they are passed to the serializer. Such values can be ranges and frequencies, for which the actuals need to be stored in the property cache. 
+/// 
+/// The serializer object has a Resolve method which performs the data analysis and produces a list of pins to be serialized per site and a list of pin groups that can be broadcast one at a time. This method is called automatically by the iterator.
+/// 
+/// The serializer has also a Reset method that allows a new set of values to be passed in and resolved. 
+/// 
+/// Consider the following example:
+/// 
+/// @code
+/// // Create the serializer object by giving it a reference to the criteria
+/// // and hand it the user M1D values:
+/// UTL_SERIALIZER serializer (pins, Criteria);
+/// serializer.SetDouble (CRITERIA_ID_FORCE_VALUE, st.Vforce);
+/// serializer.SetDouble (CRITERIA_ID_FORCE_RANGE, instr_range);
+/// serializer.SetDouble (CRITERIA_ID_CLAMP_MIN,   st.Iclampmin);
+/// serializer.SetDouble (CRITERIA_ID_CLAMP_MIN,   st.Iclampmin);
+/// @endcode
+/// 
+/// The SetInt method should be used to pass enumerated M1D values.
+/// 
+/// @subsubsection dr459 Iterator
+/// The serializer iterator object (UTL_SERIALIZER_PHX_ITER) is typically instantiated and used in the Write method of a property. Consider the following example:
+/// 
+/// @code
+/// UTL_SERIALIZER_PHX_ITER iter(serializer, true); // true = sync with the HW for each segment
+/// for (iter.Begin(); !iter.End(); ++iter)
+/// {
+///     // Get values from the serializer iterator. The New values are the input
+///     // parameters and the Old values are the previous settings from the 
+///     // property cache.
+///     double new_force      = iter.GetNewDoubleValue (CRITERIA_ID_FORCE_VALUE);
+///     double old_force      = iter.GetOldDoubleValue (CRITERIA_ID_FORCE_VALUE);
+///     double new_range      = iter.GetNewDoubleValue (CRITERIA_ID_FORCE_RANGE);
+///     double new_clamp_min  = iter.GetNewDoubleValue (CRITERIA_ID_CLAMP_MIN);
+///     double new_clamp_max  = iter.GetNewDoubleValue (CRITERIA_ID_CLAMP_MIN);
+///     int    new_gate_state = iter.GetOldIntValue    (CRITERIA_ID_GATE_STATE;
+///     const Core::Resource& resource = iter.GetResource();  // Not mandatory
+///           Core::Register& register = iter.GetRegister();  // Get a Register with the Resource factored in
+///     ...
+/// } 
+/// @endcode
+///
+/// The iterator's Begin method makes the serializer object resolve the resource grouping. Then at each step of the iteration it provides user and property cache values that are scalar for the current resource. The Resource and Register objects can be obtained from it for direct access to the tester bus.
+/// 
+/// The resource iteration may consist of one or two stages depending on how the resource grouping has been resolved. If there are pins that need to be serialized per site, they are handled first. The pin groups follow next.
+/// 
+/// The driver writer can chose to execute the two stages separately if each of them requires the code in the body of the iterator to be different. The Begin method provides a mode argument for that purpose. It's also possible to handle that within the body of the iterator using the GetCurrentMode method to determine the current stage.
+/// 
+/// The iterator updates the property cache with the user values at the end of the iteration. This behavior can be disabled through an argument of the Begin method. That can be used in case the two stages are run separately to skip the cache update at the end of the first stage and do it at the end of the second.
+/// 
+/// As it was mentioned earlier, for each resource group the segments need to be serialized and this iterator takes care of that. The iterator constructor also provides an argument to enable a hardware synchronization event for each segment. This should be used for APIs that need to queue settling delays and it will ensure the transaction is received by the segment before the delay is queued. The wait for the end of the transaction is performed by the delay manager's QueueSystemDelay method.
+///
+/// @subsection dr460 Properties
+/// This section contains common scenarios of driver properties.
+/// @subsubsection dr461 Cache-Only Property
+/// This type of property is used for validation and storage of the user settings. The Validate and SetCache methods are typically called from a structure-based property that oversees a few of these. Consider the following example.
+/// @code
+/// // PPS.cpp continued
+/// 
+/// class PPS_PR_VFORCE: public UTL_PROPERTY_FLOAT_PM1D
+/// {
+/// public:
+///     PPS_PR_VFORCE (): 
+///         UTL_PROPERTY_FLOAT_PM1D (VI_PR_VFORCE,   
+///             UTL_PROPERTY_CACHE_ONLY, 
+///         	PPS_MAX_CHANNELS, 0 /* 0V initial value */) {} 
+///     
+///     // Constant constraints support:
+///     void GetConstraints (double& min, double& max) const 
+///     {
+///         min = PPS_MIN_VOLTAGE;
+///         max = PPS_MAX_VOLTAGE;
+///     }
+/// } *PPSPRVForce;
+/// @endcode
+/// 
+/// The above property will allocate cache for PPS_MAX_CHANNELS and will initialize it to 0V. It will rely on the base class Validate method which will use the above GetConstraints method since the property description bit field does not indicate that the constraints are not constant. A pointer to it is provided for a quick access from other properties.
+/// 
+/// The following example shows a property for which the constraints depend on the hardware type of the channel and therefore are not constant. 
+/// @code
+/// // PPS.cpp continued
+/// 
+/// class PPS_PR_VRANGE: public UTL_PROPERTY_FLOAT_PM1D
+/// {
+/// public:
+///     PPS_PR_VRANGE (): 
+///         UTL_PROPERTY_FLOAT_PM1D (VI_PR_VFORCE_RANGE,   
+///             (UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_CACHE_ONLY+
+///              UTL_PROPERTY_WITHOUT_CONSTANT_CONSTRAINTS), 
+///         	PPS_MAX_CHANNELS, 20 /* 20V initial value */) {} 
+///     
+///     // Support for non-constant constraints:
+///     void GetConstraints (const utl_IPinML& pins, 
+///                          FloatM1D& min, FloatM1D& max) const 
+///     {
+///         utl_IPinMLIter 		piter;
+///         utl_IRWFloatM1DIter mniter (min, piter);          
+///         utl_IRWFloatM1DIter mxiter (max, piter);          
+///         for (piter = pins.Begin(); !piter.End(); ++piter)
+///         	if ((*piter).GetHardwareType() == PPSDriver->HWTypePPS4k)
+///             {
+///             	*mniter = PPS4K_MIN_VOLTAGE;
+///             	*mxiter = PPS4K_MAX_VOLTAGE;
+///             }
+///             else
+///             {
+///             	*mniter = PPS16K_MIN_VOLTAGE;
+///             	*mxiter = PPS16K_MAX_VOLTAGE;
+///             }
+///     }
+/// 
+///     // Support for non-constant constraints and VI pin type:
+///     void GetConstraints (int hw_type, double& min, double& max) const 
+///     {
+///     	  if (hw_type == PPSDriver->HWTypePPS4k)
+///         {
+///         	min = PPS4K_MIN_VOLTAGE;
+///         	max = PPS4K_MAX_VOLTAGE;
+///         }
+///         else
+///         {
+///         	min = PPS16K_MIN_VOLTAGE;
+///         	max = PPS16K_MAX_VOLTAGE;
+///         }
+///     }
+/// } *PPSPRVForceRange;
+/// @endcode
+/// 
+/// It has two other GetConstraints flavors implemented. The first one is pin-based and is used at run-time. The second is hardware type based and is in support of Pin Type constraints. It needs to be present for properties tied to Pin Type parameters (VI force voltage and measure current ranges, digital and RF levels).
+/// 
+/// The pin-based GetConstraints method demonstrates a typical iteration of pins and values in drivers. The utl_IPinMLIter iterator goes over the pins and sites that have resources of the hardware types the driver has registered. The utl_IRWFloatM1DIter iterators are linked to the pin iterator and walk their values in a lockstep with it. There are such M1D iterators for other types of variables (UnsignedM1D, BoolM1D, StringM1D, and InM1D). There are versions of these iterators for read access only (e.g. utl_IRFloatM1DIter) and they have a better performance than the read-write iterators. For return values the properties should only modify the elements in the M1D and M2D arrays for the pins and sites their driver is responsible for. The property manager serializes the calls to the drivers and this way each driver populates its values into the destination variable and intermediate data copying is avoided.
+/// 
+/// The pin iterator's *() method returns an utl_PinSRec object that provides access to the hardware type, slot, board channel, resource ID/instance, Pgid, and pin type for the given pin and site the iterator is at.
+/// @subsubsection dr462 Structure-Based Property
+/// This type of property is used in APIs where more than one argument (in addition to pins) needs to be passed to the physical driver. References of the arguments are put into a structure of the UTL_GENERIC_STRUCT base. The physical driver property receives the structure and it can see all arguments at the same time, validate one against the others, and optimize the execution for speed. 
+/// 
+/// Such properties are typically used for setup purposes and they must implement the Validate methods since the base class has no visibility into the structure members. These properties have no cache and they rely on cache-only properties (aka atomic properties) for the individual API arguments to store the user settings. Consider the following example.
+/// @code
+/// // PPS.cpp continued
+/// 
+/// class PPS_PR_FORCEV_SETUP: public UTL_PROPERTY_STRUCT_PINML
+/// {
+///     // Criteria IDs:
+///     enum CRITERIA_ID
+///     {
+///         CRITERIA_ID_FORCE_TYPE,  // V or I
+///         CRITERIA_ID_FORCE_VALUE,  
+///         CRITERIA_ID_FORCE_RANGE,  
+///         CRITERIA_ID_CLAMP_MIN,    
+///         CRITERIA_ID_CLAMP_MAX,    
+///         CRITERIA_ID_GATE_STATE   // On or off
+///     };
+/// 
+///     // Criteria object:
+///     UTL_SERIALIZE_CRITERIA Criteria; 
+/// 
+/// public:
+///     PPS_PR_VFORCE_SETUP(): UTL_PROPERTY_STRUCT_PINML 
+///                            (VI_PR_FORCEV_SETUP, (UTL_PROPERTY_DESCRIPTION)   
+///                              (UTL_PROPERTY_WITHOUT_READ | 
+///                               UTL_PROPERTY_THREAD_SAFE)) 
+/// 						  // The description needs also
+/// 						  // UTL_PROPERTY_WITHOUT_GLOBAL_SS if the system
+/// 						  // features a bus sequencer (DMDx) and for 
+/// 						  // some reason this particular instrument does 
+/// 						  // not support it (X-series digital) or this 
+/// 						  // property does read-modify-write.
+///     {
+///         // Criteria definition - ID, type, driver property pointer or 
+///         // NULL, match/constant value (optional).    
+///         Criteria.AddInt    (CRITERIA_ID_FORCE_TYPE,    
+///             UTL_CRITERION_CONSTANT, PPSPRForceType, VI_FORCE_V); 
+///         Criteria.AddDouble (CRITERIA_ID_FORCE_VALUE, 
+///             UTL_CRITERION_SCALAR, PPSPRVForce);
+///         Criteria.AddDouble (CRITERIA_ID_FORCE_RANGE, 
+///             UTL_CRITERION_SCALAR, PPSPRVRange);
+///         Criteria.AddDouble (CRITERIA_ID_CLAMP_MIN,   
+///             UTL_CRITERION_SCALAR, PPSPRIClampMin); 
+///         Criteria.AddDouble (CRITERIA_ID_CLAMP_MAX,   
+///             UTL_CRITERION_SCALAR, PPSPRIClampMax); 
+///         Criteria.AddInt    (CRITERIA_ID_GATE_STATE,  
+///             UTL_CRITERION_SCALAR, PPSPRGateState);
+///     }
+/// 
+///     // Validation. The structure-based properties
+///     // need to have this, because the system does not know to which
+///     // properties the structure members correspond.
+///     bool Validate (const utl_IPinML& pins, 
+///  				 const UTL_GENERIC_STRUCT& value) const;
+/// 
+///     // This is the Do-It! method. This function may end up very long so
+///     // please implement the separate tasks (if too many or too long) in
+///     // separate functions.
+///     void Write (const utl_IPinML& pins, 
+/// 		 	 const UTL_GENERIC_STRUCT& value) const;
+/// };
+/// @endcode
+/// 
+/// The following example shows the Validate function of this property.
+/// @code
+/// // PPS.cpp continued
+/// 
+/// // Validation
+/// bool PPS_PR_FORCEV_SETUP::Validate (const utl_IPinML& pins, 
+/// 						            const UTL_GENERIC_STRUCT& value) const
+/// {
+///     // Cast the structure approperiately:
+///     const UTL_VI_FORCEV_SETUP_STRUCT& st = 
+/// 	(const UTL_VI_FORCEV_SETUP_STRUCT&)value;
+/// 	   
+///     switch (st.Task)
+///     {
+///         case UTL_VI_FORCEV_WITH_CLAMPS_TASK:
+///         // Call the validate methods of the atomic properties. Note 
+///         // that this should be done through the Property Manager so 
+///         // that it can save the values into the property cache in 
+///         // data entry mode when the Write method will not be called.
+///         if (!VIPropertyManager->ValidateProperty (VI_PR_ICLAMP_MIN, pins, 
+/// 			 									        st.Iclampmin) ||
+/// 	        !VIPropertyManager->ValidateProperty (VI_PR_ICLAMP_MAX, pins, 
+/// 			 									        st.Iclampmax)
+///             return false;
+/// 
+///         // Let's say we have inter-dependent clamps. First check if 
+///         // they are single-valued for improved performance:
+///         if (st.Iclampmin.GetDataConfig() == SV_SCALAR_S && 
+/// 		st.Iclampmax.GetDataConfig() == SV_SCALAR_S)
+///         {
+/// 		if (st.Iclampmax.GetScalarValue() - 
+/// 		    st.Iclampmin.GetScalarValue() < PPS_ICLAMP_DIFF_MIN)
+/// 	   {
+/// 		    UTL_ReportError(UTL_ERR_PARAMETER_OUT_OF_RANGE,						    
+///                   "Iclamp difference out of range.", 
+/// 				  UTL_VOID,			// no pin
+/// 				  NO_SITES,			// no sites
+/// 				  VIPropertyManager->GetPropertyName(VI_PR_ICLAMP_MIN),
+/// 				  st.Iclampmin,
+/// 				  VIPropertyManager->GetPropertyName(VI_PR_ICLAMP_MAX),
+/// 				  st.Iclampmax,
+/// 				  "Min constraint", FloatS(PPS_ICLAMP_DIFF_MIN),
+/// 		   		__FILE__, __LINE__);
+/// 			 return false;
+/// 		}
+///         }   
+///         else
+///         {
+///             // The clamps are not single-valued, we have to iterate:
+///     		utl_IPinMLIter      piter;
+///     		utl_IRFloatM1DIter  maxiter (st.Iclampmax, piter),
+///                    		   	  miniter (st.Iclampmax, piter);
+///     		for (piter = pins.Begin(); !piter.End(); ++piter)
+///       			 if (*maxiter - *miniter < PPS_ICLAMP_DIFF_MIN)
+/// 		    {
+/// 			     UTL_ReportError (UTL_ERR_PARAMETER_OUT_OF_RANGE,		
+///				           "Iclamp difference out of range.", 
+/// 					   *piter,			// pin/site info
+/// 						VIPropertyManager->GetPropertyName(VI_PR_ICLAMP_MIN),
+/// 						st.Iclampmin,
+/// 						VIPropertyManager->GetPropertyName(VI_PR_ICLAMP_MAX),
+/// 						st.Iclampmax,
+/// 						"Min constraint", FloatS(PPS_ICLAMP_DIFF_MIN),
+/// 		   			__FILE__, __LINE__);
+/// 				  return false; 
+/// 			 }
+///         }
+///         case UTL_VI_FORCEV_TASK:
+///             if (!VIPropertyManager->ValidateProperty(VI_PR_VFORCE, pins, 
+/// 									 				     st.Vforce) ||
+///   			    !VIPropertyManager->ValidateProperty(VI_PR_VRANGE, pins, 
+/// 													     st.Vrange))
+/// 			 return false;
+/// 		break;
+/// 
+///          ...
+/// 
+///         default:
+/// 		  UTL_ReportError(UTL_ERR_INVALID_PARAMETER,		
+///						"Unsupported API (PPS/FORCEV_SETUP)", 
+/// 					NO_SITES, UTL_VOID, __FILE__, __LINE__);
+/// 		  return false;
+///     }
+///     return true;
+/// }
+/// 
+/// @endcode
+/// 
+/// Note that the Validate function must report an error for unknown tasks. This will ensure the driver works correctly in the future if new tasks are added for other instruments.
+/// 
+/// For parameters with ranges the range should be validated against the instrument constraints and the parameter itself should be validated against the selected range. This is not shown in the above examples for simplicity.
+/// 
+/// The following example shows the Write function of this property.
+/// 
+/// @code
+/// // PPS.cpp continued
+/// 
+/// void PPS_PR_FORCEV_SETUP::Write (const utl_IPinML& pins, 
+///                                  const UTL_GENERIC_STRUCT& value) const
+/// {
+///     double settling_time = 0;
+///     const  UTL_VI_FORCEV_SETUP_STRUCT& st = 
+///         (const UTL_VI_FORCEV_SETUPSTRUCT&)value;
+///   
+///     switch (st.Task)
+///     {
+///         case UTL_VI_FORCEV_WITH_CLAMPS_TASK:
+///         {
+///             // Need to convert the user range to an instrument range and
+///             // ensure the result is a scalar SV when the values are the same.
+///             FloatM1D instr_range(pins.GetNumPins());
+///             if (st.Vrange.GetDataConfig() == SV_SCALAR_S)
+///                 instr_range = 
+///                     PPSUserToInstrumentFVRange (st.Vrange.GetScalarValue());
+///             else
+///             {
+///                 utl_IPinMLIter piter;
+///                 utl_IRFloatM1DIter  user_range_iter  (st.Vrange, piter);
+///                 utl_IRWFloatM1DIter instr_range_iter (instr_range, piter);
+///                 for (piter = pins.Begin(); !piter.End(); piter++)
+///                     *instr_range_iter = 
+///                         PPSUserToInstrumentFVRange (*user_range_iter);
+///             }  
+/// 
+///             // Create the serializer object by giving it a reference to the 
+///             // criteria and hand it the user M1D values:
+///             UTL_SERIALIZER serializer (pins, Criteria);
+///             serializer.SetDouble (CRITERIA_ID_FORCE_VALUE, st.Vforce);
+///             serializer.SetDouble (CRITERIA_ID_FORCE_RANGE, instr_range);
+///             serializer.SetDouble (CRITERIA_ID_CLAMP_MIN,   st.Iclampmin);
+///             serializer.SetDouble (CRITERIA_ID_CLAMP_MIN,   st.Iclampmin);
+/// 
+///             // The Begin method of the serializer iterator will analyze the 
+///             // data and prepare the groups of resources that can be broadcast 
+///             // to. The pins with redundant values will be skipped. 
+///             // The iterator will first go over the serial group (stage 1) by 
+///             // pin and site and then over the parallel groups (stage 2) one               
+///             // at a time.
+///             UTL_SERIALIZER_PHX_ITER iter(serializer, true); // true = sync  
+///             for (iter.Begin(); !iter.End(); ++iter)
+///             {
+///                 // Get values from the serializer iterator. The New values
+///                 // are the input parameters and the Old values are the 
+///                 // previous settings from the property cache.
+///                 double new_force = iter.GetNewDoubleValue 
+///                                    (CRITERIA_ID_FORCE_VALUE);
+///                 double old_force = iter.GetOldDoubleValue  
+///                                    (CRITERIA_ID_FORCE_VALUE);
+///                 double new_range = iter.GetNewDoubleValue 
+///                                    (CRITERIA_ID_FORCE_RANGE);
+///                 double new_clamp_min = iter.GetNewDoubleValue 
+///                                        (CRITERIA_ID_CLAMP_MIN);
+///                 double new_clamp_max = iter.GetNewDoubleValue 
+///                                        (CRITERIA_ID_CLAMP_MIN);
+///                 int    new_gate_state = iter.GetOldIntValue    
+///                                         (CRITERIA_ID_GATE_STATE;
+///                 // Get a Register with the HWContext and Resource factored in
+///                 Core::Register& reg = iter.GetRegister();  
+///     
+///                 // Write the registers. The actual code may differ in order 
+///                 // to better prevent glitches. Ideally, the mode bit will 
+///                 // cause all values to be applied by the FPGA in a safe way.
+///                 reg.write (PPSFunctionFVRange,     
+///                            PPSConvertVrangeToBits (new_range));
+///                 reg.write (PPSFunctionForceDAC,    
+///                            PPSConvertVforceToBits (new_force));
+///                 reg.write (PPSFunctionClampMinDAC, 
+///                            PPSConvertClampToBits  (new_clamp_min));
+///                 reg.write (PPSFunctionClampMaxDAC, 
+///                            PPSConvertClampToBits  (new_clamp_max));
+///                 reg.write (PPSFunctionMode, PPSFVmodeBit);
+/// 
+///                 // Calculate the settling delay (FV only) based on voltage 
+///                 // change and other parameters. 
+///                 //Update settling_time if smaller.
+///                 if (new_gate_state == VI_GATE_ON)
+///                     PPSCalculateFVSettlingTime (settling_time, new_force, 
+///                                                 old_force, ...);
+///   
+///             } // The property cache will be updated by the iterator at the 
+///               // end - no need to do it manually.  
+///             break;
+///         }
+///         case UTL_VI_FORCEV_TASK:
+///             // This is similar to the above minus the clamps.
+///             ...
+///             break; 
+///     }
+/// 
+///     // Post the settling delay if any:
+///     if (settling_time != 0)
+///         VIDelayManager->QueueSystemDelay (settling_time);  
+/// }
+/// @endcode
+/// 
+/// @subsubsection dr463 Enumerated Property
+/// The following example shows a property that takes an enumerated value. It does not demonstrate the broadcasting scenario, but it should be handled similarly to the structure-based property above.
+/// 
+/// The constructor adds the valid enumerated values as constraints which enables the base class Validate method do the validation.
+/// 
+/// @code
+/// class PPS_PR_GATE_STATE: public UTL_PROPERTY_ENUM_PM1D<UTL::VI_GATE_STATE>
+/// {
+/// public:
+///     PPS_PR_GATE_STATE () : 
+///         UTL_PROPERTY_ENUM_PM1D<UTL::VI_GATE_STATE> (
+///         	VI_PR_GATE_STATE, UTL_PROPERTY_WRITE_ONLY, 
+///             PPS_MAX_CHANNELS, VI_GATE_OFF_LOZ) 
+///     {
+///         AddConstraint (VI_GATE_ON);
+///         AddConstraint (VI_GATE_OFF_LOZ);
+///     }   
+/// 
+///     void Write (const utl_IPinML& pins, const VIGateStateM1D& value) 
+///     {
+///         utl_IPinMLIter    	piter;
+///         utl_IREnumM1DIter 	viter (value, piter);
+///         double			settling_time = 0;
+///         
+///         // Update the HW and the cache:
+///         for (piter = pins.Begin(); !piter.End(); piter++)
+///         {
+///            	int 			instance 	= (*piter).GetInstance();
+///             VI_GATE_STATE	gate_state 	= (VI_GATE_STATE)*viter;
+///             if (!IsRedundant (instance, gate_state))
+///             {
+///             	int  hw_type 	= (*piter).GetHardwareType();
+///             	UINT channel	= (*piter).GetBoardChannel();
+///             	UINT slot		= (*piter).GetBoardSlot();
+/// 
+///            		// Update the hardware:
+///                   ...
+///                   
+///                   // Update the cache:
+///            		SetCache (instance, gate_state);
+///                 
+///                   // Calculate the settling time in FV mode:
+///                   if (PPSPRForceType->GetCache (instance) == VI_FORCE_V)
+///                       settling_time = ...
+///             }    
+///         }
+///         
+///     	// Queue a settling delay:
+///     	if (settling_time != 0)
+///     	    VIDelayManager->QueueSystemDelay (settling_time);    
+///     }
+/// } *PPSPRGateState;
+/// @endcode
+/// 
+/// @subsubsection dr464 Read Property
+/// The following example shows a property reading an M1D array, i.e. a value per pin/site. The read method consists of two parts. First, the data is captured and stored into a map using a DMA access buffer. Second, the data is processed for calibration and stored into the user variable.
+/// It's essential to always use the DMA engine where more than 3 reads need to be performed. For a smaller number of reads the DMA engine overead will be greater. It's not recommended to try to determine on the fly if there will be more than 3 reads in a transaction, because that can cause a larger overhead. Use direct reads only if you are absolutely sure there will be 3 reads or less in a transaction. That can be the case if a segment has 3 resources or less (e.g. DUT site power pin of a system board or a DSP instrument with a small number of channels per segment).  
+/// 
+/// @code
+/// class PPS_PR_READ_AVERAGE: public UTL_PROPERTY_FLOAT_PM1D   
+/// {
+/// public:
+///     PPS_PR_READ_AVERAGE () :
+///         UTL_PROPERTY_FLOAT_PM1D (VI_PR_READ_AVERAGE,    
+/// 								(UTL_PROPERTY_DESCRIPTION)
+/// 								(UTL_PROPERTY_NORMAL | 
+/// 								 UTL_PROPERTY_WITHOUT_WRITE |
+/// 								 UTL_PROPERTY_THREAD_SAFE |
+/// 							    UTL_PROPERTY_WITHOUT_GLOBAL_SS),
+///   		 						 PPS_MAX_CHAN_NUM, 0) {} 
+/// 						  // The description needs 
+/// 						  // UTL_PROPERTY_WITHOUT_GLOBAL_SS if the system
+/// 						  // supports a bus sequencer and no
+/// 						  // reads can be done from HW while recording a 
+/// 						  // sequence.
+/// 
+///     void Read (const utl_IPinML& pins, FloatM1D& value)
+///     {
+///         // Get the hardware context:
+///         Core::HWContext& 
+///             hwc (Core::TesterBusIf().getThreadInfo().getHWContext());
+///         
+///         // Space where to DMA the raw results from the HW:
+///         std::map <int, unsigned> resultmap;
+/// 
+///         // DMA access buffer for the HW transaction, sized for the max number 
+///         // of resources. The buffer can auto-resize if necessary. 
+///         Core::DmaAccessBuffer dmabuff(hwc.getRegister(), pins.GetNumSRecs());
+/// 
+///         // Need to do one segment at a time in case MT is disabled: 
+///         const Core::Resource rsrc(pins.GetFilteredTesterBusResourceId());
+///         for (Core::SegmentRsrcIter segiter(rsrc); 
+///             !segiter.atEnd(); ++segiter) 
+///         {
+///             // Go through the individual resources and post a read in the DMA 
+///             // buffer:
+///             for (Core::RsrcItemIter rsrciter(*segiter); !rsrciter.atEnd();  
+///                 ++rsrciter)
+///             {
+///                 // Select the RegisterBus object for the resource item:
+///                 dmabuff.setResource(*rsrciter);		                 
+/// 
+///                 // Use absolute resource IDs for the map to not mix the 
+///                 // segments.
+///                 dmabuff.postRead (FunctionADC, 
+///                                   resultmap[rsrciter.getIterId()]); 
+///             }
+/// 
+///             // Process the buffer and wait for the tag, i.e. for the DMA to 
+///             // finish. Clear the buffer for the next segment after that.
+///             dmabuff.doDma();  
+///             dmabuff.clear();
+///        }
+/// 
+///        // Calibrate the results and put them into the user variable: 
+///        utl_IPinMLIter piter;
+///        utl_IRWFloatM1DIter viter (value, piter);
+///        for (piter = pins.Begin(); !piter.End(); ++piter)
+///        {
+///            // This may be useful for fetching cal factors
+///            int slot     = (*piter).GetBoardSlot();
+///            int channel  = (*piter).GetBoardChannel();
+///            int instance = (*piter).GetInstance();
+/// 
+///            // Get the raw result and calibrate it:
+///            unsigned rawresult = 
+///                resultmap[(*piter).GetTesterBusResourceItem().getRsrcNum()];
+///            double result = PPSCalResult (rawresult, slot, channel, instance);
+/// 
+///            // Put the result into the user variable and save it into the 
+///            // cache for GDT:
+///            *viter = result;
+///            SetCache (instance, *viter);
+///        }
+///     }
+/// };
+/// @endcode
+///
+/// The following example shows the Read method of a property reading an M2D array, i.e. an array of values per pin/site. The capture part is very similar to the M1D read property except that it uses a posted hydrant read and stores the data into a map of arrays.
+///
+/// @code
+///     void Read (const utl_IPinML& pins, FloatM2D& value)
+///     {
+///        // Get the hardware context:
+///        Core::HWContext& 
+///              hwc(Core::TesterBusIf().getThreadInfo().getHWContext());
+///         
+///        // Space where to DMA the raw results from the HW:
+///        std::map <int, Cosmos::ArrayOfInt> resultmap;
+/// 
+///         // DMA access buffer for the HW transaction, sized for the max number 
+///         // of resources and entries. The buffer can auto-resize if necessary. 
+///        Core::DmaAccessBuffer dmabuff(hwc.getRegister(), 
+///                                      pins.GetNumSRecs()*2); 
+/// 
+/// 	   // Need to do one segment at a time in case MT is disabled: 
+///        const Core::Resource rsrc(pins.GetFilteredTesterBusResourceId());
+///        for(Core::SegmentRsrcIter segiter(rsrc); 
+///            !segiter.atEnd(); ++segiter) 
+///        {
+///            // Go through the individual resources and post a DMA read for 
+///            //each:
+///            for (Core::RsrcItemIter rsrciter(*segiter); !rsrciter.atEnd(); 
+///                ++rsrciter)
+///            {
+///                 // Select the RegisterBus object for the resource item:                                 
+///                 dmabuff.setResource(*rsrciter);                   
+///                 
+///                 // Assuming each channel has its own FunctionADCMemPtr 
+///                 // hydrant pointer:
+///                 dmabuff.write (FunctionADCMemPtr, PPSMemOffset);                    
+///                 
+///                 // Use absolute resource IDs to not mix the segments: 
+///                 Cosmos::ArrayOfInt& arr = resultmap[rsrciter.getIterId()];
+/// 	        
+///                 // Allocate space for the samples per resource:
+///                 arr.alloc (PPSNumSamples); 	                 	
+/// 
+///                 // Assuming each channel has its own FunctionADCMem hydrant 
+///                 // Register: 
+///                 dmabuff.postDmaRead (FunctionADCMem, arr);         
+///            }
+/// 
+///            // Process the buffer and wait for the tag, i.e for the DMA to 
+///            // finish. Clear the buffer for the next segment after that.
+///            dmabuff.doDma();  
+///            dmabuff.clear();
+///       }
+/// 
+///       int value_dim = value.GetSize(1);
+/// 
+///       // Calibrate the results and put them into the user variable: 
+///       for (SiteIter siter = ActiveSites.Begin(); !siter.End(); siter++)
+///       {
+///           // Get a pointer to the user data for the given site:
+///           FloatS2DRef valuepersite = value[*siter];
+///           double      *startptr, *stopptr;
+///           valuepersite.GetPointers(startptr, stopptr);
+///      
+///           for (utl_IPinMLIter piter = pins.Begin(*siter); !piter.End(); 
+///                piter++)
+///           {
+///               int    pinindex = (*piter).GetPinIndex();
+///               int    slot     = (*piter).GetBoardSlot();
+///               int    channel  = (*piter).GetBoardChannel();
+///   	          int    instance = (*piter).GetInstance();
+///               double *results = startptr + value_dim * pinindex;
+/// 
+///               // Get the raw results and calibrate them. ArrayOfInt can be 
+///               // indexed with [] like a regular array.
+///               Cosmos::ArrayOfInt& rawresults = 
+///                   resultmap[(*piter).GetTesterBusResourceItem().getRsrcNum()];
+///               PPSCalResults (rawresults, results, slot, channel, instance);
+///          }
+///      }
+///   }
+/// @endcode
+///
+/// @subsection dr470 Model Support
+/// The model interface is intended to let the system core and GUI tools communicate with physical drivers. On a driver level it's implemented through properties that receive calls at specific events (e.g. interpretation of GUI objects and execution of interpreter products). See the model interface documentation for more details. We will show only the VI model interfaces here.
+/// 
+/// The Initialize driver method example shows the registration of generic VI properties of classes such as VI_LEVELS_INTERPRETER, VI_MCL_EXECUTIVE, and VI_PIN_TYPE_INTERPRETER. These properties are in support of the model interface for the Levels and PinType GUI objects.
+/// 
+/// The VI pin type PackageTool panel was shown before. If the ReloadAtTest or ReloadAtStart check boxes are selected, the pin type interpreter property will generate master cells (MCL) which will be executed through the MCL executive property at each test or at program start to set the measure ranges and clamps to the constraints of the corresponding pins. It does that by calling the corresponding VI properties (e.g. VI_PR_FORCEV_SETUP, etc.)
+/// 
+/// The levels interpreter property creates MCLs in a similar fashion for objects created with the LevelsTool. The MCL executive property executes them as needed. This includes support for the VI and DCTEST columns shown below. Note that whereas the VI column is executed upon the object execution, the DCTEST column parameters are only cached and the actual execution has to be initiated with the DCTest test method or through the DCTEST APIs. The test method and the DCTEST APIs utilize calls to the standard properties of the physical VI drivers to accomplish that.
+/// 
+/// @image html Drivers16.jpg
+/// 
+/// A VI driver developer will need to derive from the VI_PIN_TYPE_INTERPRETER class if they need to implement current sharing (aka ganging) and/or voltage stacking. Consider the following example.
+/// 
+/// @code
+/// // PPS.cpp continued
+/// 
+/// class PPS_PIN_TYPE_INTERPRETER : public VI_PIN_TYPE_INTERPRETER
+/// {
+///     int  MaxResources;  // Max number or resources 
+///     int *UsageMap;      // Will store the Pgid for used channels
+/// 
+/// public:
+///     
+///     PPS_PIN_TYPE_INTERPRETER (UTL_DRIVER* parent_driver, int hw_type, 
+///                               int max_channels):
+///        VI_PIN_TYPE_INTERPRETER (parent_driver, hw_type), UsageMap(NULL)
+///     {
+///         MaxResources = max_channels * 
+///             UTL_RESOURCE_MANAGER::instance()->GetCagesPerTester();
+///         UsageMap = new int[maxResources];
+///         memset (UsageMap, char(-1), sizeof(int) * MaxResources);
+///     }
+/// 
+///     ~PPS_PIN_TYPE_INTERPRETER();
+///     {
+///         if (UsageMap) 
+///             delete []UsageMap;
+///     }
+/// 
+///     virtual void Write (const utl_IPinML &pins, 
+///                         const UTL_GENERIC_STRUCT &value);
+/// };
+/// 
+/// void PPS_PIN_TYPE_INTERPRETER::Write(const utl_IPinML &pins, const 
+///                                      UTL_GENERIC_STRUCT &value)
+/// {
+///     // The base class needs to be called first to handle ReloadAtStart/Test.
+///     VI_PIN_TYPE_INTERPRETER::Write (pins, value);
+///   
+///     const UTLPinTypeStruct &pt_struct = (const UTLPinTypeStruct &)value;
+///   
+///     // If this is the reset event, clear stored old info:
+///     if (pt_struct.DoReset) 
+///     {
+///         memset(UsageMap, char(-1), sizeof (int) * MaxResources);
+///         return;
+///     }
+///   
+///     // Get the pin type object and process it if it's valid.
+///     UTLPinType PT (pt_struct.PinTypeObjID);
+///     if (PT.Valid())
+///     {
+///         int num_channels = 1;            // Number of channels to gang
+///         FloatS ICCMax = PPS_MAX_CURRENT; // Max PPS current per channel
+/// 
+///         if (PT.GetBasicType() == PINTYPE_VI_PIN)
+///         {
+///             // Do this only if the user has allowed ganging:
+///             UTLVIPinType VIPT = PT.GetVIPinType();
+///             if (VIPT.Valid() && 
+///                 VIPT.CheckControlFlag(UTLVIPinType::AllowGanging)) 
+///             {
+///                 // Get the absolute max of the two PinCurrent constraints
+///                 // and calculate the number of channels to gang:
+///                 ICCMax = VIPT.GetMaxAbsoluteCurrent();
+///                 if (ICCMax != UTL_VOID)	// i.e. the user has entered             
+///                                           // a constraint             
+///                     num_channels = (int)ceil((double)ICCMax / 
+///                                     PPS_MAX_CURRENT);
+/// 
+///                 // Report an error if too many channels need to be ganged:
+///                 if (num_channels > PPS_MAX_GANGED_CHANNELS)    
+///                 {
+///                     // Tell the pin type resolver we got an error.
+///                     PT.SetResolveError();
+/// 
+///                     UTL_ReportError (UTL_ERR_INVALID_PARAMETER,
+///        	            "PPS ganged current request too large!", NO_SITES,
+///        	            ICCMax, __FILE__, __LINE__);
+///                     return;
+///                 }
+///             }
+///         }
+/// 
+///         // Check if the resources to gang are already in use:
+///         utl_IPinMLIter pinItr;
+///         for (pinItr = pins.Begin(); !pinItr.End(); pinItr++) 
+///         {
+///             int res = (*pinItr).GetInstance() - 1;      
+///             for (int ii = 0; ii < num_channels; ii++)
+///                 if (UsageMap[res + ii] >= 0)
+///                 {
+///                     // Tell the pin type resolver we got an error:
+///                     PT.SetResolveError();
+///                     PinML this_pin = 
+///                         UTL_GetPinMLFromPgid((*pinItr).GetPgid());
+///                     PinML other_pin = 
+///                         UTL_GetPinMLFromPgid(UsageMap[res + ii]);
+///                     
+///                     UTL_ReportError (UTL_ERR_INVALID_PARAMETER,
+///                         "Ganged channel already used by another pin or site",
+///                         this_pin, (*pinItr).GetSite(),
+///                         other_pin, __FILE__, __LINE__);
+///                     return;
+///                 }  
+///         }
+/// 
+///         // Update the usage map and properties:
+///         for (pinItr = pins.Begin(); !pinItr.End(); pinItr++)
+///         {
+///             int const inst((*pinItr).GetInstance());
+///             int res = inst - 1; // The instances are 1-based
+///             int pgid = (*pinItr).GetPgid();
+/// 
+///             // Properties (e.g. VI_PR_CONFIG_I):
+///             PrConfigI->SetCache (inst, PPS_MAX_CURRENT * num_channels);
+/// 
+///             // Usage map:
+///             for (int ii = 0; ii < num_channels; ii++)
+///                 UsageMap[res + ii] = pgid;
+/// 
+///             // Update the pin map here if necessary.
+///             // Some instruments require the ganged channels to have different
+///             // instance numbers in the pin map.
+///         }
+///         // Update the hardware constraints for the pin type. We need a HW    
+///         // type for that. Since there is such a property call for each HW
+///         // type, we can be sure all pins here are of the same type.
+///         PT.UpdateHWConstraint((-pins.Begin())->GetHardwareType(), 
+///             PINTYPE_CURRENT, -PPSMAX_CURRENT * num_channels, 
+///             PPS_MAX_CURRENT * num_channels);  
+///     }
+/// }
+/// @endcode
+/// 
+/// Note that the MaxResources member above is multiplied by the number of cages. This is in support of the MIMA scenario where in simulate mode the program sees the resources for all IMA modules. On tester each IMA workstation sees only its own set of resources. The property base classes also do that type of scaling to size the property cache accordingly.
+/// 
+/// As a summary on the ganging, the user would specify PinCurrent constraints in the pin type editor. Then the pin type interpreter property of the corresponding physical drivers will get a call to validate and perform the actual ganging. A predefined selection of channels is assumed, e.g. gang as many channels as needed starting from the instance of the given channel and going up. This type of ganging is in effect for the duration of the whole suite of tests in the program. An alternative way to handle the ganging and change it on the fly is through the VI.SetConfig API.
+/// 
+/// @subsection dr480 Analog/Calibration Bus Support
+/// All testers typically have a calibration bus where all instruments and the system DVM can be connected. Some types of testers support an additional analog bus. 
+/// 
+/// The system driver implements the SYS.Connect and SYS.Disconnect APIs that allow the user to connect two tester resources together. The resources can be instrument pins, ripple inputs, DVM pins, and DUT site connections to the analog or calibration bus. 
+/// 
+/// The physical drivers need to implement two properties in support of the system driver. One of them performs a query and returns the supported analog/cal bus lines for the requested connection mode and path and the other performs the actual connection. Each generic driver (e.g. digital, VI, DSP) registers such a pair of properties for the corresponding physical drivers to implement. The system driver is responsible for routing system analog/calibration bus resources if necessary.
+/// 
+/// The following example shows the query property.
+/// 
+/// @code
+/// // PPS.cpp continued
+/// 
+/// // Each connection gets an ID so that it can be easily identified at
+/// // connect/disconnect time:
+/// enum PPS_ABUS_CONNECTION_ID
+/// {
+///     PPS_ABUS_CONNECTION_ABUS_LOCAL,
+///     PPS_ABUS_CONNECTION_ABUS_REMOTE,
+///     PPS_ABUS_CONNECTION_CALBUS_LOCAL_HFLF
+/// };
+/// 
+/// class PPS_PR_ABUS_CONNECT_QUERY: public UTL_PROPERTY_STRUCT_PINML
+/// {
+/// public:    
+///     PPS_PR_ABUS_CONNECT_QUERY ():
+///         UTL_PROPERTY_STRUCT_PINML(VI_PR_ABUS_CONNECT_QUERY, 
+///         	UTL_PROPERTY_READ_ONLY) {}
+/// 
+///     void Read (const utl_IPinML& pins, UTL_GENERIC_STRUCT& value)
+///     {
+///         // Cast the structure:
+///         UTL_ABUS_CONNECT_QUERY_STRUCT& query = 
+///             (UTL_ABUS_CONNECT_QUERY_STRUCT&)value;
+/// 
+/// 	// Validate the path. We will do the validation here since this is a
+///       // Read property and the Validate method is not called. 
+///     	if (query.Path != SYS_PATH_INSTRUMENT)
+///     	{
+///           // This instrument supports only the instrument-ABUS path, i.e.
+///           // the DUT-ABUS path is not supported.   
+///           UTL_ReportError(UTL_ERR_INVALID_PARAMETER, 
+///                           "Invalid connect path specified",  
+///                           *(VIPropertyManager->GetCurrentPins()), NO_SITES, 
+///                           "Path", query.Path, __FILE__, __LINE__); 
+/// 	    return;
+///     	}
+/// 	    
+/// 	// Report the supported connections:
+///       utl_IPinMLIter piter;
+///       for (piter = pins.Begin(); !piter.End(); ++piter)
+///       {
+///           int 	instance  = (*piter).GetInstance();
+///           UINT 	slot      = (*piter).GetBoardSlot();
+///           int 	channel   = (*piter).GetBoardChannel();
+///           int  	pin_index = (*piter).GetPinIndex();
+/// 	    SITE 	site      = (*piter).GetSite();
+///           // Since an ABUS-ABUS connection is preferred, the ABUS connections 
+///           // are listed first.
+///           switch (query.Mode)
+///           {
+///               case SYS_VI_MODE_LOCAL:
+///                   // Number of possible choices:
+///                   query.ConnectionNum[site][pin_index] = 2;
+/// 
+///                   // Fisrt choice:
+///                   query.ConnectionPoints[site][pin_index][0] = UTL_ABUS_1;
+///                   query.ConnectionID[site][pin_index][0] = 
+///                       PPS_ABUS_CONNECTION_ABUS_LOCAL;
+/// 
+///                   // Second choice:
+///                   query.ConnectionPoints[site][pin_index][1] = 
+///                       UTL_CALBUS_HF | UTL_CALBUS_LF;
+///                   query.ConnectionID[site][pin_index][1] = 
+///                       PPS_ABUS_CONNECTION_CALBUS_LOCAL_HFLF;
+///                   break;
+///               case SYS_VI_MODE_REMOTE:
+///                   query.ConnectionNum[site][pin_index] = 1;
+///                   query.ConnectionPoints[site][pin_index][0] = UTL_ABUS_12;
+///                   query.ConnectionID[site][pin_index][0] = 
+///                       PPS_ABUS_CONNECTION_ABUS_REMOTE;
+///                   break;
+///               default:
+///         	      UTL_ReportError(UTL_ERR_INVALID_PARAMETER, 
+///                             "Invalid connect mode specified",  
+///                             *(VIPropertyManager->GetCurrentPins()), NO_SITES, 
+///                     	    "Mode", query.Mode, __FILE__, __LINE__); 
+///           }        
+///       }
+///     }
+/// };
+/// @endcode
+/// 
+/// For each pin index and site the query needs to return the number of possible connections (choices) and for each of them an ID and the analog/calibration bus lines that will be used. 
+/// 
+/// The following example shows the connect setup property for analog and calibration bus connections.
+/// 
+/// @code
+/// // PPS.cpp continued
+/// class PPS_PR_ABUS_CONNECT_SETUP: public UTL_PROPERTY_STRUCT_PINML
+/// {
+/// public:    
+///     PPS_PR_ABUS_CONNECT_SETUP ():
+///     	  UTL_PROPERTY_STRUCT_PINML (VI_PR_ABUS_CONNECT_SETUP,
+///        		(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WRITE_ONLY + 
+///                        UTL_PROPERTY_WITHOUT_VALIDATE)) {}
+/// 
+///     void Write (const utl_IPinML& pins, const UTL_GENERIC_STRUCT& value)
+///     {
+///         // Cast the structure:
+///         UTL_ABUS_CONNECT_SETUP_STRUCT& setup = 
+///             (UTL_ABUS_CONNECT_SETUP_STRUCT&)value;
+/// 
+///         double settling_time = 0;
+///     	  int num_pins = pins.GetNumPins();
+///         switch (setup.Task)
+///         {
+///         	case UTL_ABUS_CONNECT_TASK:
+///             {
+///                 utl_IPinMLIter  		piter;
+///                 utl_IRUnsignedM1DIter 	iditer (setup.ConnectionID, piter);
+///         	    for (piter = pins.Begin(); !piter.End(); ++piter)
+///         	    {
+///                     int		instance = (*piter).GetInstance();
+///                     UINT 	slot     = (*piter).GetBoardSlot();
+///                     int 	channel  = (*piter).GetBoardChannel();
+///                     
+///                     switch (*iditer)
+///                     {
+///                     	case PPS_ABUS_CONNECTION_ABUS_LOCAL:
+///                             // Connect the hardware:
+///                             ...  
+///                   	    // Update the cache:		
+///                             PPSPRHSConnectMode->SetCache (instance, 
+///                                                           VI_MODE_LOCAL);
+///                             break;
+///                     	case PPS_ABUS_CONNECTION_ABUS_REMOTE:
+///                             // Connect the hardware:
+///                             ...  
+///                   	    // Update the cache:		
+///                   	    PPSPRHSConnectMode->SetCache (instance, 
+///                                                           VI_MODE_REMOTE);
+///                             break;
+///                     	case PPS_ABUS_CONNECTION_CALBUS_LOCAL_HFLF:
+///                         {
+///                             // Connect the hardware:
+///                             ...  
+///                   	    // Update the cache:		
+///                   	    PPSPRHSConnectMode->SetCache (instance, 
+///                                                           VI_MODE_LOCAL);
+///                             break;
+///                         }    
+///                     }
+/// 					
+///                     // Update more cache:
+///                     PPSPRConnectPath->SetCache (instance, VI_TO_ABUS);
+///                 }   
+///                 break;    
+/// 
+///                 // Post relay settling time:
+///     		    VIDelayManager->QueueSystemDelay (300e-6); 
+///         	}
+///         	case UTL_ABUS_DISCONNECT_TASK:
+///             {
+///                 // Call the disconnect property:
+///     		    VIConnectPathM1D pathM1D (num_pins, UTL::VI_DISCONNECTED);
+///     		    VIConnectModeM1D modeM1D (num_pins, VI_MODE_LOCAL);
+///     		    VIPropertyManager->WriteProperty(VI_PR_CONNECT_SETUP, pins, 
+///                 	  UTL_VI_CONNECT_STRUCT (UTL_VI_DISCONNECT_TASK, 
+///                     pathM1D, modeM1D, UTL_VOID));
+/// 
+///                 break;    
+///         	}
+///     		default:
+/// 	  	    UTL_ReportError(UTL_ERR_INVALID_PARAMETER,
+/// 					"Unsupported ABUS connect task", 
+/// 					NO_SITES, UTL_VOID, __FILE__, __LINE__);
+///     	  }
+///     }
+/// };
+/// @endcode
+/// 
+/// The analog/calibration bus resources are limited and the user needs to serialize these API calls anyway so the serialization in the above property is not a problem.
+/// 
+/// @subsection dr490 GDT Class 
+/// Following is an example of a GDT instrument class. The registration of such an instance for each hardware type was shown in the Initialize method of the driver class.
+/// @code
+/// class PPS_GDT_Instrument : public UTL_VI_GDT_Instrument
+/// {
+/// public:
+/// 
+///     PPS_GDT_Instrument (int hw_type): UTL_VI_GDT_Instrument (hw_type) {}
+///     virtual void InitializeSpecific (void);
+/// };
+/// 
+/// void PPS_GDT_Instrument::InitializeSpecific( void )
+/// {
+///     // Register a panel:
+///     RegisterPanel ("PPS", VI_GDT_PANEL_MAIN, 
+///         new UTL_GDT_PANEL("GDT_PPS_PANEL", PPS.xml, "PPS",   
+///                           GetHardwareType())); 
+/// 
+///     // Load gate state enumerations:
+///     LoadEnum (VI_GDT_PR_GATE_STATE, 0, "VI_GATE_ON",      VI_GATE_ON);    
+///     LoadEnum (VI_GDT_PR_GATE_STATE, 1, "VI_GATE_OFF_LOZ", VI_GATE_OFF_LOZ); 
+/// 
+///     // Load measure type enumerations:
+///     LoadEnum (VI_GDT_PR_MEASURE_TYPE, 0, "VI_MEASURE_I", VI_MEASURE_I); 
+///     LoadEnum (VI_GDT_PR_MEASURE_TYPE, 1, "VI_MEASURE_V", VI_MEASURE_V); 
+/// 
+///     ...
+/// }
+/// @endcode
+/// 
+/// The InitializeSpecific method takes care of setting up the base class with valid enumerated values and the registration of a panel. The RegisterPanel statement takes a driver name, a panel ID (multiple panels per hardware type are supported), and a panel instance. The panel constructor itself takes a panel name, a leaf file name, a tab name, and a hardware type. The XML file needs to be in the directory where the driver library is located.
+/// 
+/// The LoadEnum base class method takes a GDT property ID as defined in the support header file of the generic driver, an enumerated value index, text for the enumerated value, and the actual value to return when that element of the enumeration is selected. It's recommended that the value text is identical to the name of the enumerated value in the code so that the GDT infrastructure can properly generate syntax from GDT panels for the user to paste in the application.
+/// 
+/// @subsection dr4A0 Calibration File
+/// The physical driver should access the calibration files at the following location: "$CUSTOMER_DIR/testers/$LTX_TESTER/calfiles". CUSTOMER_DIR and LTX_TESTER are environment variables that are set appropriately by the system. The actual directory is located on the tester workstation and typically is "/opt/ltx_nic/calfiles". 
+/// 
+/// It's recommended to have one file per slot and the file name should be \<instrument name\>-\<slot number\> (e.g. "pps-15"). If the instrument requires a common file, it can carry the name of the instrument.
+/// 
+/// The driver infrastructure provides a class for calfile access - UTL_CALFILE. It implements read and write access to binary files. In order to store the calibration file into the board EEPROM, a class can be derived from UTL_CALFILE and the WriteBlock and ReadBlock methods can be implemented. These virtual methods transfer a block of data to and from the calibration file storage. Along with the data, data offset, and data size arguments they are passed also a pointer to a structure that can be used to pass EEPROM specific data - register names, start address, etc. A pointer to such a structure is passed to the class constructor and forwarded to these methods. 
+/// 
+/// It's recommended that a disc copy of the file is created in the aforementioned directory even if the primary storage is the board EEPROM. That can be accomplished by calling the base class WriteBlock method from the overriding version.
+/// 
+/// A calibration file dump utility is available (/ltx/bin/caldump) for translation of the binary format to ASCII.
+/// 
+/// The file is organized in records. The following record types are supported by the infrastructure:
+///- Master record - contain file size, date, and version information. It's managed by the infrastructure.
+///- Scope record - indicates the beginning of a named section in the file. Sections can be nested.
+///- Scope-end record - indicates the end of the current section.
+///- Scalar records - these allow to store a named value of an integer, unsigned, double, or float type.
+///- Array records - these allow to store a named 1D array of an integer, unsigned, double, or float type.
+/// 
+/// The file can be open either for read or write access. The writing is always sequential and the reading is the fastest if done in the order of the writing.
+/// 
+/// The version information available to the caller has major and minor numbers (e.g. 2.5). It needs to be specified at the object construction time and is written to the file by the infrastructure. The version in the file is compared with the one passed to the constructor at read time and an error will be reported if the file has a greater major version. The requirement is for the caller to bump the major version up when previous builds of the driver cannot work with the new file. If simply new cal factors are being added for the benefit of the new build and that doesn't affect the previous builds, only the minor version should be bumped up.
+/// 
+/// The following example shows how the cal file can be written.
+/// 
+/// @code
+/// // PPS.cpp continued
+/// 
+/// bool WriteCalfile (const char* filename, int slot)
+/// { 
+///     // Open the file for writing, v1.0
+///     UTL_CALFILE* f = new UTL_CALFILE (filename, 1, 0, 
+///                                       UTL_CALFILE_MODE_WRITE);
+/// 
+///     // Bail out if could not open it successfully:
+///     if (f->GetErrorFlag()) return false;
+/// 
+///     // Add a section for the measure current gains and offsets:
+///     if (!f->AddRecord (UTL_CALFILE_SCOPE_REC("MI calfactors"))) return false;
+/// 
+///     // Add the array of gains (one gain per range):
+///     if (!f->AddRecord (UTL_CALFILE_FLOAT_ARRAY_REC ("Gains", 
+///                       PPS_NUM_MI_RANGES, PPSMICalGainArray[slot]))) 
+///         return false;
+/// 
+///     // Add the array of offsets (one offset per range):
+///     if (!f->AddRecord (UTL_CALFILE_FLOAT_ARRAY_REC ("Offsets", 
+///                       PPS_NUM_MI_RANGES, PPSMICalOffsetArray[slot]))) 
+///         return false;
+/// 
+///     // Add the end of MI cal factor scope:
+///     if (!f->AddRecord (UTL_CALFILE_SCOPE_END_REC (""))) 
+///         return false;
+///     ...
+/// 
+///     // Add the board information (PN/SN) in the main scope: 
+///     if (!f->AddRecord (UTL_CALFILE_STRING_REC("PN", PPSPNArray[slot]))) 
+///         return false;
+/// 
+///     if (!f->AddRecord (UTL_CALFILE_STRING_REC("SN", PPSSNArray[slot]))) 
+///         return false;
+/// 
+///     // Flush the file buffer and close the file:
+///     delete f;
+///     return true;
+/// }
+/// @endcode
+/// 
+/// The following example shows how the cal file can be read by addressing the individual sections and records by name.
+/// 
+/// @code
+/// // PPS.cpp continued
+/// 
+/// bool ReadCalfile (const char* filename, int slot)
+/// { 
+///     // Will need these record pointers:
+///     const UTL_CALFILE_REC* rec;
+///     const UTL_CALFILE_STRING_REC* str_rec;
+///     const UTL_CALFILE_FLOAT_ARRAY_REC* arr_rec;
+///     uint16_t arr_size;
+/// 
+///     // Open the file for reading, v1.0
+///     UTL_CALFILE* f = new UTL_CALFILE (filename, 1, 0, 
+///                                       UTL_CALFILE_MODE_READ);
+/// 
+///     // Bail out if could not open it successfully:
+///     if (f->GetErrorFlag()) return false;
+/// 
+///     // Find the section for the measure current gains and offsets:
+///     rec = f->FindScope ("MI calfactors");
+///     if (!rec) return false;
+/// 
+///     // Find the gain array:
+///     rec = f->FindRecord ("Gains");
+///     if (!rec) return false;
+///     arr_rec = (const UTL_CALFILE_FLOAT_ARRAY_REC*)rec;
+///     memcpy (PPSMICalGainArray[slot], arr_rec->GetArray(arr_size), 
+///             PPS_NUM_MI_RANGES* sizeof(float));
+/// 
+///     // Find the offset array:
+///     rec = f->FindRecord ("Offsets");
+///     if (!rec) return false;
+///     arr_rec = (const UTL_CALFILE_FLOAT_ARRAY_REC*)rec;
+///     memcpy (PPSMICalOffsetArray[slot], arr_rec->GetArray(arr_size), 
+///             PPS_NUM_MI_RANGES* sizeof(float));
+///     ...
+/// 
+///     // Find the end of scope for the MI calcactors:
+///     rec = f->FindEndOfScope ();
+///     if (!rec) return false;
+/// 
+///     // Find the board PN:
+///     rec = f->FindRecord ("PN");
+///     if (!rec) return false;
+///     str_rec = (const UTL_CALFILE_STRING_REC*)rec;
+///     strcpy (PPSPNArray[slot], str_rec->GetValue());
+/// 
+///     // Find the board SN:
+///     rec = f->FindRecord ("SN");
+///     if (!rec) return false;
+///     str_rec = (const UTL_CALFILE_STRING_REC*)rec;
+///     strcpy (PPSSNArray[slot], str_rec->GetValue());
+///     
+///     // Free the buffer and close the file:
+///     delete f;
+///     return true;
+/// }
+/// @endcode 
+/// 
+/// If the names of the records in the file depend on the hardware configuration, any focus calibration information, or other, the calibration file can be read sequentially and the interpretation of the record names can be handled in the driver. Consider the following example.
+/// 
+/// @code
+/// bool ReadCalfile (const char* filename)
+/// { 
+///     // Open the file for reading, v1.0
+///     UTL_CALFILE* f = new UTL_CALFILE (filename, 1, 0, 
+///                                       UTL_CALFILE_MODE_READ);
+/// 
+///     // Bail out if could not open it successfully:
+///     if (f->GetErrorFlag()) return false;
+/// 
+///     // Find a section:
+///     const UTL_CALFILE_REC* rec;
+///     rec = f->FindScope ("My Section");
+///     if (!rec) return false;
+/// 
+///     // Read the section:
+///     rec = f->NextRecord();  
+///     while (rec && rec->GetType() != UTL_CALFILE_REC_TYPE_SCOPE_END)
+///     {
+///         const char *rec_name = rec->GetName();
+///         UTL_CALFILE_REC_TYPE rec_type = rec->GetType();
+///         
+///         // Process the record based on the name and type:
+///         if (rec_type == UTL_CALFILE_REC_TYPE_DOUBLE_ARRAY)
+///         {
+///             const UTL_CALFILE_FLOAT_ARRAY_REC* arr_rec =
+///                (const UTL_CALFILE_STRING_REC*)rec;
+///             ...
+///         }        
+/// 
+///         // Read next record:
+///         rec = f->NextRecord();  
+///     }
+/// 
+///     // Free the buffer and close the file:
+///     delete f;
+///     return true;
+/// }
+/// @endcode
+/// 
+/// See the online documentation for more details on the UTL_CALFILE methods.
+/// @subsection dr4B0 Tight Loops
+/// If a driver needs to perform a tight loop waiting on a hardware or software condition, with or without a timeout, it can potentially cause a system hang or an undesirable long response upon hitting the reset button in OpTool. To prevent that, the loop should use the UTL_DRIVER::CheckForReset method to allow the system to get the control upon a reset event. In such case the method will perform a long jump to the reset handler and abort the loop.
+/// @subsection dr4C0 Settling Delays
+/// The physical drivers should queue settling delays with the delay manager at the end of the property Write method execution in the following scenarios.
+///- Relays are connected or disconnected. Note that the disconnect times are usually smaller than the connect times. Typical values should be obtained from the datasheets. Maximum values can be used if typical ones are not available.
+///- Clock frequency changes. The PLL response is typically linear and it's desired that the settling time is computed based on the frequency difference. Typical values should be used. Accuracy of 10us or below is acceptable.
+///- VI output settling in force voltage mode with no load and open clamps. This may depend on the force voltage and measure current ranges and the compensation settings. It can typically be calculated as T = A * |Vnew - Vold| + B, where A and B may depend on the mentioned parameters. Settling within 1% of the target value and accuracy of 10us are acceptable. 
+/// 
+/// Note that no settling times should be posted in force current mode or with active clamps. In those cases the settling depends largely on the load and the application needs to deal with that.
+/// 
+/// In general, the settling times posted by the drivers are intended to mitigate issues when porting applications to different instruments, but they are not a 100% solution.
+/// @subsection dr4D0 Unit Tests
+/// This section shows typical examples of driver unit tests. Please see the unit test manual for details.  
+/// 
+/// There are three major types of unit tests with driver coverage.
+///- EUT - these run as part of the build and exercise the cache through Set and Get statements. They also allow testing the error messages reported by the driver.
+///- HUT - these can only run on an actual tester. Their focus is on APIs that cannot be tested in EUTs - Start, Measure, Connect, etc. A loadboard may or may not be necessary depending on the instrument. The pin map can adapt to the tester configuration if a universal loadboard or no loadboard is required. The HUTs differ from a normal application in that the executable code is not developed and built the same way, i.e. it's edited and built externally to the tester software.
+///- AUT - these are application programs. 
+/// 
+/// The physical driver developer typically provides EUTs and HUTs. There is no requirement for unit testing of generic drivers since they get exercised in the process of testing physical drivers.
+/// 
+/// @subsubsection dr4D1 EUT
+/// The EUT consists of the following source files:
+///- A EUT stub (e.g. PPSEUT.cpp) for interfacing with the infrastructure.
+///- Source file (e.g. PPSEUTLib.cpp) that holds the tests.
+///- A Unison object file that has the pin map definition (e.g. PPSEUT.uno). 
+///- An error file (e.g. PPSEUT.err) where the driver error messages are recorded.
+///- One or more simulator configuration files (e.g. unison_config or unison_config.dmd and unison_config.phx). These files tell the system what boards need to be simulated. The format is identical with the format used by the run time system in simulate and tester mode. The suffixes indicate different tester platforms and the build runs the EUT once for each platform after copying its configuration file into unison_config.
+/// 
+/// The following example shows a EUT stub file. It contains a macro that loads the unit test shared library file (UTSO) and uses the specified UNO file to define the pin map and other Unison program objects. It's possible to execute a PreSetup routine if needed.
+/// 
+/// @code
+/// // PPSEUT.cpp
+/// 
+/// #include <unit_test/LtxEutMacros.h>
+/// 
+/// bool PreSetup(void)
+/// {
+///     return true;
+/// }
+/// 
+/// LOAD_OBJECT_RUN_UTSO_WITH_PRE_SETUP("PPSEUTLib.utso", "PPSEUT.uno", PreSetup);
+/// 
+/// @endcode
+///
+/// The following example shows EUT test code.
+///
+/// @code 
+/// // PPSEUTLib.cpp
+/// 
+/// #include <UnisonDriver.h>
+/// #include <unit_test/LtxUtso.h>
+/// 
+/// TEST(Defaults)
+/// {
+///     // Tests the defaults after program load:
+///     PinML pins ("PPS4kpin+PPS16kpin");
+/// 
+///     VIGateStateM1D gate_state = VI.GetGateState (pins); 
+///     CHECK(gate_state == VI_GATE_OFF_LOZ);
+///     ...
+/// }
+/// 
+/// TEST(Errors)
+/// {
+///     // Tests the errors:
+///     PinML pins ("PPS4kpin+PPS16kpin");
+///     VI.ForceV (pins, 100000V);
+///     ...
+/// }
+/// 
+/// TEST(ForceV)
+/// {
+///     // Tests the force voltage statements:
+///     PinML pins ("PPS4kpin+PPS16kpin");
+/// 
+///     VI.ForceV (pins, PPS_MAX_VOLTAGE);
+///     FloatM1D force = VI.GetForceV (pins);
+///     CHECK(force == PPS_MAX_VOLTAGE);
+///     ...
+/// }
+/// 
+/// TEST(Constraints)
+/// {
+///     // Tests the constraints:
+///     PinML pins ("PPS4kpin+PPS16kpin");
+///     
+///     FloatS1D 	cmin, cmax;
+///     
+///     VI.GetConstraints (pins, VI_CONSTR_VFORCE, cmax, cmin);
+///     CHECK(cmax == PPS_MAX_VOLTAGE);
+///     CHECK(cmin == PPS_MIN_VOLTAGE);
+///     ...
+/// }    
+/// 
+/// TEST(Delays)
+/// {
+///     // Tests the posted settling delays:
+///     PinML pins ("PPS4kpin+PPS16kpin");
+///     
+///     UTL_DELAY_MANAGER* delay_man = UTL_DELAY_MANAGER::GetDelayManager();
+///     VI.Disconnect (pins);
+///     VI.Connect (pins, VI_TO_DUT, VI_MODE_REMOTE);
+///     CHECK_CLOSE(500 usec, delay_man->GetLastQueuedDelay(), 1 usec);
+///     ...
+/// }
+/// @endcode
+/// 
+/// The following example shows the corresponding Unison object file (UNO). It defines a pin map of two pins and two sites. This is the minimum required number of pins and sites. Note that the EUT should exercise different values per pins and sites for properties where the driver is exposed to such errors.
+/// 
+/// @code
+/// Unison:U1.0:S3.6; /* 5.7 */
+/// 
+/// __PinType my_pt {
+///     __Type = VI;
+/// }
+/// __PinType my_res_pt {
+///     __Type = Res;
+/// }
+/// __AdapterBoard my_lb {
+///     __Pin { __Name = pps4kpin; __XCoord = (480,0); __Shape = 16; __PinType = my_pt;  __Connection[0] { __TesterChannel[1] = PPS11; __TesterChannel[2] = PPS2; }
+///     }
+///     __Pin { __Name = pps16kpin; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; __Connection[0] { __TesterChannel[1] = PPS17; __TesterChannel[2] = PPS18; }
+///     }
+///     __MaxSite = 2;
+/// }
+/// __PinGroup ppspins
+/// {
+///      __Group = __Expression { __String = "pps4kpin+pps16kpin"; }
+/// }
+/// __TestProg my_test {
+///     __ParamCheck = 1;
+///     __AdapterBoard = my_lb;
+/// }
+/// @endcode
+/// 
+/// The EUT makefile produces an executable (e.g. PPSEUT.ut) and a library (e.g. PPSEUTLib.utso). The test is executed from the command line by calling the executable. The EUT error file is generated automatically if the LTX_UT_ERROR_HANDLER environment variable is set to Learn prior to executing the EUT. Once the environment variable is unset, the next execution of the EUT will compare the run-time errors with the contents of the file (PPSEUT.err) and report a EUT failure if they differ.
+/// 
+/// The EUT can be troubleshot by starting the executable from a C/C++ debugger. Note that the UTSO library is being loaded dynamically and its symbols will become known to the debugger after the first execution.
+/// 
+/// @subsubsection dr4D2 HUT
+/// The HUT consists of the following source files:
+///- A HUT stub (e.g. PPSHUT.cpp) for interfacing with the infrastructure.
+///- Source file (e.g. PPSHUTLib.cpp) that holds the tests.
+///- A Unison application object file that has the pin map definition (e.g. PPSEUT.una). 
+/// 
+/// The following example shows a HUT stub file. It contains a macro that can load one or more unit test shared library files (UTSO) and it uses the specified UNA file to define the pin map and other Unison program objects. It also has a hook to set up a digital pattern if needed.
+/// 
+/// @code
+/// // PPSHUT.cpp
+/// 
+/// #include <unit_test/LtxHutMacros.h>
+/// 
+/// // Add unit test libraries here:
+/// const char *utsoList[] = 
+/// {
+///     "PPSHUTLib.utso", 
+///     ""
+/// };
+/// 
+/// bool PresetupPattern()
+/// {
+///     return true;
+/// }
+/// 
+/// LOAD_RUN_APPLICATION("PPSHUT.una")
+/// 
+/// @endcode
+///
+/// The following example shows HUT test code.
+///
+/// @code
+/// // PPSHUTLib.cpp
+/// 
+/// #include <Unison.h> 
+/// #include "UnisonDriver.h"
+/// #include <dev/PinSupport.h>
+/// #include <unit_test/LtxUtso.h>
+/// #include "dev/UTLDriverManager.h"
+/// #include <EVO_SyncReference.hxx>
+/// namespace {
+/// 
+/// TEST(Triggers) 
+/// {
+///     PinML 		       pins("ppspins");
+///     PinM 		       trigpin("trigpin");
+/// 
+///     // Setup the instrument:
+///     UnitTestSetupObjects setupObjects("MySyncTable");
+///     CHECK(setupObjects.Valid());
+///     VI.ForceV            (pins, 0 V);
+///     VI.Connect           (pins, VI_TO_DUT, VI_MODE_REMOTE);
+///     VI.Gate              (pins, VI_GATE_ON);
+///     VI.SetMeasureDelay   (pins, 5.04 usec);
+///     VI.SetMeasureSamples (pins, 1000);
+///     SYS.ConnectSyncRef   (trigpin, "MySyncRef1");
+///     VI.ConnectMeasureTrigger (pins, VI_TRIGGER_START, "MySyncRef");
+///     VI.SetBandwidthV     (pins, VI_COMP_MIN_SETTLING_TIME, 0);
+///     VI.SetMeasureIRange  (pins, 10 mA);
+///     VI.ForceV            (pins, 4V);
+///     VI.SetClampsI        (pins, 200 mA);
+///     VI.ClearMeasurements (pins);		
+///     TIME.Wait (3 msec);
+/// 
+///     // Start the measure:
+///     VI.StartMeasure      (pins, VI_MEASURE_I, VI_MEASURE_SAMPLES);        
+///     SYS.GenerateTrigger  (trigpin);
+/// 
+///     // Wait for the measure to finish and read the result:
+///     FloatM1D measres;
+///     VI.ReadMeasureAverage(pins, measres, 5 mA);
+/// 
+///     // Test the result - the arguments are expected/actual/tolerance.
+///     CHECK_CLOSE (5 mA, measres, 5 uA); 
+///     ...
+/// 
+///     // Clean up:
+///     VI.Gate       (pins, VI_GATE_OFF_LOZ);
+///     VI.Disconnect (pins);
+///     VI.DisconnectMeasureTrigger (pins, VI_TRIGGER_START);
+/// }
+/// @endcode
+/// 
+/// The following example shows the corresponding Unison application object file (UNA). 
+/// 
+/// @code
+/// Unison:U1.0:S4.3;
+/// 
+/// __Bin evResetBin {
+///     __Result = __False;
+///     __CheckOverFlow = __True;
+///     __Color = 0;
+/// }
+/// __Flow main {
+///     OnStart = main_OnStart;
+///     OnReset = evDefaultReset;
+///     __LoopNotify = __False;
+/// }
+/// __SubFlow main_OnStart {
+///     __NameFormat = "{Exec}_{GCounter}";
+/// }
+/// __SubFlow evDefaultReset {
+///     __Node evResetBin_37 {
+///         __XCoord = (-1,-1);
+///         __TestID = "9";
+///         __Exec = evResetBin;
+///     }
+///     __NameFormat = "{Exec}_{GCounter}";
+///     __StartNode = evResetBin_37;
+/// }
+/// 
+/// __TestProg my_test {
+///     __ParamCheck = 0;
+///         __AdapterBoard = my_lb;
+///         __Flow = main;
+///     	__PatternMap = DefaultPatternMap;
+///         __BinMap = Simple_BM;
+///         __Mode = 0x00000000, 0x00000000, 0x00000001;
+///         __CollectTestSummaryInfo = __True;
+///         __UniformDlogUnitsScaling = __False;
+///         __FunctionalFails = 1;
+///         __IOStreamList[0] {
+///            __IOStreamType = DataViewIO;
+///            __IOStreamCode = 0x00001bff;
+///         }
+///         __LotTypeSummary = "Lot";
+///         __ReportSummary = "Final";
+/// }
+/// 
+/// __PinType my_pt {
+///     __Type = VI;
+/// }
+/// 
+/// __PinType my_res_pt {
+///     __Type = Res;
+/// }
+/// 
+/// __AdapterBoard my_lb {
+///     __Pin { __Name = pin1; __XCoord = (0,0); __Shape = 16; __PinType = my_pt; __Connection[0] { __TesterChannel[1] = @PPS1; __TesterChannel[2] = @PPS2; }
+/// 	}
+///     __Pin { __Name = pin2; __XCoord = (0,0); __Shape = 16; __PinType = my_pt; __Connection[0] { __TesterChannel[1] = @PPS3; __TesterChannel[2] = @PPS4; }
+/// 	}
+///     __Pin { __Name = trigpin; __XCoord = (0,0); __Shape = 0; __PinType = my_res_pt;  __Connection[0] { __Resource = shared; __TesterChannel[1] = SYSTRIGOUT1; __TesterChannel[2] = SYSTRIGOUT1;}
+/// 	}
+/// 	__MaxSite = 2;
+/// 	__SyncToConfig = __True;
+/// }
+/// 
+/// __PinGroup ppspins {
+///     __Group = __Expression { __String = "pin1+pin2"; }
+/// }
+/// 
+/// __BinMap Simple_BM {
+///     __Bin evResetBin = 0;
+/// }
+/// __ExternalRef {
+///   __Type = __UnitTestLibrary;
+///   __Path = "./";
+///   __Cache = PPSHUTLib.utso;
+/// }
+/// __SyncTable MySyncTable {
+///     __SyncRow MySyncRef1 {
+///         __SyncType = __Expression { __String = "SyncType:Pin"; }
+///         __SourcePin = __Expression { __String = "trigpin"; }
+///         __DestinationPins = __Expression { __String = "ppspins"; }
+///     }
+/// }
+/// @endcode
+/// 
+/// The "@" symbol in the pin definition is used in conjunction with the "__SyncToConfig = __True;" command and it works the following way, assuming a 16-channel board.
+///- \@PPS1..\@PPS16 indicate the channels of the PPS board in the lowest slot occupied by the PPS instrument. 
+///- \@PPS17..\@PPS32 indicate the channels of the PPS board in the next slot occupied by the PPS instrument going up.
+/// 
+/// This way the HUT can address multiple boards regardless of the actual slots they are in. This feature is applicable also to application programs. If the HUT requires an actual loadboard that has fixed requirements for the slots, then the "@" symbol and the __SyncToConfig command should not be used.
+/// 
+/// Note that the UNA file contains a reference to the HUT library (PPSHUTLib.utso). It also contains a trigger pin and a sync table definition that are needed for testing the trigger support. The trigger source is the system instrument (e.g. SDU on DMDx).
+/// 
+/// The build produces an executable (e.g. PPSHUT.ut) and a library (e.g. PPSHUTLib.utso). The HUT can be run on tester from the command line using the executable, which will bring up the tester processes, compile any patterns if applicable, load the UNA and the library, execute the tests, and terminate the processes. For troubleshooting purposes the developer can start the tester software and load the UNA file as an application program and then attach a debugger to the run-time executive process and place breakpoints. The tests can be run from the OpTool like a regular application. Reloading the UTSO library after patching can be done through the OpTool's "File|Overlay File..." pull-down item instead of reloading the program as a whole.
+/// 
+/// HUTs can be developed in simulate mode as well, although there is no requirement for them to pass in that mode.
+/// 
+/// @}

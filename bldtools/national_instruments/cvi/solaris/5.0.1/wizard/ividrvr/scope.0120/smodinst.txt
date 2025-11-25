@@ -1,0 +1,352 @@
+ *=======================================================================*
+                                                                             
+    This driver has functions and attributes that are common to most 
+    oscilloscopes.  The functions and attributes have example code with 
+    instructions on how you can modify the code for your specific 
+    oscilloscope.  This section provides additional modification 
+    instructions regarding special cases you must address.  The instructions 
+    in the example code sections refer to these comments when applicable.
+    
+    
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION:
+       You must pay particular attention to oscilloscopes that have the 
+       ability to sense the attenuation of the probe and to adjust other settings
+       accordingly.  In this case you must implement two additional attributes, 
+       @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE, and @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE in 
+       your driver.  These additional attributes keep track of the actual 
+       value of the probe attenuation and whether the instrument is currently using 
+       the probe sensing capability.  The driver uses these attributes to 
+       calculate the valid ranges for other attributes that are dependent upon
+       the probe attenuation attribute. These attributes include 
+       @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET, 
+       and all the attributes that configure trigger levels.
+       
+       To use the probe sensing capability, the user sets 
+       the @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute to @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON.  
+       The driver, in turn, sets the @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE
+       attribute to VI_TRUE and disables caching for all the dependent 
+       attributes.  The @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute, in this case,
+       returns @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON.  To obtain the actual probe 
+       attenuation value, the user must query the @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE
+       attribute.
+       
+       When the user sets the @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute to 
+       a manual value, the driver sets the @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE
+       attribute to VI_FALSE and enables caching for all the dependent attributes.  
+       The @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute, in this case,
+       returns the cached manual value.  The @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE
+       attribute queries the instrument for the actual probe attenuation value,
+       which under normal circumstances is the same as the manual value.
+       
+       The different scenarios include:
+       
+       * The oscilloscope does not have the probe sense capability.  The only
+         valid settings for the @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute
+         are manual probe attenuation values.
+       
+         Remove the @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON value from the 
+         probe attenuation range table.  The range table must contain only the
+         manual values that the oscilloscope supports.  Remove the 
+         @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE and @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE 
+         attributes from the driver.
+       
+       * The oscilloscope can sense the probe attenuation, and it also allows the user
+         to specify a manual attenuation setting.
+         
+         The example code in this driver implements this case.  You must 
+         implement the @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE and 
+         @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE attributes.  When the user enables the probe
+         sensing capability, you must disable state caching for the dependent
+         attributes.  Use the @REPLACE[Prefix]_SetCachingOnProbeDependentAttributes and 
+         @REPLACE[Prefix]_ReadInstrProbeAttenuation helper functions in the read and 
+         write callbacks for the @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute
+         for this purpose.  
+         
+       * The oscilloscope can sense the probe attenuation, but it does not accept
+         any manual settings.
+         
+         To avoid the additional instrument I/O that occurs when the driver 
+         must disable state caching for dependent attributes allow the users 
+         to specify manual settings if you assume that the instrument operator 
+         does not replace the probe after the application program specifies 
+         the manual setting.  Notice that this is the same assumption that 
+         you must always make when using manual settings on any oscilloscope.
+         
+         To allow for manual settings, remove the range table for the 
+         @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute and implement a check 
+         callback instead.  The acceptable values are @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON 
+         or the actual probe attenuation the oscilloscope is currently sensing.
+         You must also remove the read and write callbacks for the 
+         @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION attribute.
+         You must implement the @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE and 
+         @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE attributes as in the previous case.
+         
+
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS:
+       Users set the @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute to specify
+       the number of points they want to acquire into the oscilloscope's 
+       waveform record.  Most oscilloscopes accept only a discrete set of
+       record lengths, but not necessarily the same discrete set.  The set of
+       acceptable record lengths varies from one oscilloscope to another.
+       You must make sure that the value the driver writes to the instrument 
+       is the exact number that the instrument accepts, regardless of whether
+       the oscilloscope coerces values.  This ensures that the cache value of
+       the attribute truly reflects the state of the oscilloscope.  At the same 
+       time, the driver must remember the minimum number of points the user
+       requests.  It is possible for other settings to change the set of valid
+       record lengths.  When the user initiates an acquisition, the driver must
+       verify that the current record length is greater than or equal to the minimum 
+       number of points.
+       
+       To achieve this, use the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH attribute
+       to represent the current record length in the oscilloscope.  The 
+       @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH attribute is not writable by the user.  
+       The driver sets the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH attribute when
+       the user sets the @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute.
+       The @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute always returns the value
+       that the user specifies.   
+      
+       Implement a coerced range table for the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH
+       attribute.  Perform instrument I/O in its read and write callbacks.
+       The @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute is a software-only
+       attribute without a read callback.  Its write callback merely sets 
+       the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH attribute.  Because 
+       the driver does not perform instrument I/O in the write callback, be 
+       sure to set the IVI_VAL_USE_CALLBACKS_FOR_SIMULATION flag for the 
+       @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute.
+       
+      
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD:
+       This attribute expresses the horizontal time base as the overall time
+       corresponding to the waveform record.  Some instruments express the 
+       horizontal time base as the time per division.  If this is the case
+       with your instrument, it is important to convert the value in the 
+       write callback before sending it to the instrument.  You can do this 
+       by dividing the value parameter by the number of divisions the 
+       instrument has.  Similarly, in your read callback you must convert the 
+       value you read from the oscilloscope by multiplying it by the number 
+       of divisions on the horizontal scale.
+
+    - NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE:
+       This attribute expresses the vertical range as the full voltage span 
+       of the oscilloscope.  Some instruments express this vertical setting 
+       in volts per division.  If this is the case for your instrument, it 
+       is important to convert the value in the write callback before sending 
+       it to the instrument.  You can do this by dividing the value parameter 
+       by the number of divisions the instrument has.  Similarly, in your 
+       read callback you must convert the value you read from the 
+       oscilloscope by multiplying it by the number of divisions on the 
+       vertical scale.
+
+ *=======================================================================*
+    
+    The following sections list groups of attributes and functions that are 
+    optional.  This driver has these functions and attributes, but you do not 
+    have to implement them in the driver for your specific instrument.
+    If you choose to implement one of the attributes or functions listed below, 
+    you must implement all of the attributes and functions that belong to 
+    the same group, unless otherwise noted.
+    
+    - TV Trigger Group: This group defines additional functions and attributes 
+      for oscilloscopes that are capable of triggering on TV video signals.  The 
+      attributes and functions are:
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_SIGNAL_TYPE
+                   @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_FIELD
+                   @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_LINE
+                   @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_POLARITY
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureTVTrigger
+      
+      To enable this triggering mode, this driver defines an additional value for 
+      the existing @REPLACE[MacroPrefix]_ATTR_TRIGGER_TYPE attribute: 
+      
+      Value:       @REPLACE[MacroPrefix]_VAL_TV.  
+      
+      For the @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_SIGNAL_TYPE attribute, this driver 
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_NTSC
+                   @REPLACE[MacroPrefix]_VAL_PAL
+                   @REPLACE[MacroPrefix]_VAL_SECAM
+                   
+      If your oscilloscope does not support one of these values, remove it
+      from the range table for this attribute.  Conversely, if your instrument
+      supports another TV signal type that this driver does not define, add that
+      value using the IVISCOPE_VAL_TV_SIGNAL_TYPE_EXT_BASE as the base value for the
+      defined constant.
+                   
+      For the @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_FIELD attribute, this driver defines 
+      the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_TV_FIELD1
+                   @REPLACE[MacroPrefix]_VAL_TV_FIELD2
+                   @REPLACE[MacroPrefix]_VAL_TV_ANY_FIELD
+    
+      For the @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_POLARITY attribute, this driver
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_TV_POSITIVE
+                   @REPLACE[MacroPrefix]_VAL_TV_NEGATIVE
+      
+    
+    - Runt Trigger Group: This group defines additional functions and attributes 
+      for oscilloscopes that are capable of triggering on "runt" pulses.  The 
+      attributes and functions are:
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_RUNT_HIGH_THRESHOLD
+                   @REPLACE[MacroPrefix]_ATTR_RUNT_LOW_THRESHOLD
+                   @REPLACE[MacroPrefix]_ATTR_RUNT_POLARITY
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureRuntTrigger
+      
+      To enable this triggering mode, this driver defines an additional value for 
+      the existing @REPLACE[MacroPrefix]_ATTR_TRIGGER_TYPE attribute: 
+      
+      Value:       @REPLACE[MacroPrefix]_VAL_RUNT
+      
+      For the @REPLACE[MacroPrefix]_ATTR_RUNT_POLARITY attribute, this driver 
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_RUNT_POSITIVE
+                   @REPLACE[MacroPrefix]_VAL_RUNT_NEGATIVE
+                   @REPLACE[MacroPrefix]_VAL_RUNT_EITHER
+      
+    
+    - Glitch Trigger Group: This group defines additional functions and attributes 
+      for oscilloscopes that are capable of triggering on "glitch" pulses.  The 
+      attributes and functions are:
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_GLITCH_WIDTH
+                   @REPLACE[MacroPrefix]_ATTR_GLITCH_POLARITY
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureGlitchTrigger
+      
+      To enable this triggering mode, this driver defines an additional value for the 
+      existing @REPLACE[MacroPrefix]_ATTR_TRIGGER_TYPE attribute: 
+      
+      Value:       @REPLACE[MacroPrefix]_VAL_GLITCH
+      
+      For the @REPLACE[MacroPrefix]_ATTR_GLITCH_POLARITY attribute, this driver 
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_GLITCH_POSITIVE
+                   @REPLACE[MacroPrefix]_VAL_GLITCH_NEGATIVE
+                   @REPLACE[MacroPrefix]_VAL_GLITCH_EITHER
+                   
+    - Width Trigger Group: This group defines additional functions and attributes 
+      for oscilloscopes that are capable of triggering on pulse widths the user 
+      specifies.  The attributes and functions are:
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_WIDTH_CONDITION
+                   @REPLACE[MacroPrefix]_ATTR_WIDTH_HIGH_THRESHOLD
+                   @REPLACE[MacroPrefix]_ATTR_WIDTH_LOW_THRESHLD
+                   @REPLACE[MacroPrefix]_ATTR_WIDTH_POLARITY
+                   
+      Functions:   @REPLACE[Prefix]_ConfigureWidthTrigger
+      
+      To enable this triggering mode, this driver defines an additional value for the 
+      existing @REPLACE[MacroPrefix]_ATTR_TRIGGER_TYPE attribute: 
+      
+      Value:       @REPLACE[MacroPrefix]_VAL_WIDTH.  
+      
+      For the @REPLACE[MacroPrefix]_ATTR_TV_WIDTH_CONDITION attribute, this driver 
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_WIDTH_WITHIN
+                   @REPLACE[MacroPrefix]_VAL_WIDTH_OUTSIDE
+                   
+      For the @REPLACE[MacroPrefix]_ATTR_WIDTH_POLARITY attribute, this driver
+      defines the following values:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_WIDTH_POSITIVE
+                   @REPLACE[MacroPrefix]_VAL_WIDTH_NEGATIVE
+      
+    
+    - Waveform Measurement Group: This group defines additional functions and
+      attributes for oscilloscopes that are capable of calculating various 
+      measurements such as rise time, period, voltage levels, and so on, 
+      from the waveform that the instrument acquires.
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_MEAS_HIGH_REF
+                   @REPLACE[MacroPrefix]_ATTR_MEAS_MID_REF
+                   @REPLACE[MacroPrefix]_ATTR_MEAS_LOW_REF
+
+      Functions:   @REPLACE[Prefix]_ConfigureRefLevel
+                   @REPLACE[Prefix]_FetchWaveformMeasurement
+                   @REPLACE[Prefix]_ReadWaveformMeasurement
+      
+      The Fetch and Read functions accept the measurement function type as a 
+      parameter.  This driver defines the following values for measurement 
+      functions:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_RISE_TIME
+                   @REPLACE[MacroPrefix]_VAL_FALL_TIME
+                   @REPLACE[MacroPrefix]_VAL_FREQUENCY
+                   @REPLACE[MacroPrefix]_VAL_PERIOD
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_RMS
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_MIN
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_MAX
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_PEAK_TO_PEAK
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_HIGH
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_LOW
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_AVERAGE
+                   @REPLACE[MacroPrefix]_VAL_WIDTH_NEG
+                   @REPLACE[MacroPrefix]_VAL_WIDTH_POS
+                   @REPLACE[MacroPrefix]_VAL_DUTY_CYCLE_POS
+                   @REPLACE[MacroPrefix]_VAL_DUTY_CYCLE_NEG
+                   @REPLACE[MacroPrefix]_VAL_AMPLITUDE
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_CYCLE_RMS
+                   @REPLACE[MacroPrefix]_VAL_VOLTAGE_CYCLE_AVERAGE
+                   
+    
+      If your oscilloscope does not support one of these measurement functions,
+      remove it from the measFuncTable range table of measurement functions.  
+      Conversely, if your instrument supports another measurement function
+      that this driver does not define, add that value using the 
+      IVISCOPE_VAL_CALCULATION_SPECIFIC_DRIVER_BASE as the base value for
+      the defined constant.
+
+    
+    - Min/Max Waveform Group: This group defines additional functions and
+      attributes for oscilloscopes that are capable of acquiring minimum 
+      and maximum waveforms for the same time period.  The attributes and
+      functions are:
+      
+      Attribute:   @REPLACE[MacroPrefix]_ATTR_NUM_ENVELOPES
+      
+      Functions:   @REPLACE[Prefix]_FetchMinMaxWaveform
+                   @REPLACE[Prefix]_ReadMinMaxWaveform
+      
+      The two most common acquisition types in which oscilloscopes return 
+      minimum and maximum waveforms are the envelope mode and the peak-detect 
+      mode.  This driver defines the following additional values for the 
+      @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE attribute:
+      
+      Values:      @REPLACE[MacroPrefix]_VAL_ENVELOPE
+                   @REPLACE[MacroPrefix]_VAL_PEAK_DETECT
+                   
+      Your oscilloscope does not have to support both modes.  You can remove 
+      one of these values and still use the Min/Max Waveform Group.
+
+    - Miscellaneous Attributes:  These are additional attributes that you 
+      can implement for your oscilloscope.  You can implement any one of these 
+      attributes without having to implement the others.
+      
+      Attributes:  @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE
+                   @REPLACE[MacroPrefix]_ATTR_INITIATE_CONTINUOUS
+                   @REPLACE[MacroPrefix]_ATTR_INPUT_IMPEDANCE
+                   @REPLACE[MacroPrefix]_ATTR_INTERPOLATION
+                   @REPLACE[MacroPrefix]_ATTR_NUM_AVERAGES
+                   @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE
+                   @REPLACE[MacroPrefix]_ATTR_SAMPLE_MODE
+                   @REPLACE[MacroPrefix]_ATTR_TRIGGER_MODIFIER
+                   
+      This driver also defines one optional function that you can implement 
+      in this driver:
+      
+      Function:    @REPLACE[Prefix]_AutoSetup
+      
+      If you implement this function, make sure that you invalidate all the 
+      attributes.
+

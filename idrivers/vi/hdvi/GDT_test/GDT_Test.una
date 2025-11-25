@@ -1,0 +1,145 @@
+enVision-Unison:"bl8:aday_UTL_126697_20090923D:S4.3";
+
+Bin_ evResetBin {
+    Result = False;
+    CheckOverFlow = True;
+    Color = 0;
+}
+TestProg my_test {
+    ParamCheck = 0;
+        OperatorVariable[0] = op_out;
+        OperatorVariable[1] = op_in;
+        OperatorVariable[2] = Test_Category;
+        AdapterBoard = my_lb;
+        Flow_ = MyFlow;
+        BinMap = Simple_BM;
+        Mode = 0x00000000, 0x00000000, 0x00000001;
+        evCollectTestSummaryInfo = True;
+        evUniformDlogUnitsScaling = False;
+        FunctionalFails = 1;
+        IOStreamList[0] {
+           IOStreamType = DataViewIO;
+           IOStreamCode = 0x00001bff;
+        }
+        evLotTypeSummary = "Lot";
+        evReportSummary = "Final";
+}
+
+PinType my_pt {
+    Type = Pwr;
+}
+AdapterBoard my_lb {
+	Pin { Name = pin1; XCoord = (0,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI1; TesterCh[2] = @HDVI3; }
+	}
+	Pin { Name = pin2; XCoord = (100,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI2; TesterCh[2] = @HDVI4; }
+	}
+	Pin { Name = pin3; XCoord = (200,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI5; TesterCh[2] = @HDVI7; }
+	}
+	Pin { Name = pin4; XCoord = (300,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI6; TesterCh[2] = @HDVI8; }
+	}
+	Pin { Name = pin5; XCoord = (400,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI9; TesterCh[2] = @HDVI11; }
+	}
+	Pin { Name = pin6; XCoord = (500,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI10; TesterCh[2] = @HDVI12; }
+	}
+	Pin { Name = pin7; XCoord = (600,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI13; TesterCh[2] = @HDVI15; }
+	}
+	Pin { Name = pin8; XCoord = (700,0); Shape = 16; PinType = my_pt; 
+		Connection[0] { TesterCh[1] = @HDVI14; TesterCh[2] = @HDVI16; }
+	}
+	MaxSite = 2;
+	evSyncToConfig = True;
+}
+PinGroup pinGroupOdd1 {
+	Group = Expr { String = "pin1+pin3"; }
+}
+PinGroup pinGroupEven1 {
+	Group = Expr { String = "pin2+pin4"; }
+}
+PinGroup pinGroupAll1 {
+	Group = Expr { String = "pin1+pin2+pin3+pin4"; }
+}
+PinGroup pinGroupOdd2 {
+	Group = Expr { String = "pin5+pin7"; }
+}
+PinGroup pinGroupEven2 {
+	Group = Expr { String = "pin6+pin8"; }
+}
+PinGroup pinGroupAll2 {
+	Group = Expr { String = "pin5+pin6+pin7+pin8"; }
+}
+
+PinGroup pinGroupOdd3 {
+	Group = Expr { String = "pin7"; }
+}
+PinGroup pinGroupEven3 {
+	Group = Expr { String = "pin8"; }
+}
+PinGroup pinGroupAll3 {
+	Group = Expr { String = "pin7+pin8"; }
+}
+ApplicationLibrary GDT_TestLibrary {
+   evLibraryPath = "./";
+   evBuildPath = "./";
+   evLibraryType = evDebug;
+   evSource = "GDT_TestApp.cpp";
+   evCompilerFlags = "-g";
+}
+Flow_ MyFlow {
+    OnStart = MySubFlow;
+    OnReset = evDefaultReset;
+    LoopNotify = False;
+}
+SubFlow MySubFlow {
+    Node GDT_Test_47 {
+        XCoord = (68,45);
+        Port[0] {
+            evPortPosition = 160;
+        }
+        Port[1] {
+            evPortPosition = 180;
+        }
+        evInputPosition = 0;
+        TestId = "1000000";
+        Exec = GDT_Test;
+    }
+    evNameFormat = "{Exec}_{GCounter}";
+    StartNode = GDT_Test_47;
+}
+UTest GDT_Test {
+    PortExpr[0] = Expr { String = ".Result = TM_RESULT:TM_PASS OR NOT TestProgData.evFastBinning"; }
+    PortExpr[1] = Expr { String = "TRUE"; }
+    evBlock[0] = {
+        Title = Block1;
+        TestMethod {
+            Name = GDT_TestFunction;
+            InputPins = Expr { String = "pinGroupOdd3"; }
+        }
+    }
+}
+OperatorVariable op_out {
+    Comment = "";
+    Expr = Expr { String = "#"; Mode = Output; }
+    Direction = Output;
+    Value = "TRUE";
+    UserMode = Production;
+}
+OperatorVariable op_in {
+    Comment = "";
+    Expr = Expr { String = "FALSE"; }
+    UserMode = Production;
+}
+BinMap Simple_BM {
+    Bin evResetBin = 0;
+}
+OperatorVariable Test_Category {
+    Comment = "";
+    Expr = Expr { String = "1"; }
+    UserMode = Production;
+}

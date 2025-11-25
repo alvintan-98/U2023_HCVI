@@ -1,0 +1,1603 @@
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|Viper Adaptor                                                                                                                                        |
+|FPGA                                                                                                                                                 |
+|Functional Specification                                                                                                                             |
+|974-1664-00 Rev.0.13                                                                                                                                 |
+|Revised: 4-Mar-2016 08:13                                                                                                                            |
+|                   |                                                                                                             |                  |
+|                   |LTX-CREDENCE SYSTEMS CORPORATION CONFIDENTIAL                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of LTX-Credence Systems Corporation. It is for internal use only|                  |
+|                   |and is not intended for publication. All specifications herein are estimates and/or targets and shall not be |                  |
+|                   |construed as formal product parameters. This information is not to be distributed and is to be used only by  |                  |
+|                   |LTX-Credence employees and contractors on a need-to-know basis.                                              |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+1     INTRODUCTION     4
+      1.1   Key Requirements 4
+      1.2   Terminology      4
+      1.3   Reference Documents    4
+2     Design Detail    5
+      2.1   Clocks and Resets      5
+      2.2   CPIx SPI Slave Interface    5
+           2.2.1.1     SPI Transaction  5
+           2.2.1.2     SPI Write  6
+           2.2.1.3     SPI Read   6
+      2.3   DDS  (AD9912A)   6
+           2.3.1.1     POW2 DDS   7
+           2.3.1.2     TX_RX DDS  7
+           2.3.1.3     AD9912A DDS      8
+3     Device Detail    9
+      3.1   Initialization   9
+      3.2   Device specifics 9
+           3.2.1.1     Preliminary  DC Specification    10
+           3.2.1.2     IO pin tables    10
+4     Register Interface     11
+      4.1   SPI Slave Registers    11
+5     SPECIFICATIONS   30
+6     MISCELLANEOUS    31
+      6.1   Calibration      31
+      6.2   Test & Diags     31
+      6.3   EDVT  31
+      6.4   Design Tools     31
+      6.5   Component Issues 31
+7     HISTORY    32
+      7.1   Revision History 32
+      7.2   Decision Journal 32
+           7.2.1.1     Reviews    32
+      7.3   Included History 32
+8     Appendix   34
+      8.1   Archived items   34
+      8.2   Embedded VISO drawings 34
+      8.3   IO Pin Table     35
+      8.4   AD9912A I/O Register Map    37
+      8.5   AD9912A Register Description      39
+
+
+
+
+
+
+
+
+
+
+
+                                                                 LIST OF FIGURES
+                                                        - Click on entry to jump to page -
+
+Figure 1: DragonRF Viper Adaptor FPGA Diagram      5
+Figure 2: SPI Transaction format  5
+Figure 3: SPI Write    6
+Figure 4: SPI Read     6
+Figure 5: SY8932 Clock divider    8
+Figure 6: Power of 2 Reference    9
+Figure 7: Embedded Visio doc with all document drawings  34
+
+
+
+                                                                  LIST OF TABLES
+                                                        - Click on entry to jump to page -
+
+Table 1: Terminology   4
+Table 2: Reference Documents 4
+Table 3: AD9912A  Interface  6
+Table 5: Xilinx XC6SLX16 Resources/Est. Usage      9
+Table 6: DC Voltage/Current requirement 10
+Table 7: CPIx Specifications Table      30
+Table 8 ViperAdpt FPGA  IO's 36
+
+
+   INTRODUCTION
+
+   This document describes the Functionality of the  DragonRF  Viper  Adaptor  FPGA.    The  primary  objective  of  this  phase  is  to  provide
+   configuration and control of the AD9912A Direct Digital Synthsizer (DDS) modules.
+
+
+1 Key Requirements
+
+ . DDS (AD9912A) Control  (7 interfaces)
+ . Switch Configuration
+
+2 Terminology
+
+   Terms, acronyms, and special-use words in this document. Also see next section on Document Conventions
+
+|TERM                       |DEFINITION                                                                                                                |
+|CPI                        |Common Phoenix Interface - Interface FPGA used on all Phoenix instruments providing CPU communication and control for the |
+|                           |instrument over the PCI express interface                                                                                 |
+|CPIx                       |Common Phoenix Interface variant for Diamond-X instruments                                                                |
+|DDS                        |Direct Digital Synthesis                                                                                                  |
+|EEPROM                     |Electrically Erasable Programmable Read Only Memory                                                                       |
+|FS                         |Functional Specification                                                                                                  |
+|IF                         |Interface                                                                                                                 |
+|MISO                       |Master In Slave Out (SPI Bus Definition)                                                                                  |
+|MOSI                       |Master Out Slave In (SPI Bus Definition)                                                                                  |
+|PLL                        |Phase Locked Loop                                                                                                         |
+|SPI                        |Serial Peripheral Interface                                                                                               |
+
+
+                                                               Table 1: Terminology
+
+
+3 Reference Documents
+
+   The following documents or files are pertinent to this Specification.
+
+
+   |DESCRIPTION                                         |DOCUMENT              |Location/URL etc.                                                                |
+|System FPGA loading definition                      |                      |http://pdeng.ltx.com/projects/Phoenix/Phase_2_-_Planning/Engineering/   Approved |
+|                                                    |                      |documents/                                                                       |
+|SPIBus IP                                           |SPIBus_IP             |http://pdeng.ltx.com/projects/Osprey/Phase_3_-_Design/IS_SPIBus_Slave_ip.doc     |
+
+
+                                                           Table 2: Reference Documents
+
+
+
+
+
+
+
+
+
+
+   Design Detail
+
+Figure 1 provides a toplevel overview of the DragonRF Viper Adaptor FPGA. The initialization procedure for programming the FPGA is provided in
+Section 3.1.  The initial state for AD9912A DDS devices is specified in Section 2.3.
+
+[pic]
+
+                                                  Figure 1: DragonRF Viper Adaptor FPGA Diagram
+
+
+1 Clocks and Resets
+
+There are 3 clock domains.
+   1. The SPI clock domain which is contained in the SPI Slave module.
+   2. The 33MHz domain is used for shifting configuration data to the POW2 DDS. (HBDIG CPLD code re-use)
+   3. The 100MHz domain is used for the dds_if logic for accesing remaining DDS devices. (HBDIG FPGA code re-use)
+
+The FPGA has a reset from the CPIx Local Reset.   This reset will NOT reset the DDS or supporting circuitry.
+
+2 CPIx SPI Slave Interface
+
+The Adaptor FPGA will use the Tester Bus SPI Slave Interface.  The FPGA will be addressed by Function only.
+
+1 SPI Transaction
+
+      The ViperAdpt FPGA shares the CPIx tester SPI bus with the Viper TopHat FPGA.  Viper Adpt is selected with SPI CS1, Viper TopHat is
+      selected with SPI CS2.
+      The default shift chain size in the SpiSlave_ip is 16b. Transactions across the bus are formatted as shown in Figure 2:
+
+
+                                                                      [pic]
+
+                                                         Figure 2: SPI Transaction format
+
+Note: CPIx SPI master byte swaps High/Low byte, so SPI transactions below will show R/W located in bit 7.
+The SpiSlave_ip default is to compensate for the byte swap.
+
+2 SPI Write
+
+      [pic]
+
+                                                               Figure 3: SPI Write
+
+
+3 SPI Read
+
+      [pic]
+
+                                                                Figure 4: SPI Read
+
+
+
+3 DDS  (AD9912A)
+
+The clock circuits on a power up event and by default when they are not in use. Additional requirements are detailed below.
+
+   Physical Interface
+      The DDS external interface provides communication with the on board DDS AD9912A for programming internal registers.   Table 3 shows the
+      AD9912A pin list.
+
+
+      |output     |dds_sclk              |// DDS9912 serial data clock             |
+|output     |dds_cs_n              |// DDS9912 chip select                   |
+|output     |dds_sdi               |// DDS9912 serial data input             |
+|input      |dds_sdo               |// DDS9912 serial data output            |
+|output     |dds_io_update         |// DDS9912 io  update control            |
+|output     |dds_rst               |// DDS9912 reset                         |
+|output     |dds_ena               |//clock mux 0: ref50 1: dds              |
+
+
+                                                           Table 3: AD9912A  Interface
+
+
+1 POW2 DDS
+
+On power up the 10MHz reference will drive this PLL and the 2^30Hz VCO will drive the clock input of the AD9912 which is in the loop.  The
+tuning word must load on power up of 2.62144e12 which will cause the DDS to produce  a 10MHz output to close the loop and the PLL will be
+stable.
+
+This VCO drives 6 other AD9912s and so is already properly terminated.  This must happen regardless of the OS the board finds itself in.
+
+Upon power up, the POW2 DDS interface will automatically program its respective DDS to hardware define settings via a set of register writes.
+This will be done with a hard-coded Shift-chain. A reset from the Register map will be available to re-initiate the DDS sequence.   Upon
+completion and after a pre-defined analog settling time, a dds_done bit to the Maximum power sequencer will be active.
+The following are the register writes for the POW2 DDS:
+
+|Instr Addr            |Num Data Bytes         |Value                                 |Default                                |
+|0x000                 |6                      |0x00_00_19_02_00_99                   |0x00_00_09_02_00_18                    |
+|0x010                 |4                      |0x00_00_00_90                         |0x00_00_00_C0                          |
+|0x020                 |3                      |0x06_00_12                            |0x04_00_12                             |
+|0x104                 |3                      |0x00_00_00                            |0x01_00_00                             |
+|0x1A6                 |8                      |0x2FAF_08XX_0000_0000                 |0x0000_XXXX_0000_0000                  |
+|0x200                 |2                      |(Default)                             |0x00_05                                |
+|0x40B                 |2                      |(Default)                             |0x01_FF                                |
+|0x500                 |5                      |(Default)                             |0x00_00_00_00_00                       |
+|0x505                 |5                      |(Default)                             |0x00_00_00_00_00                       |
+
+Tuning Word (0x1A6 = 2^18 * FreqInHz)
+The Tuning word for 200Mhz Clock is 0x0000_17D7_8400_0000   (200.8MHz)
+The Tuning word for Power2 Clock is 0x0000_2FDF_DC00_0000  (10Mhz)
+
+
+
+      2 TX_RX DDS
+
+    The PLL driving AD9912s (these are the TX / RX viper module references) - these must come up in a default frequency regardless of OS so that
+   the VCOs will lock to a known frequency at power up.  These clocks will have an output switch which is by default terminated not allowing any
+   signal to reach the pogo block.  These will have strapping resistors to come up at 132MHz which will create a 264MHz reference at the output
+   of the PLL (the table below shows S4 to S1 as 0110).  This will happen on power up and will be the default state of these synthesizers.
+
+
+      The RX1, RX2, TX1 and TX2 DDS interfaces are configured according to the register descriptions in Registers 15-35 beginning on page 15.
+      Switch configurations for each allow for selectable clock divider. The clock divider uses the Micrel SY89320 device.  The truth table for
+      the device is shown in Figure 5
+
+
+      [pic]
+
+                                                          Figure 5: SY8932 Clock divider
+
+
+
+
+      3 AD9912A DDS
+
+      On power up, these will have strapping resistors to produce a default tuning word of 0 which will cause no signal to come out of these
+      devices.  Furthermore, there will be output switch which is by default terminated not allowing any signal to reach the pogo block.  The
+      FPGA in viper OSes will also hold these devices in reset since this is already done.
+
+
+      The ClkRef_1 and ClkRef_2 DDS interfaces are configured according to the descriptions in Registers 36-47.
+
+
+
+
+
+
+
+   Device Detail
+
+
+1 Initialization
+
+      Initialization is defined as a multi step flow:
+   1. Maxim Power Sequencer brings up CPIx
+   2. CPIx FPGA self programs via Flash Prom
+   3. PCI Configuration in CPIx, by Bios system level setup (after CPU is turned on)
+   4. Instrument configuration, by Unison Instrument driver SW.
+   5. VA FPGA code loaded by the SW via CPIx JTAG port
+   6. VA FPGA Configuration of POW2 reference clocks to 1074MHz (2^30) via DDS programming (when internal DCM is stable)
+   7. VA FPGA configuration of RX/TX, ClkRef_1 and ClkRef_2 clock DDS to 200MHz after power up via DDS programming.  RX/TX, ClkRef_1 and ClkRef_2
+      DDS can be independence variable form 200MHz to 400MHz by progam DDS turning words
+
+
+        [pic]
+
+                                                          Figure 6: Power of 2 Reference
+
+
+2 Device specifics
+
+      The ViperAdpt FPGA will target Xilinx XC6SLX16-2CSG324C device
+
+
+      |Max                   |XC6SLX16                   |Est. Usage              |
+|Total Pins            |324                        |-                       |
+|User IO               |232                        |100                     |
+|Block-Ram (18 Kbits)  |32                         |0                       |
+|Flip-Flops            |18,224                     |2000                    |
+|LUT                   |9,112                      |1200                    |
+|Size                  |15x15 mm                   |                        |
+|Std Cost              |$23                        |-                       |
+
+
+                                                  Table 5: Xilinx XC6SLX16 Resources/Est. Usage
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      1 Preliminary  DC Specification
+
+
+
+
+        TheViperAdpt power requirement is targeted to be less than 0.6W total, based on an ambient temperature of 25 C.
+
+|Supply             |Voltage (V)                          |Typical Current (mA)                 |Maximum Current (A)                  |
+|Vccint             |1.2                                  |34.71                                |                                     |
+|Vcco               |3.3                                  |6.9                                  |                                     |
+|Vcco               |2.5                                  |2.0                                  |                                     |
+|Vcco               |1.8                                  |0                                    |                                     |
+|Vccaux             |2.5                                  |10.64                                |                                     |
+
+
+                                                     Table 6: DC Voltage/Current requirement
+
+
+
+
+
+        2 IO pin tables
+
+      Refer to the ViperAdpt  I/O spreadsheet in Appendix for a detailed mapping of the IO pins.
+
+
+
+
+
+
+
+
+
+
+
+   Register Interface
+
+
+1 SPI Slave Registers
+
+<Fpga name=VDDS>
+<Module name=SpiIP>
+|Address       |Name                     |Function                                                                      |Do Not Test           |
+|0x0000        |STATUS                   |Module status register                                                        |SKIP                  |
+|0x0004        |FPGA_REV                 |FPGA Revision                                                                 |                      |
+|0x0008        |SBUS_LFSR                |Segbus LFSR test register                                                     |SKIP                  |
+|0x000C        |FPGA_DIAG                |FieldNames: B0, B1, B2, B3                                                    |                      |
+|0x0010        |RSRC_MSK                 |Resource Mask hydrant                                                         |SKIP                  |
+|0x0014        |RSRC_MSK_P               |Resource Mask Hydrant pointer                                                 |SKIP                  |
+
+
+   <Register size=16>
+
+   1: STATUS
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15]        |R         |            |Reserved                                                                                        |
+|[14]        |R         |-           |DDS_BSY: Logical OR of all DDS Busy outputs                                                     |
+|[13]        |R         |-           |PWR2_CLK_RDY:  Indicates when PWR2 Clock is stable                                              |
+|[12:0]      |R         |-           |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   2: FPGA_REV
+   Revision of the FPGA
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:12]     |R         |-           |MAJOR: Major version number                                                                     |
+|[11:8]      |R         |-           |MINOR: Minor version number                                                                     |
+|[7:0]       |R         |-           |REV: Revision number                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   3: SBUS_LFSR
+   This register is intended for SpiBus data robustness testing with the BusSmash mechanism.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |RW        |0           |SEED: Current value for the 16-bit LFSR represented by the polynomial 2**(16) + 2**(15) +       |
+|            |          |            |2**(13) + 2**(4) + 1. Bit 0 is the LSB. :Reading this register causes it to advance to the next |
+|            |          |            |number in the sequence. Writing to this register updates the SEED and generates an error if the |
+|            |          |            |write value does not equal the next value in the sequence. See RSRC_MSK_P for the latched error |
+|            |          |            |bit.                                                                                            |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   4: FPGA_DIAG
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:8]      |RW        |0           |B1: data                                                                                        |
+|[7:4]       |RW        |0           |N1: data                                                                                        |
+|[3:0]       |RW        |0           |N0: When read, this field gets incremented by 1                                                 |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   5: RSRC_MSK
+   This Register is not implemented and will always read 0 and writes will be dropped.
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:0]      |R         |            |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   <Register size=16>
+
+   6: RSRC_MSK_P
+   <BitField>
+|BIT FIELD   |R/W       |RESET       |DESCRIPTION                                                                                     |
+|[15:13]     |R         |-           |MAXR : Max Resource Number set by module strapping (design hardwire).                           |
+|            |          |            |0= no resources, 1=16, 2=32, 3=64, ... 7= 1024                                                  |
+|[12:10]     |R         |            |Reserved                                                                                        |
+|[9]         |RC        |0           |SBUS_LFSR_ERR: This error is asserted when the value being written to SBUS_LFSR does not match  |
+|            |          |            |the LFSR value produced using the current value of SBUS_LFSR.                                   |
+|[8]         |R         |            |Reserved                                                                                        |
+|[7]         |R         |            |Reserved                                                                                        |
+|[6:0]       |R         |            |Reserved                                                                                        |
+
+
+   </BitField>
+   </Register>
+   </Module>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<Module name=DDS>
+|Address       |Name                             |Function                                                                |Do Not Test          |
+|0x0020        |DDS_DELAY                        |DDS Interface Delay Register                                            |                     |
+|0x0024        |RX1_DDSCSR                       |RX1 DDS CSR                                                             |SKIP                 |
+|0x0028        |RX1_DDSINST                      |RX1 DDS Instruction                                                     |SKIP                 |
+|0x002C        |RX1_DDSDAT0                      |RX1 DDS Data0 (Byte0)                                                   |SKIP                 |
+|0x0030        |RX1_DDSDAT1                      |RX1 DDS Data1 (Byte1)                                                   |SKIP                 |
+|0x0034        |RX1_DDSDAT2                      |RX1 DDS Data2 (Byte2)                                                   |SKIP                 |
+|0x0038        |RX1_DDSDAT3                      |RX1 DDS Data3 (Byte3)                                                   |SKIP                 |
+|0x003C        |RX1_DDSSW                        |RX1 DDS Swtich Config                                                   |SKIP                 |
+|0x0040        |RX2_DDSCSR                       |RX2 DDS CSR                                                             |SKIP                 |
+|0x0044        |RX2_DDSINST                      |RX2 DDS Instruction                                                     |SKIP                 |
+|0x0048        |RX2_DDSDAT0                      |RX2 DDS Data0 (Byte0)                                                   |SKIP                 |
+|0x004C        |RX2_DDSDAT1                      |RX2 DDS Data1 (Byte1)                                                   |SKIP                 |
+|0x0050        |RX2_DDSDAT2                      |RX2 DDS Data2 (Byte2)                                                   |SKIP                 |
+|0x0054        |RX2_DDSDAT3                      |RX2 DDS Data3 (Byte3)                                                   |SKIP                 |
+|0x0058        |RX2_DDSSW                        |RX2 DDS Swtich Config                                                   |SKIP                 |
+|0x005C        |TX1_DDSCSR                       |TX1_DDS CSR                                                             |SKIP                 |
+|0x0060        |TX1_DDSINST                      |TX1_DDS Instruction                                                     |SKIP                 |
+|0x0064        |TX1_DDSDAT0                      |TX1_DDS Data0 (Byte0)                                                   |SKIP                 |
+|0x0068        |TX1_DDSDAT1                      |TX1_DDS Data1 (Byte1)                                                   |SKIP                 |
+|0x006C        |TX1_DDSDAT2                      |TX1_DDS Data2 (Byte2)                                                   |SKIP                 |
+|0x0070        |TX1_DDSDAT3                      |TX1_DDS Data3 (Byte3)                                                   |SKIP                 |
+|0x0074        |TX1_DDSSW                        |TX1_DDS Swtich Config                                                   |SKIP                 |
+|0x0078        |TX2_DDSCSR                       |TX2_DDS CSR                                                             |SKIP                 |
+|0x007C        |TX2_DDSINST                      |TX2_DDS Instruction                                                     |SKIP                 |
+|0x0080        |TX2_DDSDAT0                      |TX2_DDS Data0 (Byte0)                                                   |SKIP                 |
+|0x0084        |TX2_DDSDAT1                      |TX2_DDS Data1 (Byte1)                                                   |SKIP                 |
+|0x0088        |TX2_DDSDAT2                      |TX2_DDS Data2 (Byte2)                                                   |SKIP                 |
+|0x008C        |TX2_DDSDAT3                      |TX2_DDS Data3 (Byte3)                                                   |SKIP                 |
+|0x0090        |TX2_DDSSW                        |TX2_DDS Swtich Config                                                   |SKIP                 |
+|0x0094        |CLKREF_1_DDSCSR                  |CLKREF_1_DDS CSR                                                        |SKIP                 |
+|0x0098        |CLKREF_1_DDSINST                 |CLKREF_1_DDS Instruction                                                |SKIP                 |
+|0x009C        |CLKREF_1_DDSDAT0                 |CLKREF_1_DDS Data0 (Byte0)                                              |SKIP                 |
+|0x00A0        |CLKREF_1_DDSDAT1                 |CLKREF_1_DDS Data1 (Byte1)                                              |SKIP                 |
+|0x00A4        |CLKREF_1_DDSDAT2                 |CLKREF_1_DDS Data2 (Byte2)                                              |SKIP                 |
+|0x00A8        |CLKREF_1_DDSDAT3                 |CLKREF_1_DDS Data3 (Byte3)                                              |SKIP                 |
+|0x00AC        |CLKREF_2_DDSCSR                  |CLKREF_2_DDS CSR                                                        |SKIP                 |
+|0x00B0        |CLKREF_2_DDSINST                 |CLKREF_2_DDS Instruction                                                |SKIP                 |
+|0x00B4        |CLKREF_2_DDSDAT0                 |CLKREF_2_DDS Data0 (Byte0)                                              |SKIP                 |
+|0x00B8        |CLKREF_2_DDSDAT1                 |CLKREF_2_DDS Data1 (Byte1)                                              |SKIP                 |
+|0x00BC        |CLKREF_2_DDSDAT2                 |CLKREF_2_DDS Data2 (Byte2)                                              |SKIP                 |
+|0x00C0        |CLKREF_2_DDSDAT3                 |CLKREF_2_DDS Data3 (Byte3)                                              |SKIP                 |
+
+
+<Register size=16>
+
+   7: DDS_DELAY
+Contains the DDS Delay post last write to a DDS Serial Interface.
+<BitField>
+|BIT FIELD  |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15]       |WE         |              |DEL_WE                                                                                                       |
+|[14:0]     |RW         |0             |DEL: Value of delay post last write to DDS Serial Interface (uS).  Creating a range of 0uS to 32.767mS.   The|
+|           |           |              |value is a minimum delay accurate to the number programmed up to 1uS more than the number programmed.  This  |
+|           |           |              |delay is added after the last write to the DDS.                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+   8: RX1_DDSCSR
+Notes: This is the control register for the RX1  DDS chip on the Card. Reset to DDS Chip on the card is controlled from  RST field.
+<BitField>
+|BIT FIELD        |R/W     |RESET         |DESCRIPTION                                                                                                  |
+|[15:4]           |R       |              |Reserved                                                                                                     |
+|[3]              |R       |0             |BSYM: 1- AD9912 is busy                                                                                      |
+|[2]              |W       |0             |RST:                                                                                                         |
+|                 |        |              |Write 1 to reset the external DDS, Self clearing                                                             |
+|                 |        |              |Creates an 160ns active high pulse to drive fpga pin dds_rst                                                 |
+|[1]              |R       |              |Reserved                                                                                                     |
+|[0]              |R       |              |Reserved                                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+   9: RX1_DDSINST
+Notes: AD9912 RX1 DDS Select and Instruction.
+Writing to this register initiates a serial data transfer to the DDS on the card.  If the instruction represents a write transaction, data in
+the DDS data registers must be written first, followed by a write to this register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:14]       |R          |0             |Reserved                                                                                                     |
+|[13]          |WE         |-             |PWRDN_WE:                                                                                                    |
+|[12]          |RW         |0             |PWRDN:                                                                                                       |
+|              |           |              |0 - DDS Power On                                                                                             |
+|              |           |              |1 - DDS Power down                                                                                           |
+|[11:9]        |R          |-             |Reserved                                                                                                     |
+|[8]           |WE         |-             |INST_WE[7:0]:  Write Enable for RW field, and  INST [6:0]                                                    |
+|[7]           |RW         |0             |RW:                                                                                                          |
+|              |           |              |0 = perform a write transaction to DDS register                                                              |
+|              |           |              |1 = perform a read transaction from DDS register                                                             |
+|[6:0]         |RW         |0             |INST:                                                                                                        |
+|              |           |              |The following AD9912 Main DDS instructions are provided                                                      |
+|              |           |              |(see AD9912 data sheet for details)                                                                          |
+|              |           |              |Inst.   Description                                                                                          |
+|              |           |              |0x10  Serial Port Config (005-000)  (6 bytes trans)                                                          |
+|              |           |              |0x11  Power Down and Reset (013-010) (4 bytes trans)                                                         |
+|              |           |              |0x12  System Clock Control (022-020)  (3 bytes trans)                                                        |
+|              |           |              |0x13  CMOS Ouput Divider (106-104)  (3 bytes trans)                                                          |
+|              |           |              |0x14  Frequency Tuning Word (1AD-1A6)  (8 bytes trans)                                                       |
+|              |           |              |0x15  Doubler and Drivers (201-200)  (2 bytes trans)                                                         |
+|              |           |              |0x16  DAC Calibration (40C-40B)   (2 bytes trans)                                                            |
+|              |           |              |0x17  Spur A control (504-500)  (5 bytes trans)                                                              |
+|              |           |              |0x18  Spur B control (509-505)  (5 bytes trans)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  10: RX1_DDSDAT0
+This is the RX1 source AD9912 DDS Data 0 Register (LSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data Bits (15 to 0)                                                                                 |
+|              |           |              |DDS instructions and required data for the Main  DDS  are listed below ( See AD9912 registers for details)   |
+|              |           |              |Inst. (Data1    ), (Data0  )                                                                                 |
+|              |           |              |0x10 0x----,0000, 1902,0099 Serial Config (05:00,6Bytes)                                                     |
+|              |           |              |0x11 0x----,----, 0000,0090 Power/Reset (13:10,4B)                                                           |
+|              |           |              |0x12 0x----,----, --06,0012 Clock (22:20,3B)                                                                 |
+|              |           |              |0x13 0x----,----, --00,0000 CMOS divider (106:104,3B)                                                        |
+|              |           |              |0x14 0x0000,17D7, 8400,0000 FreqTuning Word (1AD:1A6,8B)                                                     |
+|              |           |              |Example: 100MHz (Formula = 2^18 * FreqInHz)                                                                  |
+|              |           |              |Using DEFAULTs for the following:                                                                            |
+|              |           |              |0x15 0x----,----, ----,0005 Doubler/Driver (201:200,2B)                                                      |
+|              |           |              |0x16 0x----,----, ----,01FF DAC calibration (40C:40B,2B)                                                     |
+|              |           |              |0x17 0x----,--00, 0000,0000 Spur A (504:500,5B)                                                              |
+|              |           |              |0x18 0x----,--00, 0000,0000 Spur B (509:505,5B)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  11: RX1_DDSDAT1
+This is the AD9912 RX DDS Data 1 Register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (31 to 16)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  12: RX1_DDSDAT2
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (47 to 31)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  13: RX1_DDSDAT3
+This is the AD9912 DDS Data 3 Register (MSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (63 to 48)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  14: RX1_DDSSW
+Contains RX1 DDS Switches
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]        |R          |0             |Reserved                                                                                                     |
+|[7]           |WE         |-             |EN_WE:                                                                                                       |
+|[6]           |RW         |1             |EN: Clock Divider Enable (see truth table in Figure 5)                                                       |
+|[5]           |R          |0             |Reserved                                                                                                     |
+|[4]           |W          |0             |MR:  SY89230U 10ns active low master reset (register output is inverted)                                     |
+|              |           |              |(see truth table in Figure 5)                                                                                |
+|              |           |              |0 - Normal operation                                                                                         |
+|              |           |              |1 - Active low output asynchronously sets Q output of device LOW and /Q HIGH                                 |
+|[3]           |WE         |-             |SEL_WE                                                                                                       |
+|[2]           |RW         |0             |SEL: Divider Select (see truth table in Figure 5)                                                            |
+|              |           |              |0 - Divide by 3                                                                                              |
+|              |           |              |1 - Divide by 5                                                                                              |
+|[1]           |WE         |              |CLK_WE:                                                                                                      |
+|[0]           |RW         |0             |CLK :                                                                                                        |
+|              |           |              |1 - Normal path                                                                                              |
+|              |           |              |0 - Pull down (through 50 ohm resistor)                                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  15: RX2_DDSCSR
+Notes: This is the control register for the RX2 DDS chip on the Card. Reset to DDS Chip on the card is controlled from RST field.
+<BitField>
+|BIT FIELD        |R/W     |RESET         |DESCRIPTION                                                                                                  |
+|[15:4]           |R       |              |Reserved                                                                                                     |
+|[3]              |R       |0             |BSYM: 1- AD9912 is busy                                                                                      |
+|[2]              |W       |0             |RST:                                                                                                         |
+|                 |        |              |Write 1 to reset the external DDS, Self clearing                                                             |
+|                 |        |              |Creates an 160ns active high pulse to drive fpga pin dds_rst                                                 |
+|[1]              |R       |              |Reserved                                                                                                     |
+|[0]              |R       |              |Reserved                                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  16: RX2_DDSINST
+Notes: AD9912 RX2 DDS Select and Instruction.
+Writing to this register initiates a serial data transfer to the DDS on the card.  If the instruction represents a write transaction, data in
+the DDS data registers must be written first, followed by a write to this register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:14]       |R          |0             |Reserved                                                                                                     |
+|[13]          |WE         |-             |PWRDN_WE:                                                                                                    |
+|[12]          |RW         |0             |PWRDN:                                                                                                       |
+|              |           |              |0 - DDS Power On                                                                                             |
+|              |           |              |1 - DDS Power down                                                                                           |
+|[11:9]        |R          |-             |Reserved                                                                                                     |
+|[8]           |WE         |-             |INST_WE[7:0]:  Write Enable for RW field, and  INST [6:0]                                                    |
+|[7]           |RW         |0             |RW:                                                                                                          |
+|              |           |              |0 = perform a write transaction to DDS register                                                              |
+|              |           |              |1 = perform a read transaction from DDS register                                                             |
+|[6:0]         |RW         |0             |INST:                                                                                                        |
+|              |           |              |The following AD9912 Main DDS instructions are provided                                                      |
+|              |           |              |(see AD9912 data sheet for details)                                                                          |
+|              |           |              |Inst.   Description                                                                                          |
+|              |           |              |0x10  Serial Port Config (005-000)  (6 bytes trans)                                                          |
+|              |           |              |0x11  Power Down and Reset (013-010) (4 bytes trans)                                                         |
+|              |           |              |0x12  System Clock Control (022-020)  (3 bytes trans)                                                        |
+|              |           |              |0x13  CMOS Ouput Divider (106-104)  (3 bytes trans)                                                          |
+|              |           |              |0x14  Frequency Tuning Word (1AD-1A6)  (8 bytes trans)                                                       |
+|              |           |              |0x15  Doubler and Drivers (201-200)  (2 bytes trans)                                                         |
+|              |           |              |0x16  DAC Calibration (40C-40B)   (2 bytes trans)                                                            |
+|              |           |              |0x17  Spur A control (504-500)  (5 bytes trans)                                                              |
+|              |           |              |0x18  Spur B control (509-505)  (5 bytes trans)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+
+
+
+
+
+
+
+  17: RX2_DDSDAT0
+This is the RX2 source AD9912 DDS Data 0 Register (LSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data Bits (15 to 0)                                                                                 |
+|              |           |              |DDS instructions and required data for the Main  DDS  are listed below ( See AD9912 registers for details)   |
+|              |           |              |Inst. (Data1    ), (Data0  )                                                                                 |
+|              |           |              |0x10 0x----,0000, 1902,0099 Serial Config (05:00,6Bytes)                                                     |
+|              |           |              |0x11 0x----,----, 0000,0090 Power/Reset (13:10,4B)                                                           |
+|              |           |              |0x12 0x----,----, --06,0012 Clock (22:20,3B)                                                                 |
+|              |           |              |0x13 0x----,----, --00,0000 CMOS divider (106:104,3B)                                                        |
+|              |           |              |0x14 0x0000,17D7, 8400,0000 FreqTuning Word (1AD:1A6,8B)                                                     |
+|              |           |              |Example: 100MHz (Formula = 2^18 * FreqInHz)                                                                  |
+|              |           |              |Using DEFAULTs for the following:                                                                            |
+|              |           |              |0x15 0x----,----, ----,0005 Doubler/Driver (201:200,2B)                                                      |
+|              |           |              |0x16 0x----,----, ----,01FF DAC calibration (40C:40B,2B)                                                     |
+|              |           |              |0x17 0x----,--00, 0000,0000 Spur A (504:500,5B)                                                              |
+|              |           |              |0x18 0x----,--00, 0000,0000 Spur B (509:505,5B)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  18: RX2_DDSDAT1
+This is the AD9912 RX2 DDS Data 1 Register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (31 to 16)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  19: RX2_DDSDAT2
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (47 to 31)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  20: RX2_DDSDAT3
+This is the AD9912 DDS Data 3 Register (MSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (63 to 48)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  21: RX2_DDSSW
+Contains RX2 DDS Switches
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]        |R          |0             |Reserved                                                                                                     |
+|[7]           |WE         |-             |EN_WE:                                                                                                       |
+|[6]           |RW         |1             |EN: Clock Divider Enable (see truth table in Figure 5)                                                       |
+|[5]           |R          |0             |Reserved                                                                                                     |
+|[4]           |W          |0             |MR:  SY89230U 10ns active low master reset (register output is inverted)                                     |
+|              |           |              |(see truth table in Figure 5)                                                                                |
+|              |           |              |0 - Normal operation                                                                                         |
+|              |           |              |1 - Active low output asynchronously sets Q output of device LOW and /Q HIGH                                 |
+|[3]           |WE         |-             |SEL_WE                                                                                                       |
+|[2]           |RW         |0             |SEL: Divider Select (see truth table in Figure 5)                                                            |
+|              |           |              |0 - Divide by 3                                                                                              |
+|              |           |              |1 - Divide by 5                                                                                              |
+|[1]           |WE         |              |CLK_WE:                                                                                                      |
+|[0]           |RW         |0             |CLK :                                                                                                        |
+|              |           |              |1 - Normal path                                                                                              |
+|              |           |              |0 - Pull down (through 50 ohm resistor)                                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  22: TX1_DDSCSR
+Notes: This is the control register for the TX1 DDS chip on the Card. Reset to DDS Chip on the card is controlled from  RST field.
+<BitField>
+|BIT FIELD        |R/W     |RESET         |DESCRIPTION                                                                                                  |
+|[15:4]           |R       |              |Reserved                                                                                                     |
+|[3]              |R       |0             |BSYM: 1- AD9912 is busy                                                                                      |
+|[2]              |W       |0             |RST:                                                                                                         |
+|                 |        |              |Write 1 to reset the external DDS, Self clearing                                                             |
+|                 |        |              |Creates an 160ns active high pulse to drive fpga pin dds_rst                                                 |
+|[1]              |R       |              |Reserved                                                                                                     |
+|[0]              |R       |              |Reserved                                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  23: TX1_DDSINST
+Notes: AD9912 TX1 DDS Select and Instruction.
+Writing to this register initiates a serial data transfer to the DDS on the card.  If the instruction represents a write transaction, data in
+the DDS data registers must be written first, followed by a write to this register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:14]       |R          |0             |Reserved                                                                                                     |
+|[13]          |WE         |-             |PWRDN_WE:                                                                                                    |
+|[12]          |RW         |0             |PWRDN:                                                                                                       |
+|              |           |              |0 - DDS Power On                                                                                             |
+|              |           |              |1 - DDS Power down                                                                                           |
+|[11:9]        |R          |-             |Reserved                                                                                                     |
+|[8]           |WE         |-             |INST_WE[7:0]:  Write Enable for RW field, and  INST [6:0]                                                    |
+|[7]           |RW         |0             |RW:                                                                                                          |
+|              |           |              |0 = perform a write transaction to DDS register                                                              |
+|              |           |              |1 = perform a read transaction from DDS register                                                             |
+|[6:0]         |RW         |0             |INST:                                                                                                        |
+|              |           |              |The following AD9912 Main DDS instructions are provided                                                      |
+|              |           |              |(see AD9912 data sheet for details)                                                                          |
+|              |           |              |Inst.   Description                                                                                          |
+|              |           |              |0x10  Serial Port Config (005-000)  (6 bytes trans)                                                          |
+|              |           |              |0x11  Power Down and Reset (013-010) (4 bytes trans)                                                         |
+|              |           |              |0x12  System Clock Control (022-020)  (3 bytes trans)                                                        |
+|              |           |              |0x13  CMOS Ouput Divider (106-104)  (3 bytes trans)                                                          |
+|              |           |              |0x14  Frequency Tuning Word (1AD-1A6)  (8 bytes trans)                                                       |
+|              |           |              |0x15  Doubler and Drivers (201-200)  (2 bytes trans)                                                         |
+|              |           |              |0x16  DAC Calibration (40C-40B)   (2 bytes trans)                                                            |
+|              |           |              |0x17  Spur A control (504-500)  (5 bytes trans)                                                              |
+|              |           |              |0x18  Spur B control (509-505)  (5 bytes trans)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  24: TX1_DDSDAT0
+This is the TX1 source AD9912 DDS Data 0 Register (LSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data Bits (15 to 0)                                                                                 |
+|              |           |              |DDS instructions and required data for the Main  DDS  are listed below ( See AD9912 registers for details)   |
+|              |           |              |Inst. (Data1    ), (Data0  )                                                                                 |
+|              |           |              |0x10 0x----,0000, 1902,0099 Serial Config (05:00,6Bytes)                                                     |
+|              |           |              |0x11 0x----,----, 0000,0090 Power/Reset (13:10,4B)                                                           |
+|              |           |              |0x12 0x----,----, --06,0012 Clock (22:20,3B)                                                                 |
+|              |           |              |0x13 0x----,----, --00,0000 CMOS divider (106:104,3B)                                                        |
+|              |           |              |0x14 0x0000,17D7, 8400,0000 FreqTuning Word (1AD:1A6,8B)                                                     |
+|              |           |              |Example: 100MHz (Formula = 2^18 * FreqInHz)                                                                  |
+|              |           |              |Using DEFAULTs for the following:                                                                            |
+|              |           |              |0x15 0x----,----, ----,0005 Doubler/Driver (201:200,2B)                                                      |
+|              |           |              |0x16 0x----,----, ----,01FF DAC calibration (40C:40B,2B)                                                     |
+|              |           |              |0x17 0x----,--00, 0000,0000 Spur A (504:500,5B)                                                              |
+|              |           |              |0x18 0x----,--00, 0000,0000 Spur B (509:505,5B)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+
+  25: TX1_DDSDAT1
+This is the AD9912 TX1 DDS Data 1 Register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (31 to 16)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  26: TX1_DDSDAT2
+This is the AD9912 TX1 DDS Data 2 Register
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (47 to 31)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  27: TX1_DDSDAT3
+This is the AD9912 TX1 DDS Data 3 Register (MSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (63 to 48)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  28: TX1_DDSSW
+Contains TX1 DDS Switches
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]        |R          |0             |Reserved                                                                                                     |
+|[7]           |WE         |-             |EN_WE:                                                                                                       |
+|[6]           |RW         |1             |EN: Clock Divider Enable (see truth table in Figure 5)                                                       |
+|[5]           |R          |0             |Reserved                                                                                                     |
+|[4]           |W          |0             |MR:  SY89230U 10ns active low master reset (register output is inverted)                                     |
+|              |           |              |(see truth table in Figure 5)                                                                                |
+|              |           |              |0 - Normal operation                                                                                         |
+|              |           |              |1 - Active low output asynchronously sets Q output of device LOW and /Q HIGH                                 |
+|[3]           |WE         |-             |SEL_WE                                                                                                       |
+|[2]           |RW         |0             |SEL: Divider Select (see truth table in Figure 5)                                                            |
+|              |           |              |0 - Divide by 3                                                                                              |
+|              |           |              |1 - Divide by 5                                                                                              |
+|[1]           |WE         |              |CLK_WE:                                                                                                      |
+|[0]           |RW         |0             |CLK :                                                                                                        |
+|              |           |              |1 - Normal path                                                                                              |
+|              |           |              |0 - Pull down (through 50 ohm resistor)                                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  29: TX2_DDSCSR
+Notes: This is the control register for the TX2 DDS chip on the Card. Reset to DDS Chip on the card is controlled from  RST field.
+<BitField>
+|BIT FIELD        |R/W     |RESET         |DESCRIPTION                                                                                                  |
+|[15:4]           |R       |-             |Reserved                                                                                                     |
+|[3]              |R       |0             |BSYM: 1- AD9912 is busy                                                                                      |
+|[2]              |W       |0             |RST:                                                                                                         |
+|                 |        |              |Write 1 to reset the external DDS, Self clearing                                                             |
+|                 |        |              |Creates an 160ns active high pulse to drive fpga pin dds_rst                                                 |
+|[1]              |R       |              |Reserved                                                                                                     |
+|[0]              |R       |              |Reserved                                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  30: TX2_DDSINST
+Notes: AD9912 TX2 DDS Select and Instruction.
+Writing to this register initiates a serial data transfer to the DDS on the card.  If the instruction represents a write transaction, data in
+the DDS data registers must be written first, followed by a write to this register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:14]       |R          |0             |Reserved                                                                                                     |
+|[13]          |WE         |-             |PWRDN_WE:                                                                                                    |
+|[12]          |RW         |0             |PWRDN:                                                                                                       |
+|              |           |              |0 - DDS Power On                                                                                             |
+|              |           |              |1 - DDS Power down                                                                                           |
+|[11:9]        |R          |-             |Reserved                                                                                                     |
+|[8]           |WE         |-             |INST_WE[7:0]:  Write Enable for RW field, and  INST [6:0]                                                    |
+|[7]           |RW         |0             |RW:                                                                                                          |
+|              |           |              |0 = perform a write transaction to DDS register                                                              |
+|              |           |              |1 = perform a read transaction from DDS register                                                             |
+|[6:0]         |RW         |0             |INST:                                                                                                        |
+|              |           |              |The following AD9912 Main DDS instructions are provided                                                      |
+|              |           |              |(see AD9912 data sheet for details)                                                                          |
+|              |           |              |Inst.   Description                                                                                          |
+|              |           |              |0x10  Serial Port Config (005-000)  (6 bytes trans)                                                          |
+|              |           |              |0x11  Power Down and Reset (013-010) (4 bytes trans)                                                         |
+|              |           |              |0x12  System Clock Control (022-020)  (3 bytes trans)                                                        |
+|              |           |              |0x13  CMOS Ouput Divider (106-104)  (3 bytes trans)                                                          |
+|              |           |              |0x14  Frequency Tuning Word (1AD-1A6)  (8 bytes trans)                                                       |
+|              |           |              |0x15  Doubler and Drivers (201-200)  (2 bytes trans)                                                         |
+|              |           |              |0x16  DAC Calibration (40C-40B)   (2 bytes trans)                                                            |
+|              |           |              |0x17  Spur A control (504-500)  (5 bytes trans)                                                              |
+|              |           |              |0x18  Spur B control (509-505)  (5 bytes trans)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  31: TX2_DDSDAT0
+This is the TX2 source AD9912 DDS Data 0 Register (LSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data Bits (15 to 0)                                                                                 |
+|              |           |              |DDS instructions and required data for the Main  DDS  are listed below ( See AD9912 registers for details)   |
+|              |           |              |Inst. (Data1    ), (Data0  )                                                                                 |
+|              |           |              |0x10 0x----,0000, 1902,0099 Serial Config (05:00,6Bytes)                                                     |
+|              |           |              |0x11 0x----,----, 0000,0090 Power/Reset (13:10,4B)                                                           |
+|              |           |              |0x12 0x----,----, --06,0012 Clock (22:20,3B)                                                                 |
+|              |           |              |0x13 0x----,----, --00,0000 CMOS divider (106:104,3B)                                                        |
+|              |           |              |0x14 0x0000,17D7, 8400,0000 FreqTuning Word (1AD:1A6,8B)                                                     |
+|              |           |              |Example: 100MHz (Formula = 2^18 * FreqInHz)                                                                  |
+|              |           |              |Using DEFAULTs for the following:                                                                            |
+|              |           |              |0x15 0x----,----, ----,0005 Doubler/Driver (201:200,2B)                                                      |
+|              |           |              |0x16 0x----,----, ----,01FF DAC calibration (40C:40B,2B)                                                     |
+|              |           |              |0x17 0x----,--00, 0000,0000 Spur A (504:500,5B)                                                              |
+|              |           |              |0x18 0x----,--00, 0000,0000 Spur B (509:505,5B)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  32: TX2_DDSDAT1
+This is the AD9912 TX2 DDS Data 1 Register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (31 to 16)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  33: TX2_DDSDAT2
+This is th e AD9912 TX2 DDS Data 2 Register
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (47 to 31)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+  34: TX2_DDSDAT3
+This is the AD9912 TX2 DDS Data 3 Register (MSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (63 to 48)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  35: TX2_DDSSW
+Contains TX2 DDS Switches
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:8]        |R          |0             |Reserved                                                                                                     |
+|[7]           |WE         |-             |EN_WE:                                                                                                       |
+|[6]           |RW         |1             |EN: Clock Divider Enable (see truth table in Figure 5)                                                       |
+|[5]           |R          |0             |Reserved                                                                                                     |
+|[4]           |W          |0             |MR:  SY89230U 10ns active low master reset (register output is inverted)                                     |
+|              |           |              |(see truth table in Figure 5)                                                                                |
+|              |           |              |0 - Normal operation                                                                                         |
+|              |           |              |1 - Active low output asynchronously sets Q output of device LOW and /Q HIGH                                 |
+|[3]           |WE         |-             |SEL_WE                                                                                                       |
+|[2]           |RW         |0             |SEL: Divider Select (see truth table in Figure 5)                                                            |
+|              |           |              |0 - Divide by 3                                                                                              |
+|              |           |              |1 - Divide by 5                                                                                              |
+|[1]           |WE         |              |CLK_WE:                                                                                                      |
+|[0]           |RW         |0             |CLK :                                                                                                        |
+|              |           |              |1 - Normal path                                                                                              |
+|              |           |              |0 - Pull down (through 50 ohm resistor)                                                                      |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  36: CLKREF_1_DDSCSR
+Notes: This is the control register for the CLKREF_1 DDS chip on the Card. Reset to DDS Chip on the card is controlled from  RST field.
+<BitField>
+|BIT FIELD        |R/W     |RESET         |DESCRIPTION                                                                                                  |
+|[15:4]           |R       |0             |Reserved                                                                                                     |
+|[3]              |R       |0             |BSYM: 1- AD9912 is busy                                                                                      |
+|[2]              |W       |0             |RST:                                                                                                         |
+|                 |        |              |Write 1 to reset the external DDS, Self clearing                                                             |
+|                 |        |              |Creates an 160ns active high pulse to drive fpga pin dds_rst                                                 |
+|[1]              |R       |              |Reserved                                                                                                     |
+|[0]              |R       |              |Reserved                                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  37: CLKREF_1_DDSINST
+Notes: AD9912 CLKREF_1 DDS Select and Instruction.
+Writing to this register initiates a serial data transfer to the DDS on the card.  If the instruction represents a write transaction, data in
+the DDS data registers must be written first, followed by a write to this register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:14]       |R          |0             |Reserved                                                                                                     |
+|[13]          |WE         |-             |PWRDN_WE:                                                                                                    |
+|[12]          |RW         |0             |PWRDN:                                                                                                       |
+|              |           |              |0 - DDS Power On                                                                                             |
+|              |           |              |1 - DDS Power down                                                                                           |
+|[11:9]        |R          |-             |Reserved                                                                                                     |
+|[8]           |WE         |-             |INST_WE[7:0]:  Write Enable for RW field, and  INST [6:0]                                                    |
+|[7]           |RW         |0             |RW:                                                                                                          |
+|              |           |              |0 = perform a write transaction to DDS register                                                              |
+|              |           |              |1 = perform a read transaction from DDS register                                                             |
+|[6:0]         |RW         |0             |INST:                                                                                                        |
+|              |           |              |The following AD9912 Main DDS instructions are provided                                                      |
+|              |           |              |(see AD9912 data sheet for details)                                                                          |
+|              |           |              |Inst.   Description                                                                                          |
+|              |           |              |0x10  Serial Port Config (005-000)  (6 bytes trans)                                                          |
+|              |           |              |0x11  Power Down and Reset (013-010) (4 bytes trans)                                                         |
+|              |           |              |0x12  System Clock Control (022-020)  (3 bytes trans)                                                        |
+|              |           |              |0x13  CMOS Ouput Divider (106-104)  (3 bytes trans)                                                          |
+|              |           |              |0x14  Frequency Tuning Word (1AD-1A6)  (8 bytes trans)                                                       |
+|              |           |              |0x15  Doubler and Drivers (201-200)  (2 bytes trans)                                                         |
+|              |           |              |0x16  DAC Calibration (40C-40B)   (2 bytes trans)                                                            |
+|              |           |              |0x17  Spur A control (504-500)  (5 bytes trans)                                                              |
+|              |           |              |0x18  Spur B control (509-505)  (5 bytes trans)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  38: CLKREF_1_DDSDAT0
+This is the CLKREF_1 source AD9912 DDS Data 0 Register (LSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data Bits (15 to 0)                                                                                 |
+|              |           |              |DDS instructions and required data for the Main  DDS  are listed below ( See AD9912 registers for details)   |
+|              |           |              |Inst. (Data1    ), (Data0  )                                                                                 |
+|              |           |              |0x10 0x----,0000, 1902,0099 Serial Config (05:00,6Bytes)                                                     |
+|              |           |              |0x11 0x----,----, 0000,0090 Power/Reset (13:10,4B)                                                           |
+|              |           |              |0x12 0x----,----, --06,0012 Clock (22:20,3B)                                                                 |
+|              |           |              |0x13 0x----,----, --00,0000 CMOS divider (106:104,3B)                                                        |
+|              |           |              |0x14 0x0000,17D7, 8400,0000 FreqTuning Word (1AD:1A6,8B)                                                     |
+|              |           |              |Example: 100MHz (Formula = 2^18 * FreqInHz)                                                                  |
+|              |           |              |Using DEFAULTs for the following:                                                                            |
+|              |           |              |0x15 0x----,----, ----,0005 Doubler/Driver (201:200,2B)                                                      |
+|              |           |              |0x16 0x----,----, ----,01FF DAC calibration (40C:40B,2B)                                                     |
+|              |           |              |0x17 0x----,--00, 0000,0000 Spur A (504:500,5B)                                                              |
+|              |           |              |0x18 0x----,--00, 0000,0000 Spur B (509:505,5B)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  39: CLKREF_1_DDSDAT1
+This is the AD9912 CLKREF_1 DDS Data 1 Register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (31 to 16)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  40: CLKREF_1_DDSDAT2
+This is th e AD9912 CLKREF_1 DDS Data 2 Register
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (47 to 31)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  41: CLKREF_1_DDSDAT3
+This is the AD9912 CLKREF_1 DDS Data 3 Register (MSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (63 to 48)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  42: CLKREF_2_DDSCSR
+Notes: This is the control register for the CLKREF_2 DDS chip on the Card. Reset to DDS Chip on the card is controlled from  RST field.
+<BitField>
+|BIT FIELD        |R/W     |RESET         |DESCRIPTION                                                                                                  |
+|[15:4]           |R       |0             |Reserved                                                                                                     |
+|[3]              |R       |0             |BSYM: 1- AD9912 is busy                                                                                      |
+|[2]              |W       |0             |RST:                                                                                                         |
+|                 |        |              |Write 1 to reset the external DDS, Self clearing                                                             |
+|                 |        |              |Creates an 160ns active high pulse to drive fpga pin dds_rst                                                 |
+|[1]              |R       |0             |Reserved                                                                                                     |
+|[0]              |R       |0             |Reserved                                                                                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  43: CLKREF_2_DDSINST
+Notes: AD9912 CLKREF_2 DDS Select and Instruction.
+Writing to this register initiates a serial data transfer to the DDS on the card.  If the instruction represents a write transaction, data in
+the DDS data registers must be written first, followed by a write to this register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:14]       |R          |0             |Reserved                                                                                                     |
+|[13]          |WE         |-             |PWRDN_WE:                                                                                                    |
+|[12]          |RW         |0             |PWRDN:                                                                                                       |
+|              |           |              |0 - DDS Power On                                                                                             |
+|              |           |              |1 - DDS Power down                                                                                           |
+|[11:9]        |R          |-             |Reserved                                                                                                     |
+|[8]           |WE         |-             |INST_WE[7:0]:  Write Enable for RW field, and  INST [6:0]                                                    |
+|[7]           |RW         |0             |RW:                                                                                                          |
+|              |           |              |0 = perform a write transaction to DDS register                                                              |
+|              |           |              |1 = perform a read transaction from DDS register                                                             |
+|[6:0]         |RW         |0             |INST:                                                                                                        |
+|              |           |              |The following AD9912 Main DDS instructions are provided                                                      |
+|              |           |              |(see AD9912 data sheet for details)                                                                          |
+|              |           |              |Inst.   Description                                                                                          |
+|              |           |              |0x10  Serial Port Config (005-000)  (6 bytes trans)                                                          |
+|              |           |              |0x11  Power Down and Reset (013-010) (4 bytes trans)                                                         |
+|              |           |              |0x12  System Clock Control (022-020)  (3 bytes trans)                                                        |
+|              |           |              |0x13  CMOS Ouput Divider (106-104)  (3 bytes trans)                                                          |
+|              |           |              |0x14  Frequency Tuning Word (1AD-1A6)  (8 bytes trans)                                                       |
+|              |           |              |0x15  Doubler and Drivers (201-200)  (2 bytes trans)                                                         |
+|              |           |              |0x16  DAC Calibration (40C-40B)   (2 bytes trans)                                                            |
+|              |           |              |0x17  Spur A control (504-500)  (5 bytes trans)                                                              |
+|              |           |              |0x18  Spur B control (509-505)  (5 bytes trans)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  44: CLKREF_2_DDSDAT0
+This is the CLKREF_2 source AD9912 DDS Data 0 Register (LSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data Bits (15 to 0)                                                                                 |
+|              |           |              |DDS instructions and required data for the Main  DDS  are listed below ( See AD9912 registers for details)   |
+|              |           |              |Inst. (Data1    ), (Data0  )                                                                                 |
+|              |           |              |0x10 0x----,0000, 1902,0099 Serial Config (05:00,6Bytes)                                                     |
+|              |           |              |0x11 0x----,----, 0000,0090 Power/Reset (13:10,4B)                                                           |
+|              |           |              |0x12 0x----,----, --06,0012 Clock (22:20,3B)                                                                 |
+|              |           |              |0x13 0x----,----, --00,0000 CMOS divider (106:104,3B)                                                        |
+|              |           |              |0x14 0x0000,17D7, 8400,0000 FreqTuning Word (1AD:1A6,8B)                                                     |
+|              |           |              |Example: 100MHz (Formula = 2^18 * FreqInHz)                                                                  |
+|              |           |              |Using DEFAULTs for the following:                                                                            |
+|              |           |              |0x15 0x----,----, ----,0005 Doubler/Driver (201:200,2B)                                                      |
+|              |           |              |0x16 0x----,----, ----,01FF DAC calibration (40C:40B,2B)                                                     |
+|              |           |              |0x17 0x----,--00, 0000,0000 Spur A (504:500,5B)                                                              |
+|              |           |              |0x18 0x----,--00, 0000,0000 Spur B (509:505,5B)                                                              |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  45: CLKREF_2_DDSDAT1
+This is the AD9912 CLKREF_2 DDS Data 1 Register.
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (31 to 16)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  46: CLKREF_2_DDSDAT2
+This is th e AD9912 CLKREF_2 DDS Data 2 Register
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (47 to 31)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+  47: CLKREF_2_DDSDAT3
+This is the AD9912 CLKREF_2 DDS Data 3 Register (MSB)
+<BitField>
+|BIT FIELD     |R/W        |RESET         |DESCRIPTION                                                                                                  |
+|[15:0]        |RW         |0             |DAT: DDS Data bits (63 to 48)                                                                                |
+|              |           |              |See DDSDAT0 Register.                                                                                        |
+
+
+</BitField>
+</Register>
+</Module>
+</Fpga>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   SPECIFICATIONS
+
+Specifications for the Databus define the targeted (calculated) system initialization and reset times.
+
+                                                        Table 7: CPIx Specifications Table
+
+|Number   |DESCRIPTION                     |Internal Target               |External Target                |Customer published spec?              |
+|         |                                |                              |                               |                                      |
+|         |                                |(Spec we would like to        |(Spec we have 80% confidence   |                                      |
+|         |                                |achieve)                      |that we will achieve)          |                                      |
+|         |                                |                              |                               |                                      |
+
+
+
+
+
+   1 Design Tools
+
+   The <Instrument Name> was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive                                             |                    |
+|Timing Analysis                                              |Xilinx ISE 14.7                                              |                    |
+|Synthesis, PAR                                               |Xilinx ISE 14.7                                              |                    |
+
+
+
+   2 Component Issues
+
+   The following components of the design are of concern with respect to
+ . Availability
+ . Leadtime
+ . Cost
+ . EOL
+ . Reliability
+
+
+
+   HISTORY
+
+
+1 Revision History
+
+|DATE            |REV        |WHO            |DESCRIPTION                                                                                                    |
+|2/3/2016        |0.0        |J.Meader       |Initial                                                                                                        |
+|2/5/2016        |0.1        |J.Meader       |Fixed formatting for XML                                                                                       |
+|2/12/2016       |0.2        |J.Meader       |Few formatting changes/ Removed Low Jitter DDS                                                                 |
+|2/16/2016       |0.3        |J.Meader       |Added SW RST register; Added Section detailing SPI transactions.                                               |
+|2/16/2016       |0.4        |J.Meader       |Added another RX DDS I/F                                                                                       |
+|2/18/2016       |0.5        |J.Meader       |Added DDS PWRDN bit in DDS_INST registers                                                                      |
+|2/22/2016       |0.6        |J.Meader       |Updated w/ comments from FW group review                                                                       |
+|2/23/2016       |0.7        |J.Meader       |Added PWR2_CLK_RDY to status register                                                                          |
+|2/24/2016       |0.8        |J.Meader       |Incorporated X.Wang comments                                                                                   |
+|2/25/2016       |0.9        |J.Meader       |Incorporate comments from FS review                                                                            |
+|2/26/2016       |0.10       |J.Meader       |Update power numbers based on Xilinx ISE power report                                                          |
+|3/2/2016        |0.11       |X. Wang        |Change MR field to write only and removed MR_WE in R/TX1/2_DDSSW registers, updated reset pulse width as 10ns  |
+|3/4/2016        |0.12       |X. Wang        |Changed FPGA name to VDDS                                                                                      |
+|                |           |               |Updated PWRDN reset value to 0 (power on) in RX1/2_DDSINST, TX1/2_DDSINST, CLKREF_1/2_DDSINST registers        |
+|3/4/2016        |0.13       |X. Wang        |Changed register names in SpiIP module to remove VA_ prefix;                                                   |
+|                |           |               |Updated description in RST bit of RX1/2_DDSCSR, TX1/2_DDSCSR, CLKREF_1/2_DDSCSR regisets - pulse width is      |
+|                |           |               |corrected to 160ns                                                                                             |
+
+
+
+
+       3 Decision Journal
+
+
+1 Reviews
+
+Viper FS Review
+(Attendees: Dick McCarthy, Jim Morse, Joshua Fulco, Bill Fritzshe, Tam Pham, Mike Amy, Xiaojun Wang, Jeff Meader)
+-------------------------------------------------------------------------------------------------------------------------------------------------
+---
+1) Change CPIn to CPIx (figure 1)
+2) Rename UsrClkRef and SysClkRef to ClkRef{1,2} (coordinate with schematic)
+3) Remove reset value on all MR_WR register bits
+4) Put VA FPGA Pin file on Project page
+5) Fix Switch Sel bit decode to 00, 01
+6) Determine if we can automate (or best way) to validate FPGA pin out (and name) to schematics (Mike Davis might be a good source)
+   7) Remove SW_RST from block diagram
+   8) Make some reference to the environment the Viper function resides in (i.e. RF adapter)
+   9) Determine what the power on state of the Viper  (dds's, etc.) should be when (1) VA FPGA is not configured, (2) VA FPGA is configured
+
+
+4 Included History
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   Appendix
+
+
+1 Archived items
+
+
+
+
+
+
+
+
+
+   2 Embedded VISO drawings
+
+   The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are
+   "pasted special" as Enhanced Meta-pictures.  This keeps the file size small.
+   To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+   Make updates as needed and "Paste-Special".
+   When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+                                             Figure 7: Embedded Visio doc with all document drawings
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+3 IO Pin Table
+
+This table lists the external interface connections of the Viper Adaptor FPGA.
+
+
+SignalIOSTDPinsFromToDrive
+(mA)Slew
+RateTermDescriptionDestMain Clock0i_p25_clk100_pLVPECL251VAFPGA--100?
+Ext100 MHz input clock, positive i_p25_clk100_nLVPECL251VAFPGA--100?
+Ext100 MHz input clock, positive Reset/Misc0i_c25_lclReset_nLVCMOS251VAFPGA--Ext.
+PULocal reset from Cpix 
+(Active Low)o_c33_fpga_clk_rdyLVCMOS331VAFPGA--Ext.
+PULocal reset from COBT 
+(Active Low)SPI Interface0i_c25_spi_sckLVCMOS251CPIxFPGA12SlowSPI Clocki_c25__spi_mosiLVCMOS251CPIxFPGA12SlowSPI Master Out/Slave Ino_c25__spi_misoLVCMOS251FPGACPIx-SPI Master In/Slave Outi_c25_spi_cs_nLVCMOS251CPIxFPGA12SlowSPI Chip Select (active low)DDS Interfaces0o_c33_pwr2_ctrl[0]LVCMOS331FPGADDS12Slow-PWR2 DDS SCLKo_c33_pwr2_ctrl[1]LVCMOS331FPGADDS12Slow-PWR2 DDS Chip Reseto_c33_pwr2_ctrl[2]LVCMOS331FPGADDS12Slow-PWR2 DDS IO Updateo_c33_pwr2_ctrl[3]LVCMOS331FPGADDS12Slow-PWR2 DDS Chip Select (active low)o_c33_pwr2_ctrl[4]LVCMOS331FPGADDS12Slow-PWR2 DDS Serial Data Ini_c33_pwr2_ctrl[5]LVCMOS331DDSFPGA---PWR2 DDS Serial Data Outo_c33_rx1_ctrl[0]LVCMOS331FPGADDS12Slow-RX1 DDS SCLKo_c33_rx1_ctrl[1]LVCMOS331FPGADDS12Slow-RX1  DDS Chip Reseto_c33_rx1_ctrl[2]LVCMOS331FPGADDS12Slow-RX1  DDS IO Updateo_c33_rx1_ctrl[3]LVCMOS331FPGADDS12Slow-RX1  DDS Chip Select (active low)o_c33_rx1_ctrl[4]LVCMOS331FPGADDS12Slow-RX1  DDS Serial Data Ini_c33_rx1_ctrl[5]LVCMOS331DDSFPGA---RX1  DDS Serial Data Outo_c33_rx1_ctrl[6]LVCMOS331FPGADDS12Slow-RX1  DDS Enableo_c33_rx1_div_ctrl[0]LVCMOS331FPGADDS12Slow-RX1  DDS Clock Pulldown Controlo_c33_rx1_div_ctrl[1]LVCMOS331FPGADDS12Slow-RX1  DDS Div Control SELo_c33_rx1_div_ctrl[2]LVCMOS331FPGADDS12Slow-RX1  DDS Div Enableo_c33_rx1_div_ctrl[3]LVCMOS331FPGADDS12Slow-RX1  DDS Div Control MR (Active low)o_c33_rx2_ctrl[0]LVCMOS331FPGADDS12Slow-RX2 DDS SCLKo_c33_rx2_ctrl[1]LVCMOS331FPGADDS12Slow-RX2  DDS Chip Reseto_c33_rx2_ctrl[2]LVCMOS331FPGADDS12Slow-RX2  DDS IO Updateo_c33_rx2_ctrl[3]LVCMOS331FPGADDS12Slow-RX2  DDS Chip Select (active low)o_c33_rx2_ctrl[4]LVCMOS331FPGADDS12Slow-RX2  DDS Serial Data Ini_c33_rx2_ctrl[5]LVCMOS331DDSFPGA---RX2  DDS Serial Data Outo_c33_rx2_ctrl[6]LVCMOS331FPGADDS12Slow-RX2  DDS Enableo_c33_rx2_div_ctrl[0]LVCMOS331FPGADDS12Slow-RX2  DDS Clock Pulldown Controlo_c33_rx2_div_ctrl[1]LVCMOS331FPGADDS12Slow-RX2  DDS Div Control SELo_c33_rx2_div_ctrl[2]LVCMOS331FPGADDS12Slow-RX2  DDS Div Enableo_c33_rx2_div_ctrl[3]LVCMOS331FPGADDS12Slow-RX2  DDS Div Control MR (Active low)o_c33_tx1_ctrl[0]LVCMOS331FPGADDS12Slow-TX1 DDS SCLKo_c33_tx1_ctrl[1]LVCMOS331FPGADDS12Slow-TX1  DDS Chip Reseto_c33_tx1_ctrl[2]LVCMOS331FPGADDS12Slow-TX1  DDS IO Updateo_c33_tx1_ctrl[3]LVCMOS331FPGADDS12Slow-TX1  DDS Chip Select (active low)o_c33_tx1_ctrl[4]LVCMOS331FPGADDS12Slow-TX1  DDS Serial Data Ini_c33_tx1_ctrl[5]LVCMOS331DDSFPGA---TX1  DDS Serial Data Outo_c33_tx1_ctrl[6]LVCMOS331FPGADDS12Slow-TX1  DDS Enableo_c33_tx1_div_ctrl[0]LVCMOS331FPGADDS12Slow-TX1  DDS Clock Pulldown Controlo_c33_tx1_div_ctrl[1]LVCMOS331FPGADDS12Slow-TX1  DDS Div Control SELo_c33_tx1_div_ctrl[2]LVCMOS331FPGADDS12Slow-TX1  DDS Div Enableo_c33_tx1_div_ctrl[3]LVCMOS331FPGADDS12Slow-TX1  DDS Div Control MR (Active low)o_c33_tx2_ctrl[0]LVCMOS331FPGADDS12Slow-TX2 DDS SCLKo_c33_tx2_ctrl[1]LVCMOS331FPGADDS12Slow-TX2  DDS Chip Reseto_c33_tx2_ctrl[2]LVCMOS331FPGADDS12Slow-TX2  DDS IO Updateo_c33_tx2_ctrl[3]LVCMOS331FPGADDS12Slow-TX2  DDS Chip Select (active low)o_c33_tx2_ctrl[4]LVCMOS331FPGADDS12Slow-TX2  DDS Serial Data Ini_c33_tx2_ctrl[5]LVCMOS331DDSFPGA---TX2  DDS Serial Data Outo_c33_tx2_ctrl[6]LVCMOS331FPGADDS12Slow-TX2  DDS Enableo_c33_tx2_div_ctrl[0]LVCMOS331FPGADDS12Slow-TX2  DDS Clock Pulldown Controlo_c33_tx2_div_ctrl[1]LVCMOS331FPGADDS12Slow-TX2  DDS Div Control SELo_c33_tx2_div_ctrl[2]LVCMOS331FPGADDS12Slow-TX2  DDS Div Enableo_c33_tx2_div_ctrl[3]LVCMOS331FPGADDS12Slow-TX2  DDS Div Control MR (Active low)o_c33_clkref1_ctrl[0]LVCMOS331FPGADDS12Slow-CLKREF_1 DDS SCLKo_c33_ clkref1_ctrl[1]LVCMOS331FPGADDS12Slow-CLKREF_1  DDS Chip Reseto_c33_ clkref1_ctrl[2]LVCMOS331FPGADDS12Slow-CLKREF_1  DDS IO Updateo_c33_ clkref1_ctrl[3]LVCMOS331FPGADDS12Slow-CLKREF_1  DDS Chip Select (active low)o_c33_ clkref1_ctrl[4]LVCMOS331FPGADDS12Slow-CLKREF_1  DDS Serial Data Ini_c33_ clkref2_ctrl[5]LVCMOS331DDSFPGA---CLKREF_1  DDS Serial Data Outo_c33_ clkref2_ctrl[6]LVCMOS331FPGADDS12Slow-CLKREF_1  DDS Enableo_c33_ clkref2_ctrl[0]LVCMOS331FPGADDS12Slow-CLKREF_2 DDS SCLKo_c33_ clkref2_ctrl[1]LVCMOS331FPGADDS12Slow-CLKREF_2   DDS Chip Reseto_c33_ clkref2_ctrl[2]LVCMOS331FPGADDS12Slow-CLKREF_2   DDS IO Updateo_c33_ clkref2_ctrl[3]LVCMOS331FPGADDS12Slow-CLKREF_2   DDS Chip Select (active low)o_c33_ clkref2_ctrl[4]LVCMOS331FPGADDS12Slow-CLKREF_2   DDS Serial Data Ini_c33_ clkref2_ctrl[5]LVCMOS331DDSFPGA---CLKREF_2  DDS Serial Data Outo_c33_ clkref2_ctrl[6]LVCMOS331FPGADDS12Slow-CLKREF_2   DDS EnableTestpoints0c33_tp[5:0]LVCMOS336FPGAPCB--TestpointsPin Count78Of232Table 8 ViperAdpt FPGA  IO's
+
+AD9912A I/O Register Map
+[pic]
+[pic]
+
+AD9912A Register Description
+[pic]
+[pic]
+
+[pic]
+[pic]

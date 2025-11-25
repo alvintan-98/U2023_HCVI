@@ -1,0 +1,193 @@
+By Register Manual
+
+
+The ByRegManual.txt manual is organized into n Major Sections:
+
+  1.  Board Descriptions
+  2.  Normal Register Descriptions
+  3.  Underscore Register Descriptions
+  4.  Appendix A -- Summary Line Sorted by Name
+  5.  Appendix B -- Summary Line Sorted by Format
+  6.  Appendix C -- Summary Line Sorted by Address
+  
+The manual may be obtained by running rdbu with the following command:
+
+    rdbu byRegManual
+
+It produces the manual with the name ByRegManual in ASCII text format with about 105 
+character lines.  It may printed on double sided paper using the pp program in the 
+~vantuyl/bin directory with the following command
+
+    $ setenv PRINTER tk_d
+    $ ppw -d byRegManual.txt
+
+The program, pp, performs some rudimentary formating on the input file to insert page eject 
+at suitable places and places the name of the file, the date and time the file was created 
+and the page number on the top of each page.  The algorithm for picking the places to place 
+page eject characters decides on based on the following list of precedences, with the first 
+choice as first, while at the same time attempting to fill a page:
+
+    1.  Control L character -- always page eject
+    2.  Two or more blank lines
+    3.  One blank line
+    4.  60+ lines depending on "pp?.ini" file
+
+The result is usually a nicely printed paper manual of about 340 pages.    
+
+
+The Board Section
+
+The Board Section contains a sorted list of board descriptions.  A board description 
+contains a sorted list of registers that are contained on the board with a brief description 
+of each register, for example:
+
+    Board: FACB                                                       Fail Accumulator Board
+    
+    REGISTER   FORMAT       RW ADDR     BBA DESCRIPTION
+    ---------- ------------ -- -------- --- --------------------------------------
+    APGINSAB   FMT1024-126  RW e03f1000     APG Instruction Memory.
+    CDPTRAB0   FMT1024-105  RW e0349000     Compressed Data 0 Address Pointer. 
+    CDPTRAB1   FMT1024-106  RW e0351000     Compressed Data 1 Address Pointer. 
+
+Each board description may also contain a Notes section that has additional information.
+
+
+The Normal Register Section
+
+The Normal Register Section contains a sorted list of register descriptions.  Each 
+description contains a comprehensive description of the register.  A feature of each 
+description is the placement of the name of the register at each end of the first line of 
+the register description with two blank lines preceding it.  This forces most pages to begin 
+with the first line of a register description.  By placing the name at both ends of the line 
+a name almost always appears near the upper outside corner of the "book" containing the 
+document.  Fanning the document's upper outside corner allows rapid searches for a register 
+name (old technology, huh!).
+
+The short description, the register's base address, register format, the board name on which 
+the register resides and the last revision date all appear in the first two lines of the 
+description.  A "picture" of the register, the names and descriptions of each field follows.  
+If the register is a memory data register, additional information is supplied that describes 
+the address register, alternative data registers (i.e. _xxx registers) the increment mode 
+and the amount of increment required between adjacent memory locations.  A notes section 
+follows.  Here is an example of a memory data register description (some adjustment of the 
+width of the lines has been performed to make if fit in the form of this document):
+
+  FACPM -- CPM Data Memory.              Base Address: E0100004                        FACPM
+  
+  Board: PECVX                                FMT0001-032               Rev Date: 05-02-2000
+  
+  Data fields:
+  +-----+-----------------+-----+-----------------+-----+-----------------+-----+----------+
+  | SS0 |     CPDAT0      | SS1 |     CPDAT1      | SS2 |     CPDAT2      | SS3 | CPDAT3   |
+  +-----------+-----------+-----------+-----------+-----------+-----------+-----------+----+
+   31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10  9  8  7  6  5  4 .. 0
+   Select CPM   0  0
+                                                               Select DPM   0  1
+                                                               Select SCAN  1  0
+                                                               Select APG   1  1
+  
+    I/O Field             Description
+  
+    RW  SS0               Data Source Select, vector 0.
+    RW  CPDAT0            CPM Data, vector 0.
+    RW  SS1               Data Source Select, vector 1.
+    RW  CPDAT1            CPM Data, vector 1.
+    RW  SS2               Data Source Select, vector 2.
+    RW  CPDAT2            CPM Data, vector 2.
+    RW  SS3               Data Source Select, vector 3.
+    RW  CPDAT3            CPM Data, vector 3.
+  
+  Memory Data Register
+    Address Registers:  CPMPTR:CPM_ADDRESS  _CPMPTR4:CPM_ADDRESS  _CPMPTR16:CPM_ADDRESS  
+                        _CPMPTRAB:CPM_ADDRESS  _CPMPTRAC:CPM_ADDRESS
+    Auto Increment by   4
+  
+  Notes:
+  
+    This register provides read and write access to the per pin CPM Data 
+    and source select memory. This memory provides 4K vectors accessed 4 
+    vectors at a time. 
+  
+    Control is the same for all instances of SSL. 
+  
+    The pointer to this memory is (CPMPTR_D2[11:2]). The address pointer increments 
+    by 4 for each data bus access of FACPM. This register is not cleared by 
+    INIT, SCLR or PURST. 
+  
+  History:
+  
+    05-02-2000 -wn - Created. 
+
+
+Underscore Register Descriptions
+
+The Underscore Register Description is a sorted list of descriptions in which each register 
+name has a leading underscore.  The descriptions are usually somewhat skimply and just refer 
+to a register in the Normal Register Set.  These registers are typically register that exist 
+on a specific board and must be addressed with a specific pin number.  An example follows 
+(note reformated as above to make it fit):
+
+  _SQST16 -- Control PATI DPM Sequence Start Location.   Base Address: E0208040      _SQST16
+  
+  Board: PECVX                                FMT0016-065               Rev Date: 05-03-2000
+  
+  Notes:
+  
+    This register is an individual instance of the global format 0 SQST
+    register. Its description is the same as the SQST register.
+  
+  History:
+  
+    05-03-2000 -wn - Created.
+  
+  
+Appendix A -- Summary Line Sorted by Name
+
+Appendix A contains a summary line for each register.  The list is sorted by name.  Here is 
+an example of the beginning of the list:
+
+  Appendix A -- Summary Line Sorted by Name
+  
+  REGISTER   FORMAT       RW ADDR     BBA DESCRIPTION
+  ---------- ------------ -- -------- --- --------------------------------------
+  APFDAT     FMT0001-033  RW e0108004     FLMY Fail Data.
+  APGINS     FMT0000-088  RW e02c4000     APG Instruction Memory.
+  APGINSAB   FMT1024-126  RW e03f1000     APG Instruction Memory.
+  APGLYXD    FMT0016-024  R  e00c0040     APG Address Log & DUMP.
+
+
+Appendix B -- Summary Line Sorted by Format
+
+Appendix B contains a summary line for each register.  The list is sorted by register 
+format. Here is an example of the beginning of the list:
+
+  Appendix B -- Summary Line Sorted by Format
+  
+  REGISTER   FORMAT       RW ADDR     BBA DESCRIPTION
+  ---------- ------------ -- -------- --- --------------------------------------
+  TLTEST     FMT0000-001  RW e000c000     Test Register
+  TLLDAT     FMT0000-003  R  e001c000     Last Data Register
+  TLLADD     FMT0000-004  R  e0024000     Last Address Register
+  TLBRST     FMT0000-006   W e0034000     Board Reset Register
+
+
+Appendix C -- Summary Line Sorted by Address
+
+Appendix C contains a summary line for each register.  The list is sorted by register base 
+address. Here is an example of the beginning of the list:
+
+  Appendix C -- Summary Line Sorted by Address
+  
+  REGISTER   FORMAT       RW ADDR     BBA DESCRIPTION
+  ---------- ------------ -- -------- --- --------------------------------------
+  BIALL                                   - same as CBALL on board GLOBAL -    
+  CPAALP                                  - same as LGPTR on board GLOBAL -    
+  
+  ooo
+  
+  PETMUCH    FMT0002-001  RW e0008008     TMU Channel Control.
+  PPBUG      FMT0016-001  RW e0008040     PECVX ADC Control.
+  _CRC32AB   FMT1024-001  RW e0009000     AB Decompression CRC
+  TLTEST     FMT0000-001  RW e000c000     Test Register
+  PEDIFF     FMT0002-002  RW e0010008     PECVX Differential Control.
+  

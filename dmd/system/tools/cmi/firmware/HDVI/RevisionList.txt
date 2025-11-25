@@ -1,0 +1,106 @@
+  //Revision 1.00:  Initial Revision 
+  //				                    
+  //Revision 1.07:	Added automatic loading Cal-Tables from the Flash.
+  //Revision 1.08:	
+  //Revision 1.18:  PAS offset in Jupiter is written to RT DAC Force1 ipv Force0
+  //Revision 2.00:  The first release with the new HDVI boards
+  //Revision 2.01:  The PAS Cal-Tbales are loaded when the ByPass_EN 1 wordt.
+  //				The IClamp Offset and Gain Cal values are static Calvalues instead
+  //                depending of the Current Range (Cal Positions 0x1B0..0x1BC).
+  //Revision 2.02   The Alarm Lines are double clocked.
+  //				If no Alarm is seen and one alrm line is active the alarm is read.
+  //Revision 2.03   The shadow of the Cmin is added
+  //	            The Start/Stop Trigger for the PAS is added  
+  //Revision 2.04   Odd and Even Monitor lines only connected when measured and not both at the
+  //                same time.
+  //Revision 2.05   Two Segment Calibration is added
+  //				The offset in the ADC measurement is added Offset_Value[17:2] <=  Callibration_Data; 
+  //                instead of Offset_Value[15:0] <=  Callibration_Data; 
+  //Revision 2.06   The differential functionality is added
+  //Revision 2.07   Modification in the Load PAS_Cal tables (functionality not changed)  
+  //                Only load PAS cal-table when BYPASS-EN is switched on and not when switched-off. 
+  //Revision 2.08   CMRR values were not loaded correctly
+  //				FI Caltables were not loaded correctly   
+  //Revision 2.09   Read Cycle of the Flash 1 cycle Longer 
+  //                The revision was not correctly read back.    
+  //Revision 2.10   Added an Timeout on the read. When it times out an BAD1FFFF is returned 
+  //			    
+  //Revision 2.11   When the PAS is selected load the Cal-tables for that PAS also the OffsetOffset and OffsetGain (Reg 0x22,0x23)
+  //                The Offset and Calvalues are loaded for the IR3 Range (Register 0x58 and 0x5C) 
+  //Revision 2.12	When a temperature measurement is done on the PAS we do not need to set the Busy high. This causes read errors.
+  //Revision 2.13   Added two segment calibration for the MI. Also moved the measure cal tables
+  //                Do Dummy Conversions when the voltage on the ADC settles. We seen that the first conversion failed and this fix
+  //				does not cost extra measurement time.  
+  //Revision 2.14   An overflow flag added in the IC Status register. This flag indicates that the datastream to the IC was to fast.
+  //                This means that the IC can not handle the data fast enough. This flag can be cleared by reading address 0x800010.
+  //                The flag is bit6 of register 0x800010 and 0x800014.
+  //                The module blocks MAX4820_Cal_Driver and MAX7301_Gang driver have added an input FIFO to avoid write overflows. 
+  //Revision 3.00   The Write group selection blocks the other writes until the selection is done.
+  //Revision 3.01   Make the Asynchronous reset of the HS_FIFO_OUT six clocks wide. In the previous version it was only 1 clock wide.
+  //			    The requirement of the pulsewith is 4 write clocks of this FIFO. See Xilinx doc.  
+  //                Store Only DPS data in the FIFO when a channel is selected.
+  //				Sometimes the software misses the Busy Flag. This is probaly caused at the moment that the Firmware does a temperature
+  //                measurement. So the next piece of code is added in the default action.
+  //				//Check if something is in the FIFO set Busy True
+  //				//if (FIFO_EMPTY == 0) Busy <= 1'b1;
+  //Revision 3.02   Dac-Cal Correction included
+  //Revision 3.03   The Offset Gap could be avoided by adding a value to the forced value and correct that with the Offset. 
+  //Revision 3.04   The Interface to the 2 Gbit serial proms added
+  //Revision 3.05   Change the default state of the CTO_SDA line to high impededance (high) instead of drive low. 
+  //				Place a command fifo in the i2C interface to the CTO EEPROM. 
+  //Revision 3.06   The Sel-Mon-Ref is not correctly restored after DAC-Cal correction
+  //Revision 3.07   The temperature compensation for the force mode is added. This is done on the Gain factor
+  //				The Force Offset when using events is added to the Force Value. This addition is done
+  //			    to avoid the offset gaps in the jupiter 
+  //Revision 3.08   Temperature compensation changed to PAS tempco
+  //                The DAC-Cal correction is doen only in the FV Mode. So the FV_Done <= FV_Done & ~DPS_Mode; is added in the FV_Cor1 state
+  //Revision 3.09   When DAC-Cal correction > 26mV keep original Cal Value. Also added a status register to see if that happend
+  //Revision 3.10   The Start_Jup_Transmission1 action changed. All jupiters must be written and not only the selected one!!!
+  //Revision 3.11   Build with version 7.1, Revision 6 of the EASE package
+  //Revision 3.12   Block Alarm functionality added (bit 8 register 0x33)
+  //				Stop Jupiter Clock functionality added (register 0x53) 
+  //Revision 3.13   Wait in the FV_Cmp7 state in Jupiter_Control block 104us before to do a High_Accuracy Measurement
+  //				this is done because of settling times of the Jupiter.
+  //Revision 3.14	During Reset the MOD_RST is also Low
+  //				The temperature compensation is done on the ED-Gain instead of the offset
+  //Revision 3.15   The temperature compensation for MI IR0 and IR1 is added. 
+  //                The temperature measurement interval is changed.
+  //Revision 3.16   Change the sign when calculating the delta temp.
+  //Revision 3.17   The measure temp is measured 4 times and added. So its a 12-bit instead of 10-bit 
+  //Revision 3.18   The action "Store_ADC_Status" in Jupiter_Control is modified (Status ADC Last Conversion 0x32).
+  //				Old: DPS_Data_In <= ADC_Result[15:0];
+  //			    New: DPS_Data_In <= ADC_Data_Out[15:0];  
+  //Revision 3.19   The average counter for measuring is also used when doing event triggered measurements. 
+  //                (Mantis issue: 10389)         
+  //				The register 0x3A was default set to 0xFED instead of register 0x3B.
+  //Revision 3.20   Fixed Mantis issues 11013,10934,10126   
+  //				There are added three registers 
+  //				-- CSCHDVI_Measurement_Config(0x54)
+  //				-- CSCHDVI_Temp_Alarm_Control(0x55)
+  //				-- CSCHDVI_MeasBufControl(0x56)
+  // 				The CSCHDVI_VIS_Measurement(0x32), CSCHDVI_VIS_TestCommand(0x33),CSCHDVI_VIS_Events(0x3B) 
+  //                and CSCHDVI_VIS_Relays(ox36) changed.
+  //Revision 3.21   Adjust the Event checker when started with LoopMode enabled    
+  //Revision 3.22   Added Capture mode  
+  //Revision 3.23   Ignore First ADC conversion
+  //Revision 3.24   Add Programmable Settling Time (Min=7uS Max=410uS)  
+  //Revision 3.25   Overflow pointer is only resetted when write to Register 0x37
+  //Revision 3.26   Default setting time is 50us  
+  //                Default the Multipier is set to 1 after an ADC Measurement 
+  //                Extra Delay in the Sel_PMU state of the ADC_State_Seq block. The Busy was removed to early so the data was not
+  //                written in Memory  
+  //Revision 4.0    New Release
+  //				Default the analog switches before the ADC circuit is set to the Even Jupiters after conversion.
+  //Revision 4.1    Disable the Capture Mode and set the Settling time fixed on 50uS
+  //Revision 4.2    Settling time by the DAC-Cal Correction is 150uS
+  //				Default settling time for ADC measurements after Reset is 0uS 
+  //Revision 4.3    Use Settling-time of 200uS when connecting to Cal-Bus and use 50us when connecting to Monitor Line 
+  //Revision 4.4    When ADC is not used connect ADHI,ADLO and Mon-ref together so it does not float
+  //Revision 4.5    After Measurement Leave the Monitor Line on the channel and when no chnnel selected connect to the Even Channel
+  //                Before ADC measurement connect the correct Montor line and then set the Multiplier  
+  //Revision 4.6    The DAC-Cal correction time must be increased from 150uS to 250uS. The reason is that this time also includes the settling-time
+  //                of the DAC + Settling-Time of the ADC circuitry
+  //Revision 4.7    The Multiplier is set 30uS before the measurement to avoid Opamp railing 
+  //                The FW blocks writing to register bits Sel-Ext-Mon-OE and CPU-Mon=OE (This can only be done by the FW
+  //				When the Read Register values from Jupiter is done this bit is still set.
+  //Revision 4.8    Temperature Compensation was looking to the (old) wrong bit (Bit7 instead of bit 0)  (State TJ_Start20)

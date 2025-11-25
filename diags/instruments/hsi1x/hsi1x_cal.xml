@@ -1,0 +1,2722 @@
+<?xl version="1.0"?>
+<TaskDescription>
+
+	<Group Name="HSI_CAL">
+		<ExtName>HSI Calibration</ExtName>
+		<Description>Task data for HSI Calibration</Description>
+		<Parent>Root</Parent>
+		<Order>775</Order>
+
+		<Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+		<Library>libsystem.so</Library>   <!-- Required Syntax -->
+		<Parameter Name="DCV_TEST_LIB">
+		<Type>String</Type>
+		<Value>hsi1x_DCV</Value>
+		</Parameter>
+
+		<STDF>hsix_cal</STDF>
+		<TesterType>PHX</TesterType>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CalInterval</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInterval">
+			<Type>Int</Type>
+			<Value>4320</Value>   <!-- 6 months expiration time for cal-->
+		</Parameter>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+	</Group>
+	
+	<Task Name="HSI_CAL_Internal_Restore_TXRX">
+		<ExtName>Set HSI2x Firmware TXRX</ExtName>
+		<Description>Restores HSI2x Firmware to TXRX</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>05</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_FWModeChk</Value>
+		</Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>False</Value></Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_DATA_TOOLS">
+		<!--TOOLS-->
+		<ExtName>Cal Data Tools</ExtName>
+		<Description>Tools to manipulate cal data in the Main Board EEPROM and file</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>10</Order>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_MBD_TX,HSI2x_MBD_RX</HWType>
+		<Loadboard>Optional</Loadboard>
+		<Attribute>Check</Attribute>
+		<Attribute>Tool</Attribute>
+	</Group>
+
+	<Task Name="HSI_CAL_RestoreCalFromMbdEepromToPgenEeprom">
+		<!--TOOLS-->
+		<ExtName>Restore Cal from MBD EEPROM to PGEN EEPROM</ExtName> 
+		<Description>Restore cal values from the Main Board EEPROM to the PGEN EEPROM</Description>
+		<Parent>HSI_CAL_DATA_TOOLS</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_RestoreCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,Enable,JitterOffset,JitterSlope,JitterSquare,JitterCubic</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="Enable"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="JitterOffset"> <Type>Float</Type> <Value>1.171</Value> </Parameter>
+		<Parameter Name="JitterSlope"> <Type>Float</Type> <Value>-0.0458</Value> </Parameter>
+		<Parameter Name="JitterSquare"> <Type>Float</Type> <Value>-0.002654</Value> </Parameter>
+		<Parameter Name="JitterCubic"> <Type>Float</Type> <Value>0.0001322</Value> </Parameter>
+	</Task>
+	
+	<Group Name="HSI_CAL_DATA_TOOLS_TX_ONLY">
+		<!--TOOLS-->
+		<ExtName>Cal Data Tools TX Only</ExtName>
+		<Description>Tools to manipulate cal data in the Main Board EEPROM and file</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>15</Order>
+		<HWType>HSI2x_TX</HWType>
+		<HWType>HSI2x_MBD_TX</HWType>
+		<Loadboard>Optional</Loadboard>
+		<Attribute>Check</Attribute>
+		<Attribute>Tool</Attribute>
+	</Group>
+	
+	<Task Name="HSI_CAL_Restore_Set_TX_ONLY">
+		<ExtName>Set HSI2x Firmware TX Only</ExtName>
+		<Description>Sets HSI2x Firmware to TX Only</Description>
+		<Parent>HSI_CAL_DATA_TOOLS_TX_ONLY</Parent>
+		<Order>20</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_FWModeChk</Value>
+		</Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+	
+	<Task Name="HSI_CAL_RestoreCalFromMbdEepromToPgenEepromTxOnly">
+		<!--TOOLS-->
+		<ExtName>Restore Cal from MBD EEPROM to PGEN EEPROM TX Only</ExtName> 
+		<Description>Restore cal values from the Main Board EEPROM to the PGEN EEPROM</Description>
+		<Parent>HSI_CAL_DATA_TOOLS_TX_ONLY</Parent>
+		<Order>30</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_RestoreCal</Value>
+		</Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,Enable,JitterOffset,JitterSlope,JitterSquare,JitterCubic</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="Enable"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="JitterOffset"> <Type>Float</Type> <Value>1.171</Value> </Parameter>
+		<Parameter Name="JitterSlope"> <Type>Float</Type> <Value>-0.0458</Value> </Parameter>
+		<Parameter Name="JitterSquare"> <Type>Float</Type> <Value>-0.002654</Value> </Parameter>
+		<Parameter Name="JitterCubic"> <Type>Float</Type> <Value>0.0001322</Value> </Parameter>
+	</Task>
+	
+	<Task Name="HSI_CAL_Restore_Set_TXRX">
+		<ExtName>Set HSI2x Firmware TXRX</ExtName>
+		<Description>Restores HSI2x Firmware to TXRX</Description>
+		<Parent>HSI_CAL_DATA_TOOLS_TX_ONLY</Parent>
+		<Order>40</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_FWModeChk</Value>
+		</Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>False</Value></Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_LoadCalfile">
+		<ExtName>Load Calfile</ExtName>
+		<Description>This task loads calfactors to software structures</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>20</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_LoadCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TaskMode,Verbose</Value> </Parameter>
+		<Parameter Name="TaskMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_Internal">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Internal Calibration</ExtName>
+		<Description>Calibrate tasks for internal usages</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>30</Order>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+		<Attribute>Tool</Attribute>
+		<Attribute>Factory</Attribute>
+		<Attribute>Check</Attribute>
+	</Group>
+
+	<Task Name="HSI_CAL_Internal_TxSkewInit">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Tx Skew Cal Init</ExtName> 
+		<Description></Description>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_TxSkewTest</Value>
+		</Parameter>
+		<Parent>HSI_CAL_Internal</Parent>
+		<Order>10</Order>
+		<Loadboard>Optional</Loadboard>
+		<Limits Name="64LIMITS"> <Type>Float</Type><Expect>0.0</Expect> <LowLimit>-0.00000000001</LowLimit> <HighLimit>0.00000000001</HighLimit> </Limits>
+
+		<Parameter Name="Calibration"><Type>Bool</Type><Value>True</Value></Parameter>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CalInit,Init_Value,CalRestore,Delay,SkipScopeSetup,ScopeTestEnable,ScopeTestLoop,SequenceEnable,MeasCount,Freq,Stop_frequency,MeasList,Statistic,ChanListEnable,ChanList,KeepAcqState,SetCrsFinToZero,DisplayCalSummary,JitterOffset,JitterSlope,JitterSquare,JitterCubic</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInit"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="Init_Value"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalRestore"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="Delay"> <Type>Float</Type> <Value>1.0</Value> </Parameter>
+		<Parameter Name="SkipScopeSetup"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="UsingFileSetScope"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="ScopeTestEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ScopeTestLoop"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SequenceEnable"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="MeasCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Freq"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="Stop_frequency"> <Type>Int</Type> <Value>3200</Value> </Parameter>
+		<Parameter Name="MeasList"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Statistic"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanListEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanList"> <Type>String</Type> <Value>16,13,14,6,8,7,3,18,20,25,27,28,26,23,32,31,30,29,24,21,17,19,22,2,1,4,5,9,10,11,12,15</Value> </Parameter>
+		<Parameter Name="KeepAcqState"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SetCrsFinToZero"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DisplayCalSummary"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="JitterOffset"> <Type>Float</Type> <Value>1.171</Value> </Parameter>
+		<Parameter Name="JitterSlope"> <Type>Float</Type> <Value>-0.0458</Value> </Parameter>
+		<Parameter Name="JitterSquare"> <Type>Float</Type> <Value>-0.002654</Value> </Parameter>
+		<Parameter Name="JitterCubic"> <Type>Float</Type> <Value>0.0001322</Value> </Parameter>
+	</Task>
+
+
+	<Task Name="HSI_CAL_Internal_TxSkew">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Tx Skew Cal</ExtName> 
+		<Description>Calibrates serdes module timing difference of the tx lanes output signal with respect to a SDU reference signal</Description>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_TxSkewTest</Value>
+		</Parameter>
+		<Parent>HSI_CAL_Internal</Parent>
+		<Order>20</Order>
+		<Loadboard>Optional</Loadboard>
+		<Limits Name="64LIMITS"> <Type>Float</Type><Expect>0.0</Expect> <LowLimit>-0.000000004</LowLimit> <HighLimit>0.000000004</HighLimit> </Limits>
+		<Limits Name="FirstChanLimits"> <Type>Float</Type><Expect>0.0</Expect> <LowLimit>-0.0000000001</LowLimit> <HighLimit>0.0000000001</HighLimit> </Limits>
+		<Limits Name="SCOPELIMITS"> <Type>Float</Type><Expect>0.000000000001</Expect> <LowLimit>0.000000000001</LowLimit> <HighLimit>0.000000000001</HighLimit> </Limits>
+		<Parameter Name="Calibration"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359918Slot9"> <Type>String</Type> <Value>-35.0e-12,-3.0e-12,-18.0e-12,20.0e-12,-23.0e-12,8.0e-12,-8.0e-12,19.0e-12,-23.0e-12,10.0e-12,-6.0e-12,21.0e-12,-23.0e-12,9.0e-12,-7.0e-12,15.0e-12,-4.0e-12,14.0e-12,-6.0e-12,25.0e-12,-15.0e-12,13.0e-12,0.0e-12,35.0e-12,-18.0e-12,19.0e-12,2.0e-12,22.0e-12,-9.0e-12,17.0e-12,3.0e-12,24.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359919Slot9"> <Type>String</Type> <Value>-30.0e-12,-2.0e-12,-11.0e-12,20.0e-12,-26.0e-12,6.0e-12,-4.0e-12,19.0e-12,-25.0e-12,1.0e-12,-8.0e-12,12.0e-12,-19.0e-12,9.0e-12,1.0e-12,23.0e-12,-6.0e-12,4.0e-12,-6.0e-12,23.0e-12,-16.0e-12,11.0e-12,-2.0e-12,30.0e-12,-19.0e-12,3.0e-12,4.0e-12,19.0e-12,-11.0e-12,11.0e-12,6.0e-12,26.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359920Slot9"> <Type>String</Type> <Value>-32.0e-12,-10.0e-12,-16.0e-12,8.0e-12,-27.0e-12,-3.0e-12,-4.0e-12,18.0e-12,-26.0e-12,1.0e-12,-7.0e-12,7.0e-12,-18.0e-12,-6.0e-12,-8.0e-12,3.0e-12,-7.0e-12,8.0e-12,-5.0e-12,14.0e-12,-12.0e-12,13.0e-12,3.0e-12,32.0e-12,-19.0e-12,7.0e-12,-3.0e-12,10.0e-12,-15.0e-12,5.0e-12,-2.0e-12,17.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359921Slot9"> <Type>String</Type> <Value>-39.0e-12,-3.0e-12,-15.0e-12,24.0e-12,-30.0e-12,6.0e-12,-14.0e-12,23.0e-12,-30.0e-12,14.0e-12,-10.0e-12,18.0e-12,-24.0e-12,5.0e-12,-13.0e-12,6.0e-12,-2.0e-12,16.0e-12,-12.0e-12,23.0e-12,-18.0e-12,16.0e-12,-5.0e-12,39.0e-12,-22.0e-12,20.0e-12,-4.0e-12,6.0e-12,-16.0e-12,11.0e-12,-1.0e-12,20.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSNDefaultSlot9"> <Type>String</Type> <Value>-32.0e-12,-10.0e-12,-16.0e-12,8.0e-12,-27.0e-12,-3.0e-12,-4.0e-12,18.0e-12,-26.0e-12,1.0e-12,-7.0e-12,7.0e-12,-18.0e-12,-6.0e-12,-8.0e-12,3.0e-12,-7.0e-12,8.0e-12,-5.0e-12,14.0e-12,-12.0e-12,13.0e-12,3.0e-12,32.0e-12,-19.0e-12,7.0e-12,-3.0e-12,10.0e-12,-15.0e-12,5.0e-12,-2.0e-12,17.0e-12</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CalInit,CalRestore,Delay,SkipScopeSetup,UsingFileSetScope,ScopeTestEnable,ScopeTestLoop,SequenceEnable,MeasCount,Freq,MeasList,Statistic,ChanListEnable,ChanList,KeepAcqState,SetCrsFinToZero,TVER_USED,Break_ENABLE,DisplayCalSummary,DisableSkewLaneAdj,EnableCPHYSettings,EnableVcomConnection,VcomValue,SwingMinValue,JitterOffset,JitterSlope,JitterSquare,JitterCubic</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInit"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalRestore"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="Delay"> <Type>Float</Type> <Value>1.0</Value> </Parameter>
+		<Parameter Name="SkipScopeSetup"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="UsingFileSetScope"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ScopeTestEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ScopeTestLoop"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SequenceEnable"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="MeasCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Freq"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="Stop_frequency"> <Type>Int</Type> <Value>3200</Value> </Parameter>
+		<Parameter Name="MeasList"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Statistic"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanListEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanList"> <Type>String</Type> <Value>16,13,14,6,8,7,3,18,20,25,27,28,26,23,32,31,30,29,24,21,17,19,22,2,1,4,5,9,10,11,12,15</Value> </Parameter>
+		<Parameter Name="KeepAcqState"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SetCrsFinToZero"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="TVER_USED"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="Break_ENABLE"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DisplayCalSummary"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DisableSkewLaneAdj"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="EnableCPHYSettings"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="EnableVcomConnection"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="SwingMinValue"> <Type>Float</Type> <Value>0.04</Value> </Parameter>
+		<Parameter Name="JitterOffset"> <Type>Float</Type> <Value>1.171</Value> </Parameter>
+		<Parameter Name="JitterSlope"> <Type>Float</Type> <Value>-0.0458</Value> </Parameter>
+		<Parameter Name="JitterSquare"> <Type>Float</Type> <Value>-0.002654</Value> </Parameter>
+		<Parameter Name="JitterCubic"> <Type>Float</Type> <Value>0.0001322</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Internal_UpdateDateCal">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Update Calibration Date</ExtName>
+		<Description>Update the calibration date and expiration date</Description>
+		<Parent>HSI_CAL_Internal</Parent>
+		<Order>30</Order>
+		<HWType>HSI1x_TX,HSI1x_RX</HWType>
+		<Loadboard>Optional</Loadboard>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,OutOfCalDate,WarningCalDate,Interval</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="OutOfCalDate"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="WarningCalDate"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="Interval"> <Type>Int</Type> <Value>17520</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_UpdateCalDate</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Adc">
+		<Attribute>Calibration</Attribute>
+		<ExtName>PPMU ADC Cal</ExtName>
+		<Description>Calibrate ADC by using THCTL to generate a voltage for the ADC to measure through the PMU cal ports.</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>40</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuAdcMv</Value>
+		</Parameter>
+		<Limits Name="Offset">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+		<Limits Name="Gain">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.5</LowLimit> <HighLimit>1.5</HighLimit> </Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, TestType, Verbose, NumTestPoints, AdcAvgCount, TpFvLow, TpFvHigh, MvBaseLimit, SettlingDelay, MeasDelay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TestType"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>5</Value> </Parameter>
+		<Parameter Name="AdcAvgCount"> <Type>Int</Type> <Value>64</Value> </Parameter>
+		<Parameter Name="TpFvLow">  <Type>Float</Type> <Value>-0.95</Value> </Parameter>
+		<Parameter Name="TpFvHigh">  <Type>Float</Type> <Value>3.45</Value> </Parameter>
+    		<Parameter Name="MvBaseLimit"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+		<Parameter Name="SettlingDelay"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="MeasDelay"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Mv">
+		<Attribute>Calibration</Attribute>
+		<ExtName>PPMU MV Cal</ExtName>
+		<Description>Calibrate MV by using THCTL to generate a voltage for the ADC to measure through the PMU cal port but referenced to DUT gnd</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>50</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuAdcMv</Value>
+		</Parameter>
+		<Limits Name="Offset">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+		<Limits Name="Gain">  <Type>Float</Type> <Expect>1.0</Expect> <LowLimit>0.5</LowLimit> <HighLimit>1.5</HighLimit> </Limits>
+		<Limits Name="C2">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.1</LowLimit> <HighLimit>0.1</HighLimit> </Limits>
+		<Limits Name="C3">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.01</LowLimit> <HighLimit>0.01</HighLimit> </Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, TestType, Verbose, NumTestPoints, AdcAvgCount, TpFvLow, TpFvHigh, MvBaseLimit, SettlingDelay, MeasDelay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TestType"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>9</Value> </Parameter>
+		<Parameter Name="AdcAvgCount"> <Type>Int</Type> <Value>64</Value> </Parameter>
+		<Parameter Name="TpFvLow">  <Type>Float</Type> <Value>-0.95</Value> </Parameter>
+		<Parameter Name="TpFvHigh">  <Type>Float</Type> <Value>3.45</Value> </Parameter>
+    		<Parameter Name="MvBaseLimit"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+		<Parameter Name="SettlingDelay"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="MeasDelay"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Resistor">
+		<Attribute>Calibration</Attribute>
+		<ExtName>PPMU Resistor Cal</ExtName>
+		<Description>Calibrate the resistors by using DMM to measure cal reference resistor values</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>60</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuResistor</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, ResRange4uA, ResRange40uA, ResRange400uA, ResRange4mA, ResRange25mA, MeasPercentLimit</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="ResRange4uA">   <Type>Float</Type> <Value>200.0e3</Value> </Parameter>
+		<Parameter Name="ResRange40uA">  <Type>Float</Type> <Value>10.2e3</Value> </Parameter>
+		<Parameter Name="ResRange400uA"> <Type>Float</Type> <Value>2.37e3</Value> </Parameter>
+		<Parameter Name="ResRange4mA">   <Type>Float</Type> <Value>100.0</Value> </Parameter>
+		<Parameter Name="ResRange25mA">  <Type>Float</Type> <Value>24.9</Value> </Parameter>
+    		<Parameter Name="MeasPercentLimit"> <Type>Float</Type> <Value>0.10</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_DacOverlap">
+		<ExtName>PPMU DAC Overlap Cal</ExtName>
+		<Description>Determines the number of DAC overlap bits.</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>70</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<Attribute>Calibration</Attribute>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_DacOverlap</Value>
+		</Parameter>
+		<Limits Name="MV">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-500.0e-3</LowLimit>
+			<HighLimit>500.0e-3</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, DAC_CODE_1, DAC_CODE_2, DAC_CODE_3, DAC_CODE_4, DAC_CODE_5, DAC_CODE_6, DAC_CODE_7, DAC_CODE_8, DAC_CODE_9, DAC_CODE_10, DAC_CODE_11, DAC_CODE_12, DAC_CODE_13, DAC_CODE_14, DAC_CODE_15, DAC_CODE_16, DAC_CODE_17, DAC_CODE_18, DAC_CODE_19, DAC_CODE_20, DAC_CODE_21</Value>
+		</Parameter>
+		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_1">
+			<Type>Unsigned</Type>
+			<Value>32512</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_2">
+			<Type>Unsigned</Type>
+			<Value>32767</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_3">
+			<Type>Unsigned</Type>
+			<Value>32768</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_4">
+			<Type>Unsigned</Type>
+			<Value>24320</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_5">
+			<Type>Unsigned</Type>
+			<Value>24575</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_6">
+			<Type>Unsigned</Type>
+			<Value>24576</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_7">
+			<Type>Unsigned</Type>
+			<Value>28416</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_8">
+			<Type>Unsigned</Type>
+			<Value>28671</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_9">
+			<Type>Unsigned</Type>
+			<Value>28672</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_10">
+			<Type>Unsigned</Type>
+			<Value>30464</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_11">
+			<Type>Unsigned</Type>
+			<Value>30719</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_12">
+			<Type>Unsigned</Type>
+			<Value>30720</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_13">
+			<Type>Unsigned</Type>
+			<Value>31488</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_14">
+			<Type>Unsigned</Type>
+			<Value>31743</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_15">
+			<Type>Unsigned</Type>
+			<Value>31744</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_16">
+			<Type>Unsigned</Type>
+			<Value>32000</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_17">
+			<Type>Unsigned</Type>
+			<Value>32255</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_18">
+			<Type>Unsigned</Type>
+			<Value>32256</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_19">
+			<Type>Unsigned</Type>
+			<Value>32256</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_20">
+			<Type>Unsigned</Type>
+			<Value>32511</Value>
+		</Parameter>
+		<Parameter Name="DAC_CODE_21">
+			<Type>Unsigned</Type>
+			<Value>32512</Value>
+		</Parameter>
+	</Task>
+	
+	<Group Name="HSI_CAL_Internal_TX_ONLY">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Internal Calibration TX Only</ExtName>
+		<Description>Calibrate tasks for internal usages</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>40</Order>
+		<HWType>HSI2x_TX</HWType>
+		<HWType>HSI2x_PGEN_TX</HWType>
+		<Attribute>Tool</Attribute>
+		<Attribute>Factory</Attribute>
+		<Attribute>Check</Attribute>
+	</Group>
+
+	<Task Name="HSI_CAL_Internal_Set_TX_ONLY">
+		<ExtName>Set HSI2x Firmware TX Only</ExtName>
+		<Description>Sets the HSI2x firmware TX Only</Description>
+		<Parent>HSI_CAL_Internal_TX_ONLY</Parent>
+		<Order>10</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_FWModeChk</Value>
+		</Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Internal_TxSkewInit_TX_ONLY">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Tx Skew Cal Init TX Only</ExtName> 
+		<Description></Description>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_TxSkewTest</Value>
+		</Parameter>
+		<Parent>HSI_CAL_Internal_TX_ONLY</Parent>
+		<Order>20</Order>
+		<Loadboard>Optional</Loadboard>
+		<Limits Name="64LIMITS"> <Type>Float</Type><Expect>0.0</Expect> <LowLimit>-0.00000000001</LowLimit> <HighLimit>0.00000000001</HighLimit> </Limits>
+
+		<Parameter Name="Calibration"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>True</Value></Parameter>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CalInit,Init_Value,CalRestore,Delay,SkipScopeSetup,ScopeTestEnable,ScopeTestLoop,SequenceEnable,MeasCount,Freq,Stop_frequency,MeasList,Statistic,ChanListEnable,ChanList,KeepAcqState,SetCrsFinToZero,DisplayCalSummary,JitterOffset,JitterSlope,JitterSquare,JitterCubic</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInit"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="Init_Value"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalRestore"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="Delay"> <Type>Float</Type> <Value>1.0</Value> </Parameter>
+		<Parameter Name="SkipScopeSetup"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="UsingFileSetScope"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="ScopeTestEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ScopeTestLoop"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SequenceEnable"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="MeasCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Freq"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="Stop_frequency"> <Type>Int</Type> <Value>3200</Value> </Parameter>
+		<Parameter Name="MeasList"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Statistic"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanListEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanList"> <Type>String</Type> <Value>16,13,14,6,8,7,3,18,20,25,27,28,26,23,32,31,30,29,24,21,17,19,22,2,1,4,5,9,10,11,12,15</Value> </Parameter>
+		<Parameter Name="KeepAcqState"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SetCrsFinToZero"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DisplayCalSummary"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="JitterOffset"> <Type>Float</Type> <Value>1.171</Value> </Parameter>
+		<Parameter Name="JitterSlope"> <Type>Float</Type> <Value>-0.0458</Value> </Parameter>
+		<Parameter Name="JitterSquare"> <Type>Float</Type> <Value>-0.002654</Value> </Parameter>
+		<Parameter Name="JitterCubic"> <Type>Float</Type> <Value>0.0001322</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Internal_TxSkew_TX_ONLY">
+		<!--FACTORY-->
+		<!--TOOLS-->
+		<ExtName>Tx Skew Cal TX Only</ExtName> 
+		<Description>Calibrates serdes module timing difference of the tx lanes output signal with respect to a SDU reference signal</Description>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_TxSkewTest</Value>
+		</Parameter>
+		<Parent>HSI_CAL_Internal_TX_ONLY</Parent>
+		<Order>30</Order>
+		<Loadboard>Optional</Loadboard>
+		<Limits Name="64LIMITS"> <Type>Float</Type><Expect>0.0</Expect> <LowLimit>-0.000000004</LowLimit> <HighLimit>0.000000004</HighLimit> </Limits>
+		<Limits Name="FirstChanLimits"> <Type>Float</Type><Expect>0.0</Expect> <LowLimit>-0.0000000001</LowLimit> <HighLimit>0.0000000001</HighLimit> </Limits>
+		<Limits Name="SCOPELIMITS"> <Type>Float</Type><Expect>0.000000000001</Expect> <LowLimit>0.000000000001</LowLimit> <HighLimit>0.000000000001</HighLimit> </Limits>
+		<Parameter Name="Calibration"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>True</Value></Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359918Slot9"> <Type>String</Type> <Value>-35.0e-12,-3.0e-12,-18.0e-12,20.0e-12,-23.0e-12,8.0e-12,-8.0e-12,19.0e-12,-23.0e-12,10.0e-12,-6.0e-12,21.0e-12,-23.0e-12,9.0e-12,-7.0e-12,15.0e-12,-4.0e-12,14.0e-12,-6.0e-12,25.0e-12,-15.0e-12,13.0e-12,0.0e-12,35.0e-12,-18.0e-12,19.0e-12,2.0e-12,22.0e-12,-9.0e-12,17.0e-12,3.0e-12,24.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359919Slot9"> <Type>String</Type> <Value>-30.0e-12,-2.0e-12,-11.0e-12,20.0e-12,-26.0e-12,6.0e-12,-4.0e-12,19.0e-12,-25.0e-12,1.0e-12,-8.0e-12,12.0e-12,-19.0e-12,9.0e-12,1.0e-12,23.0e-12,-6.0e-12,4.0e-12,-6.0e-12,23.0e-12,-16.0e-12,11.0e-12,-2.0e-12,30.0e-12,-19.0e-12,3.0e-12,4.0e-12,19.0e-12,-11.0e-12,11.0e-12,6.0e-12,26.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359920Slot9"> <Type>String</Type> <Value>-32.0e-12,-10.0e-12,-16.0e-12,8.0e-12,-27.0e-12,-3.0e-12,-4.0e-12,18.0e-12,-26.0e-12,1.0e-12,-7.0e-12,7.0e-12,-18.0e-12,-6.0e-12,-8.0e-12,3.0e-12,-7.0e-12,8.0e-12,-5.0e-12,14.0e-12,-12.0e-12,13.0e-12,3.0e-12,32.0e-12,-19.0e-12,7.0e-12,-3.0e-12,10.0e-12,-15.0e-12,5.0e-12,-2.0e-12,17.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSN11359921Slot9"> <Type>String</Type> <Value>-39.0e-12,-3.0e-12,-15.0e-12,24.0e-12,-30.0e-12,6.0e-12,-14.0e-12,23.0e-12,-30.0e-12,14.0e-12,-10.0e-12,18.0e-12,-24.0e-12,5.0e-12,-13.0e-12,6.0e-12,-2.0e-12,16.0e-12,-12.0e-12,23.0e-12,-18.0e-12,16.0e-12,-5.0e-12,39.0e-12,-22.0e-12,20.0e-12,-4.0e-12,6.0e-12,-16.0e-12,11.0e-12,-1.0e-12,20.0e-12</Value> </Parameter>
+		<Parameter Name="SkewLaneAdjFactorLBSNDefaultSlot9"> <Type>String</Type> <Value>-32.0e-12,-10.0e-12,-16.0e-12,8.0e-12,-27.0e-12,-3.0e-12,-4.0e-12,18.0e-12,-26.0e-12,1.0e-12,-7.0e-12,7.0e-12,-18.0e-12,-6.0e-12,-8.0e-12,3.0e-12,-7.0e-12,8.0e-12,-5.0e-12,14.0e-12,-12.0e-12,13.0e-12,3.0e-12,32.0e-12,-19.0e-12,7.0e-12,-3.0e-12,10.0e-12,-15.0e-12,5.0e-12,-2.0e-12,17.0e-12</Value> </Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose,CalInit,CalRestore,Delay,SkipScopeSetup,UsingFileSetScope,ScopeTestEnable,ScopeTestLoop,SequenceEnable,MeasCount,Freq,Stop_frequency,MeasList,Statistic,ChanListEnable,ChanList,KeepAcqState,SetCrsFinToZero,TVER_USED,Break_ENABLE,DisplayCalSummary,DisableSkewLaneAdj,EnableCPHYSettings,EnableVcomConnection,VcomValue,SwingMinValue,JitterOffset,JitterSlope,JitterSquare,JitterCubic</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInit"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalRestore"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="Delay"> <Type>Float</Type> <Value>1.0</Value> </Parameter>
+		<Parameter Name="SkipScopeSetup"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="UsingFileSetScope"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ScopeTestEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ScopeTestLoop"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SequenceEnable"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="MeasCount"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Freq"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="Stop_frequency"> <Type>Int</Type> <Value>3200</Value> </Parameter>
+		<Parameter Name="MeasList"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Statistic"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanListEnable"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="ChanList"> <Type>String</Type> <Value>16,13,14,6,8,7,3,18,20,25,27,28,26,23,32,31,30,29,24,21,17,19,22,2,1,4,5,9,10,11,12,15</Value> </Parameter>
+		<Parameter Name="KeepAcqState"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="SetCrsFinToZero"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="TVER_USED"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="Break_ENABLE"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DisplayCalSummary"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DisableSkewLaneAdj"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="EnableCPHYSettings"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="EnableVcomConnection"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="SwingMinValue"> <Type>Float</Type> <Value>0.04</Value> </Parameter>
+		<Parameter Name="JitterOffset"> <Type>Float</Type> <Value>1.171</Value> </Parameter>
+		<Parameter Name="JitterSlope"> <Type>Float</Type> <Value>-0.0458</Value> </Parameter>
+		<Parameter Name="JitterSquare"> <Type>Float</Type> <Value>-0.002654</Value> </Parameter>
+		<Parameter Name="JitterCubic"> <Type>Float</Type> <Value>0.0001322</Value> </Parameter>
+	</Task>
+	
+	<Task Name="HSI_CAL_Internal_Set_TXRX">
+		<ExtName>Set HSI2x Firmware TXRX</ExtName>
+		<Description>Restores HSI2x Firmware TXRX</Description>
+		<Parent>HSI_CAL_Internal_TX_ONLY</Parent>
+		<Order>40</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_FWModeChk</Value>
+		</Parameter>
+		<Parameter Name="FirmwareTxOnly"><Type>Bool</Type><Value>False</Value></Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_PPMU_FV">
+		<ExtName>PPMU Voltage Force Cal</ExtName>
+		<Description>PPMU Voltage Force Cal Group</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>80</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_FV_PreCal">
+		<ExtName>PPMU Voltage Force PreCal</ExtName>
+		<Description> PPMU Voltage Force PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_FV</Parent>
+		<Order>10</Order>
+		<Attribute>Calibration,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuVoltageForce</Value>
+		</Parameter>
+                <Limits Name="FV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-1.75</LowLimit>
+                        <HighLimit>1.75</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.0</LowLimit>
+			<HighLimit>1.0</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+	        <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, Verbose, FvHighPt, FvLowPt, NumTestPoints</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>   	
+                </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="FvHighPt">
+			<Type>Float</Type>
+			<Value>3.05</Value>
+		</Parameter>
+		<Parameter Name="FvLowPt">
+			<Type>Float</Type>
+			<Value>-0.55</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_FV_Cal">
+		<Attribute>Calibration</Attribute>
+		<ExtName>PPMU Voltage Force Cal</ExtName>
+		<Description> PPMU Voltage Force Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_FV</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuVoltageForce</Value>
+		</Parameter>
+                <Limits Name="FV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-1.75</LowLimit>
+                        <HighLimit>1.75</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.0</LowLimit>
+			<HighLimit>1.0</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.67e-1</LowLimit>
+			<HighLimit>1.67e-1</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.78e-2</LowLimit>
+			<HighLimit>2.78e-2</HighLimit>
+		</Limits>
+	        <Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, Verbose, FvHighPt, FvLowPt, NumTestPoints</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>   	
+                </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="FvHighPt">
+			<Type>Float</Type>
+			<Value>3.5</Value>
+		</Parameter>
+		<Parameter Name="FvLowPt">
+			<Type>Float</Type>
+			<Value>-1.0</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_PPMU_FI">
+		<ExtName>PPMU Current Force Calibration</ExtName>
+		<Description> PPMU Current Force Calibration Task</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>90</Order>
+		<Attribute>Calibration</Attribute>
+		<Loadboard>Removed</Loadboard>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+	</Group>
+	<Group Name="HSI_CAL_PPMU_FI_RNG_A">
+		<ExtName>PPMU Current Force Range A Cal</ExtName>
+		<Description>PPMU Current Force Range A Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_FI</Parent>
+		<Order>10</Order>
+	</Group>
+        <Task Name="HSI_CAL_PPMU_FI_RNG_A_PreCal">
+		<ExtName>PPMU Current Force Range A PreCal</ExtName>
+		<Description> PPMU Current Force Range A PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_FI_RNG_A</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentForce</Value>
+		</Parameter>
+                <Limits Name="FiPctLimit">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-80.0</LowLimit>
+                        <HighLimit>80.0</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.024e-2</LowLimit>
+			<HighLimit>1.024e-2</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.4</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FiHighPt, FiLowPt, NumTestPoints, NumSamples, AddMeasDelay, DebugBitEnable</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+ 		<Parameter Name="FiHighPt">
+			<Type>Float</Type>
+			<Value>22.5e-3</Value>
+		</Parameter>
+		<Parameter Name="FiLowPt">
+			<Type>Float</Type>
+			<Value>2.5e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_FI_RNG_A_Cal">
+		<ExtName>PPMU Current Force Range A Cal</ExtName>
+		<Description> PPMU Current Force Range A Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_FI_RNG_A</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentForce</Value>
+		</Parameter>
+                <Limits Name="FiPctLimit">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-50.0</LowLimit>
+                        <HighLimit>50.0</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.024e-2</LowLimit>
+			<HighLimit>1.024e-2</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.4</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.44e1</LowLimit>
+			<HighLimit>2.44e1</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-5.96e2</LowLimit>
+			<HighLimit>5.96e2</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FiHighPt, FiLowPt, NumTestPoints, NumSamples, AddMeasDelay, DebugBitEnable</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+ 		<Parameter Name="FiHighPt">
+			<Type>Float</Type>
+			<Value>24.0e-3</Value>
+		</Parameter>
+		<Parameter Name="FiLowPt">
+			<Type>Float</Type>
+			<Value>1.0e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>10</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+	<Group Name="HSI_CAL_PPMU_FI_RNG_B">
+		<ExtName>PPMU Current Force Range B Cal</ExtName>
+		<Description>PPMU Current Force Range B Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_FI</Parent>
+		<Order>20</Order>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_FI_RNG_B_PreCal">
+		<ExtName>PPMU Current Force Range B PreCal</ExtName>
+		<Description> PPMU Current Force Range B PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_FI_RNG_B</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentForce</Value>
+		</Parameter>
+                <Limits Name="FiPctLimit">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-80.0</LowLimit>
+                        <HighLimit>80.0</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.024e-3</LowLimit>
+			<HighLimit>1.024e-3</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.4</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FiHighPt, FiLowPt, NumTestPoints, NumSamples, AddMeasDelay, DebugBitEnable</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+           	<Parameter Name="FiHighPt">
+			<Type>Float</Type>
+			<Value>3.6e-3</Value>
+		</Parameter>
+		<Parameter Name="FiLowPt">
+			<Type>Float</Type>
+			<Value>0.4e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>4</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+        <Task Name="HSI_CAL_PPMU_FI_RNG_B_Cal">
+		<ExtName>PPMU Current Force Range B Cal</ExtName>
+		<Description> PPMU Current Force Range B Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_FI_RNG_B</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentForce</Value>
+		</Parameter>
+                <Limits Name="FiPctLimit">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-50.0</LowLimit>
+                        <HighLimit>50.0</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.024e-3</LowLimit>
+			<HighLimit>1.024e-3</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.4</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.44e2</LowLimit>
+			<HighLimit>2.44e2</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-5.96e4</LowLimit>
+			<HighLimit>5.96e4</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, FiHighPt, FiLowPt, NumTestPoints, NumSamples, AddMeasDelay, DebugBitEnable</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+           	<Parameter Name="FiHighPt">
+			<Type>Float</Type>
+			<Value>3.84e-3</Value>
+		</Parameter>
+		<Parameter Name="FiLowPt">
+			<Type>Float</Type>
+			<Value>0.160e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>10</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_PPMU_VC">
+		<ExtName>PPMU Voltage Clamp Cal</ExtName>
+		<Description>PPMU Voltage Clamp Cal Group</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>100</Order>
+		<Attribute>Calibration</Attribute>
+		<Loadboard>Removed</Loadboard>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_VC_PreCal">
+		<ExtName>PPMU Voltage Clamp PreCal</ExtName>
+        	<Description></Description>
+		<Parent>HSI_CAL_PPMU_VC</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuVoltageClamp</Value>
+		</Parameter>
+                <Limits Name="CV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-1.75</LowLimit>
+                        <HighLimit>1.75</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.0</LowLimit>
+			<HighLimit>1.0</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, VcRgnUpprHighPt, VcRgnUpprLowPt, VcRgnLwrHighPt, VcRgnLwrLowPt, NumTestPoints</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="VcRgnUpprHighPt">
+			<Type>Float</Type>
+			<Value>3.0</Value>
+		</Parameter>
+		<Parameter Name="VcRgnUpprLowPt">
+			<Type>Float</Type>
+			<Value>1.5</Value>
+		</Parameter>
+		<Parameter Name="VcRgnLwrHighPt">
+			<Type>Float</Type>
+			<Value>0.5</Value>
+		</Parameter>
+		<Parameter Name="VcRgnLwrLowPt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_VC_Cal">
+		<ExtName>PPMU Voltage Clamp Cal</ExtName>
+        	<Description></Description>
+		<Parent>HSI_CAL_PPMU_VC</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuVoltageClamp</Value>
+		</Parameter>
+                <Limits Name="CV">
+                        <Type>Float</Type>
+                        <Expect>0.0</Expect>
+                        <LowLimit>-1.75</LowLimit>
+                        <HighLimit>1.75</HighLimit>
+                </Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-1.0</LowLimit>
+			<HighLimit>1.0</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, VcRgnUpprHighPt, VcRgnUpprLowPt, VcRgnLwrHighPt, VcRgnLwrLowPt, NumTestPoints</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="VcRgnUpprHighPt">
+			<Type>Float</Type>
+			<Value>3.0</Value>
+		</Parameter>
+		<Parameter Name="VcRgnUpprLowPt">
+			<Type>Float</Type>
+			<Value>1.5</Value>
+		</Parameter>
+		<Parameter Name="VcRgnLwrHighPt">
+			<Type>Float</Type>
+			<Value>0.5</Value>
+		</Parameter>
+		<Parameter Name="VcRgnLwrLowPt">
+			<Type>Float</Type>
+			<Value>-0.5</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_PPMU_MI">
+		<ExtName>PPMU Current Measure Calibration</ExtName>
+		<Description> PPMU Current Measure Calibration Task</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>110</Order>
+		<Attribute>Calibration</Attribute>
+		<Loadboard>Removed</Loadboard>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+	</Group>
+	<Group Name="HSI_CAL_PPMU_MI_RNG_A">
+		<ExtName>PPMU Current Measure Range A Cal</ExtName>
+		<Description>PPMU Current Measure Range A Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_MI</Parent>
+		<Order>10</Order>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_A_PreCal">
+		<ExtName>PPMU Current Measure Range A PreCal</ExtName>
+		<Description> PPMU Current Measure Range A PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_A</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-3</LowLimit>
+			<HighLimit>2.56e-3</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>21.875e-3</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-21.875e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>75</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_A_Cal">
+		<ExtName>PPMU Current Measure Range A Cal</ExtName>
+		<Description> PPMU Current Measure Range A Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_A</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-3</LowLimit>
+			<HighLimit>2.56e-3</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-8.0</LowLimit>
+			<HighLimit>8.0</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-6.4e1</LowLimit>
+			<HighLimit>6.4e1</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>23.75e-3</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-23.75e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>6</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>20</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+	<Group Name="HSI_CAL_PPMU_MI_RNG_B">
+		<ExtName>PPMU Current Measure Range B Cal</ExtName>
+		<Description>PPMU Current Measure Range B Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_MI</Parent>
+		<Order>20</Order>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_B_PreCal">
+		<ExtName>PPMU Current Measure Range B PreCal</ExtName>
+		<Description> PPMU Current Measure Range B PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_B</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter> 
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-4</LowLimit>
+			<HighLimit>2.56e-4</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>3.5e-3</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-3.5e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>75</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_B_Cal">
+		<ExtName>PPMU Current Measure Range B Cal</ExtName>
+		<Description> PPMU Current Measure Range B Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_B</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-4</LowLimit>
+			<HighLimit>2.56e-4</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-8e1</LowLimit>
+			<HighLimit>8e1</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-6.4e3</LowLimit>
+			<HighLimit>6.4e3</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>3.8e-3</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-3.8e-3</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>6</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>20</Value>
+		</Parameter>
+
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+	<Group Name="HSI_CAL_PPMU_MI_RNG_C">
+		<ExtName>PPMU Current Measure Range C Cal</ExtName>
+		<Description>PPMU Current Measure Range C Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_MI</Parent>
+		<Order>30</Order>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_C_PreCal">
+		<ExtName>PPMU Current Measure Range C PreCal</ExtName>
+		<Description> PPMU Current Measure Range C PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_C</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-5</LowLimit>
+			<HighLimit>2.56e-5</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+ 		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>350.0e-6</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-350.0e-6</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>75</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_C_Cal">
+		<ExtName>PPMU Current Measure Range C Cal</ExtName>
+		<Description> PPMU Current Measure Range C Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_C</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-5</LowLimit>
+			<HighLimit>2.56e-5</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-8e2</LowLimit>
+			<HighLimit>8e2</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-6.4e5</LowLimit>
+			<HighLimit>6.4e5</HighLimit>
+		</Limits>
+ 		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>380.0e-6</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-380.0e-6</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>6</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>9</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>20</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+	<Group Name="HSI_CAL_PPMU_MI_RNG_D">
+		<ExtName>PPMU Current Measure Range D Cal</ExtName>
+		<Description>PPMU Current Measure Range D Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_MI</Parent>
+		<Order>40</Order>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_D_PreCal">
+		<ExtName>PPMU Current Measure Range D PreCal</ExtName>
+		<Description> PPMU Current Measure Range D PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_D</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-6</LowLimit>
+			<HighLimit>2.56e-6</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>35e-6</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-35e-6</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>75</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_D_Cal">
+		<ExtName>PPMU Current Measure Range D Cal</ExtName>
+		<Description> PPMU Current Measure Range D Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_D</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-6</LowLimit>
+			<HighLimit>2.56e-6</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-8e3</LowLimit>
+			<HighLimit>8e3</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-6.4e7</LowLimit>
+			<HighLimit>6.4e7</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>38e-6</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-38e-6</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>6</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>20</Value>
+		</Parameter>
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>	
+	</Task>
+	<Group Name="HSI_CAL_PPMU_MI_RNG_E">
+		<ExtName>PPMU Current Measure Range E Cal</ExtName>
+		<Description>PPMU Current Measure Range E Cal Group</Description>
+		<Parent>HSI_CAL_PPMU_MI</Parent>
+		<Order>50</Order>
+	</Group>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_E_PreCal">
+		<ExtName>PPMU Current Measure Range E PreCal</ExtName>
+		<Description> PPMU Current Measure Range E PreCalibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_E</Parent>
+		<Order>10</Order>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-7</LowLimit>
+			<HighLimit>2.56e-7</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>3.5e-6</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-3.5e-6</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.0</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>75</Value>
+		</Parameter>
+		<Parameter Name="ClearCoeffsC2C3">
+			<Type>Bool</Type>
+			<Value>true</Value>
+		</Parameter>
+	</Task>
+	<Task Name="HSI_CAL_PPMU_MI_RNG_E_Cal">
+		<ExtName>PPMU Current Measure Range E Cal</ExtName>
+		<Description> PPMU Current Measure Range E Calibration.</Description>
+		<Parent>HSI_CAL_PPMU_MI_RNG_E</Parent>
+		<Order>20</Order>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_PpmuCurrentMeasure</Value>
+		</Parameter>
+    		<Limits Name="VlowGnd">
+    			<Type>Float</Type>
+    			<Expect>0.65</Expect>
+    			<LowLimit>-0.2</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+    		<Limits Name="Vlow2v375">
+    			<Type>Float</Type>
+    			<Expect>1.725</Expect>
+    			<LowLimit>0.875</LowLimit>
+    			<HighLimit>2.575</HighLimit>
+    		</Limits>
+    		<Limits Name="VdropAcrossRes">
+    			<Type>Float</Type>
+    			<Expect>0.0</Expect>
+    			<LowLimit>-1.5</LowLimit>
+    			<HighLimit>1.5</HighLimit>
+    		</Limits>
+		<Limits Name="Offset">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-2.56e-7</LowLimit>
+			<HighLimit>2.56e-7</HighLimit>
+		</Limits>
+		<Limits Name="Gain">
+			<Type>Float</Type>
+			<Expect>1.0</Expect>
+			<LowLimit>0.5</LowLimit>
+			<HighLimit>1.5</HighLimit>
+		</Limits>
+		<Limits Name="C2">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-8e4</LowLimit>
+			<HighLimit>8e4</HighLimit>
+		</Limits>
+		<Limits Name="C3">
+			<Type>Float</Type>
+			<Expect>0.0</Expect>
+			<LowLimit>-6.4e9</LowLimit>
+			<HighLimit>6.4e9</HighLimit>
+		</Limits>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type> 
+			<Value>TaskMode, MiHighPt, MiLowPt, NumTestPoints, AddMeasDelay, DebugBitEnable, NumSamples, NumOfSensePmus, MiPctLimit, RawMiPctLimit</Value>
+		</Parameter>
+ 		<Parameter Name="TaskMode">
+			<Type>Int</Type>
+			<Value>2</Value>
+		</Parameter>
+		<Parameter Name="MiHighPt">
+			<Type>Float</Type>
+			<Value>3.8e-6</Value>
+		</Parameter>
+		<Parameter Name="MiLowPt">
+			<Type>Float</Type>
+			<Value>-3.8e-6</Value>
+		</Parameter>
+		<Parameter Name="NumTestPoints">
+			<Type>Int</Type>
+			<Value>6</Value>
+		</Parameter>
+		<Parameter Name="AddMeasDelay">
+			<Type>Float</Type>
+			<Value>0.002</Value>
+		</Parameter>
+		<Parameter Name="DebugBitEnable">
+			<Type>Unsigned</Type>
+			<Value>0x0</Value>
+		</Parameter>
+		<Parameter Name="NumSamples">
+			<Type>Int</Type>
+			<Value>100</Value>
+		</Parameter>
+		<Parameter Name="NumOfSensePmus">
+			<Type>Int</Type>
+			<Value>1</Value>
+		</Parameter>
+		<Parameter Name="MiPctLimit">
+			<Type>Float</Type>
+			<Value>50</Value>
+		</Parameter>
+		<Parameter Name="RawMiPctLimit">
+			<Type>Float</Type>
+			<Value>20</Value>
+		</Parameter>
+
+		<Parameter Name="LoadDefaultCal">
+			<Type>Bool</Type>
+			<Value>false</Value>
+		</Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CommonMode">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Common Mode Cal</ExtName>
+		<Description>Calibration for driver common mode voltage levels</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>120</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="SMC_TASK_FILTER"> <Type>String</Type> <Value>enable_cphy_calibration</Value> </Parameter>
+		<Parameter Name="enable_cphy_calibration"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TpCMLow, TpCMHigh, TpCMLimitRange, TpVcmLimitRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>6</Value> </Parameter>
+		<Parameter Name="TpCMLow">  <Type>Float</Type> <Value>0.05</Value> </Parameter>
+		<Parameter Name="TpCMHigh">  <Type>Float</Type> <Value>1.15</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Vod">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Vod Cal</ExtName>
+		<Order>130</Order>
+		<Description>Calibration for receiver threshold voltage levels</Description>
+		<Parent>HSI_CAL</Parent>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Loadboard>Removed</Loadboard>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_VodTest</Value>
+		</Parameter>
+
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, RunCalMode, CalMode, NumTestPoints, TpVodLow, TpVodHigh, VodSearchRange, VodSearchResolution, ShowVodSearch, VodChan, TpVodPercentLimit, TpVodOffsetLimit, DebugSearchEnable, DebugSearchOptions</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="RunCalMode"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalMode"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>11</Value> </Parameter>
+		<Parameter Name="TpVodLow">  <Type>Float</Type> <Value>-0.410</Value> </Parameter>
+		<Parameter Name="TpVodHigh">  <Type>Float</Type> <Value>0.410</Value> </Parameter>
+		<Parameter Name="VodSearchRange">  <Type>Float</Type> <Value>0.230</Value> </Parameter>
+		<Parameter Name="VodSearchResolution">  <Type>Float</Type> <Value>0.010</Value> </Parameter>
+		<Parameter Name="ShowVodSearch">  <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="VodChan"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+		<Parameter Name="TpVodPercentLimit">  <Type>Float</Type> <Value>0.5</Value> </Parameter>
+		<Parameter Name="TpVodOffsetLimit"> <Type>Float</Type> <Value>.300</Value> </Parameter>
+		<Parameter Name="DebugSearchEnable">  <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="DebugSearchOptions"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+
+	<Group Name="HSI_CAL_CphyTasks">
+		<ExtName>CPHY Tasks</ExtName>
+		<Description>Task group containing all diagnostic test (Chk,Cal,Vrf) that require the HSI2x CPHY Loadboard.</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>6</Order>
+		<Loadboard>MAINSTREET</Loadboard>
+		<Parameter Name="SMC_TASK_FILTER"> <Type>String</Type> <Value>enable_cphy_calibration</Value> </Parameter>
+		<Parameter Name="enable_cphy_calibration"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+	</Group>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyLoadboardInstall">
+		<ExtName>CPHY Loadboard Install</ExtName>
+		<Description>Prompts user to install CPHY loadboard.</Description>
+		<Parent>HSI_CAL_CphyTasks</Parent>
+		<Order>10</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CphyLoadboardCheck</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>SkipLoadboardPrompt,InstallLB</Value> </Parameter>
+		<Parameter Name="SkipLoadboardPrompt"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="InstallLB"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_CphyTasks_CphyPreCalChk">
+		<ExtName>CPHY PreCal Chk</ExtName>
+		<Description>Task group containing all test that run pre-calibration checks that require the HSI2x CPHY Loadboard.</Description>
+		<Parent>HSI_CAL_CphyTasks</Parent>
+		<Order>20</Order>
+	</Group>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPreCalChk_LoadDefaultCal">
+		<Attribute>Check</Attribute>
+		<ExtName>LoadDefaultCal</ExtName>
+		<Description>This task loads default calfactors to hardware</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPreCalChk</Parent>
+		<Order>10</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<HWType>HSI2x_PMU_TX,HSI2x_PMU_RX</HWType>
+		<HWType>HSI2x_PGEN_TX,HSI2x_PGEN_RX</HWType>
+		<HWType>HSI2x_MBD_TX,HSI2x_MBD_RX</HWType>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_LoadDefaultCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPreCalChk_CommonModeDiff">
+		<Attribute>Check</Attribute>
+		<ExtName>Common Mode Diff PreCal Chk</ExtName>
+		<Description>Checker for driver common mode voltage levels</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPreCalChk</Parent>
+		<Order>20</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TpCMLow, TpCMHigh, TpCMLimitRange, TpVcmLimitRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TpCMLow">  <Type>Float</Type> <Value>0.05</Value> </Parameter>
+		<Parameter Name="TpCMHigh">  <Type>Float</Type> <Value>1.15</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPreCalChk_SwingCPHY">
+		<Attribute>Check</Attribute>
+		<ExtName>Swing CPHY PreCal Chk</ExtName>
+		<Description>Checker for driver swing voltage levels</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPreCalChk</Parent>
+		<Order>30</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SwingTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TPSwingLow, TPSwingHigh, TPSwingPercentLimit, TPSwingOffsetLimit, AvgCount, DoAltWay, VcomValue, EmphasisPre, EmphasisPost1, EmphasisPost2</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TPSwingLow">  <Type>Float</Type> <Value>0.100</Value> </Parameter>
+		<Parameter Name="TPSwingHigh">  <Type>Float</Type> <Value>0.900</Value> </Parameter>
+    		<Parameter Name="TPSwingPercentLimit"> <Type>Float</Type> <Value>.45</Value> </Parameter>
+    		<Parameter Name="TPSwingOffsetLimit"> <Type>Float</Type> <Value>0.100</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>16</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="EmphasisPre"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost1"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost2"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPreCalChk_CommonMode_CPHY">
+		<Attribute>Check</Attribute>
+		<ExtName>Common Mode CPHY PreCal Chk</ExtName>
+		<Description>Checker for driver common mode voltage levels in CPHY setup</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPreCalChk</Parent>
+		<Order>40</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TpCMLow, TpCMHigh, TpCMLimitRange, TpVcmLimitRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TpCMLow">  <Type>Float</Type> <Value>0.05</Value> </Parameter>
+		<Parameter Name="TpCMHigh">  <Type>Float</Type> <Value>1.15</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_CphyTasks_CphyCal">
+		<ExtName>CPHY Cal</ExtName>
+		<Description>Task group containing all test that run calibration that require the HSI2x CPHY Loadboard.</Description>
+		<Parent>HSI_CAL_CphyTasks</Parent>
+		<Order>30</Order>
+	</Group>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyCal_LoadCalfile">
+		<ExtName>Load Calfile</ExtName>
+		<Description>This task loads calfactors to software structures</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal</Parent>
+		<Order>10</Order>
+		<Attribute>Calibration,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_LoadCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TaskMode,Verbose</Value> </Parameter>
+		<Parameter Name="TaskMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CommonModeDiff">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Common Mode Diff Cal</ExtName>
+		<Description>Calibration for driver common mode voltage levels</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal</Parent>
+		<Order>20</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TpCMLow, TpCMHigh, TpCMLimitRange, TpVcmLimitRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>6</Value> </Parameter>
+		<Parameter Name="TpCMLow">  <Type>Float</Type> <Value>0.05</Value> </Parameter>
+		<Parameter Name="TpCMHigh">  <Type>Float</Type> <Value>1.15</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_CphyTasks_CphyCal_Levels">
+		<ExtName>Levels Cal</ExtName>
+		<Description>Calibration of Swing and Common Mode CPHY.</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal</Parent>
+		<Order>30</Order>
+	</Group>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyCal_Levels_SwingCPHY_PreCal">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Swing CPHY PreCal</ExtName>
+		<Description>Pre-Calibration of driver swing voltage levels for use in Common Mode CPHY PreCal</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal_Levels</Parent>
+		<Order>10</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="IsPreCal"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SwingTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, CalInterval, RunCalMode, CalMode, NumTestPoints, TPSwingLow, TPSwingHigh, TPSwingPercentLimit, TPSwingOffsetLimit, AvgCount, DoAltWay, VcomValue, EmphasisPre, EmphasisPost1, EmphasisPost2</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInterval"> <Type>Int</Type> <Value>17520</Value> </Parameter>
+		<Parameter Name="RunCalMode"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalMode"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TPSwingLow">  <Type>Float</Type> <Value>0.100</Value> </Parameter>
+		<Parameter Name="TPSwingHigh">  <Type>Float</Type> <Value>0.900</Value> </Parameter>
+    		<Parameter Name="TPSwingPercentLimit"> <Type>Float</Type> <Value>.45</Value> </Parameter>
+    		<Parameter Name="TPSwingOffsetLimit"> <Type>Float</Type> <Value>.100</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>16</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="EmphasisPre"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost1"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost2"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyCal_Levels_CommonMode_CPHY_PreCal">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Common Mode CPHY PreCal</ExtName>
+		<Description>Pre-Calibration for driver common mode voltage levels in CPHY setup for use in Swing Cal</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal_Levels</Parent>
+		<Order>20</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Attribute>Mandatory</Attribute>
+		<Parameter Name="IsPreCal"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, CalInterval, NumTestPoints, TpCMLimitRange, TpVcmLimitRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInterval"> <Type>Int</Type> <Value>17520</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>6</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyCal_Levels_SwingCPHY">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Swing CPHY Cal</ExtName>
+		<Description>Calibration for driver swing voltage levels</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal_Levels</Parent>
+		<Order>30</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SwingTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, CalInterval, RunCalMode, CalMode, NumTestPoints, TPSwingLow, TPSwingHigh, TPSwingPercentLimit, TPSwingOffsetLimit, AvgCount, DoAltWay, VcomValue, EmphasisPre, EmphasisPost1, EmphasisPost2</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInterval"> <Type>Int</Type> <Value>17520</Value> </Parameter>
+		<Parameter Name="RunCalMode"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalMode"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TPSwingLow">  <Type>Float</Type> <Value>0.100</Value> </Parameter>
+		<Parameter Name="TPSwingHigh">  <Type>Float</Type> <Value>0.900</Value> </Parameter>
+    		<Parameter Name="TPSwingPercentLimit"> <Type>Float</Type> <Value>.45</Value> </Parameter>
+    		<Parameter Name="TPSwingOffsetLimit"> <Type>Float</Type> <Value>.100</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>16</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="EmphasisPre"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost1"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost2"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyCal_Levels_CommonMode_CPHY">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Common Mode CPHY Cal</ExtName>
+		<Description>Calibration for driver common mode voltage levels in CPHY setup</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal_Levels</Parent>
+		<Order>40</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, CalInterval, NumTestPoints, TpCMLimitRange, TpVcmLimitRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInterval"> <Type>Int</Type> <Value>17520</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>6</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyCal_Levels_SaveCalfile">
+		<ExtName>Save Calfile</ExtName>
+		<Description>This task loads calfactors to software structures</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyCal_Levels</Parent>
+		<Order>50</Order>
+		<Attribute>Calibration,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SaveCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Group Name="HSI_CAL_CphyTasks_CphyPostCalVrf">
+		<ExtName>CPHY PostCal Vrf</ExtName>
+		<Description>Task group containing all test that run post-calibration verification that require the HSI2x CPHY Loadboard.</Description>
+		<Parent>HSI_CAL_CphyTasks</Parent>
+		<Order>40</Order>
+	</Group>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPostCalVrf_LoadCalfileV">
+		<ExtName>LoadCalfileV</ExtName>
+		<Description>This task loads calfactors to software structures</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPostCalVrf</Parent>
+		<Order>10</Order>
+		<Attribute>Verify,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_LoadCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TaskMode,Verbose</Value> </Parameter>
+		<Parameter Name="TaskMode"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPostCalVrf_CommonModeDiff">
+		<Attribute>Verify</Attribute>
+		<ExtName>Common Mode Diff PostCal Vrf</ExtName>
+		<Description>Verify for driver common mode voltage levels</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPostCalVrf</Parent>
+		<Order>20</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TpCMLow, TpCMHigh, TpCMLimitRange, TpVcmLimitRange, TpVcmLimitOuterRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>7</Value> </Parameter>
+		<Parameter Name="TpCMLow">  <Type>Float</Type> <Value>0.0</Value> </Parameter>
+		<Parameter Name="TpCMHigh">  <Type>Float</Type> <Value>1.2</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.1</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.01</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitOuterRange"> <Type>Float</Type> <Value>0.02</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPostCalVrf_SwingCPHY">
+		<Attribute>Verify</Attribute>
+		<ExtName>Swing CPHY PostCal Vrf</ExtName>
+		<Description>Verify for driver swing voltage levels</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPostCalVrf</Parent>
+		<Order>30</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SwingTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TPSwingLow, TPSwingHigh, TPSwingPercentLimit, TPSwingOffsetLimit, AvgCount, DoAltWay, VcomValue, EmphasisPre, EmphasisPost1, EmphasisPost2</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TPSwingLow">  <Type>Float</Type> <Value>0.100</Value> </Parameter>
+		<Parameter Name="TPSwingHigh">  <Type>Float</Type> <Value>0.900</Value> </Parameter>
+    		<Parameter Name="TPSwingPercentLimit"> <Type>Float</Type> <Value>.05</Value> </Parameter>
+    		<Parameter Name="TPSwingOffsetLimit"> <Type>Float</Type> <Value>0.040</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>16</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="EmphasisPre"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost1"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost2"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyPostCalVrf_CommonMode_CPHY">
+		<Attribute>Verify</Attribute>
+		<ExtName>Common Mode CPHY PostCal Vrf</ExtName>
+		<Description>Verify for driver common mode voltage levels in CPHY setup</Description>
+		<Parent>HSI_CAL_CphyTasks_CphyPostCalVrf</Parent>
+		<Order>40</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Parameter Name="IsCphyTask"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CommonModeTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, NumTestPoints, TpCMLimitRange, TpVcmLimitRange, TpVcmLimitOuterRange, AvgCount, DoAltWay</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>3</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>7</Value> </Parameter>
+    		<Parameter Name="TpCMLimitRange"> <Type>Float</Type> <Value>0.1</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitRange"> <Type>Float</Type> <Value>0.01</Value> </Parameter>
+    		<Parameter Name="TpVcmLimitOuterRange"> <Type>Float</Type> <Value>0.02</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>32</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_CphyTasks_CphyLoadboardRemove">
+		<ExtName>CPHY Loadboard Remove</ExtName>
+		<Description>Prompts user to remove CPHY loadboard and install Mainstreet.</Description>
+		<Parent>HSI_CAL_CphyTasks</Parent>
+		<Order>50</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_CphyLoadboardCheck</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>SkipLoadboardPrompt,InstallLB</Value> </Parameter>
+		<Parameter Name="SkipLoadboardPrompt"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="InstallLB"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_Swing">
+		<Attribute>Calibration</Attribute>
+		<ExtName>Swing Cal</ExtName>
+		<Description>Calibration for driver swing voltage levels</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>140</Order>
+		<HWType>HSI2x_TX,HSI2x_RX</HWType>
+		<Loadboard>MAINSTREET</Loadboard>
+		<Parameter Name="SMC_TASK_FILTER"> <Type>String</Type> <Value>enable_cphy_calibration</Value> </Parameter>
+		<Parameter Name="enable_cphy_calibration"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SwingTest</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>DcvMode, Verbose, CalInterval, RunCalMode, CalMode, NumTestPoints, TPSwingLow, TPSwingHigh, TPSwingPercentLimit, TPSwingOffsetLimit, AvgCount, DoAltWay, VcomValue, EmphasisPre, EmphasisPost1, EmphasisPost2</Value> </Parameter>
+		<Parameter Name="DcvMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="CalInterval"> <Type>Int</Type> <Value>17520</Value> </Parameter>
+		<Parameter Name="RunCalMode"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+		<Parameter Name="CalMode"> <Type>Int</Type> <Value>0</Value> </Parameter>
+		<Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+		<Parameter Name="TPSwingLow">  <Type>Float</Type> <Value>0.100</Value> </Parameter>
+		<Parameter Name="TPSwingHigh">  <Type>Float</Type> <Value>0.900</Value> </Parameter>
+    		<Parameter Name="TPSwingPercentLimit"> <Type>Float</Type> <Value>.55</Value> </Parameter>
+    		<Parameter Name="TPSwingOffsetLimit"> <Type>Float</Type> <Value>.100</Value> </Parameter>
+    		<Parameter Name="AvgCount"> <Type>Int</Type> <Value>16</Value> </Parameter>
+		<Parameter Name="DoAltWay"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+    		<Parameter Name="VcomValue"> <Type>Float</Type> <Value>0.2</Value> </Parameter>
+    		<Parameter Name="EmphasisPre"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost1"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    		<Parameter Name="EmphasisPost2"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+	</Task>
+
+	<Task Name="HSI_CAL_SaveCalfile">
+		<ExtName>Save Calfile</ExtName>
+		<Description>This task loads calfactors to software structures</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>150</Order>
+		<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD_SaveCal</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+		<Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+	</Task>
+	
+	<Task Name="HSI_CAL_Cleanup">
+		<ExtName>Clean Up</ExtName>
+		<Description>Resets the hardware after a reset or abort</Description>
+		<Parent>HSI_CAL</Parent>
+		<Order>700</Order>
+               	<Attribute>Check,Mandatory</Attribute>
+		<Parameter Name="DCV_TEST_CLASS">
+			<Type>String</Type>
+			<Value>SD1_Cleanup</Value>
+		</Parameter>
+	</Task>
+
+</TaskDescription>

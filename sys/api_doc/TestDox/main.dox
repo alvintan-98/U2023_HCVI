@@ -1,0 +1,300 @@
+/** @mainpage
+@htmlonly
+<a href="modules.html"><img alt="Unison Test Language API Help" src="splash.gif" align="left" border=0></a>
+@endhtmlonly
+*/
+
+/** 
+@defgroup Drivers Instrument Drivers
+@par Instrument Drivers
+
+See these Instrument Driver topics:
+- @ref InstrSupported "Supported Platforms and Instruments"
+- @ref InstrClass "Instrument Classes"
+- @ref InstrTables "Instrument Applicability Tables"
+- @ref InstruArrays "Driver Measure into Arrays"
+- @ref DriverDelays "Driver Time Delays"
+
+@anchor InstrSupported
+@par Supported Platforms and Instruments
+
+There are APIs defined in the Unison language for many instruments, for
+use in the Diamond, Diamond<sub>X</sub>, and X-Series test systems. The
+following tables give the supported hardware.
+
+@starttable
+   @startrow
+       @header{ %Test Systems }
+       @header{ Diamond }
+       @header{ Diamond<sub>X</sub> }
+       @header{ X-Series }
+   @endrow
+   @startrow
+	   @cell{ Supported }
+       @cell{ X }
+       @cell{ X }
+       @cell{ X }
+   @endrow
+@endtable
+@newline
+
+
+@anchor InstrClass
+@par Instrument Classes
+
+The APIs given here all apply to classes of instruments. For example,
+the API calls for power supply instruments (VI), apply to all of the
+supported X-Series VI instruments (OVI, HCOVI, PPVI, etc.), all of the
+supported Diamond VI instruments (DPS16, HDVI, VIS16), and all of the 
+PPMU instruments (FX Digital PPMU, DPIN96 PPMU, etc.).
+
+The user programs the class of instruments using a public instance of 
+the corresponding Unison software class. For example, you can program
+all of the VI instruments using "VI." - @ref VIAPIs "VI" is the public
+instance of the %UTL_VI class.
+
+@starttable
+   @startrow
+       @header{ Class Instance Name }
+       @header{ Class Name }
+       @header{ Meaning }
+   @endrow
+   @startrow
+       @cell{ @ref CBITAPIs "CBIT" }
+       @cell{ %UTL_CBIT }
+       @cell{ Control bits\, often used for control of relays }
+   @endrow
+   @startrow
+       @cell{ @ref VIAPIs "VI" }
+       @cell{ %UTL_VI }
+       @cell{ Voltage and current source and measure }
+   @endrow
+@endtable
+
+Not all API calls are supported on all instruments. Some API calls may
+include multiple signatures, with some signatures supported only on
+some instruments. Some API calls include the use of enumerations, and
+some enumeration values are supported on only a subset of the class of
+hardware.
+           
+@note
+When different instruments are mixed within a single PackageTool PinType,
+all of the pins in the PinType are bound to the tighest constraints of
+any of the hardware included in the PinType.
+
+@anchor InstrTables
+@par Instrument Applicability Tables
+
+For all of the instrument driver APIs, tables are given that list the
+supported instruments. These tables use X to denote the feature is
+supported on the instrument.
+
+@starttable
+   @startrow
+       @header{ Character }
+       @header{ Meaning }
+   @endrow
+   @startrow
+       @cell{ X }
+       @cell{ Feature is supported on this hardware }
+   @endrow
+   @startrow
+       @cell{ * }
+       @cell{ Feature is not supported on this hardware\, but driver does not fault }
+   @endrow
+   @startrow
+       @emptycell
+       @cell{ (blank) - Feature is not supported on this hardware\, driver will usually fault }
+   @endrow
+@endtable
+
+For the case of *, the driver silently does nothing to the hardware on
+the unsupported pins, but also the driver does not fault. For the
+unsupported (blank) features, the driver will fault if the command is
+executed on hardware that does not support the feature. When a fault
+occurs, the OnRunTimeFault entry subflow is executed, terminating
+program execution, and the 
+<a href="ReferenceHelpDir/wwhelp/wwhimpl/api.htm?context=Programming_Tools&topic=section_ErrorTool">Error Tool</a>
+is popped up with a message describing the fault.
+
+For example, the feature table for VI.Connect(Pins, Path, Mode) is
+
+@starttable
+  @startrow
+     @header{ Argument }
+     @header{ In/Out }
+     @header{ Acceptable Values }
+     @header{ <center>V<br>I<br>1<br>6<br> <br>&amp;<br> <br>V<br>I<br>1<br>6<br>B</center> }
+     @header{ <center>O<br>V<br>I</center> }
+     @header{ <center>H<br>C<br>O<br>V<br>I</center> }
+     @header{ <center>P<br>P<br>V<br>I</center> }
+     @header{ <center>H<br>V<br>V<br>I</center> }
+     @header{ <center>F<br>C<br>S</center> }
+     @header{ <center>Q<br>F<br>V<br>I</center> }
+     @header{ <center>D<br>P<br>S<br>1<br>6</center> }
+     @header{ <center>H<br>D<br>V<br>I</center> }
+     @header{ <center>V<br>I<br>S<br>1<br>6</center> }
+     @header{ <center>M<br>W<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>F<br>X<br>1<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>F<br>X<br>-<br>H<br>V<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>F<br>X<br>2<br> <br>&amp;<br> <br>F<br>X<br>-<br>H<br>S<br> <br>P<br>P<br>M<br>U</center> }
+     @header{ <center>D<br>P<br>I<br>N<br>9<br>6<br> <br>P<br>P<br>M<br>U</center> }
+  @endrow
+  @startrow
+     @cell{ PinML Pins }
+     @cell{ I }
+     @cell{ VI and digital pins }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+  @endrow
+  @startrow
+     @cell{ VIConnectPathM1D Path }
+     @cell{ I }
+     @stackcell2{ VI_TO_DUT, VI_LOOPBACK }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @stackcell2{ X,X}
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+     @cell{ X }
+  @endrow
+  @startrow
+     @cell{ VIConnectModeM1D Mode }
+     @cell{ I }
+     @stackcell5{ #VI_MODE_LOCAL, #VI_MODE_REMOTE, #VI_MODE_REMOTE_HIZ, #VI_MODE_VM, #VI_MODE_THROUGH }
+     @stackcell4{ X,X, ,X}
+     @stackcell4{ X,X,X,X}
+     @stackcell4{ X,X,X,X}
+     @stackcell4{ X,X, ,X}
+     @stackcell4{ X,X, , }
+     @cell{ X }
+     @stackcell4{ X,X, ,X}
+     @stackcell2{  ,X}
+     @stackcell5{ X,X, , ,X}
+     @stackcell4{ X,X, , }
+     @stackcell2{ X,X}
+     @stackcell4{ X,*, ,X}
+     @stackcell4{ X,*, ,X}
+     @stackcell4{ X,*, ,X}
+     @stackcell2{ X,*}
+  @endrow
+@endtable
+
+The table shows that #VI_MODE_REMOTE_HIZ is supported on OVI but not
+VI16; on VI16 it will fault. #VI_MODE_REMOTE does not work on FX1 PPMU,
+but the driver tolerates (ignores) any pins in the call that use FX1
+PPMU resources.
+
+@anchor InstruArrays
+@par Driver Measure into Arrays
+          
+If a driver statement returns results into an array, the driver will
+automatically size the array if the array has not been sized when
+defined by the user. The user can also resize the array to zero length
+using array.Resize(0, SV_CONTENT_LOSE), and the driver will resize it
+when it is used as a destination. In some cases there may an execution
+time expense to perform this array sizing in the driver, particularly
+for M2D data. The array results are returned faster if the user has
+sized the array large enough. If the array is sized too small, a runtime
+error will result. 
+
+
+@anchor DriverDelays
+@par Driver Time Delays
+          
+Driver statements are either applied right away by the driver, or
+collected and deferred. Non-deferrable statements are all APIs after
+which the user's expectation is to be able to measure some effect on the
+loadboard. APIs for which the user cannot observe any effect until some
+other action is taken (e.g. start a pattern or a DPS instrument) can be
+deferred by the driver until that action. When a runtime driver
+statement which changes the instrument setup occurs, the driver checks
+to see if the settings are the same or if settings are being changed.
+
+- The instrument drivers check the API arguments for redundant settings 
+if the checking doesn't take longer than just applying the settings.
+- If new settings are found and if the given API is not to be deferred, 
+the driver will apply the settings and queue a settling delay.
+- Queuing a delay means that the expiration time stamp is remembered. 
+If another delay comes in, its expiration time stamp is compared with 
+the previous delay expiration time stamp, and the latest of the two is remembered.
+- The action statements such DSP.Start, VI.Measure*, VI.StartMeasure 
+wait for that time stamp to expire before they execute the action.
+- If the user executes the TIME.Wait statement, it will force a wait for 
+the expiration of the time stamp and then wait for the user delay.
+- Not all driver statements queue settling delays. Typically these are 
+the connection, clock setting, and force voltage statements. The force 
+voltage settling delays assume the clamps are open and there is no load.
+
+The intent is to help writing programs portable from one hardware 
+platform to another, but is by no means a 100% solution, i.e., the user 
+delays may need to absorb some portion of the system settling times.
+
+*/
+/** 
+@defgroup Graphics1 Graphics
+@par Here is a picture
+
+@image html Bartlett_eq.gif "Bartlett window function"
+
+This picture shows a Bartlett Window.
+@par It's a Big Deal!
+No newline here!
+*/
+
+/** 
+@defgroup Graphics2 More Graphics
+@copydoc Graphics1
+
+Here is additional text to read about graphics.
+*/
+
+/** 
+@defgroup GlobalEnums Global Enums
+@{
+@par Global Enums
+
+These are system-wide generic public enumerations.
+
+@par System Global Enum Typedefs
+
+Nearly all of the system-supplied enums also have public typedefs to
+allow system enum use as EnumS, EnumM, etc. without needing to create a
+new type.
+
+For example, the UTL Function code below only allows the user to
+enter per-site #TM_RESULT values to the my_result argument.
+
+@code
+IntS MyRoutine(TMResultM my_result)
+{
+@endcode
+
+TMResultM is an EnumM publicly declared as
+@code
+typedef EnumM<TM_RESULT> TMResultM;  
+@endcode
+ @}
+*/

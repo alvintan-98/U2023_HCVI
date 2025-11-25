@@ -1,0 +1,35 @@
+#!/usr/bin/python3
+
+__all__ = [
+#files from the dumper infrastructure
+'decode',
+'decoders',
+'execute',
+'find',
+'help',
+'params',
+'parser',
+'peek',
+'pins',
+'poke',
+'regfile',
+'reghelp',
+'tbus',
+#wdspd custom commands, modules, support
+'common',
+'clk',
+'constants',
+'custom_decoders',
+#'customdigregs',
+'dig',
+'switch',
+#'dumpers',
+#'dumperutil',
+'fwrevs',
+'hmc',
+'init',
+'jesd',
+#'plotters',
+'utility',
+'utp',
+]

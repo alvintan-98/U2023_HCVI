@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BD_SAMP_MEM_DMA">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      BDMS
+    </page>
+    <address>
+      0x394
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Sample memory DMA hydrant                                     
+          This is the data hydrant for reading internal firmware BDMS current history memory using DMA.
+          Each read or write operation to BD_SAMP_MEM_DMA advances the BD_SAMP_MEM_DMA_P register pointer.
+          Sample measurement data is read from sample memory in 32-bit word pairs by the CPU.  Each pair of words associated with a measurement is aligned
+          to an even CPU address boundary.  The first word includes an18-bit current measurement (bits 17 to 0) in two's complement format. Also included
+          is an over-current bit (bit 31) indicating that the measurement was taken on or after an over-current condition, a calibrated bit (bit 30)
+          indicating that the current measurement was calibrated, and a saturated bit (bit 29, indicating that calibration caused the reported current
+          measurement value to saturate (at a maximum negative or positive value, as appropriate).  The second word includes the 16-bit force voltage
+          setting corresponding to the measuremen, in two-s complement format (bits 15 to 0) and the corresponding time increment in units of 20usec (bits
+          to 28 to 16).
+          Ordinarily, a CPU read of the BD_SAMP_MEM_DMA register will cause the BD_SAMP_MEM_DMA_P pointer to advance by 1. If the CPU is not interested in
+          the time increment or force voltage setting, then the IONLY bit in the BD_SAMP_MEM_DMA_RDSIZE register should be set to 1.  Under this
+          condition, BD_SAMP_MEM_DMA_P will skip the second 32-bit word of each  measurement during a DMA read, returning only the first 32-bit word with
+          the current measurement, and increment the BD_SAMP_MEM_DMA_P pointer by 2.
+          BDMS current history measurements are taken at 20usec intervals during BDMS command sequence execution.  The first measurement is stored at
+          address 0 and each address increment beyond that represents an increment of 20usec in BDMS command sequence execution time.
+    </register_description>
+    <memory depth="32768" pointer="BD_SAMP_MEM_DMA_P" field="ADR" >
+    </memory>
+    <bit_field name="DATA" column="5">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="SIGN">
+        18
+      </param>
+      <param name="MODE">
+        2s-comp
+      </param>
+      <field_description>
+        Each current measurement is stored in sample memory as
+            two, 32-bit words, as described above.  The current field LSB
+            is 98.9nA. The force voltage field LSB is 3.13mV.  The time
+            increment field LSB is 20usec.
+      </field_description>
+      <param name="RANGE">
+        mi
+            fv
+            ti
+      </param>
+      <param name="LSB">
+        98.9e-9
+            3.13e-3
+            20e-6
+      </param>
+    </bit_field>
+  </register>

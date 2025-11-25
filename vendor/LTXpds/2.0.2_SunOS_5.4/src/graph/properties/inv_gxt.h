@@ -1,0 +1,33 @@
+/******************************************************************************
+*
+* Copyright (c) 2000, KL GROUP INC.  All Rights Reserved.
+* http://www.klgroup.com
+*
+* This software is the confidential and proprietary information of KL
+* Group, Inc. ("Confidential Information").  You shall not disclose such
+* Confidential Information and shall use it only in accordance with the
+* terms of the license agreement you entered into with KL Group.
+*
+* KL GROUP MAKES NO REPRESENTATIONS OR WARRANTIES ABOUT THE SUITABILITY
+* OF THE SOFTWARE, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+* TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+* PURPOSE, OR NON-INFRINGEMENT. KL GROUP SHALL NOT BE LIABLE FOR ANY
+* DAMAGES SUFFERED BY LICENSEE AS A RESULT OF USING, MODIFYING OR
+* DISTRIBUTING THIS SOFTWARE OR ITS DERIVATIVES.
+*
+******************************************************************************/
+
+#ifndef __XRT_INV_GXT_H
+#define __XRT_INV_GXT_H
+
+#if defined(XRT_INV_GXT) && defined(NDEBUG)
+static char sccsid_h[] = "@(#)inv_gxt.h	4.2	00/03/21	Kl Group Inc.";
+#endif
+
+#ifndef _NO_PROTO
+extern int	xrt_inv_gxt(XrtInventory *, int, char *);
+#else
+extern int	xrt_inv_gxt();
+#endif
+
+#endif /* __XRT_INV_GXT_H */

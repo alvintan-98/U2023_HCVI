@@ -1,0 +1,388 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="WF_CSR">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      WFMS
+    </page>
+    <address>
+      0x200
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Control and status                                               
+          The global STATUS register WF_BUSY bit is asserted high when any of the WFC_BUSY, ADC_CLK_BUSY, POST_PROC_BUSY, SPI_BUSY, I2C_BUSY bits in the
+          WF_CSR register is asserted high.
+    </register_description>
+    <bit_field name="I2C_ERR" column="1">
+      <bit_mask>
+        0x00400000
+      </bit_mask>
+      <bitrange>
+        22:22
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the ADC Sample Clock Generator I2C interface experiences an error condition.
+            This bit is the logical OR of all error bits in the WF_SPI_CSR register.
+      </field_description>
+    </bit_field>
+    <bit_field name="I2C_BUSY" column="1">
+      <bit_mask>
+        0x00200000
+      </bit_mask>
+      <bitrange>
+        21:21
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the ADC Sample Clock Generator I2C interface is busy performing an I2C
+            transaction. Deasserted low when the I2C interface is idle.
+      </field_description>
+    </bit_field>
+    <bit_field name="SPI_ERR" column="1">
+      <bit_mask>
+        0x00100000
+      </bit_mask>
+      <bitrange>
+        20:20
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high if the SPI interface experiences an error condition. This bit is the logical OR of
+            all error bits in the WF_I2C_CSR register.
+      </field_description>
+    </bit_field>
+    <bit_field name="SPI_BUSY" column="1">
+      <bit_mask>
+        0x00080000
+      </bit_mask>
+      <bitrange>
+        19:19
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the ADC SPI interface is performing a SPI read or write transaction.
+            Deasserted low when the SPI interface is idle.
+      </field_description>
+    </bit_field>
+    <bit_field name="CAL_DIS_WE" column="1">
+      <bit_mask>
+        0x00040000
+      </bit_mask>
+      <bitrange>
+        18:18
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable fo/r the CAL_DIS bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="CAL_DIS" column="1">
+      <bit_mask>
+        0x00020000
+      </bit_mask>
+      <bitrange>
+        17:17
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Disable ADC result calibration. When CAL_DIS is a logic 0, WFMS ADC samples are calibrated before
+            storing in waveform capture memory.  When CAL_DIS is a logic 1, then no calibration is applied to WFMS ADC
+            samples and the raw sample data read from the ADC devices is stored instead.
+            IMPORTANT NOTE: THIS BIT IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.
+      </field_description>
+    </bit_field>
+    <bit_field name="RUN_ST" column="1">
+      <bit_mask>
+        0x00018000
+      </bit_mask>
+      <bitrange>
+        16:15
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Reports the state of the waveform capture and post-processing engines as follows:
+            0x0 : waveform capture and post processing engines are idle.
+            0x1 : Waveform capture engine is armed awaiting trigger (ARM bit is set).
+            0x2 : waveform capture or post-processing engine is running (ARM bit was set and SWTRIG bit has been
+            written or enabled backplane event has occurred) or post-processing is in progress.
+            0x3 is reserved for future use.
+            IMPORTANT NOTE: THIS BIT IS FOR DEBUG ONLY - NOT FOR SOFTWARE USE.
+      </field_description>
+    </bit_field>
+    <bit_field name="EQ_TIME_SAMPLING_WE" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write-enable for the EQ_TIME_SAMPLING bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="EQ_TIME_SAMPLING" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        If this bit is a logic 0, then the waveform capture engine will record ADC data in a single sweep of the
+            number of samples specified in the WF_SAMP_SZ register.  In this mode, the resolution of recorded samples
+            is 20nsec.
+            If this bit is a logic 1, then equivalent time sampling will be used to record ADC data.  In this mode ADC
+            data is recorded over 20 sweeps, advancing the phase of the ADC sample clock by 1nsec for each sweep.  The
+            number of samples recorded during each sweep is specified in the WF_SAMP_SZ register. Each sweep is
+            performed at intervals that are some multiple of the number of samples specified in the WF_SAMP_SZ
+            register.  ADC samples from each sweep are interleaved in waveform capture memory such that, when all
+            sweeps are complete, a complete cycle of the capture waveform is stored in memory in correct time order,
+            i.e., each consecutive waveform capture memory location contains an equivalent time sample that is 1nsec
+            later (in equivalent time) than the previous memory location.  In this mode, the resolution of recorded
+            samples is 1nsec.
+      </field_description>
+    </bit_field>
+    <bit_field name="ABORT" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A write to this bit will abort any WFMS waveform capture or post-processing operation that may be
+            in progress. When this bit is written, the waveform capture engine will be put into an idle state and the
+            ARM, POST_PROC, WFC_BUSY, and POST_PROC_BUSY bits are cleared. The state of waveform capture memory, sample
+            count registers, and rising and falling edge search voltage registers at the instant when the ABORT bit was
+            written will be retained.
+      </field_description>
+    </bit_field>
+    <bit_field name="POST_PROC_WE" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the POST_PROC bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="POST_PROC" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        If set to a 1 while the waveform capture engine is armed (or coincidently with it being armed)
+            or running (i.e., while WFC_BUSY is asserted high), then a waveform post-processing operation will
+            automatically be performed when the next waveform capture operation is complete.
+            If set to a 1 when the ARM bit is cleared to a 0, a post-processing operation will be performed
+            immediately.
+            When a post-processing operation begins, the POST_PROC bit is cleared and the POST_PROC_BUSY bit is
+            asserted high.  When the post-processing operation is complete, the POST_PROC_BUSY bit will be cleared to
+            0.
+            When a post-processing operation is initiated by setting the POST_PROC bit to a 1, any current
+            post-processing results are cleared.
+            Any writes to the POST_PROC bit while the post-processing engine is running will be ignored.
+      </field_description>
+    </bit_field>
+    <bit_field name="SWTRIG" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        When the ARM bit is set, a write to this bit will initiate a waveform capture operation.  Note that
+            the ARM bit and the SWTRIG bit can be written in the same write operation to initiate a waveform capture
+            operation.
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ARM bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Functions as an enable for the SWTRIG bit and backplane trigger events.  If the ARM bit is written
+            with a 1, it will remain asserted until either a write to the SWTRIG bit or a backplane event corresponding
+            to the HWTRIG field specification occurs.  When this happens, the ARM bit is deasserted and the waveform
+            capture engine will start running.  Note that the WFC_BUSY bit is asserted when the ARM bit is set to a 1
+            and remains asserted until the associated waveform capture operation is complete and recorded data is
+            available in waveform capture memory.
+            If the waveform capture operation was performed with the  EQ_TIME_SAMPLING bit set to a 1, then when the
+            WFC_BUSY bit is deasserted, reset of the phase of the ADC sample clock generator will automatically be
+            initiated.  This may take 10s of microseconds.
+            While the post processing engine is running or ADC sample clock generator phase reset is in progress, a
+            write to the ARM bit will not complete immediately, but will put back-pressure on WFMS page (page 2)
+            registers.  Only when both the ADC sample clock generator phase reset is complete and the post-processing
+            engine is idle will this back-pressure be removed and the ARM bit write operation will complete.
+            Any attempt to write the ARM bit while the capture engine is running (WFC_BUSY is asserted) will be
+            ignored.
+      </field_description>
+    </bit_field>
+    <bit_field name="WFC_BUSY" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when a waveform capture operation is initiated by setting the WF_CSR register ARM
+            bit. Remains asserted when either a backplane event (if armed and backplane event triggering is enabled) or
+            a software trigger (SWTRIG) occurs through the end of the waveform capture operation. Deasserted when the
+            waveform capture operation is complete and all captured data is available in waveform capture memory.
+      </field_description>
+    </bit_field>
+    <bit_field name="POST_PROC_BUSY" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when the post-processing engine is running. Deasserted when the
+            post-processing engine is complete and search voltage results data is available in search voltage
+            registers.
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_CLK_BUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high when ADC sample clock generator programming operation has been initiated by a
+            write to the WF_PROG_ADC_CLK_WR or WF_PROG_ADC_CLK_RD bit.  Deasserted low when the ADC sample clock
+            generator write or read operation is complete and associated PLL output settling time has elapsed.
+      </field_description>
+    </bit_field>
+  </register>

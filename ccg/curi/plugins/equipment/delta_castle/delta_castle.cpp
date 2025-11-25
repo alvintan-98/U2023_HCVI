@@ -1,0 +1,251 @@
+// Copyright (c) 2000-2006, Credence Systems Corporation
+// 
+//  delta_castle.cpp :
+//  Supports Kalos & CURI Device Interface Library
+//
+//
+
+#ifdef KALOS_KPH_MODE
+
+#include <kph.h>
+
+#else
+
+#include <kph2curi_helper.h>
+
+
+
+#define kph_initialize  theHandler::kph_init
+#define kph_start       theHandler::kph_go
+#define kph_DevReady    theHandler::kph_isReady
+#define kph_SendBinInfo theHandler::kph_binOut
+
+#define BUF_SIZE    32768
+
+class theHandler : public kph_helper {
+
+public:
+	theHandler(curi::plugins::equipment_controller& ctrl, const std::string& name, const std::string& rev) : kph_helper(ctrl, name, rev, false) {}
+	kph_return kph_init(void);
+	kph_return kph_go(void);
+	kph_DevEvent kph_isReady(int numDuts, int *activeDuts);
+	kph_return kph_binOut(int nDuts, int *activeDuts, int *isPass, int *hardBin, int *softBin);
+};
+
+CMOS_CURI_REGISTER_EQUIPMENT curi_register_equipment(curi::plugins::equipment_controller& ctrl) 
+{
+	theHandler *handler = new theHandler(ctrl, "Delta Castle", "5.0");
+	return handler;
+}
+
+CMOS_CURI_CLEAR_EQUIPMENT curi_clear_equipment(curi::plugins::equipment* thisRobot)
+{
+    if (NULL == thisRobot) return false;
+    delete (theHandler *) thisRobot;
+    return true;
+}
+
+
+#endif
+
+#ifdef _DEBUG
+#define new DEBUG_NEW
+#undef THIS_FILE
+static char THIS_FILE[] = __FILE__;
+#endif
+
+#if (!defined(SRQ_VALID))
+#define SRQ_VALID   0x40
+#endif
+#define SRQ_SITE1   0x01
+#define SRQ_SITE2   0x02
+#define SRQ_SITE3   0x04
+#define SRQ_SITE4   0x08
+#define SRQ_SITE_MASK  0x0F
+
+
+
+                                                                                                        
+
+/******************************************************************************\
+*
+*	FUNCTION:	kph_initialize
+*
+*	PURPOSE:	Called once at dll load time.
+*               As there is no way to read back the number of sites, set to max 4
+*	
+*	INPUTS:		None
+*
+*	RETURNS:	Status, 1 = Good, 0 = Bad
+*
+*	REMARKS:
+*
+*	EXAMPLE:	
+*
+\******************************************************************************/
+
+kph_return kph_initialize(void)
+{
+#ifndef KALOS_KPH_MODE
+	ctrl().communicationsSetting("Poll On Query", "FALSE");
+#endif
+
+	char buffer[256];
+	if (phQuery("NUMTESTSITES?", buffer, 256) < 0) return false;
+
+	int nSites = 1;
+	if (sscanf(buffer, "%d", &nSites) != 1) nSites = 1;
+
+	ph_set_numSites(nSites);
+
+	return true;
+}
+
+/******************************************************************************\
+*
+*	FUNCTION:	kph_start
+*
+*	PURPOSE:	Called each time the start button is pressed.
+*	
+*	INPUTS:		None
+*
+*	RETURNS:	Status, 1 = Good, 0 = Bad
+*
+*	REMARKS:
+*
+*	EXAMPLE:	
+*
+\******************************************************************************/
+kph_return kph_start(void)
+{
+
+
+    //clearGPIB_buffer(); // Clear anything that comes after.
+
+	// phWrite("start_test");
+	// phWrite("sts!"); // Tell the handler to start.      //mod
+
+	return true;
+}
+
+/******************************************************************************\
+*
+*	FUNCTION:	kph_DevReady
+*
+*	PURPOSE:	wait for device to be ready for testing
+*	
+*	INPUTS:		numDuts:
+*               activeDuts;
+*
+*	RETURNS:	Device status code
+*
+*	REMARKS:
+*
+*	EXAMPLE:	
+*
+\******************************************************************************/
+kph_DevEvent kph_DevReady (int numDuts, int *activeDuts)
+{
+    char buf[512];
+    unsigned int tsites = 0;
+    static int i, mask;
+    char buf1[512];
+    unsigned int tsites1 = 0;
+
+	buf[0] = '\0';
+    buf1[0] = '\0';
+
+    if (phQuery("sqb?", buf1, 512) < 0) return DEV_NOT_READY;
+
+    if (1 != sscanf(buf1, "%d", &tsites1)) return DEV_NOT_READY;
+
+    // if (tsites1 != 129) return DEV_NOT_READY;
+
+    if (!(tsites1 & 0x80)) return DEV_NOT_READY; // Ready bit
+    if ((tsites1 & 0x10)) return DEV_NOT_READY; // Jam
+    if ((tsites1 & 0x20)) { // GPIB Error
+	clearGPIB_buffer();
+	phWrite("ERRORCLEAR");
+	clearGPIB_buffer();
+	return DEV_NOT_READY; 
+    }
+ 
+    if (129 != tsites1) return DEV_NOT_READY; // No devices ready
+
+    //ph_directRSP(); // Clear a serial poll if it is there.
+    buf[0] = '\0';
+    if (phQuery("tpr?", buf, 512) < 0)    
+    {
+        return DEV_NOT_READY;
+    }
+
+
+    if (1 != sscanf(buf, "%d", &tsites)) return DEV_NOT_READY;
+    if ((128 == tsites) || (129 == tsites)) {
+	// See if there is more data on the bus...
+        buf[0] = '\0';
+	phRead(buf, 512);
+        if (strlen(buf) > 0) {
+           if (1 == sscanf(buf, "%d", &tsites1)) tsites = tsites1;
+        }
+    }
+
+    if (tsites == 0) return DEV_NOT_READY;
+
+    for (i = 0, mask = 0x01; i < numDuts; i++, mask <<= 1) {
+       if (tsites & mask) activeDuts[i] = 1;
+    }
+
+    return DEV_READY;
+} // end kph_DevReady
+
+
+/******************************************************************************\
+*
+*	FUNCTION:	DLSendBinInfo
+*
+*	PURPOSE:	Bin device:
+*	
+*	INPUTS:		nDuts:
+*               activeDuts:
+*               isPass:
+*               hardBin:
+*               softBin:
+*
+*	RETURNS:	K_OKAY or knet error
+*
+*	REMARKS:	
+*
+*	EXAMPLE:	
+*
+\******************************************************************************/
+kph_return kph_SendBinInfo(int nDuts, int *activeDuts, int *isPass, int *hardBin, int *softBin)
+{
+
+	// std::string binOut("testresults ");
+	std::string binOut("trs ");
+	char binStr[128];
+    int i;
+
+	for (i = 0; i < nDuts; i++) {
+		if (i > 0) {
+			binOut += std::string(",");
+		}
+        if (activeDuts[i] > 0) {
+			if ((hardBin[i] < 1) || hardBin[i] > 99) {
+				binOut += std::string("7"); // Send to retest bin
+			}
+			else {
+				sprintf(binStr, "%d", hardBin[i]);
+				binOut += std::string(binStr);
+			}
+        }
+    }
+
+    if (phWrite((char *)binOut.c_str()) < 0) {
+        return DEV_COMM_ERROR;
+    }
+
+    return K_OKAY;
+
+} // kph_SendBinInfo

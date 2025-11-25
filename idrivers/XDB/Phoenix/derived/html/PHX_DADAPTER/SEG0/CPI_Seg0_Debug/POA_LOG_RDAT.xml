@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="POA_LOG_RDAT">
+    <segment>
+      SEG0
+    </segment>
+    <page>
+      CPI_Seg0_Debug
+    </page>
+    <address>
+      0x360
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      POA Transaction Log Read Data (SegZero only)     
+          The POA log captures 4 32-bit words per PCI transaction.  A completion stamp (a log entry indicating the termination of the last log capture
+          phase) is also 4 32-bit words in length.
+          PCI MWr log entry format:
+          1st 32-bit word:  {1'b0, Reserved[22:0], Length[7:0]}
+          2nd 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h7}  // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          // 0x7 = write command
+          3rd 32-bit word:  {CPU Memory Address[31:0]}
+          4th 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h1} // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          // 0x1 = write address precedes
+          PCI MRd log entry format:
+          1st 32-bit word:  {1'b0, Reserved[15:0],Tag[3:0],Reserved[1:0], Length[7:0]}
+          2nd 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h6} // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          // 0x6 = read  command
+          3rd 32-bit word:  {CPU Memory Address[31:0]}
+          4th 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], BAR[1:0], 4'h9} // cmpln = 0 for a PCI MWr/MRd
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          // BAR0 = 01, BAR1 = 10
+          Completion stamp log entry format:
+          1st 32-bit word:  {24'h0, TPD status[7:0]}                                // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          3'h0,
+          sg0_err_stat[2:0]}
+          2nd 32-bit word:  {cmpln, rtc[19:0], TPD status[4:0], 6'h0}  // cmpln = 1 for a completion stamp
+          // rtc = real time clock (timestamp)
+          // TPD status = {ptp_log_trig_stat,
+          ptp_log_enabled,
+          sg0_err_stat[2:0]}
+          3rd 32-bit word:  32'h0
+          4th 32-bit word:  32'h0
+    </register_description>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        TLP log readback data
+      </field_description>
+    </bit_field>
+  </register>

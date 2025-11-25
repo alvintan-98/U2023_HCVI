@@ -1,0 +1,173 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VMC_CLC_DIRECT_ACCESS">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      VMC
+    </page>
+    <address>
+      0x5040
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      VMC Capture Load Cache Direct Access                   
+          SUMMARY
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          offset  [R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+          ------  -----   ---------------------------------------   -------------------
+          0x00    R/W    dddd dddd dddd dddd dddd dddd dddd dddd   Capture[31:0]
+          0x04    R/W    dddd dddd dddd dddd dddd dddd dddd dddd   Capture[63:32]
+          0x08    R/W    dddd dddd dddd dddd dddd dddd dddd dddd   Capture[95:64]
+          ------  -----   ---------------------------------------   -------------------
+          DETAILED
+          Formats for 96-bit CAPTURE DATA
+          !________________________________________CAPTURE_DATA[95:0]_________________________________________!
+          dddddddddddddddd dddddddddddddddd dddddddddddddddd dddddddddddddddd dddddddddddddddd dddddddddddddddd
+          9999998888888888 7777777777666666 6666555555555544 4444444433333333 3322222222221111 1111110000000000
+          5432109876543210 9876543210987654 3210987654321098 7654321098765432 1098765432109876 5432109876543210
+          -----------------------------------------------------------------------------------------------------
+          00.............. ................ ................ ................ ................ ................ Parallel Mode 00
+          ..oooooooooooooo oooooooooooooo.. ................ ................ ................ ................ Stil Offset
+          ................ ..............DF ................ ................ ................ ................ Type DATA / FAIL
+          ................ ................ tttttttttttttttt ................ ................ ................ Stil TAG
+          ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+          -----------------------------------------------------------------------------------------------------
+          01.............. ................ ................ ................ ................ ................ Parallel Mode 01
+          ..vvvvvvvvvvvvvv vvvvvvvvvvvvvv.. ................ ................ ................ ................ Vector Address
+          ................ ..............DF ................ ................ ................ ................ Type DATA / FAIL
+          ................ ................ tttttttt........ ................ ................ ................ TSET
+          ................ ................ ........ffffffff ................ ................ ................ FSET
+          ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+          -----------------------------------------------------------------------------------------------------
+          1000............ ................ ................ ................ ................ ................ Parallel Mode 1000
+          ....DF.......... ................ ................ ................ ................ ................ Type DATA / FAIL
+          ................ cccccccccccccccc cccccccccccccccc ................ ................ ................ cycle count
+          ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+          ......0000000000 ................ ................ ................ ................ ................ unused
+          -----------------------------------------------------------------------------------------------------
+          1001............ ................ ................ ................ ................ ................ Parallel Mode 1001
+          ....DF.......... ................ ................ ................ ................ ................ Type DATA / FAIL
+          ................ aaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaa ................ ................ ................ OMNI X/Y/Z Address
+          ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+          ......0000000000 ................ ................ ................ ................ ................ unused
+          -----------------------------------------------------------------------------------------------------
+          1111............ ................ ................ ................ ................ ................ Serial Mode 1111
+          ........ssssssss ................ ................ ................ ................ ................ Sequence Number
+          ................ ccc............. ................ ................ ................ ................ Context Mode
+          ................ ....EPN......... ................ ................ ................ ................ Err, Parial, eNdian
+          ................ .......sssss.... ................ ................ ................ ................ Deser Size
+          ................ ............iiii ................ ................ ................ ................ Deser ID
+          ................ ................ cccccccccccccccc cccccccccccccccc ................ ................ Context
+          ................ ................ ................ ................ dddddddddddddddd dddddddddddddddd Deser Data
+          ....0000........ ...0............ ................ ................ ................ ................ unused
+          -----------------------------------------------------------------------------------------------------
+          Serial Mode 1111
+          Context Mode
+          0: context = zeros
+          1: context = cycle count
+          2: context = vector address
+          3: context = omni x/y/z address
+          Notes:
+          This register is used in conjunction with VMC_CLC_CSR and VMC_CLC_PTR.
+          This is a "back-door" into the capture load caches.  It is used
+          mainly for readback of raw captured data, but is writable
+          for debug purposes.
+          To write data to capture, the following sequence is recommended:
+          a) write VMC_CLC_CSR "auto_fetch ! auto_flush"
+          b) write VMC_CLC_PTR "start_address" (causes a fetch into cache)
+          c) write VMC_CLC_DIRECT_ACCESS [0-2] "raw_data"
+          d) write VMC_CLC_CSR "auto_inc" (increments VMC_CLC_PTR)
+          repeat c) and d) until all data is loaded
+          e) write VMC_CLC_CSR "flush_now" (forces a final flush)
+    </register_description>
+    <bit_field name="VMC_CLC_DIRECT_ACCESS" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        SUMMARY
+            dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            offset  [R/W]   1098 7654 3210 9876 5432 1098 7654 3210
+            ------  -----   ---------------------------------------   -------------------
+            0x00    R/W    dddd dddd dddd dddd dddd dddd dddd dddd   Capture[31:0]
+            0x04    R/W    dddd dddd dddd dddd dddd dddd dddd dddd   Capture[63:32]
+            0x08    R/W    dddd dddd dddd dddd dddd dddd dddd dddd   Capture[95:64]
+            ------  -----   ---------------------------------------   -------------------
+            DETAILED
+            Formats for 96-bit CAPTURE DATA
+            !________________________________________CAPTURE_DATA[95:0]_________________________________________!
+            dddddddddddddddd dddddddddddddddd dddddddddddddddd dddddddddddddddd dddddddddddddddd dddddddddddddddd
+            9999998888888888 7777777777666666 6666555555555544 4444444433333333 3322222222221111 1111110000000000
+            5432109876543210 9876543210987654 3210987654321098 7654321098765432 1098765432109876 5432109876543210
+            -----------------------------------------------------------------------------------------------------
+            00.............. ................ ................ ................ ................ ................ Parallel Mode 00
+            ..oooooooooooooo oooooooooooooo.. ................ ................ ................ ................ Stil Offset
+            ................ ..............DF ................ ................ ................ ................ Type DATA / FAIL
+            ................ ................ tttttttttttttttt ................ ................ ................ Stil TAG
+            ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+            -----------------------------------------------------------------------------------------------------
+            01.............. ................ ................ ................ ................ ................ Parallel Mode 01
+            ..vvvvvvvvvvvvvv vvvvvvvvvvvvvv.. ................ ................ ................ ................ Vector Address
+            ................ ..............DF ................ ................ ................ ................ Type DATA / FAIL
+            ................ ................ tttttttt........ ................ ................ ................ TSET
+            ................ ................ ........ffffffff ................ ................ ................ FSET
+            ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+            -----------------------------------------------------------------------------------------------------
+            1000............ ................ ................ ................ ................ ................ Parallel Mode 1000
+            ....DF.......... ................ ................ ................ ................ ................ Type DATA / FAIL
+            ................ cccccccccccccccc cccccccccccccccc ................ ................ ................ cycle count
+            ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+            ......0000000000 ................ ................ ................ ................ ................ unused
+            -----------------------------------------------------------------------------------------------------
+            1001............ ................ ................ ................ ................ ................ Parallel Mode 1001
+            ....DF.......... ................ ................ ................ ................ ................ Type DATA / FAIL
+            ................ aaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaa ................ ................ ................ OMNI X/Y/Z Address
+            ................ ................ ................ dddddddddddddddd dddddddddddddddd dddddddddddddddd Capture Data
+            ......0000000000 ................ ................ ................ ................ ................ unused
+            -----------------------------------------------------------------------------------------------------
+            1111............ ................ ................ ................ ................ ................ Serial Mode 1111
+            ........ssssssss ................ ................ ................ ................ ................ Sequence Number
+            ................ ccc............. ................ ................ ................ ................ Context Mode
+            ................ ....EPN......... ................ ................ ................ ................ Err, Parial, eNdian
+            ................ .......sssss.... ................ ................ ................ ................ Deser Size
+            ................ ............iiii ................ ................ ................ ................ Deser ID
+            ................ ................ cccccccccccccccc cccccccccccccccc ................ ................ Context
+            ................ ................ ................ ................ dddddddddddddddd dddddddddddddddd Deser Data
+            ....0000........ ...0............ ................ ................ ................ ................ unused
+            -----------------------------------------------------------------------------------------------------
+            Serial Mode 1111
+            Context Mode
+            0: context = zeros
+            1: context = cycle count
+            2: context = vector address
+            3: context = omni x/y/z address
+            Notes:
+            This register is used in conjunction with VMC_CLC_CSR and VMC_CLC_PTR.
+            This is a "back-door" into the capture load caches.  It is used
+            mainly for readback of raw captured data, but is writable
+            for debug purposes.
+            To write data to capture, the following sequence is recommended:
+            a) write VMC_CLC_CSR "auto_fetch ! auto_flush"
+            b) write VMC_CLC_PTR "start_address" (causes a fetch into cache)
+            c) write VMC_CLC_DIRECT_ACCESS [0-2] "raw_data"
+            d) write VMC_CLC_CSR "auto_inc" (increments VMC_CLC_PTR)
+            repeat c) and d) until all data is loaded
+            e) write VMC_CLC_CSR "flush_now" (forces a final flush)
+      </field_description>
+    </bit_field>
+  </register>

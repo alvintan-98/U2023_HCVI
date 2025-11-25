@@ -1,0 +1,179 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_PE_CNT">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICHA
+    </page>
+    <address>
+      0x200018
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      IC PE Count                              
+          This address is used to for high level control the EEPROM and the PATEs.
+          Writes are one hot coded and more than one function can be in effect
+          at any time. Note that erasing a sector takes up to 1 sec. Writing a
+          word takes 10 to 20uS. Control commands are issued with bus writes as
+          follows;
+          D0      Enter EEPROM programming mode. Erases the given sector.
+          D1      Exit EEPROM programming mode.
+          D2      Reset EEPROM.
+          D3      Clear the EE status bits, bits D6-1 of this register on read.
+          D8      Transfer EEPROM to PATEs.
+          Reserved D9
+          Reserved D10
+          D16     Transfer VP Memory contents to Omni.
+          D17     Write true to clear the VP Memory transfer timeout flag, D17.
+          Reads are coded as follows;
+          D0      Reads true if in any programming state.
+          D1      PROM VPP Range Error. The programming voltage was out of spec. See below.
+          D2      PROM Command Sequence Error. See below.
+          D3      PROM Block Erase Error. See below.
+          D4      PROM Write Protect Error. See below.
+          D5      PROM Write Programming Error. See below.
+          D6      PROM Write Mode Timeout. See below.
+          D7      Reads 0
+          D12-8   H state of the EE Promo Controller. See below.
+          D15-13  Reads 0
+          D16     Reads true if transferring from VP Memory to Omni.
+          D17     Error Flag - Reads true if transferring from VP Memory to Omni timed out.
+          D18     Reads true if the load board is in place.
+          D19     Reads true if transferring from EEPROM to PATE.
+          D20     Reads 0.
+          D21     Reserved.
+          D22     Reads 0.
+          D31-23  Write FIFO count. The number of data words in the write queue. See below.
+          This register can also be read as BI_PATE_CNT_READ. It is recommended
+          that the BI register be used in that it is much faster. Error flags D6-1 should
+          be cleared by issuing "Exit EEPROM programming mode" followed by "Reset EEPROM"
+          followed by a write to D3.
+          PROM VPP Range Error. This flag will be raised if the VPP supply fails to go
+          to a high enough voltage 10mS after the enable instruction.
+          PROM Command Sequence Error. This flag goes true if an instruction goes to the
+          EEPROM that is out of the required order. This is controlled in firmware and
+          generally should not happen.
+          PROM Block Erase Error. This flag indicates the device was unable to erase
+          the block. After clearing the flags try again at least once.
+          PROM Write Protect Error. This indicates the block being written is write
+          protected. This should not happen.
+          PROM Write Programming Error. This indicates the device cannot be programmed.
+          After clearing the flags try again at least once. This may indicate a worn
+          out memory.
+          PROM Write Mode Timeout. This indicates that the controller has exited
+          programming mode due to a lack of activity. It will time out after 1 sec
+          of inactivity.
+          HState. This is the state of the controller that controls EE memory. Values
+          of 0x5 through 0x13 are programming states. All others are read and reset states.
+          The fifo that handles write data must be managed. In addition the Write fifo
+          between the BI and Instrument Controller must be managed. Both fifos are 512 deep.
+          Assume at any time this fifo reads N words to be processed. Assume the Write
+          fifo reads K words to be processed. The bus can safely write the lesser of 512-K
+          and 512 - N before checking the fifo status again later. Write cycles take
+          10 to 20uS per word to write. A 512 deep fifo then takes 5 to 10mS to process.
+          The following table expresses the relationship between operating
+          modes and resources in use. No instruction will be taken unless
+          the given resources are not in use.
+          -----------------------------------------------------------
+          Resource
+          -----------------------------------------------------------
+          ! Exit By      !EEPROM !VPMemory ! PATE
+          -----------------------!--------------!-------!---------!--
+          EE Programming Mode    !Instruction   ! x     !         !
+          EE to PE Transfer      !Completion    ! x     !   x     ! x
+          PATE Operating Mode    !Instruction   ! x     !   x     !
+          VP to Omni Xfer Mode   !Completion    ! x     !   x     !
+    </register_description>
+    <bit_field name="IC_PE_CNT" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This address is used to for high level control the EEPROM and the PATEs.
+            Writes are one hot coded and more than one function can be in effect
+            at any time. Note that erasing a sector takes up to 1 sec. Writing a
+            word takes 10 to 20uS. Control commands are issued with bus writes as
+            follows;
+            D0      Enter EEPROM programming mode. Erases the given sector.
+            D1      Exit EEPROM programming mode.
+            D2      Reset EEPROM.
+            D3      Clear the EE status bits, bits D6-1 of this register on read.
+            D8      Transfer EEPROM to PATEs.
+            Reserved D9
+            Reserved D10
+            D16     Transfer VP Memory contents to Omni.
+            D17     Write true to clear the VP Memory transfer timeout flag, D17.
+            Reads are coded as follows;
+            D0      Reads true if in any programming state.
+            D1      PROM VPP Range Error. The programming voltage was out of spec. See below.
+            D2      PROM Command Sequence Error. See below.
+            D3      PROM Block Erase Error. See below.
+            D4      PROM Write Protect Error. See below.
+            D5      PROM Write Programming Error. See below.
+            D6      PROM Write Mode Timeout. See below.
+            D7      Reads 0
+            D12-8   H state of the EE Promo Controller. See below.
+            D15-13  Reads 0
+            D16     Reads true if transferring from VP Memory to Omni.
+            D17     Error Flag - Reads true if transferring from VP Memory to Omni timed out.
+            D18     Reads true if the load board is in place.
+            D19     Reads true if transferring from EEPROM to PATE.
+            D20     Reads 0.
+            D21     Reserved.
+            D22     Reads 0.
+            D31-23  Write FIFO count. The number of data words in the write queue. See below.
+            This register can also be read as BI_PATE_CNT_READ. It is recommended
+            that the BI register be used in that it is much faster. Error flags D6-1 should
+            be cleared by issuing "Exit EEPROM programming mode" followed by "Reset EEPROM"
+            followed by a write to D3.
+            PROM VPP Range Error. This flag will be raised if the VPP supply fails to go
+            to a high enough voltage 10mS after the enable instruction.
+            PROM Command Sequence Error. This flag goes true if an instruction goes to the
+            EEPROM that is out of the required order. This is controlled in firmware and
+            generally should not happen.
+            PROM Block Erase Error. This flag indicates the device was unable to erase
+            the block. After clearing the flags try again at least once.
+            PROM Write Protect Error. This indicates the block being written is write
+            protected. This should not happen.
+            PROM Write Programming Error. This indicates the device cannot be programmed.
+            After clearing the flags try again at least once. This may indicate a worn
+            out memory.
+            PROM Write Mode Timeout. This indicates that the controller has exited
+            programming mode due to a lack of activity. It will time out after 1 sec
+            of inactivity.
+            HState. This is the state of the controller that controls EE memory. Values
+            of 0x5 through 0x13 are programming states. All others are read and reset states.
+            The fifo that handles write data must be managed. In addition the Write fifo
+            between the BI and Instrument Controller must be managed. Both fifos are 512 deep.
+            Assume at any time this fifo reads N words to be processed. Assume the Write
+            fifo reads K words to be processed. The bus can safely write the lesser of 512-K
+            and 512 - N before checking the fifo status again later. Write cycles take
+            10 to 20uS per word to write. A 512 deep fifo then takes 5 to 10mS to process.
+            The following table expresses the relationship between operating
+            modes and resources in use. No instruction will be taken unless
+            the given resources are not in use.
+            -----------------------------------------------------------
+            Resource
+            -----------------------------------------------------------
+            ! Exit By      !EEPROM !VPMemory ! PATE
+            -----------------------!--------------!-------!---------!--
+            EE Programming Mode    !Instruction   ! x     !         !
+            EE to PE Transfer      !Completion    ! x     !   x     ! x
+            PATE Operating Mode    !Instruction   ! x     !   x     !
+            VP to Omni Xfer Mode   !Completion    ! x     !   x     !
+      </field_description>
+    </bit_field>
+  </register>

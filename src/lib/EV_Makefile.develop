@@ -1,0 +1,116 @@
+/**************************************************************
+ *
+ *	An EV_Makefile to generate private shared libraries.
+ *	Not intended for use in the build, but to be used
+ *	in a developers directory.
+ *
+ *	It works only for PHASE_EV_LIB and PHASE_EXEC_LIB.
+
+	It expects the following directory structure:
+		base		(arbitrary root - just substitute
+					where-ever you want to put
+					this).
+
+		base/phase_ev_lib
+		base/phase_ev_lib/lib	(Just an EV_Makefile - this
+						is where you execute EV_Make)
+		base/phase_ev_lib/objects	(replicate the directory
+						$wk/objects. Mkdir the subdirectories
+						and create softlinks back to the orignal
+						files in the build. You do not need
+						the libxxx files or the what_xxx files.)
+		base/phase_exec_lib
+		base/phase_exec_lib/lib	(Similar to phase_ev_lib).
+		base/phase_exec_lib/objects	(similiar to phase_ev_lib).
+
+	The libraries will be copies to the base directory.
+ *
+ ***************************************************************/
+
+
+/* Sub-directory in the project directory. (Where are the
+ * the sources found under MASTER).
+ */
+TASKDIR = lib
+
+/* By setting this SHELL macro to /usr/bin/csh, it tells make to use that instead of /bin/sh */
+SHELL = /usr/bin/csh
+
+CUSTOM_ACTION = lib_norm
+
+#if PHASE_EV_LIB
+lib_norm: libenvision.so.5.1 libenvision.sa.5.1 libsurmain.a
+/* Note: in the following rules the /[A-Za-z0-9]* is a kluge way of
+ * writing /*. /* Can not be used since this looks like the
+ * beginning of a comment to cpp.
+ */
+libenvision.so.5.1:
+	( cd ../objects; \
+		ld -o libenvision.so.5.1 -assert pure-text dynamic/?*.o data/?*.o; \
+		ev_copy -f libenvision.so.5.1 ../..; \
+		ev_copy -f libenvision.so.5.1 ../..; \
+	)
+libenvision.sa.5.1:
+	( cd ../objects; \
+		ar ruv libenvision.sa.5.1 data/?*.o; \
+		ranlib libenvision.sa.5.1; \
+		ev_copy -f libenvision.sa.5.1 ../..; \
+		ev_copy -f libenvision.sa.5.1 ../..; \
+	)
+libsurmain.a:
+	( cd ../objects; \
+		ar ruv libsurmain.a static/?*.o; \
+		ranlib libsurmain.a; \
+		ev_copy -f libsurmain.a ../..; \
+		/usr/sccs/what libsurmain.a | sort +2 +0 -u > what_surmain.$$$$; \
+	)
+
+libenvision.a:
+	( cd ../objects; \
+		ar ruv libenvision.a dynamic/?*.o data/?*.o; \
+                ranlib libenvision.a; \
+		ev_copy -f libenvision.a ../..; \
+		/usr/sccs/what libenvision.a | sort +2 +0 -u > what_envision.$$$$; \
+	)
+#endif
+
+#if PHASE_EXEC_LIB
+lib_norm: libexec.so.5.1 libexec.sa.5.1 libexecmain.a
+/* Note: in the following rules the /[A-Za-z0-9]* is a kluge way of
+ * writing /*. /* Can not be used since this looks like the
+ * beginning of a comment to cpp.
+ */
+libexec.so.5.1:
+	( cd ../objects; \
+		ld -o libexec.so.5.1 -assert pure-text dynamic/?*.o data/?*.o; \
+		ev_copy -f libexec.so.5.1 ../..; \
+		ev_copy -f libexec.so.5.1 ../..; \
+	)
+
+libexec.sa.5.1:
+	( cd ../objects; \
+		ar ruv libexec.sa.5.1 data/?*.o; \
+		ranlib libexec.sa.5.1; \
+		ev_copy -f libexec.sa.5.1 ../..; \
+		ev_copy -f libexec.sa.5.1 ../..; \
+	)
+libexecmain.a:
+	( cd ../objects; \
+		ar ruv libexecmain.a static/?*.o; \
+		ranlib libexecmain.a; \
+		ev_copy -f libexecmain.a ../..; \
+		ev_copy -f libexecmain.a ../..; \
+		/usr/sccs/what libexecmain.a | sort +2 +0 -u > what_execmain.$$$$; \
+	)
+
+libexec.a:
+	( cd ../objects; \
+		ar ruv libexec.a dynamic/?*.o data/?*.o; \
+		ranlib libexec.a; \
+		ev_copy -f libexec.a ../..; \
+		ev_copy -f libexec.a ../..; \
+		/usr/sccs/what libexec.a | sort +2 +0 -u > what_exec.$$$$; \
+	)
+
+#endif
+

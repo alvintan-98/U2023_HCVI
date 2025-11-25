@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BI_CAL_EEPROM_MODE">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      Cal
+    </page>
+    <address>
+      0x50
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      BI Calibration EEPROM Mode                
+          This register sets the eeprom read/write mode.
+          Warning: Do not set both bits at the same time!
+          Tested on 11/25/2004: EEPROM write down on Channels only tried to Channel 0.
+          This is value register. It is not a masked or set/reset register (set/reset concept had been introduced only after completion of VIS16).
+          There is one register per instrument.
+    </register_description>
+    <bit_field name="BI_CAL_EEPROM_MODE_WR" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit field sets the cal eeprom to write access mode.
+            Wait 15us when setting this bit. No wait required when reseting tthis bit.
+            Warning: Do not set BI_CAL_EEPROM_MODE_RD at the same time!
+            Default value is 0x0.
+            Sequence for eeprom write
+            1. Set start address in BI_CAL_EEPROM_ADDR
+            2. Set write bit BI_CAL_EEPROM_MODE_WR, wait 15 us
+            3. Write up to 16 data words in BI_CAL_EEPROM_DATA (wait min 6.5us between writes)
+            4. Reset write bit ~BI_CAL_EEPROM_MODE_WR
+            5. Poll status BI_CAL_EEPROM_STATUS until BI_CAL_EEPROM_STATUS_WIP is 0x0 (wait at least 10us between reads) (may take up to 10ms)
+      </field_description>
+    </bit_field>
+    <bit_field name="BI_CAL_EEPROM_MODE_RD" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit field sets the cal eeprom to read access mode.
+            Wait 15us when setting this bit. No wait required when reseting tthis bit.
+            Warning: Do not set BI_CAL_EEPROM_MODE_WR at the same time!
+            Default value is 0x0.
+            Sequence for eeprom read
+            1. Set start address in BI_CAL_EEPROM_ADDR
+            2. Set read bit BI_CAL_EEPROM_MODE_RD, wait 15 us
+            3. Read as many data words is necessary in BI_CAL_EEPROM_DATA (wait at least 6.5us between reads)
+            4. Reset read bit ~BI_CAL_EEPROM_MODE_RD
+      </field_description>
+    </bit_field>
+  </register>

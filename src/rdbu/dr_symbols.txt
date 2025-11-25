@@ -1,0 +1,309 @@
+Production of the dr Register and Field Symbol Table
+
+
+Introduction
+
+This document is intended to be a maintenance manual for the symbol table, various details 
+of the symbol table and its production shall be described.
+
+All of the registers and fields within the registers are described in a collection of files 
+that are processed by the RDBU program.  The "dr_symbols" command given to RDBU will produce 
+the file "dr.symbols".  This is done automatically in a build by the following ST_Makefile 
+command lines:
+
+    rdbu dr_symbols
+    ev_copy -f -p dr.symbols $(CUSTOMER_DIR)/bin/$(TESTER)
+
+The first line creates the file in the target's rdbu directory for phase BuildPrep in stage 
+three.  The second line copies the symbol table to a tester specific bin directory.  The dr 
+program is produced in another phase and joins the symbol table when it is produced.
+
+
+Table Organization
+
+The register/field symbol table is organized so that it can be searched quickly, yet stored 
+in a file. The first requirement is met by organizing the register/field symbol table as a 
+hash table.  The name of the register or field is first hashed to produce an index and then 
+the index is used as a starting point to search for the entry with the same name (we will 
+for the moment, ignore the fact that several entities may share the same name).  When an 
+empty name is found, the search must terminate.  Since the "hash" table has a lot of empty 
+entries in it, the search cannot take too long.
+
+The second requirement is to store the symbol table in a file is met by two quite different 
+properties.  The first is that the file is "mapped" to some location in memory.  Then every 
+write to the register/field symbol table is guided to the area of memory where the "mapped" 
+pages of the file reside.  When the file is closed, the pages where the symbol table resided 
+are flushed back to the disk and still contain the symbol table.
+
+The most efficient hash tables are created using a "bucket" table each entry of which is a 
+linked list of hash table entries. This would not work well in a paged file because the 
+lists could wander all over the file.  Each new page that is referenced would cause a page 
+fault to load the page.  Pretty soon, the entire file is sitting in memory increasing the 
+size of the program.
+
+An alternative form of hash table is created of a single array.  Each entry in the array is 
+a structure.  Some attribute of the structure is used to signal that the entry contains data 
+or is empty.  The hashing algorithm scatters the entries containing data randomly in the 
+array.  If the hashing algorithm is fairly efficient (and the data the hash is based upon is 
+more or less random) then a linear search of the array will find clumps of filled entries 
+separated by empty entries.  There are some statistical studies which suggest that if the 
+array is less than 80 full then the number of nodes on the average that must be searched 
+before an empty entry is seen is less than or equal to five.  There is one advantage to 
+using this form if the array is not being fully referenced (say on random reads for a 
+symbol).  When the hash is produced it may produce a reference to a page that is not in 
+memory.  However, after the page is read into memory, the next reference is the to the next 
+entry in the array (collision resolution is to search linearly through the array wrapping 
+at the end).  No further page faults are needed if the next entry is in the current page.  
+Furthermore, only a few adjacent pages will be search and every entry will be searched 
+between the starting point and the node that contains the correct entry or an empty entry.
+
+During creation of the symbol table organized as a single array there is a dilemma.  How 
+large should the array be?  Well it must be large enough to hold all the symbols.  It also 
+must be large enough to provide acceptable performance as a hash table.  So how many symbols 
+will be placed in the hash table.  We could count them in a trial run and provide a symbol 
+table large enough to hold that many symbols.  The problem with that idea is that the number 
+varies with time.  We don't know how many symbols will be needed two years from now or ten 
+years from now.  So, the table has been designed to grow during creation.  There is a 
+characteristics table which describes a threshold where the table must be expanded to the 
+next entry and the size of the table.  Each entry in the characteristics table has a table 
+size that is twice the size of the previous entry. 
+
+All the details for entering and retrieving entries in the register/field symbol table are 
+found in the modules described in drSymbolTable.
+
+
+Register and Field Descriptions in the Register/Field Symbol Table
+
+A register is a 32 bit wide entity in a tester that may be read or written or be read only 
+or write only.  A register may contain one or more fields.
+
+A field is a set of contiguous bits in a register.  It may or may not have a single bit 
+called a "write protect bit" that is required to be set in a write to the register in order 
+that the field be modified in the same write.  The write protect bit is always to the left 
+of the field but it need not be adjacent to the field, nor is it protect function limited to 
+a single field.  In other words, if there is a write protect bit to the left of a field, 
+then that bit must be one during a write when the field is intended to be changed.  A 
+corallary to the above is that all fields between protect bits shall be modified in a write 
+to a register if the protect bit on the left of the pair of protect bits is one.  For 
+example:
+
+         3 3 2 2|2 2 2 2|2 2 2 2|1 1 1 1|1 1 1 1|1 1
+         1 0 9 8|7 6 5 4|3 2 1 0|9 8 7 6|5 4 3 2|1 0 9 8|7 6 5 4|3 2 1 0
+        +-------+-+-----+-+-----+-+-----+-+-+---+-------+-------+-------+
+        |       |w|       |       |       |w|           |               |
+        | fld_0 |0| fld_1 | fld_2 | fld_3 |1| fld_4     |               |
+        +-------+-+-----+-+-----+-+-----+-+-+---+-------+-------+-------+
+        
+If w0 is set to one and w1 is set to zero in a write register command, then fld_1, fld_2, 
+and fld_3 will be changed and fld_0 and fld_4 will not.
+
+Every register has a unique name.  Field names are not necessarily unique.  A qualified 
+field name is unique.  A qualified name is represented as follows:
+
+        <register name>:<field name>
+        
+A qualified register name is a register name followed by a colon followed by a field name 
+with no intervening spaces.
+
+A register or field name may contain letters, digits and underscores, but it may not contain 
+spaces, tab or colon characters.
+
+A register has many attributes.  Each of the attributes is represented in a Register Symbol 
+Table Entry.  A field has many attributes.  Each of the attributes of a field is represented 
+in a Field Symbol Table Entry.  Since both kinds of entries exist in the same table, there 
+must be a way to discern the type of entry.  Each entry has three components in common:
+
+      name        - name of register or field.  Maximum length of name shall only be 22 
+                    characters.
+                    
+      type        - type of symbol.  It has three possible values:
+                      RegSymbol
+                      FldSymbol
+                      NilSymbol
+                    
+      nextFieldStg- name of a field or register depending on Symbol type:
+      
+                      Register- Depends on Register Type (Real or Duplicate which begins
+                                with an underscore):
+                                 
+                                  Real     - name of the leftmost field in the register
+                                  Duplicate- name of the register which defines all the
+                                             fields of the duplicate register.
+
+                      Field   - Name of the next field in the register that contains the
+                                field in the entry.
+
+The idea of the nextFieldStg component is that it can form a linked list of all the fields 
+in a register.  For example, the Apglyxd register has two fields:  Apg_Y16 and Apg_X16.  
+Furthermore the _Apglyx register is a duplicate of the Apglyxd register.  In the sketch 
+below, there are two entries, the name of the entity above the entry in the nextFieldStg:
+
+
+    +---------+   ,->+---------+   ,->+---------+
+    | Apglyxd |  /   | Apg_Y16 |  /   | Apg_X16 |
+    | Apg_Y16 +-'    | Apg_X16 +-'    |         |
+    |         |      |         |      |         |
+    | attrib. |      |         |      |         |
+    |         |      | attrib. |      | attrib. |
+    +---------+      |         |      |         |
+                     +---------+      +---------+
+                     
+The links are all strings containing the name of the next entry in the list.  The normal 
+hashing is performed to find the next entry in the list.
+
+The "_Apglyx" register is a duplicate of "Apglyxd" so its linked list begins with the 
+register that is its duplicate:
+
+    +---------+
+    | _Apglyx |
+    | Apglyxd +--> see above list for the remaining items on the list for this register
+    |         |
+    | attrib. |
+    |         |
+    +---------+
+    
+
+Register Attributes
+
+In addition to the components described above the register entry in the symbol table 
+contains the following attributes of the register:
+
+    1.  address       --  address of the register on the tester bus that addresses all 
+                          registers.
+                          
+    2.  noDataFields  --  The number of data fields in the register not including write 
+                          protect bits, if any.
+
+    3.  regFormat     --  The class of register distinguished by distance between registers 
+                          measured on the pin axis.  The following names depict the 
+                          registers format class:
+                          
+                            Format_0    -- Addresses all pins
+                            Format_1    -- Addresses registers separated by one pin
+                            Format_2    -- Addresses registers separated by two pins
+                            Format_4    -- Addresses registers separated by four pins
+                            Format_8    -- Addresses registers separated by eight pins
+                            Format_16   -- Addresses registers separated by sixteen pins
+                            Format_32   -- Addresses registers separated by thirty two pins
+                            Format_64   -- Addresses registers separated by sixty four pins
+                            Format_128  -- Addresses registers separated by 128 pins
+                            Format_256  -- Addresses registers separated by 256 pins
+                            Format_512  -- Addresses registers separated by 512 pins
+                            Format_1024 -- Addresses registers separated by 1024 pins
+                            Format_2048 -- Addresses registers separated by 2048 pins
+
+    4.  allPinWrite   --  When true register will respond to "All Pin Write" command/field 
+                          of CBALL.
+
+    5.  autoIncrment  --  When true register will respond to "Auto Increment" command/field 
+                          of CBALL.
+                          
+    6.  increment     --  When non-zero, the value is the minimum size increment of the 
+                          address register for this memory data register.
+
+    7.  noAddressFld  --  A simple list[1] of registers that may act as addresses of a
+        addressFld[5]     memory for which the current register is the data register.  The 
+                          first entry (at index 0 in the array) in a non-zero length simple 
+                          list is the "principal" address register.  If the length of the 
+                          simple list is zero, then the current register is NOT a data 
+                          register.
+
+    8.  noAltDataReg  --  A simple list[1] of registers that are alternative registers
+        altDataReg[5]     associated with the current register.
+
+
+Field Attributes
+
+Field names are not unique.  The hash table is designed to support non unique names, either 
+by accepting a register name as a qualifier during a search or by returning the all entries 
+that match the search target name.
+
+    1.  regStg        --  Name of register in which the current field is found.
+    
+    2.  wrtAttr       --  A representation of the hardware implementation of reading and/or
+                          writing to the register.  There are three cases:
+                          
+                            ReadWrite - Field may be written or read.
+                            ReadOnly  - Field may only be read.
+                            WriteOnly - Field may only be written.
+
+    3.  left          --  Numerical value of the left most bit (i.e. most significant) in 
+                          the field, where 31 is the left most bit in a register.
+
+    4.  right         --  Numerical value of the right most bit (i.e. least significant) in 
+                          the field, where 0 is the right most bit in a register.
+
+    5.  writeProtected--  A 32 bit word in which at most one bit is set.  The bit, if set, 
+                          is in the correct position to set the write protect bit for the 
+                          field.  Note, the bit, if set, may also be a protect bit for other 
+                          fields in the word, see discussion above.  If the value is zero 
+                          then there is no write protect bit for the field.
+
+    6.  protectMask   --  A 32 bit word with a set of contiguous set bits.  The set of 
+                          contiguous bits defines the set of fields for which the write 
+                          protect bit applies.
+
+    7.  noScales      --  A simple list[1] of scale tuples.  A scale tuple is made up of a
+        scale[3]          character and a double precision value.  The character determines 
+                          what the double precision value represents.  The double precision 
+                          value is the value of the least significant bit of the field.
+
+
+Symbol Table Entry
+
+Above it was suggested that there are two different kinds of symbol table entries.  That 
+turns out to be not easy to implement in the type of hash table that has been constructed.  
+The hash table, to review, is an array of nodes, where each node is the same size.  Thus 
+creating two different structures and storing them in the same table would have caused some 
+technical dificulties.
+
+There is one symbol table entry class.  Three components are common to both registers and 
+fields as discussed above.  The register attributes and field attributes are specific to 
+each type of symbol and share the same space by making the components of a union in the 
+symbol table entry.  The size of the symbol table entry is then automatically determined at 
+compile time by the size of the largest list of attributes. Thus we need not concern 
+ourselves with the specifics of the size of the node.
+
+
+RDBU Database for the dr Symbol Table
+
+Many of the fields are derived from information already contained in the RDBU database as 
+defined for enVision.  However, a few of the fields required additional entries in the RDBU 
+database to be invented and the data supplied to the RDBU database.  The following keywords 
+have been added to RDBU database to facilitate the description of fields and registers for 
+dr:
+
+    MEMORY: LGPTR:LGPTR _LGPTR16:LGPTR  --  declares the register to be a data register of a 
+                                            memory naming the principal and other address 
+                                            registers.
+ 
+    ALTDATAREG: _APGLYX                 --  Names an alternate register which is associated 
+                                            with the current register.
+     
+    AUTOINCREMENT: 1                    --  Declares the register to be "auto incrementable 
+                                            and the size of the increment.
+ 
+    INCREMENT: 4                        --  Specifies the size of minimum increment of the 
+                                            address register for the current memory data 
+                                            register.
+
+It is probably the responsibility of the Diagnostic Group to maintain these fields as 
+registers and fields are added to the RDBU.
+
+
+
+
+
+
+
+
+
+
+Footnotes
+
+[1] A "simple list" is a list of similar entities which are represented by two entities:  an 
+array that contains the data and a count that specifies the number of data items that are 
+present in the array.  The datum are always stored in the array beginning at zero and ending 
+at the number of data items less one.  The size of the array is not a factor in identifying 
+the entities represented by the simple list.  In fact the array entries beyond the end of 
+the end of the list (see above) are never initialized -- beware!

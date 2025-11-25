@@ -1,0 +1,1179 @@
+
+
+|                                                                                                                                                                |
+|                                                                                                                                                                |
+|Design and Implementation Specification For                                                                                                                     |
+|Cardinal and Future FPGAs:                                                                                                                                      |
+|UDC Vector Module                                                                                                                                               |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|          |               |                                                                                                |              |                      |
+|0.5       |               |Updated initial reset values of switch registers                                                |X. Wang       |07/30/2020            |
+|0.4       |               |Updated REV_RESET, Switch and UFM registers                                                     |X. Wang       |07/22/2020            |
+|0.3       |               |Updated Documentation                                                                           |E Contee      |5/11/2020             |
+|0.2       |               |UpdatedDigipot pointer functionality to include individual fields                               |E Contee      |4/30/2020             |
+|0.1       |               |Updated with approved pin out and information with the Altera Max 10                            |E Contee      |4/29/2020             |
+|0.0       |               |Changed Register Map and Pins for Up Down Converter Prototype Design                            |E.Contee      |8/21/2019             |
+|REV       |ECN            |DESCRIPTION OF CHANGE                                                                           |APPR          |DATE                  |
+|THIS DRAWING CONTAINS PROPRIETARY INFORMATION AND IS NOT TO BE|                      |Xcerra Corp (LTXC)                                                        |
+|RELEASED TO OTHER PARTIES OR REPRODUCED WITHOUT WRITTEN       |                      |Norwood MA.                                                               |
+|PERMISSION OF LTX                                             |                      |                                                                          |
+|DRAWN                             |DATE                       |TITLE.                                                                                           |
+|CHECKED                           |DATE                       |Design Specification for                                                                         |
+|ENGINEER    Eric Contee II        |DATE   August 22, 2019     |Cardinal and Future FPGAs: Vector Module                                                         |
+|MFGING                            |DATE                       |DRAWING NO.                                            |SHEET              OF    |REV            |
+|REL. AT REV.                      |DATE                       |Last modified: 8/3/2020                                |1    24                  |0.5            |
+
+
+                                                                Table of Contents
+
+1     Reference Documents    3
+
+
+2     Scope 3
+
+
+3     FPGA/FPGA Selection Criteria      3
+
+
+4     Register Definitions   4
+
+4.1   Pin to Register Table  4
+4.2   Register Summary 7
+4.2.1 Port/Dist FPGA Physical Address Space (5-bit Address)   7
+4.3   Register Map 0x00-0x0B - 5 Bit Address/16 Bit Data 8
+4.4   Register Map 0x10-0x1E - 5 Bit Address/16 Bit Data 13
+
+5     PLD PORT   19
+
+5.1   Package    19
+
+6     System Block Diagram   20
+
+
+7     FPGA to FPGA Interface 21
+
+
+8     Power up   22
+
+8.1   FPGA (MAX10)     22
+8.1.1 FPGA Power On Procedure     22
+8.1.2 FPGA State of IOs during power up 22
+8.1.3 FPGA Power (VCC) ramp and dip-free requirements    23
+8.1.4 FPGA Power usage 23
+8.1.5 FPGA Decoupling Guideline   23
+8.1.6 Peripheral AD5243/AD5248 (Digital Potentiometer)   23
+8.1.7 Peripheral AD7949 (ADC)     24
+8.1.8 Peripheral PE43703 (RF Digital Attenuator)   24
+8.1.9 Peripheral PE42552 (Switch) 24
+8.2   JTAG Pins  24
+
+9     Design Files     26
+
+9.1   Directory Structure    26
+9.2   To synthesize TH3 FPGA 26
+9.3   To synthesize Port/Dist FPGA      26
+9.4   To run system simulation    26
+
+10    Use Models 27
+
+10.1  Time Completion Latency Requirements (Modules)     27
+10.1.1      User Flash Memory Control Register (reg 0x02)     27
+10.1.2      Power Enables (reg 0x08)    27
+10.1.3      A/D Converter Registers (reg 0x09, 0x0A)     27
+10.1.4      Switches (multiple registers)    27
+10.1.5      Digital Potentiometers (reg 0x18, 0x19)      27
+10.1.6      EEPROM Registers (0x0x01F)  27
+10.2  Example Software Driver Routines  27
+
+                                                                  List of Tables
+Table 1: Data Register Summary    8
+Table 2: X-Series/BigSpace Data Register Common Registers     8
+Table 3: X-Series/BigSpace Data Register Port Only Registers  13
+Table 4 - MAXII Power rise time requirements 23
+
+                                                                 List of Figures
+
+Figure 1- FPGA Port : TQFP Package Outline, 144 Pin      19
+Figure 2 - Max2 High IO on power-up     22
+Figure 3 - Max2 Low IO on power-up      23
+Figure 4 - AD5243/AD5248 Maximum Terminal Voltages Set by VDD and GND     24
+
+
+
+Reference Documents
+
+
+   Max 10 Data Sheet
+   https://www.intel.com/content/dam/www/programmable/us/en/pdfs/literature/hb/max-10/m10_datasheet.pdf
+   RF32 Functional Specifiaction
+   Document Number: 866-???-00    Revision 0.X
+
+
+   Source Synchronous StepBus Adapter II (SSBA)
+   Document Number: 924-0033-00  Revision 0.7
+
+   Source Synchronous StepBus Interface Functional Specification
+   Document Number: 924H0035-00   Revision 0.2
+   SSBA: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/SSBA_FS.doc
+   SSBI: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/SSBI_FS.pdf
+   SBC: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/sb3_sbc_reg_map.docx
+   SBC Schem: http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_designs/SBC_SCHEM.pdf
+
+Scope
+
+This document covers the UDC Module FPGA functionality.
+
+Functional Specifications
+
+
+1 Module Block Diagram
+
+
+2 RF MSB interface
+
+
+FPGA to FPGA Interface
+The FPGA to FPGA interface is a 5 bit interface consisting of the following nets:
+|Name                        |Description                                                                                                                |
+|Write_clk                   |Gated clock that is used for the data in the interface and to allow for the FPGA to propagate any write to a peripheral    |
+|                            |device to completion.                                                                                                      |
+|Read_clk                    |Gated clock that is used for the data in the interface and to allow for the FPGA to propagate any read to a peripheral     |
+|                            |device to completion.                                                                                                      |
+|reset_n                     |Soft reset of communication logic inside the FPGA and any other needed logic in FPGA.                                      |
+|Data1(fpga_dat)             |Bi-directional Data bit 1 between fpga and the FPGA                                                                        |
+|Data0(FPGA_dat)             |Bi-directional Data bit 0 between fpga and the FPGA                                                                        |
+
+See Module Support Board Specification for detailed information
+
+3 UDC MSB Interface
+
+     The UDC MSB interface is a simple master (MSB)- slave (UDC) interface where commands are sent over an SPI interface which interprets MSB
+     outputs as UDC local bus inputs.
+
+
+4 ADC Interface
+
+     An I2C interface which takes UDC register inputs from registers 0x9 and 0xa. The interface clocks the software provided parameters into the
+     ADC following the appropriate timing constraints provided in the Peripheral AD7949 data sheet.
+
+5 Digital Potentiometer (Digipot)  Interface
+
+     An I2C interface which takes UDC register inputs, from register 0x12, and clocks them into the Digipot following the appropriate timing
+     constraints provided in the device data sheet.
+
+
+
+     6 DSA Interface
+
+     This I2C interface takes the input data from the ATTEN register and clocks data into the attenuators based on the part specified in the
+     register.
+
+
+7 Photomos Switch Interface
+
+     This is a simple interface which provide direct register control of switches related to specific operations. The registers are organized to
+     match the topology layout. Switch Registers A-D are for channel control. Switch Registers E and F are for vector control. Thus, Switch G is
+     for measure and resource switches.
+
+
+8 User Flash Memory
+
+     The below document is the functional specification for the programmable user flash memory in the Max10 chip. In this application the memory
+     is in parallel mode, and limited addressing is provided in the current accessing.
+     https://www.intel.com/content/dam/www/programmable/us/en/pdfs/literature/hb/max-10/ug_m10_ufm.pdf
+
+
+Register Definitions
+
+Registers in the module are confined to 0-31 address space. Standard registers with fixed addresses for all module types are included. The
+limited address space means that some registers contain pointers to multiple instances of a function. These include:
+    . ATTEN with up to 16 sub resources
+    . DIGIPOT with 8 sub resources and 2 channels per instance
+
+
+1 Register Map 0x00-0x0B - 5 Bit Address/16 Bit Data
+
+<Fpga name=RF>
+<Module name=PD, prefix=RFC, kind=bigSpace>
+Any read from the Port/Dist FPGA will require 1 additional consecutive read (3 total) than the MSB. The data from the first 2 reads should be
+ignored.  The read data will be present on the third read cycle.
+
+                                            Table 1: X-Series/BigSpace Data Register Common Registers
+
+|Address       |Name                     |Function                                                       |Do Not Test       |Alt FPGA Name              |
+|0x00          |TEST                     |Port FPGA Test Register                                        |                  |                           |
+|0x01          |REV_RESET                |Port FPGA Revision and Reset Register                          |Skip              |                           |
+|0x02          |UFM_SETUP                |Port FPGA UFM (Flash Memory) Setup Register                    |Skip              |                           |
+|0x03          |UFM_WDAT                 |Port FPGA UFM (Flash Memory) Write Data Register               |Skip              |                           |
+|0x04          |UFM_RDAT                 |Port FPGA UFM (Flash Memory) Read Data Register                |Skip              |                           |
+|0x05          |ATTEN                    |Port FPGA Attenuator  Register                                 |Skip              |                           |
+|0x06          |PWR_ENA_1                |Port FPGA Power Enable pins                                    |Skip              |                           |
+|0x07          |PWR_ENA_2                |Port FPGA Power Enable pins                                    |Skip              |                           |
+|0x08          |PWR_ENA_3                |Port FPGA Power Enable pins                                    |Skip              |                           |
+|0x09          |ADC_CONF                 |Port FPGA ADC A Configuration Register                         |Skip              |                           |
+|0xa           |ADC_DAT                  |Port FPGA ADC A Read Data Register                             |Skip              |                           |
+|0x0b          |SWITCH_A                 |Port FPGA Switch A control                                     |Skip              |                           |
+|0x0c          |SWITCH_B                 |Port FPGA Switch B control                                     |Skip              |                           |
+|0x0d          |SWITCH_C                 |Port FPGA Switch C control                                     |Skip              |                           |
+|0x0e          |SWITCH_D                 |Port FPGA Switch D control                                     |Skip              |                           |
+|0x0f          |SWITCH_E                 |Port FPGA Switch E control                                     |Skip              |                           |
+|0x10          |SWITCH_F                 |Port  FPGA Switch F control                                    |Skip              |                           |
+|0x11          |SWITCH_G                 |Port  FPGA Switch G control                                    |Skip              |                           |
+|0x12          |DIGIPOT                  |Port FPGA Digital Potentiometer Register                       |Skip              |                           |
+|0x13          |ANA_MUX                  |Port FPGA Analog Mux pins                                      |Skip              |                           |
+|0x14          |UFM_EXTA                 |Port FPGA UFM address                                          |Skip              |                           |
+|0x1f          |INVENTORY                |!-Internal Use Only-! Port/Dist Inventory EEPROM Register      |Skip              |                           |
+
+
+<Register size=16>
+
+TEST
+This register resides in the Port Module FPGA.  (0x00)
+Minimum MSB Gated clocks required for a write to this register: 70
+Generic 16-bit test register for any read/write accesses
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |TEST: Generic 16-bit test register for any read/write accesses                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+REV_RESET
+This register resides in the Port Module FPGA.  (0x01)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |W         |0                 |RESET: 1: If write 1, Hard Reset of entire FPGA will occur (self clearing)                      |
+|[14]            |WE        |0                 |UFMCLK_WE:                                                                                      |
+|[13]            |RW        |0                 |UFMCLK:  0=UFM Clock OFF, 1=UFM Clock ON                                                        |
+|[12]            |R         |                  |RESERVED                                                                                        |
+|[11:8]          |R         |0xA               |MODREV: 1=Raven Port or Dist or RF32 Port module                                                |
+|                |          |                  |0 - RF32 Dist Mux                                                                               |
+|                |          |                  |1 - RF32 Port Module                                                                            |
+|                |          |                  |2 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |3 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |4 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |5 - RSVD (Nighhawk)                                                                             |
+|                |          |                  |6 - Raven Dist Mux                                                                              |
+|                |          |                  |7 - Raven Port Module                                                                           |
+|                |          |                  |8 - Cardinal Dist Mux                                                                           |
+|                |          |                  |9 - Cardinal Port Module                                                                        |
+|                |          |                  |A - UDC Vector Module                                                                           |
+|                |          |                  |B-F - TBD                                                                                       |
+|[7:0]           |R         |0                 |REV: Revision of the FPGA                                                                       |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_SETUP
+This register resides in the Port Module FPGA.  (0x02)
+Minimum MSB Gated clocks required for a write to this register: 70
+The flash memory is a write once, read many times, erase a couple thousand times memory.  Once a location is written, if there is a need to
+write to the same location again, the entire memory must be erased prior to re-writing that same location.  There are 512, 16-bit locations of
+data available for storage.
+
+When writing to this register, the reading (bit13) writing (bit12) and erasing (bit11) must be done individually or harm may occur to the Flash
+memory.  The busy indicator (bit15) notifies the controller when it is safe to issue a new command. (Another read, write, or erase).  Issuing a
+new command prior to busy being removed could harm the device. (Erase takes approximately 500mS, write approximately 100uS)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |BUSY: 1: UFM is busy, no new commands allowed                                                   |
+|[14]            |R         |0                 |DV: 1: After issuing a read, bit will be set when data is valid                                 |
+|[13]            |W         |0                 |RD_REQ:                                                                                         |
+|                |          |                  |1: Request to Read from UFM (after bit[14] becomes set by FPGA, data will be available in       |
+|                |          |                  |register 0x046) (self clearing)                                                                 |
+|[12]            |W         |0                 |WR_REQ:                                                                                         |
+|                |          |                  |1: Request to Write to UFM (needs data to be already written in register 0x045, up to 305uS to  |
+|                |          |                  |complete) (self clearing). Note writing to the same address again without a erase before the    |
+|                |          |                  |second write will be ignored.                                                                   |
+|[11]            |W         |0                 |ER_REQ:                                                                                         |
+|                |          |                  |1: Request to Erase entire User space in UFM (up to 350mS to complete) (self clearing). The     |
+|                |          |                  |Flash memory is partitioned into 2 sectors.  Erasing both sectors is required to fully erase the|
+|                |          |                  |flash.  ADDR_ER (bit 9) selects the sector of memory to erase                                   |
+|[10]            |WE        |                  |ADDR_WE: [9:0]                                                                                  |
+|[9]             |RW        |0                 |ADDR_ER: The sector to erase. 0: sector 1; 1: sector 2                                          |
+|[8:0]           |RW        |0                 |ADDR: The lower 9-bit ufm_address[8:0] to read or write the UFM                                 |
+|                |          |                  |See UFM_EXTA for full access of all 15bit ufm_address.                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_WDAT
+This register resides in the Port Module FPGA.  (0x03)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |D: Data to Write to UFM during a write cycle                                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_RDAT
+This register resides in the Port Module FPGA. (0x04)
+Minimum MSB Gated clocks required for a write to this register: Not Applicable (N/A)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Data returned from a UFM Read cycle (Not valid until Data valid bit set in register 0x002)   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+ATTEN
+This register resides in the Port Module FPGA.  (0x05)
+Minimum MSB Gated clocks required for a write to this register: 70
+A write to this register will update Attenuator(s). A read will read back data mirrored in the FPGA of what was last written to the
+attenuator(s). Any or all fields can be written in a signal transaction. If all fields are written at the same time the new values of ATEN_DAT
+and ATEN_SEL fields are used. The O_DSA_x_LE signal is pulsed after the data settling time.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |R         |0                 |RESERVED                                                                                        |
+|[13]            |RW        |0                 |LE:                                                                                             |
+|                |          |                  |Attenuator O_DSA_X_LE will be written                                                           |
+|                |          |                  |Where X is determined by ATTEN_SEL field                                                        |
+|                |          |                  |Write to 1 to create LE signal, bit is automatically cleared to 0                               |
+|[12]            |WE        |0                 |SEL_WE:                                                                                         |
+|[11:8]          |RW        |0                 |SEL:                                                                                            |
+|                |          |                  |Select 1 of 16 items to access.                                                                 |
+|                |          |                  |Only values 1 through 8 are valid, connected to output pins                                     |
+|[7]             |WE        |0                 |DAT_WE:                                                                                         |
+|[6:0]           |RW        |0                 |DAT: Data for Attenuator(s) (DSA_DAT)                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+PWR_ENA_1
+This register resides in the Port Module FPGA. (0x06)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:10]         |R         |0                 |RESERVED                                                                                        |
+|[9]             |WE        |0                 |PWR15_WE:                                                                                       |
+|[8]             |RW        |0                 |PWR15:                                                                                          |
+|[7]             |WE        |0                 |PWR14_WE:                                                                                       |
+|[6]             |RW        |0                 |PWR14:                                                                                          |
+|[5]             |WE        |0                 |PWR13_WE:                                                                                       |
+|[4]             |RW        |0                 |PWR13:                                                                                          |
+|[3]             |WE        |0                 |PWR12_WE:                                                                                       |
+|[2]             |RW        |0                 |PWR12:                                                                                          |
+|[1]             |WE        |0                 |PWR11_WE:                                                                                       |
+|[0]             |RW        |0                 |PWR11:                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+PWR_ENA_2
+This register resides in the Port Module FPGA. (0x07)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |WE        |0                 |PWR10_WE:                                                                                       |
+|[14]            |RW        |0                 |PWR10:                                                                                          |
+|[13]            |WE        |0                 |PWR9_WE:                                                                                        |
+|[12]            |RW        |0                 |PWR9:                                                                                           |
+|[11]            |WE        |0                 |PWR8_WE:                                                                                        |
+|[10]            |RW        |0                 |PWR8:                                                                                           |
+|[9]             |WE        |0                 |PWR7_WE:                                                                                        |
+|[8]             |RW        |0                 |PWR7:                                                                                           |
+|[7]             |WE        |0                 |PWR6_WE:                                                                                        |
+|[6]             |RW        |0                 |PWR6:                                                                                           |
+|[5]             |WE        |0                 |PWR5_WE:                                                                                        |
+|[4]             |RW        |0                 |PWR5:                                                                                           |
+|[3]             |WE        |0                 |PWR4_WE:                                                                                        |
+|[2]             |RW        |0                 |PWR4:                                                                                           |
+|[1]             |WE        |0                 |PWR3_WE:                                                                                        |
+|[0]             |RW        |0                 |PWR3:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+PWR_ENA_3
+This register resides in the Port Module FPGA. (0x08)
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:4]          |          |                  |Reserved                                                                                        |
+|[3]             |WE        |0                 |PWR2_WE:                                                                                        |
+|[2]             |RW        |0                 |PWR2:                                                                                           |
+|[1]             |WE        |0                 |PWR1_WE:                                                                                        |
+|[0]             |RW        |0                 |PWR1:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+ADC_CONF
+This register resides in the Port Module FPGA.  (0x0a)
+Minimum MSB Gated clocks required for a write to this register: 1000
+
+A write to this register will:
+1) Initiate a Convert for read data (Data is not stored in the ADC_DAT)
+2) Update the ADC configuration with the contents of this register.
+A read of this register is the mirror contents of the AD7949 stored in the RF32PD.
+If bit 13 is written to a 0, the actual ADC7949 configuration register will not be updated until bit 13 is written to a 1 again.  The contents
+in this register will update, though.
+
+A write to this register automatically writes to the ADC twice by the firmware.  (Four times if this was the first write after an initial power
+  up)ls
+
+Back to back writes are not allowed to this register without up to 30uS between write commands.  If the time has not elapsed, the second write
+  may not occur. (No damage to the interface or ADC)
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |R         |                  |RESERVED                                                                                        |
+|[13]            |RW        |0                 |CONFIG_UPDATE:                                                                                  |
+|                |          |                  |0 = keep current configuration settings.                                                        |
+|                |          |                  |1 = overwrite contents of register. (Suggested)                                                 |
+|[12:10]         |RW        |0                 |CHAN_CONFIG:                                                                                    |
+|                |          |                  |0/1 = Bipolar Diff Pairs (data in 2's compl)                                                    |
+|                |          |                  |2 = Bipolar, Inx reference to COM =Vref/2 (data in 2's compl)                                   |
+|                |          |                  |3 = Temperature Sensor                                                                          |
+|                |          |                  |4/5 = Unipolar diff pairs (data in binary)                                                      |
+|                |          |                  |6 = Unipolar, Inx referenced to COM=GND (data in binary)                                        |
+|                |          |                  |7 = Unipolar, Inx ref to GND (data in binary) (Suggested)                                       |
+|[9:7]           |RW        |0                 |CHAN_SEL:                                                                                       |
+|                |          |                  |Input channel selection in binary fashion.                                                      |
+|                |          |                  |0=IN0, 1=IN1 .... 6=IN6, 7=IN7                                                                  |
+|[6]             |RW        |0                 |BANDWIDTH:                                                                                      |
+|                |          |                  |0 = 1/4 of BW, uses an additional series resistor to further bandwidth limit the noise. Maximum |
+|                |          |                  |throughput must also be reduced to 1/4.                                                         |
+|                |          |                  |1 = full BW. (Suggested)                                                                        |
+|[5:3]           |RW        |0                 |REF_BUF_SEL:                                                                                    |
+|                |          |                  |Selection of internal, external, external buffered, and enabling of the on-chip temperature     |
+|                |          |                  |sensor.                                                                                         |
+|                |          |                  |0-internal ref = 2.5V                                                                           |
+|                |          |                  |1-internal ref = 4.096V (Suggested)                                                             |
+|[2:1]           |RW        |0                 |SEQUENCER:                                                                                      |
+|                |          |                  |Allows for scanning channels in an IN0 to IN 7:0 fashion.                                       |
+|                |          |                  |0 = disable (Suggested)                                                                         |
+|[0]             |RW        |0                 |READ_CONFIG:                                                                                    |
+|                |          |                  |0 = (NOT CURRENTLY SUPPORTED) read back current configuration at end of data.                   |
+|                |          |                  |1 = do not read back contents of configuration. (Suggested)                                     |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+ADC_DAT
+This register resides in the Port Module FPGA. (0x12)
+Minimum MSB Gated clocks required for a write to this register: 1000
+
+A write to this register will request a sample from the ADC_A then if bit 13 of RF32PD_ADCCONFA is 1, the update to the ADC will occur.
+
+When reading from this register, the data is only valid if bits 15 + 14 are at a logic high state.
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |SOFTINIT:                                                                                       |
+|                |          |                  |1: Software Initialization complete                                                             |
+|                |          |                  |0: need to write to register 0x09 then 0x0A for a proper initialization.                        |
+|[14]            |R         |0                 |DATVAL:                                                                                         |
+|                |          |                  |1 : Data is valid for current sample if bit 15 is set as well                                   |
+|                |          |                  |0: Data is not yet valid for current sample                                                     |
+|[13:0]          |R         |0                 |DATA: ADC Data returned when DATVAL and SOFTINIT is asserted                                    |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+INVENTORY
+
+!!!!! FOR LTXC INTERNAL USE - DEBUG ONLY !!!!!
+
+Minimum MSB Gated clocks required for a write to this register: 70 (0x1F)
+Writes to this register should be made only from the MSB FPGA generated via writes to registers 0x10-0x17 in the MSB register map.
+Direct writes or reads to/from this register are for debug use only by LTXC.
+
+!!!!! FOR LTXC INTERNAL USE - DEBUG ONLY !!!!!
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:2]          |R         |                  |RESERVED                                                                                        |
+|[1]             |R         |0                 |EEPROM_SCL: Serial clock to Inventory EEPROM - LTXC Internal use                                |
+|[0]             |R         |0                 |EEROM_SDA: Serial Data to Inventory EEPROM - LTXC Internal use                                  |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+SWITCH_A
+This register resides in the Port/Dist Module FPGA.  (0x0b)
+Channel 1 Primary switches.
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field     |R/W       |RESET            |DESCRIPTION                                                                  |
+|[15:12]       |R         |0                |Reserved                                                                     |
+|[11]          |WE        |0                |SW31_WE: [10:9]                                                              |
+|[10]          |RW        |0                |SW31B:                                                                       |
+|[9]           |RW        |1                |SW31A:                                                                       |
+|[8]           |WE        |0                |SW3_WE: [7:6]                                                                |
+|[7]           |RW        |0                |SW3B:                                                                        |
+|[6]           |RW        |1                |SW3A:                                                                        |
+|[5]           |WE        |0                |SW2_WE: [4:3]                                                                |
+|[4]           |RW        |0                |SW2B:                                                                        |
+|[3]           |RW        |1                |SW2A:                                                                        |
+|[2]           |WE        |0                |SW1_WE: [1:0]                                                                |
+|[1]           |RW        |1                |SW1B:                                                                        |
+|[0]           |RW        |0                |SW1A:                                                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+SWITCH_B
+This register resides in the Port/Dist Module FPGA.  (0x0c)
+Channel 2 Primary switches.
+Minimum MSB Gated clocks required for a write to this register: 70
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:12]         |          |                  |Reserved                                                                                        |
+|[11]            |WE        |0                 |SW32_WE: [10:9]                                                                                 |
+|[10]            |RW        |1                 |SW32B:                                                                                          |
+|[9]             |RW        |0                 |SW32A:                                                                                          |
+|[8]             |WE        |0                 |SW7_WE: [7:6]                                                                                   |
+|[7]             |RW        |0                 |SW7B:                                                                                           |
+|[6]             |RW        |1                 |SW7A:                                                                                           |
+|[5]             |WE        |0                 |SW6_WE: [4:3]                                                                                   |
+|[4]             |RW        |1                 |SW6B:                                                                                           |
+|[3]             |RW        |0                 |SW6A:                                                                                           |
+|[2]             |WE        |0                 |SW5_WE: [1:0]                                                                                   |
+|[1]             |RW        |0                 |SW5B:                                                                                           |
+|[0]             |RW        |1                 |SW5A:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+SWITCH_C
+This register resides in the Port/Dist Module FPGA.  (0x0d)
+Channel 3 Primary switches.
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:12]         |          |                  |Reserved                                                                                        |
+|[11]            |WE        |0                 |SW33_WE: [10:9]                                                                                 |
+|[10]            |RW        |0                 |SW33B:                                                                                          |
+|[9]             |RW        |1                 |SW33A:                                                                                          |
+|[8]             |WE        |0                 |SW11_WE:[7:6]                                                                                   |
+|[7]             |RW        |0                 |SW11B:                                                                                          |
+|[6]             |RW        |1                 |SW11A:                                                                                          |
+|[5]             |WE        |0                 |SW10_WE:[4:3]                                                                                   |
+|[4]             |RW        |0                 |SW10B:                                                                                          |
+|[3]             |RW        |1                 |SW10A:                                                                                          |
+|[2]             |WE        |0                 |SW9_WE:[1:0]                                                                                    |
+|[1]             |RW        |1                 |SW9B:                                                                                           |
+|[0]             |RW        |0                 |SW9A:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+SWITCH_D
+This register resides in the Port/Dist Module FPGA.  (0x0e)
+Channel 4 Primary switches.
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:12]         |          |                  |reserved                                                                                        |
+|[11]            |WE        |0                 |SW34_WE:[10:9]                                                                                  |
+|[10]            |RW        |1                 |SW34B:                                                                                          |
+|[9]             |RW        |0                 |SW34A:                                                                                          |
+|[8]             |WE        |0                 |SW15_WE:[7:6]                                                                                   |
+|[7]             |RW        |0                 |SW15B:                                                                                          |
+|[6]             |RW        |1                 |SW15A:                                                                                          |
+|[5]             |WE        |0                 |SW14_WE:[4:3]                                                                                   |
+|[4]             |RW        |1                 |SW14B:                                                                                          |
+|[3]             |RW        |0                 |SW14A:                                                                                          |
+|[2]             |WE        |0                 |SW13_WE:[1:0]                                                                                   |
+|[1]             |RW        |0                 |SW13B:                                                                                          |
+|[0]             |RW        |1                 |SW13A:                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+SWITCH_E
+This register resides in the Port/Dist Module FPGA.  (0xf)
+Channel 1 and 2 relay control
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |          |                  |reserved                                                                                        |
+|[13]            |WE        |0                 |CHAN2_WE: enables the relays located on channel 2 [12:7]                                        |
+|[12]            |RW        |0                 |SW26B:                                                                                          |
+|[11]            |RW        |1                 |SW26A:                                                                                          |
+|[10]            |RW        |1                 |SW25B:                                                                                          |
+|[9]             |RW        |0                 |SW25A:                                                                                          |
+|[8]             |RW        |1                 |SW8B:                                                                                           |
+|[7]             |RW        |0                 |SW8A:                                                                                           |
+|[6]             |WE        |0                 |CHAN1_WE : enables the relays located on channel 1[5:0]                                         |
+|[5]             |RW        |1                 |SW24B:                                                                                          |
+|[4]             |RW        |0                 |SW24A:                                                                                          |
+|[3]             |RW        |0                 |SW23B:                                                                                          |
+|[2]             |RW        |1                 |SW23A:                                                                                          |
+|[1]             |RW        |0                 |SW4B:                                                                                           |
+|[0]             |RW        |1                 |SW4A:                                                                                           |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+SWITCH_F
+This register resides in the Port/Dist Module FPGA. (0x10)
+Channel 3 and 4 relay control
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |          |                  |reserved                                                                                        |
+|[13]            |WE        |0                 |CHAN4_WE: enables the relays located on channel 4 [12:7]                                        |
+|[12]            |RW        |0                 |SW30B:                                                                                          |
+|[11]            |RW        |1                 |SW30A:                                                                                          |
+|[10]            |RW        |1                 |SW29B:                                                                                          |
+|[9]             |RW        |0                 |SW29A:                                                                                          |
+|[8]             |RW        |1                 |SW16B:                                                                                          |
+|[7]             |RW        |0                 |SW16A:                                                                                          |
+|[6]             |WE        |0                 |CHAN3_WE : enables the relays located on channel 3 [5:0]                                        |
+|[5]             |RW        |1                 |SW28B:                                                                                          |
+|[4]             |RW        |0                 |SW28A:                                                                                          |
+|[3]             |RW        |0                 |SW27B:                                                                                          |
+|[2]             |RW        |1                 |SW27A:                                                                                          |
+|[1]             |RW        |0                 |SW12B:                                                                                          |
+|[0]             |RW        |1                 |SW12A:                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+SWITCH_G
+This register resides in the Port/Dist Module FPGA.  (0x11)
+Measure and Resource Control Switches
+Minimum MSB Gated clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |          |                  |reserved                                                                                        |
+|[13]            |WE        |0                 |MEASMUX_WE:  [12:7]                                                                             |
+|[12]            |RW        |0                 |SW22B:                                                                                          |
+|[11]            |RW        |1                 |SW22A:                                                                                          |
+|[10]            |RW        |1                 |SW21B:                                                                                          |
+|[9]             |RW        |0                 |SW21A:                                                                                          |
+|[8]             |RW        |1                 |SW20B:                                                                                          |
+|[7]             |RW        |0                 |SW20A:                                                                                          |
+|[6]             |WE        |0                 |SRCMUX_WE :   [5:0]                                                                             |
+|[5]             |RW        |0                 |SW19B:                                                                                          |
+|[4]             |RW        |1                 |SW19A:                                                                                          |
+|[3]             |RW        |1                 |SW18B:                                                                                          |
+|[2]             |RW        |0                 |SW18A:                                                                                          |
+|[1]             |RW        |1                 |SW17B:                                                                                          |
+|[0]             |RW        |0                 |SW17A:                                                                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+DIGIPOT
+(0x12)
+A write to this register will update potentiometer 1 with the contents of this register. A read is the mirror contents stored in the FPGA.
+Minimum MSB Gated clocks required for a write to this register: 6500
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[14]            |WE        |                  |P_WE: for Digipot Pointer and Sub Address Select Bit [13:10]                                    |
+|[13:11]         |RW        |                  |DP_P: Pointer for accessing digipots 0-7                                                        |
+|[10]            |RW        |0                 |DP_RDACBIT: RDAC sub-address select bit                                                         |
+|                |          |                  |1 : Channel 2, 0 : Channel 1                                                                    |
+|[9]             |WE        |                  |DP_WE: Write enable for  [8:0], initiates load of data into digipots.                           |
+|[8]             |RW        |0                 |DP_SHUTDOWN:                                                                                    |
+|                |          |                  |1: Shutdown causes an open circuit at Terminal A while shorting the wiper to Terminal B. This   |
+|                |          |                  |operation yields almost 0 ohm in rheostat mode or 0 V in potentiometer mode. It does not change |
+|                |          |                  |the contents of the wiper register.                                                             |
+|[7:0]           |RW        |0                 |DP_SCALE: Data Byte to write to digital Potentiometer                                           |
+|                |          |                  |0xFF : Full Scale 0x80 : Mid Scale 0x00 : Zero Scale                                            |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+ANA_MUX
+This register resides in the Port/Dist Module FPGA.   (0x13)
+Only 1 Mux enable should be enabled at any point in time otherwise board contention will occur in rev0 of port module.  -- Minimum MSB Gated
+clocks required for a write to this register: 70
+
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |                  |RESERVED                                                                                        |
+|[14]            |WE        |0                 |ANAMUX_C_WE: write enable for bits [13:10]                                                      |
+|[13]            |RW        |1                 |ANAMUX_EN_C:                                                                                    |
+|                |          |                  |1: Disable Output                                                                               |
+|                |          |                  |0: Enable Output                                                                                |
+|[12:10]         |RW        |0                 |ANAMUX_A_C:                                                                                     |
+|                |          |                  |0: CH1 Select                                                                                   |
+|                |          |                  |1: CH2 Select                                                                                   |
+|                |          |                  |.....                                                                                           |
+|                |          |                  |7: CH8 Select                                                                                   |
+|[9]             |WE        |0                 |ANAMUX_B_WE: write enable for bits [8:5]                                                        |
+|[8]             |RW        |1                 |ANAMUX_EN_B:                                                                                    |
+|                |          |                  |1: Disable Ou0put                                                                               |
+|                |          |                  |0: Enable Output                                                                                |
+|[7:5]           |RW        |0                 |ANAMUX_A_B:                                                                                     |
+|                |          |                  |0: CH1 Select                                                                                   |
+|                |          |                  |1: CH2 Select                                                                                   |
+|                |          |                  |.....                                                                                           |
+|                |          |                  |7: CH8 Select                                                                                   |
+|[4]             |WE        |0                 |ANAMUX_A_WE: write enable for bits [3:0]                                                        |
+|[3]             |RW        |1                 |ANAMUX_EN_A:                                                                                    |
+|                |          |                  |1: Disable Ou0put                                                                               |
+|                |          |                  |0: Enable Output                                                                                |
+|[2:0]           |RW        |0                 |ANAMUX_A_A:                                                                                     |
+|                |          |                  |0: CH1 Select                                                                                   |
+|                |          |                  |1: CH2 Select                                                                                   |
+|                |          |                  |.....                                                                                           |
+|                |          |                  |7: CH8 Select                                                                                   |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+
+
+UFM_EXTA
+This register resides in the Port Module FPGA.  (0x14)
+Bits to allow addressing for the full range of ufm data
+<BitField>
+
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[6]             |WE        |0                 |ADDR_WE: write enable for bits [5:0]                                                            |
+|[5:0]           |RW        |0                 |ADDR: The top 6-bit ufm_address[14:9] to read or write the UFM. The top 6-bit address will be   |
+|                |          |                  |concatenated with the lower 9-bit address defined in ADDR field of UFM_SETUP register to make   |
+|                |          |                  |the full 15 bit ufm_address                                                                     |
+
+
+</BitField>
+
+</Register>
+</Module>
+</Fpga>
+
+
+Device Details
+
+
+1 FPGA/FPGA Selection Criteria
+
+UDC module has a small MAX10 fpga replacing what has traditionally been a MAX2 cpld device on previous modules.
+2 Altera MAX10  Package Information
+
+
+[pic]
+
+
+
+
+
+
+[pic]
+[pic]
+|To                                  |Direction    |Location     |I/O Bank     |VREF Group           |Fitter Location     |I/O Standard         |
+|B_dpot_scl[7]                       |Output       |PIN_C9       |8            |B8_N0                |PIN_C9              |3.3-V LVCMOS         |
+|B_dpot_scl[6]                       |Output       |PIN_V16      |4            |B4_N0                |PIN_V16             |3.3-V LVCMOS         |
+|B_dpot_scl[5]                       |Output       |PIN_D15      |6            |B6_N0                |PIN_D15             |3.3-V LVCMOS         |
+|B_dpot_scl[4]                       |Output       |PIN_G15      |6            |B6_N0                |PIN_G15             |3.3-V LVCMOS         |
+|B_dpot_scl[3]                       |Output       |PIN_G12      |6            |B6_N0                |PIN_G12             |3.3-V LVCMOS         |
+|B_dpot_scl[2]                       |Output       |PIN_D17      |6            |B6_N0                |PIN_D17             |3.3-V LVCMOS         |
+|B_dpot_scl[1]                       |Output       |PIN_U16      |4            |B4_N0                |PIN_U16             |3.3-V LVCMOS         |
+|B_dpot_scl[0]                       |Output       |PIN_E17      |6            |B6_N0                |PIN_E17             |3.3-V LVCMOS         |
+|B_dpot_sda[7]                       |Bidir        |PIN_P16      |5            |B5_N0                |PIN_P16             |3.3-V LVCMOS         |
+|B_dpot_sda[6]                       |Bidir        |PIN_P15      |5            |B5_N0                |PIN_P15             |3.3-V LVCMOS         |
+|B_dpot_sda[5]                       |Bidir        |PIN_N15      |5            |B5_N0                |PIN_N15             |3.3-V LVCMOS         |
+|B_dpot_sda[4]                       |Bidir        |PIN_T18      |5            |B5_N0                |PIN_T18             |3.3-V LVCMOS         |
+|B_dpot_sda[3]                       |Bidir        |PIN_U18      |5            |B5_N0                |PIN_U18             |3.3-V LVCMOS         |
+|B_dpot_sda[2]                       |Bidir        |PIN_P3       |2            |B2_N0                |PIN_P3              |3.3-V LVCMOS         |
+|B_dpot_sda[1]                       |Bidir        |PIN_L7       |2            |B2_N0                |PIN_L7              |3.3-V LVCMOS         |
+|B_dpot_sda[0]                       |Bidir        |PIN_P2       |2            |B2_N0                |PIN_P2              |3.3-V LVCMOS         |
+|I_adc_sdo                           |Input        |PIN_E14      |7            |B7_N0                |PIN_E14             |3.3-V LVCMOS         |
+|O_adc_cnv                           |Output       |PIN_T17      |5            |B5_N0                |PIN_T17             |3.3-V LVCMOS         |
+|O_adc_din                           |Output       |PIN_L12      |5            |B5_N0                |PIN_L12             |3.3-V LVCMOS         |
+|O_adc_sck                           |Output       |PIN_V15      |4            |B4_N0                |PIN_V15             |3.3-V LVCMOS         |
+|O_atten_dat[6]                      |Output       |PIN_R1       |2            |B2_N0                |PIN_R1              |3.3-V LVCMOS         |
+|O_atten_dat[5]                      |Output       |PIN_V8       |3            |B3_N0                |PIN_V8              |3.3-V LVCMOS         |
+|O_atten_dat[4]                      |Output       |PIN_N7       |3            |B3_N0                |PIN_N7              |3.3-V LVCMOS         |
+|O_atten_dat[3]                      |Output       |PIN_T1       |2            |B2_N0                |PIN_T1              |3.3-V LVCMOS         |
+|O_atten_dat[2]                      |Output       |PIN_B9       |8            |B8_N0                |PIN_B9              |3.3-V LVCMOS         |
+|O_atten_dat[1]                      |Output       |PIN_N3       |2            |B2_N0                |PIN_N3              |3.3-V LVCMOS         |
+|O_atten_dat[0]                      |Output       |PIN_V11      |3            |B3_N0                |PIN_V11             |3.3-V LVCMOS         |
+|O_dsa_1_le                          |Output       |PIN_M9       |3            |B3_N0                |PIN_M9              |3.3-V LVCMOS         |
+|O_dsa_2_le                          |Output       |PIN_U7       |3            |B3_N0                |PIN_U7              |3.3-V LVCMOS         |
+|O_dsa_3_le                          |Output       |PIN_R10      |4            |B4_N0                |PIN_R10             |3.3-V LVCMOS         |
+|O_dsa_4_le                          |Output       |PIN_R5       |3            |B3_N0                |PIN_R5              |3.3-V LVCMOS         |
+|O_dsa_5_le                          |Output       |PIN_N8       |3            |B3_N0                |PIN_N8              |3.3-V LVCMOS         |
+|O_dsa_6_le                          |Output       |PIN_R17      |5            |B5_N0                |PIN_R17             |3.3-V LVCMOS         |
+|O_dsa_7_le                          |Output       |PIN_L11      |5            |B5_N0                |PIN_L11             |3.3-V LVCMOS         |
+|O_dsa_8_le                          |Output       |PIN_R18      |5            |B5_N0                |PIN_R18             |3.3-V LVCMOS         |
+|O_dsa_9_le                          |Output       |PIN_B2       |8            |B8_N0                |PIN_B2              |3.3-V LVCMOS         |
+|O_dsa_10_le                         |Output       |             |             |                     |PIN_F15             |3.3-V LVCMOS         |
+|O_dsa_11_le                         |Output       |             |             |                     |PIN_P18             |3.3-V LVCMOS         |
+|O_dsa_12_le                         |Output       |             |             |                     |PIN_U1              |3.3-V LVCMOS         |
+|O_dsa_13_le                         |Output       |             |             |                     |PIN_J18             |3.3-V LVCMOS         |
+|O_dsa_14_le                         |Output       |             |             |                     |PIN_U17             |3.3-V LVCMOS         |
+|O_dsa_15_le                         |Output       |             |             |                     |PIN_U3              |3.3-V LVCMOS         |
+|O_sw1_a                             |Output       |PIN_C8       |8            |B8_N0                |PIN_C8              |3.3-V LVCMOS         |
+|O_sw1_b                             |Output       |PIN_K7       |1B           |B1_N0                |PIN_K7              |3.3-V LVCMOS         |
+|O_sw2_a                             |Output       |PIN_K3       |1B           |B1_N0                |PIN_K3              |3.3-V LVCMOS         |
+|O_sw2_b                             |Output       |PIN_K17      |6            |B6_N0                |PIN_K17             |3.3-V LVCMOS         |
+|O_sw3_a                             |Output       |PIN_G7       |1B           |B1_N0                |PIN_G7              |3.3-V LVCMOS         |
+|O_sw3_b                             |Output       |PIN_H17      |6            |B6_N0                |PIN_H17             |3.3-V LVCMOS         |
+|O_sw4_a                             |Output       |PIN_K1       |1B           |B1_N0                |PIN_K1              |3.3-V LVCMOS         |
+|O_sw4_b                             |Output       |PIN_A3       |8            |B8_N0                |PIN_A3              |3.3-V LVCMOS         |
+|O_sw5_a                             |Output       |PIN_J6       |1B           |B1_N0                |PIN_J6              |3.3-V LVCMOS         |
+|O_sw5_b                             |Output       |PIN_H1       |1B           |B1_N0                |PIN_H1              |3.3-V LVCMOS         |
+|O_sw6_a                             |Output       |PIN_V14      |4            |B4_N0                |PIN_V14             |3.3-V LVCMOS         |
+|O_sw6_b                             |Output       |PIN_J1       |1B           |B1_N0                |PIN_J1              |3.3-V LVCMOS         |
+|O_sw7_a                             |Output       |PIN_N11      |4            |B4_N0                |PIN_N11             |3.3-V LVCMOS         |
+|O_sw7_b                             |Output       |PIN_L16      |5            |B5_N0                |PIN_L16             |3.3-V LVCMOS         |
+|O_sw8_a                             |Output       |PIN_K2       |1B           |B1_N0                |PIN_K2              |3.3-V LVCMOS         |
+|O_sw8_b                             |Output       |PIN_C7       |8            |B8_N0                |PIN_C7              |3.3-V LVCMOS         |
+|O_sw9_a                             |Output       |PIN_T14      |4            |B4_N0                |PIN_T14             |3.3-V LVCMOS         |
+|O_sw9_b                             |Output       |PIN_P17      |5            |B5_N0                |PIN_P17             |3.3-V LVCMOS         |
+|O_sw10_a                            |Output       |PIN_T10      |3            |B3_N0                |PIN_T10             |3.3-V LVCMOS         |
+|O_sw10_b                            |Output       |PIN_U13      |4            |B4_N0                |PIN_U13             |3.3-V LVCMOS         |
+|O_sw11_a                            |Output       |PIN_V13      |4            |B4_N0                |PIN_V13             |3.3-V LVCMOS         |
+|O_sw11_b                            |Output       |PIN_P1       |2            |B2_N0                |PIN_P1              |3.3-V LVCMOS         |
+|O_sw12_a                            |Output       |PIN_T11      |4            |B4_N0                |PIN_T11             |3.3-V LVCMOS         |
+|O_sw12_b                            |Output       |PIN_V12      |3            |B3_N0                |PIN_V12             |3.3-V LVCMOS         |
+|O_sw13_a                            |Output       |PIN_A4       |8            |B8_N0                |PIN_A4              |3.3-V LVCMOS         |
+|O_sw13_b                            |Output       |PIN_L10      |4            |B4_N0                |PIN_L10             |3.3-V LVCMOS         |
+|O_sw14_a                            |Output       |PIN_M10      |4            |B4_N0                |PIN_M10             |3.3-V LVCMOS         |
+|O_sw14_b                            |Output       |PIN_U12      |4            |B4_N0                |PIN_U12             |3.3-V LVCMOS         |
+|O_sw15_a                            |Output       |PIN_P5       |3            |B3_N0                |PIN_P5              |3.3-V LVCMOS         |
+|O_sw15_b                            |Output       |PIN_B5       |8            |B8_N0                |PIN_B5              |3.3-V LVCMOS         |
+|O_sw16_a                            |Output       |PIN_V7       |3            |B3_N0                |PIN_V7              |3.3-V LVCMOS         |
+|O_sw16_b                            |Output       |PIN_R11      |4            |B4_N0                |PIN_R11             |3.3-V LVCMOS         |
+|O_sw17_a                            |Output       |PIN_V4       |3            |B3_N0                |PIN_V4              |3.3-V LVCMOS         |
+|O_sw17_b                            |Output       |PIN_T4       |3            |B3_N0                |PIN_T4              |3.3-V LVCMOS         |
+|O_sw18_a                            |Output       |PIN_R8       |3            |B3_N0                |PIN_R8              |3.3-V LVCMOS         |
+|O_sw18_b                            |Output       |PIN_R9       |3            |B3_N0                |PIN_R9              |3.3-V LVCMOS         |
+|O_sw19_a                            |Output       |PIN_L15      |5            |B5_N0                |PIN_L15             |3.3-V LVCMOS         |
+|O_sw19_b                            |Output       |PIN_T6       |3            |B3_N0                |PIN_T6              |3.3-V LVCMOS         |
+|O_sw20_a                            |Output       |PIN_C5       |8            |B8_N0                |PIN_C5              |3.3-V LVCMOS         |
+|O_sw20_b                            |Output       |PIN_P6       |3            |B3_N0                |PIN_P6              |3.3-V LVCMOS         |
+|O_sw21_a                            |Output       |PIN_M4       |2            |B2_N0                |PIN_M4              |3.3-V LVCMOS         |
+|O_sw21_b                            |Output       |PIN_B3       |8            |B8_N0                |PIN_B3              |3.3-V LVCMOS         |
+|O_sw22_a                            |Output       |PIN_T12      |4            |B4_N0                |PIN_T12             |3.3-V LVCMOS         |
+|O_sw22_b                            |Output       |PIN_K15      |5            |B5_N0                |PIN_K15             |3.3-V LVCMOS         |
+|O_sw23_a                            |Output       |PIN_J3       |1B           |B1_N0                |PIN_J3              |3.3-V LVCMOS         |
+|O_sw23_b                            |Output       |PIN_H7       |1B           |B1_N0                |PIN_H7              |3.3-V LVCMOS         |
+|O_sw24_a                            |Output       |PIN_V5       |3            |B3_N0                |PIN_V5              |3.3-V LVCMOS         |
+|O_sw24_b                            |Output       |PIN_B4       |8            |B8_N0                |PIN_B4              |3.3-V LVCMOS         |
+|O_sw25_a                            |Output       |PIN_N1       |2            |B2_N0                |PIN_N1              |3.3-V LVCMOS         |
+|O_sw25_b                            |Output       |PIN_C4       |8            |B8_N0                |PIN_C4              |3.3-V LVCMOS         |
+|O_sw26_a                            |Output       |PIN_R2       |2            |B2_N0                |PIN_R2              |3.3-V LVCMOS         |
+|O_sw26_b                            |Output       |PIN_D5       |8            |B8_N0                |PIN_D5              |3.3-V LVCMOS         |
+|O_sw27_a                            |Output       |PIN_V6       |3            |B3_N0                |PIN_V6              |3.3-V LVCMOS         |
+|O_sw27_b                            |Output       |PIN_T5       |3            |B3_N0                |PIN_T5              |3.3-V LVCMOS         |
+|O_sw28_a                            |Output       |PIN_U8       |3            |B3_N0                |PIN_U8              |3.3-V LVCMOS         |
+|O_sw28_b                            |Output       |PIN_T7       |3            |B3_N0                |PIN_T7              |3.3-V LVCMOS         |
+|O_sw29_a                            |Output       |PIN_K18      |6            |B6_N0                |PIN_K18             |3.3-V LVCMOS         |
+|O_sw29_b                            |Output       |PIN_A9       |8            |B8_N0                |PIN_A9              |3.3-V LVCMOS         |
+|O_sw30_a                            |Output       |PIN_P14      |5            |B5_N0                |PIN_P14             |3.3-V LVCMOS         |
+|O_sw30_b                            |Output       |PIN_V3       |3            |B3_N0                |PIN_V3              |3.3-V LVCMOS         |
+|O_sw31_a                            |Output       |             |             |                     |PIN_A8              |3.3-V LVCMOS         |
+|O_sw31_b                            |Output       |             |             |                     |PIN_G1              |3.3-V LVCMOS         |
+|O_sw32_a                            |Output       |             |             |                     |PIN_F1              |3.3-V LVCMOS         |
+|O_sw32_b                            |Output       |             |             |                     |PIN_L18             |3.3-V LVCMOS         |
+|O_sw33_a                            |Output       |             |             |                     |PIN_C10             |3.3-V LVCMOS         |
+|O_sw33_b                            |Output       |             |             |                     |PIN_A7              |3.3-V LVCMOS         |
+|O_sw34_a                            |Output       |             |             |                     |PIN_B8              |3.3-V LVCMOS         |
+|O_sw34_b                            |Output       |             |             |                     |PIN_B13             |3.3-V LVCMOS         |
+|a_mux_a[2]                          |Output       |PIN_D2       |1A           |B1_N0                |PIN_D2              |3.3-V LVCMOS         |
+|a_mux_a[1]                          |Output       |PIN_B14      |7            |B7_N0                |PIN_B14             |3.3-V LVCMOS         |
+|a_mux_a[0]                          |Output       |PIN_U15      |4            |B4_N0                |PIN_U15             |3.3-V LVCMOS         |
+|a_mux_enbl                          |Output       |PIN_U6       |3            |B3_N0                |PIN_U6              |3.3-V LVCMOS         |
+|b_mux_a[2]                          |Output       |PIN_M18      |5            |B5_N0                |PIN_M18             |3.3-V LVCMOS         |
+|b_mux_a[1]                          |Output       |PIN_V2       |3            |B3_N0                |PIN_V2              |3.3-V LVCMOS         |
+|b_mux_a[0]                          |Output       |PIN_D10      |8            |B8_N0                |PIN_D10             |3.3-V LVCMOS         |
+|b_mux_enbl                          |Output       |PIN_T8       |3            |B3_N0                |PIN_T8              |3.3-V LVCMOS         |
+|c_mux_a[2]                          |Output       |PIN_C12      |7            |B7_N0                |PIN_C12             |3.3-V LVCMOS         |
+|c_mux_a[1]                          |Output       |PIN_A6       |8            |B8_N0                |PIN_A6              |3.3-V LVCMOS         |
+|c_mux_a[0]                          |Output       |PIN_R4       |3            |B3_N0                |PIN_R4              |3.3-V LVCMOS         |
+|c_mux_enbl                          |Output       |PIN_U5       |3            |B3_N0                |PIN_U5              |3.3-V LVCMOS         |
+|clrn_ee_scl                         |Output       |PIN_D9       |8            |B8_N0                |PIN_D9              |3.3-V LVCMOS         |
+|ee_sda                              |Output       |PIN_F5       |1A           |B1_N0                |PIN_F5              |3.3-V LVCMOS         |
+|fpga_data_d[1]                      |Bidir        |PIN_M16      |5            |B5_N0                |PIN_M16             |3.3-V LVCMOS         |
+|fpga_data_d[0]                      |Bidir        |PIN_R14      |4            |B4_N0                |PIN_R14             |3.3-V LVCMOS         |
+|pwr_1                               |Output       |PIN_T9       |3            |B3_N0                |PIN_T9              |3.3-V LVCMOS         |
+|pwr_2                               |Output       |PIN_D6       |8            |B8_N0                |PIN_D6              |3.3-V LVCMOS         |
+|pwr_3                               |Output       |PIN_J4       |1B           |B1_N0                |PIN_J4              |3.3-V LVCMOS         |
+|pwr_4                               |Output       |PIN_T3       |2            |B2_N0                |PIN_T3              |3.3-V LVCMOS         |
+|pwr_5                               |Output       |PIN_R6       |3            |B3_N0                |PIN_R6              |3.3-V LVCMOS         |
+|pwr_6                               |Output       |PIN_A2       |8            |B8_N0                |PIN_A2              |3.3-V LVCMOS         |
+|pwr_7                               |Output       |PIN_P10      |4            |B4_N0                |PIN_P10             |3.3-V LVCMOS         |
+|pwr_8                               |Output       |PIN_J2       |1B           |B1_N0                |PIN_J2              |3.3-V LVCMOS         |
+|pwr_9                               |Output       |PIN_R12      |4            |B4_N0                |PIN_R12             |3.3-V LVCMOS         |
+|pwr_10                              |Output       |PIN_R13      |4            |B4_N0                |PIN_R13             |3.3-V LVCMOS         |
+|pwr_11                              |Output       |PIN_A10      |8            |B8_N0                |PIN_A10             |3.3-V LVCMOS         |
+|pwr_12                              |Output       |PIN_U9       |3            |B3_N0                |PIN_U9              |3.3-V LVCMOS         |
+|pwr_13                              |Output       |PIN_U11      |3            |B3_N0                |PIN_U11             |3.3-V LVCMOS         |
+|pwr_14                              |Output       |PIN_M8       |3            |B3_N0                |PIN_M8              |3.3-V LVCMOS         |
+|pwr_15                              |Output       |PIN_V10      |3            |B3_N0                |PIN_V10             |3.3-V LVCMOS         |
+|read_clk                            |Output       |PIN_E18      |6            |B6_N0                |PIN_E18             |3.3-V LVCMOS         |
+|sreset_n                            |Input        |PIN_L8       |2            |B2_N0                |PIN_L8              |3.3-V LVCMOS         |
+|write_clk                           |Input        |PIN_K8       |2            |B2_N0                |PIN_K8              |3.3-V LVCMOS         |
+
+
+3 JTAG Pins
+
+
+VCC = VCC_IO of the FPGA/FPGA
+TDI should have 10KOhm pull up to VCC_IO
+TMS should have 10KOhm pull up to VCC_IO
+TCK should have 1KOhm pull down to GND
+Pinout of connector is as follows (pin 1 is top left TCK, pin 2 = top right GND, pin 3=TDO, etc)
+
+[pic]
+
+
+
+Power up
+
+
+1 FPGA (MAX10)
+
+
+1 FPGA Power Supply Settings
+
+[pic]
+
+
+2 FPGA Power (VCC) ramp and dip-free requirements
+
+
+
+3 FPGA Power usage
+
+
+Active power varies per configuration and current used through IOs.  Altera provides a power estimation tool that can be run on a completed
+design that uses switching rates to approximate power consumption.
+
+4 FPGA Decoupling Guideline
+
+Tie the VCCINT pin to any 1.2V power domain if you are not using ADC, and do not tie the VCCINT pin to GND.
+
+2 Peripheral AD5243/AD5248 (Digital Potentiometer)
+
+Because the ESD protection diodes limit the voltage compliance at the A, B, and W terminals (see Figure 4), it is important to power VDD/GND
+before applying voltage to the A, B, and W terminals; otherwise, the diode is forward-biased such that VDD is powered unintentionally and may
+affect the rest of the user's circuit. The ideal power-up sequence is in the following order: GND, VDD, digital inputs, and then VA, VB, and VW.
+The relative order of powering VA, VB, VW, and the digital inputs is not important, as long as they are powered after VDD/GND.
+                                                                      [pic]
+
+                                      Figure 4 - AD5243/AD5248 Maximum Terminal Voltages Set by VDD and GND
+
+
+
+
+      3 Peripheral AD7949 (ADC)
+
+At power-up, the CFG register is undefined and two dummy conversions are required to update the register. To preload the CFG register with a
+factory setting, hold DIN high for two conversions.
+
+4 Peripheral ADRF5740 (RF Digital Attenuator)
+
+
+ This device operates from 500 MHz to 60 GHz with better than 3.2 dB (TBC) of insertion loss and excellent attenuation accuracy. The ATTIN port
+of the ADRF5740 has a radio frequency (RF) input power handling capability of 24 dBm average and 24 dBm peak for all states. The ADRF5740
+requires a dual supply voltage of +3.3 V and -3.3 V. The device features parallel mode control, and complementary metal-oxide semiconductor
+(CMOS)-/low voltage transistor to transistor logic (LVTTL)-compatible controls.  The ADRF5740 RF ports are designed to match a characteristic
+impedance of 50 ?. The ADRF5740 comes in a 16-terminal, 2.5 mm × 2.5 mm, RoHS compliant, land grid array (LGA) package and operates from -40°C
+to +105°C.
+
+
+1. Connect GND.
+2. Power up VDD and VSS. Power up VSS after VDD to avoid current transients on VDD during ramp up.
+3. Apply the digital control inputs. The relative order of the digital control inputs is not important. However, powering the digital control
+inputs before the VDD supply can inadvertently forward bias and damage the internal ESD protection structures. To avoid this damage, use a
+series 1 k? resistor to limit the current flowing into the control pin. Use pull-up or pull-down resistors if the controller output is in a high
+impedance state after VDD is powered up and the control pins are not driven to a valid logic state.
+4. Apply an RF input signal to ATTIN or ATTOUT.
+
+
+
+5 AQY225R2V (Switch)
+
+No power up requirements specified by data sheet.
+
+
+
+Design Files
+
+All design files are archives in SVN at location:
+http://dmdfw.milpitas.credence.com/svn/diamond/trunk/xseries/instrument/rf32
+
+1 Directory Structure
+
+
+Under rf32 top directory ##FIXME
+|Level                   |Description                                                                                                              |
+|doc                     |Documentation Directory                                                                                                  |
+|common_rtl              |Verilog RTL used in FPGA_port, FPGA_th3, and fpga                                                                        |
+|FPGA_port               |Port and Distribution module FPGAs                                                                                       |
+|  rtl                   |Verilog RTL for FPGA_port                                                                                                |
+|  par                   |Place and Route with STA for FPGA_port                                                                                   |
+|FPGA_th3                |Test Housing 3 FPGA                                                                                                      |
+|  rtl                   |Verilog RTL for FPGA_th3                                                                                                 |
+|  par                   |Place and Route with STA for FPGA_th3                                                                                    |
+|eval_board              |MSB emulation on the Altera Cyclone3 Evaluation Board                                                                    |
+|  rtl                   |Verilog RTL for eval board                                                                                               |
+|  par                   |Place and Route with STA for eval board                                                                                  |
+|fpga                    |Module Support Board FPGA                                                                                                |
+|  rtl                   |Verilog RTL for msb fpga                                                                                                 |
+|  par                   |Place and Route with STA for msb fpga                                                                                    |
+|lib                     |Simulation models and Altera macros (FIFOs, etc)                                                                         |
+|sim                     |Simulation directory (tests MSB FPGA with 4 th3, 2 ports, 2 dists)                                                       |
+|  work                  |Simulation working directory (run scripts)                                                                               |
+|  tests                 |Simulation test files                                                                                                    |
+
+
+2 To synthesize Port/Dist FPGA
+
+Load Altera quartus 2 9.1 or later.
+Load project files from rf32/udc/udc_cpld/par
+Use timing analyzer to confirm meet timing in multiple process corners.
+
+3 To run system simulation
+
+From rf32/udc/sim/work:
+Modelsim: vsim -do run_modelsim.do
+NC verilog: run_nc
+
+
+Use Models
+
+
+1 Time Completion Latency Requirements (Modules)
+
+Requirements for the register RF32 Modules in regards to time completion latency requirements are the following.  If a register is not listed in
+this section, no time completion latency requirements exist.
+
+1 User Flash Memory Control Register (reg 0x02)
+
+No minimum time between register reads or writes required.
+There is a busy bit that needs to be polled for prior command completion, before issuing a new write, read or erase memory command.
+
+2 Power Enables (reg 0x06, 0x07, 0x08)
+
+No minimum time between register reads or writes required.
+There is a TBD settling time for the regulator to fully turn on.
+
+3 A/D Converter Registers (reg 0x09, 0x0A)
+
+* No minimum time between register reads or writes required.
+* Exception under not intended use model of writing to the configuration register multiple times back to back with different configuration data
+(<20uS apart), may not get intended final configuration.
+* After configure ADC and then request a sample from the ADC, the data is returned with valid bits that acknowledge valid data from the ADC.  A
+polling read loop may be required.   (The data valid bit is cleared after any configuration of read sample request and is only set after read
+data is present)
+
+4 Switches (multiple registers)
+
+No minimum time between register reads or writes required.
+The settling time for the various switches can be up to 50uS.
+[pic]
+
+5 Digital Potentiometers (reg 0x12)
+
+No minimum time between register reads or writes required.
+The settling time for writing to this register (to updating the DigiPot) can be up to 200uS.
+
+6 EEPROM Registers (0x0x01F)
+
+TBDuS is required between consecutive reads or writes from this register as per legacy x-series requirements.
+
+
+2 Example Software Driver Routines
+
+
+Some sample low level driver routines are explained in this section to describe hardware's intent of use of the register map.
+
+Example Driver Routines are maintained in the Module Support Board (MSB) FPGA Specification User Models section, Example Software Driver
+Routines
+

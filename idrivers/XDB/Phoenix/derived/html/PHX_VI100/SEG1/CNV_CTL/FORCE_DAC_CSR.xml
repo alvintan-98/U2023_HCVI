@@ -1,0 +1,118 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="FORCE_DAC_CSR">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      CNV_CTL
+    </page>
+    <address>
+      0x520
+    </address>
+    <resource_mask>
+      0,8..31
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      SoftSpan control
+          --------------------------------------------------------------------------------
+          NOTE: THIS REGISTER IS FOR FW/HW ONLY  -  NOT FOR SOFTWARE USE.
+          Delay DAC loads, based on RTC Tick (see clocks section2.3 of IS). This provides consistent timing for DUT, regardless of how many channels update the force DAC on any given cycle. The delay should always be between 1.5 to 2us, since the DAC code will be updated for all four DAC in each device, which takes 2us if all need to be updated. Even if only one DAC requires an update, the counter restarts at the first RTC Tick after expiring, maintaining a consistent 2us period between LDAC updates.
+          No checking for valid delay values will be done by FW, since the purpose of this register is to allow HW/FW to determine the optimal delay during bring-up of the prototype and give experimental access to SoftSpan.
+          Specify the SoftSpan for each of the supported FV ranges. FV uses all three: +/-10V, +/-5V, and +/-2.5V, while FI only uses +/-5V range. This is only useful for diagnostic purposes, since the values will be set as a byproduct of a range selection from FCM_CSR. The SSPAN* fields reflect the soft span of the corresponding DAC once the corresponding UPDATE_PEND bit has cleared, indicating that the DAC code and span have been updated.
+    </register_description>
+    <bit_field name="UPDATE_PEND" column="1">
+      <bit_mask>
+        0x000F0000
+      </bit_mask>
+      <bitrange>
+        19:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        SoftSpan update pending new force value (DAC3  -  DAC0)
+      </field_description>
+    </bit_field>
+    <bit_field name="SSPAN3" column="1">
+      <bit_mask>
+        0x00007000
+      </bit_mask>
+      <bitrange>
+        14:12
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x4
+      </param>
+      <field_description>
+        SoftSpan for DAC3
+      </field_description>
+    </bit_field>
+    <bit_field name="SSPAN2" column="1">
+      <bit_mask>
+        0x00000700
+      </bit_mask>
+      <bitrange>
+        10:8
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x4
+      </param>
+      <field_description>
+        SoftSpan for DAC2
+      </field_description>
+    </bit_field>
+    <bit_field name="SSPAN1" column="1">
+      <bit_mask>
+        0x00000070
+      </bit_mask>
+      <bitrange>
+        6:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x4
+      </param>
+      <field_description>
+        SoftSpan for DAC1 (see DAC0)
+      </field_description>
+    </bit_field>
+    <bit_field name="SSPAN0" column="1">
+      <bit_mask>
+        0x00000007
+      </bit_mask>
+      <bitrange>
+        2:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x4
+      </param>
+      <field_description>
+        SoftSpan for DAC0 (reflects actual DAC value if UPDATE_PEND[0] cleared):
+            000  -  0V to 5V (not supported in VI100)
+            001  -  0V to 10V (not supported in VI100)
+            010  -  +/-5V  (fv_rng = 2 or 5)
+            011  -  +/-10V (fv_rng = 3 or 6)
+            100  -  +/-2.5V (fv_rng = 1 or 4)
+            11?,1?1  -   not supported by DAC
+      </field_description>
+    </bit_field>
+  </register>

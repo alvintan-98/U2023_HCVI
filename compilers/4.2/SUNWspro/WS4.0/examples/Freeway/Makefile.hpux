@@ -1,0 +1,58 @@
+# Makefile for "Freeway".
+#
+# "@(#)Makefile	1.3    95/07/19 SMI"
+# Copyright 1991, 1994, 1995 Sun Microsystems, Inc.  All Rights Reserved
+#
+
+.KEEP_STATE:
+
+CCFLAGS = -g -sb -DHP_UX
+CPPFLAGS += -I. -I/usr/include/Motif1.2 -I/usr/include/X11R5
+LDFLAGS += -L/usr/lib/Motif1.2 -L/usr/lib/X11R5
+LDLIBS += -lXm -lXt -lX11
+
+PROGRAM = Freeway
+SOURCES.c =
+SOURCES.cc = main.cc window_ui.cc callbacks.cc traffic.cc\
+	vehicle_list.cc vehicle.cc truck.cc\
+	sports.cc maniac.cc police.cc 
+SOURCES.h = maniac.h police.h sports.h truck.h vehicle.h\
+	vehicle_list.h window_ui.h about.h
+GUI.icon = traffic.icon
+GUI.bitmap = arrow_left.bitmap arrow_over.bitmap arrow_right.bitmap\
+	arrow_up.bitmap traffic.mask
+
+OBJECTS = \
+	$(SOURCES.c:%.c=%.o) \
+	$(SOURCES.cc:%.cc=%.o) 
+
+
+# Compiler flags.
+
+debug:=CCFLAGS=-g -sb 
+
+# Standard targets.
+
+debug all: $(PROGRAM)
+objects: init $(OBJECTS)
+
+$(PROGRAM): init $(OBJECTS)
+	LD_RUN_PATH=$(OPENWINHOME)/lib $(LINK.cc) -o $@ $(OBJECTS) $(LDLIBS)
+
+init: $(SOURCES.h) $(GUI.icon) $(GUI.bitmap) 
+
+clean:
+	@-sccs clean
+	@-$(RM) -rf .sb $(OBJECTS) $(PROGRAM) \
+	  *.BAK *.delta core .prof .nm mon.out \
+	  *.tcov *.d tags *~ 
+
+recompile: clean all
+
+build:
+	@sccs get SCCS
+
+ctags:
+	ctags++ *.cc >/tmp/ctags 2>&1
+
+

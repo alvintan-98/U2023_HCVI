@@ -1,0 +1,33 @@
+Unison:U0.2:S4.3; /* 5.7 */
+
+Pattern Pat1 {
+    Type Cpm;
+    Default SignalHeader FuncHeader;
+    Default WaveformTable FuncTiming;
+
+/*
+;IIIIOOOOBBBBN
+;nnnnuuuuiiiiC
+;0123ttttdddd
+;    01230123
+*/
+$Pat1_Start
+*1000XXXX1000X*;
+*0100XXXX0100X*;
+*0010XXXX0010X*;
+*0001XXXX0001X*;
+*1000HLLL1000X*;
+*0100LHLL0100X*;
+*0010LLHL0010X*;
+*0001LLLH0001X*;
+*1000XXXX1000X*;
+*0100XXXX0100X*;
+*0010XXXX0010X*;
+*0001XXXX0001X*;
+*1000HLLL1000X*;
+*0100LHLL0100X*;
+*0010LLHL0010X*;
+*0001LLLH0001X*;
+$Pat1_End     
+*XXXXXXXXXXXXX*;
+}

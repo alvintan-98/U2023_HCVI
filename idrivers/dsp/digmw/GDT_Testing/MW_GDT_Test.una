@@ -1,0 +1,143 @@
+enVision-Unison:"bl8:gwalschl_UTL_127579_Jan02:S4.3";
+TestProg Test1 {
+    ParamCheck = 0;
+        AdapterBoard = MyAdapterboard;
+        Flow_ = MyFlow;
+    	PatternMap = DefaultPatternMap;
+        BinMap =         BinMap  {
+            Bin evResetBin = 0;
+        }
+        Mode = 0x00000000, 0x00000000, 0x00000001;
+        evCollectTestSummaryInfo = True;
+        evUniformDlogUnitsScaling = False;
+        FunctionalFails = 1;
+        IOStreamList[0] {
+           IOStreamType = DataViewIO;
+           IOStreamCode = 0x00001bff;
+        }
+        evLotTypeSummary = "Lot";
+        evReportSummary = "Final";
+        evSearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "./";
+        }
+}
+PinType MwPin {
+    Type = AnalogPin;
+    Direction = Bidirect;
+}
+PinType HdviPin {
+    Type = Res;
+}
+PinType DigitalPin {
+    Type = Norm;
+    Direction = Input;
+    Mode = NoTerm;
+    Mux = False;
+}
+AdapterBoard MyAdapterboard {
+	Pin { Name = Hdvi1; XCoord = (0,0); Shape = 0; PinType = HdviPin; 
+		Connection[0] { TesterCh[1] = HDVI577; TesterCh[2] = HDVI578; }
+	}
+	Pin { Name = dig1; XCoord = (0,0); Shape = 0; PinType = DigitalPin; 
+		Connection[0] { TesterCh[1] = 0; TesterCh[2] = 1; }
+	}
+  	Pin { Name = MwDig; XCoord = (  0,0); Shape = 16; PinType = MwPin; 
+        Connection[0] { TesterCh[1] = DIGMW25P;   TesterCh[2] = DIGMW27P; }
+  	}
+  	Pin { Name = MwAwg; XCoord = (100,0); Shape = 16; PinType = MwPin; 
+        Connection[0] { TesterCh[1] = AWGMW26P;   TesterCh[2] = AWGMW28P; }
+  	}
+	MaxSite = 2;
+}
+PinGroup MyPinGroup {
+	Group = Expr { String = "Hdvi1+MwDig+MwAwg"; }
+}
+ApplicationLibrary GDT_TestLibrary {
+   evLibraryPath = "./";
+   evBuildPath = "./";
+   evLibraryType = evDebug;
+   evSource = "MW_GDT_TestApp.cpp";
+   evCompilerFlags = "-g";
+}
+Flow_ MyFlow {
+    OnStart = MySubFlow;
+    OnReset = evDefaultReset;
+    LoopNotify = False;
+}
+SubFlow MySubFlow {
+    Node GDT_Test_47 {
+        XCoord = (68,45);
+        Port[0] {
+            evPortPosition = 160;
+        }
+        Port[1] {
+            evPortPosition = 180;
+        }
+        evInputPosition = 0;
+        TestId = "1000000";
+        Exec = GDT_Test;
+    }
+    evNameFormat = "{Exec}_{GCounter}";
+    StartNode = GDT_Test_47;
+}
+UTest GDT_Test {
+    Entry[0] = MySyncTable;
+    Entry[1] = MyPatternSetup;
+    PortExpr[0] = Expr { String = ".Result = TM_RESULT:TM_PASS OR NOT TestProgData.evFastBinning"; }
+    PortExpr[1] = Expr { String = "TRUE"; }
+    evBlock[0] = {
+        Title = Block1;
+        TestMethod {
+            Name = GDT_TestFunction;
+            MwDigPins = Expr { String = "MwDig"; }
+            MwAwgPins = Expr { String = "MwAwg"; }
+            DigitalPins = Expr { String = "dig1"; }
+        }
+    }
+}
+SyncTable MySyncTable {
+    evSyncRow MySyncRef {
+        evSyncType = Expr { String = "SyncType:Pattern"; }
+        evDestinationPins = Expr { String = "MyPinGroup"; }
+    }
+}
+PatternMap DefaultPatternMap {
+    Pattern MyPattern {
+        File "MyPattern";
+        Path ".";
+        CachePath ".";
+    }
+}
+PatternSetup MyPatternSetup {
+    evPatternList {
+        MyPattern;
+    }
+    evPinConfig {
+        Row {
+            evPins = Expr { String = "dig1"; }
+        }
+    }
+    evClocking {
+        evAutoBasePeriod = True;
+        evRow { MyTimeSet; }
+        evSyncRow MySyncTable {
+            evA0 = Expr { String = "33MHz"; }
+        }
+        evSyncRow MySyncRef {
+            evA0 = Expr { String = "33MHz"; }
+        }
+    }
+}
+TimeSet MyTimeSet {
+    evT0 = Expr { String = "10us"; }
+    Row TSR0 {
+        evPins = Expr { String = "dig1"; }
+        evDrive NRZ {
+            evEdge Data = Expr { String = "5us"; }
+        }
+    }
+}

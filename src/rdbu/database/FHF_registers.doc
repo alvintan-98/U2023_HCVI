@@ -1,0 +1,452 @@
+File:     FHF_registers.doc   
+Revised:  February 12, 2001
+Purpose:  Describes the register formats and lists the utilized board IDs for Fusion HF and Fusion CT.
+
+REGISTER FORMATS - Fusion Digital Bus
+--------------------------------------------
+
+           _______________________________________________________________________
+          | a15 a14 a13 a12 | a11 a10 a09 a08 | a07 a06 a05 a04 | a03 a02 a01 a00 |
+          |-----------------|-----------------|-----------------|-----------------|
+   FMT000:|  [0] [0] [------| REGISTER -------|--------] [1   0 |   1] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT001:|[--------- PIN NUMBER ------------]|[---- REGISTER --|----] [0] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT004:|[---------- GROUP --------] [--- REGISTER --] [0   0 |   0] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT008:|[------- GROUP --|----] [--- REGISTER ------] [0   0 |   1] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT016:|[---- GROUP ----]|[------- REGISTER| -------] [0   1 |   0] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT032:|[-- GROUP --] [--|----- REGISTER --|--------] [0   1 |   1] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT064:|[- GROUP] [------| REGISTER -------|--------] [1   0 |   0] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT128:|[GRP] [----------| REGISTER -------|--------] [1   1 |   1] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   FMT256:|[----------------| REGISTER -------|--------] [1   0 |   1] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   LTX:   |  [0] [----------| REGISTER -------|--------] [1   1 |   0] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+   TPA:   |  [1] [----------| REGISTER -------|--------] [1   1 |   0] [1] [L] [0]|
+          |   .   .   .   . |   .   .   .   . |   .   .   .   . |   .   .   .   . |
+          `-----------------------------------------------------------------------'
+
+   Legend:
+
+        FMTn => The format of each register is controlled by the state of bits
+                2..5.  The format defines how many pins that the register
+                controls. i.e. FMT032 contains data for 32 pins.
+
+        PIN NUMBER => pin number between 0 and 255 where hex 00 represents
+                pin 0 and hex FF represents pin 255.
+
+        GROUP => Address of the first pin of a group. Groups of pins may be
+                in binary increments (4, 8, 16, 32, 64, etc.). Note that the
+		group field follows the same format as the pin number, but
+		leaves the lower bits available for individual register
+		addressing for boards that control multiple pins.
+
+        REGISTER => A field used to represent individually addressable
+                registers that are not necessarily pin related.
+
+        L => This represents the address bit that is used to address long
+                words (32 bits) and short words (16 bits). This bit will be a 0
+                for long words and 1 for short words.
+
+        0 => The low order bit (bit 0) must always be a 0 since all tester
+                registers are either 16 or 32 bits, and no byte addressing
+                is used.
+
+
+REGISTER FORMATS - Fusion Test Head Bus
+---------------------------------------
+
+           ______________________________________________________________________________________________________
+          |a23 a22 a21 a20 a19 a18 a17 a16 a15 a14 a13 a12 | a11 a10 a09 a08 | a07 a06 a05 a04 | a03 a02 a01 a00 |
+          |---------------|---------------|----------------|-----------------|-----------------|-----------------|
+   FMT001:|[------------ REGISTER -----------] [------------------- PIN ----------------------------] [1] [x] [x]|
+   FMT002:|[------------ REGISTER -----------] [------------------ PIN ------------------------]  [1   0] [x] [x]|
+   FMT004:|[------------ REGISTER -----------] [----------------- PIN --------------------] [1     0   0] [x] [x]|
+   FMT008:|[------------ REGISTER -----------] [---------------- PIN -----------------] [1   0     0   0] [x] [x]|
+   FMT016:|[------------ REGISTER -----------] [--------------- PIN --------------] [1   0   0     0   0] [x] [x]|
+   FMT032:|[------------ REGISTER -----------] [------------ PIN ------------]  [1   0   0   0     0   0] [x] [x]|
+   FMT064:|[------------ REGISTER -----------] [--------- PIN ----------] [1     0   0   0   0     0   0] [x] [x]|
+   FMT128:|[------------ REGISTER -----------] [------- PIN --------] [1   0     0   0   0   0     0   0] [x] [x]|
+   FMT256:|[------------ REGISTER -----------] [---- PIN -------] [1   0   0     0   0   0   0     0   0] [x] [x]|
+   FMT512:|[------------ REGISTER -----------] [-- PIN ----]  [1   0   0   0     0   0   0   0     0   0] [x] [x]|
+  FMT1024:|[------------ REGISTER -----------] [ PIN -] [1     0   0   0   0     0   0   0   0     0   0] [x] [x]|
+  FMT2048:|[------------ REGISTER -----------] [PN] [1   0     0   0   0   0     0   0   0   0     0   0] [x] [x]|
+   FMT000:|[------------ REGISTER -----------] [ 1   0   0     0   0   0   0     0   0   0   0     0   0] [x] [x]|
+          `------------------------------------------------------------------------------------------------------'
+
+        FMTn => The format of each register is controlled by the state of bits
+                2..14.  The format defines how many pins that the register
+                controls. i.e. FMT032 contains data for loading 32 pins.
+
+        PIN NUMBER => pin number between 0 and 4095. FMT001 supports up to 4096 pins,
+		whereas FMT2048 supports up to 2 pins and FMT000 is not pin oriented.
+
+        REGISTER => A field used to represent individually addressable
+                registers, up to 512 register per format.
+
+
+
+BOARD IDENTITY REGISTER
+-----------------------
+
+    Each board contains a Board Identity Register that contains information about the board type, 
+variation number, rev number, and serial number of the board.  These registers are read by the
+software to determine the exact hardware configuration that is present in the tester.  This configuration
+is checked vs the required resources for running each test program at the time that the program is loaded.
+The board variation and rev levels are also used to insure that the required hardware functionality exists
+to support the system software.
+
+    Boards that plug into the digital back plane contain register Board ID's in the following
+format (with the exception of the Fusion HF pin electronic boards):
+
+         31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10  9  8  7  6  5  4  3  2  1  0
+         [- BOARD ID -] [-VAR -] [- REVISION -] [------------------- SERIAL NUMBER --------------------]
+
+
+    BOARD ID => The board ID is used to describe the type of board.  It is limited to a total
+        number of 32 distinct types (5 bits) per board ID register name.  This number is totally
+	determined by the board and does not change.
+
+    VAR => Board variation number indicates the customer variation and is used to identify tested,
+	specified functionality.
+
+    REVISION => The revision bits are used to indicate design changes to the hardware to achieve
+	the intended functionality represented by the variation number.
+
+    SERIAL NUMBER => The serial number is encoded onto the board at the end of manufacture to
+        signify the sequence of boards produced.
+
+
+    The Fusion HF pin electronic board ID register format is:
+
+         31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10  9  8  7  6  5  4  3  2  1  0
+         [-- BOARD ID ---] [-VAR -] [- REVISION -] [------------------ SERIAL NUMBER ------------------]
+
+
+    The following is a table of all board types sorted by board type number. The board type number is 
+a software identifier used to uniquely identify a board. The board ID number is the board ID bit field
+from the board ID register and is associated with the board ID register name.
+
+        Board Name             Type   Board ID   Register   [31 30 29 28 27 26]    Description
+        ----------             ----   --------   --------   -------------------    -----------
+
+             .................  01                            0  0  0  0  0
+             .................  02                            0  0  0  0  0
+             .................  03                            0  0  0  0  0
+             .................  04                            0  0  0  0  0
+             .................  05                            0  0  0  0  0
+             .................  06                            0  0  0  0  0
+             .................  07                            0  0  0  0  0
+             .................  08                            0  0  0  0  1
+             .................  09                            0  0  0  0  1
+             .................  0A                            0  0  0  0  1
+             .................  0B                            0  0  0  0  1
+             .................  0C                            0  0  0  0  1
+             .................  0D                            0  0  0  0  1
+             .................  0E                            0  0  0  0  1
+             .................  0F                            0  0  0  0  1
+             .................  10                            0  0  0  1  0
+             .................  11                            0  0  0  1  0
+             .................  12                            0  0  0  1  0
+             .................  13                            0  0  0  1  0
+             .................  14                            0  0  0  1  0
+             .................  15                            0  0  0  1  0
+             .................  16                            0  0  0  1  0
+             .................  17                            0  0  0  1  0
+             .................  18                            0  0  0  1  1
+             .................  19                            0  0  0  1  1
+             .................  1A                            0  0  0  1  1
+             .................  1B                            0  0  0  1  1
+             .................  1C                            0  0  0  1  1
+             .................  1D                            0  0  0  1  1
+             .................  1E                            0  0  0  1  1
+             .................  1F                            0  0  0  1  1
+             .................  20                            0  0  1  0  0
+             .................  21                            0  0  1  0  0
+             .................  22                            0  0  1  0  0
+             .................  23                            0  0  1  0  0
+             .................  24                            0  0  1  0  0
+             .................  25                            0  0  1  0  0
+             .................  26                            0  0  1  0  0
+             .................  27                            0  0  1  0  0
+             .................  28                            0  0  1  0  1
+             .................  29                            0  0  1  0  1
+             .................  2A                            0  0  1  0  1
+             .................  2B                            0  0  1  0  1
+             .................  2C                            0  0  1  0  1
+             .................  2D                            0  0  1  0  1
+             .................  2E                            0  0  1  0  1
+             .................  2F                            0  0  1  0  1
+             .................  30                            0  0  1  1  0
+             .................  31                            0  0  1  1  0
+             .................  32                            0  0  1  1  0
+             .................  33                            0  0  1  1  0
+             .................  34                            0  0  1  1  0
+             .................  35                            0  0  1  1  0
+             .................  36                            0  0  1  1  0
+             .................  37                            0  0  1  1  0
+             .................  38                            0  0  1  1  1
+             .................  39                            0  0  1  1  1
+             .................  3A                            0  0  1  1  1
+             .................  3B                            0  0  1  1  1
+             .................  3C                            0  0  1  1  1
+             .................  3D                            0  0  1  1  1
+             .................  3E                            0  0  1  1  1
+             .................  3F                            0  0  1  1  1
+             .................  40                            0  1  0  0  0
+             .................  41                            0  1  0  0  0
+             .................  42                            0  1  0  0  0
+             .................  43                            0  1  0  0  0
+             .................  44                            0  1  0  0  0
+             .................  45                            0  1  0  0  0
+             .................  46                            0  1  0  0  0
+             .................  47                            0  1  0  0  0
+             .................  48                            0  1  0  0  1
+             .................  49                            0  1  0  0  1
+             .................  4A                            0  1  0  0  1
+             .................  4B                            0  1  0  0  1
+             .................  4C                            0  1  0  0  1
+             .................  4D                            0  1  0  0  1
+             .................  4E                            0  1  0  0  1
+             .................  4F                            0  1  0  0  1
+             .................  50                            0  1  0  1  0
+             .................  51                            0  1  0  1  0
+             .................  52                            0  1  0  1  0
+             .................  53                            0  1  0  1  0
+             .................  54                            0  1  0  1  0
+             .................  55                            0  1  0  1  0
+             .................  56                            0  1  0  1  0
+             .................  57                            0  1  0  1  0
+        CTMUX (Fusion HF).....  58       0B     unassigned    0  1  0  1  1        {CTMU Mux for Fusion HF }
+             .................  59                            0  1  0  1  1
+             .................  5A                            0  1  0  1  1
+             .................  5B                            0  1  0  1  1
+             .................  5C                            0  1  0  1  1
+             .................  5D                            0  1  0  1  1
+             .................  5E                            0  1  0  1  0
+             .................  5F                            0  1  0  1  1
+             .................  60                            0  1  1  0  0
+             .................  61                            0  1  1  0  0
+             .................  62                            0  1  1  0  0
+             .................  63                            0  1  1  0  0
+             .................  64                            0  1  1  0  0
+             .................  65                            0  1  1  0  0
+             .................  66                            0  1  1  0  0
+             .................  67                            0  1  1  0  0
+        HSDC (Fusion HF)......  68       1A      PEBDID       0  1  1  0  1  0     {High Speed Data Channel For Fusion HF}
+        HVDP (Fusion HF)......  69       1B      PEBDID       0  1  1  0  1  1     {High Voltage Pin Card For Fusion HF}
+        PECVX (Fusion HF).....  6A       01      PEXBID       0  0  0  0  1        {Digital Pin Card For Fusion HF - VX4}
+        FACB (Fusion HF)......  6B       01      FACBID       0  0  0  0  1        {Fail Accumulator Board Fusion HF - VX4}
+        VXBUF (Fusion HF).....  6C       --      VXBDID       -  -  -  -  -        {Test Head Bus Interface Fusion HF - VX4}
+        TLBD3 (Fusion HF).....  6D       01      TLBBID       0  0  0  0  1        {Fusion VSB-GLINK HF Test Head Interface - VX4}
+        TMBD (Fusion HF)......  6E       --      TMBBID       -  -  -  -  -        {Test Head Clock/Timing Fusion HF - VX4}
+	FTBP (Fusion HF)......  6F       --      FTBID        -  -  -  -  -        {FTBP Backplane Fusion HF - VX4}
+        CBIFGL2(Fusion HF)....  70       0E      CBBDID       0  1  1  1  0        {Fusion HF Digital Crate Interface Board}
+             .................  72                            0  1  1  1  0
+             .................  73                            0  1  1  1  0
+             .................  74                            0  1  1  1  0
+             .................  75                            0  1  1  1  0
+             .................  76                            0  1  1  1  0
+             .................  77                            0  1  1  1  0
+        DPROL (Fusion HF).....  78       0F      FLBID        0  1  1  1  1        {Fusion HF Fail Log Memory (DPRO LITE)}
+        FARMCT................  79       0F      FABID        0  1  1  1  1        {FARM Board For Fusion CT}
+             .................  7A                            0  1  1  1  1
+        TPATHF................  7B       0F      TTBID        0  1  1  1  1        {Fusion HF 1024 Pin TPAT}
+        TLBD .................  7C       0F      TLBBID       0  1  1  1  1        {Fusion VSB-GLINK HF Test Head Interface}
+        TLBD2.................  7D       01      TLBBID       0  0  0  0  1        {Fusion VSB-GLINK HF Test Head Interface}
+             .................  7E                            0  1  1  1  1
+             .................  7F                            0  1  1  1  1
+             .................  80                            1  0  0  0  0
+             .................  81                            1  0  0  0  0
+             .................  82                            1  0  0  0  0
+             .................  83                            1  0  0  0  0
+             .................  84                            1  0  0  0  0
+             .................  85                            1  0  0  0  0
+             .................  86                            1  0  0  0  0
+        PECCT.................  87       21      PEBDID       1  0  0  0  0  1     {Fusion CT System PEC}
+        PECHF (Fusion HF).....  88       22      PEBDID       1  0  0  0  1  0     {Fusion HF System PEC}
+             .................  89                            1  0  0  0  1
+             .................  8A                            1  0  0  0  1
+             .................  8B                            1  0  0  0  1
+             .................  8C                            1  0  0  0  1
+             .................  8D                            1  0  0  0  1
+             .................  8E                            1  0  0  0  1
+             .................  8F                            1  0  0  0  1
+             .................  90                            1  0  0  1  0
+             .................  91                            1  0  0  1  0
+             .................  92                            1  0  0  1  0
+             .................  93                            1  0  0  1  0
+             .................  94                            1  0  0  1  0
+             .................  95                            1  0  0  1  0
+             .................  96                            1  0  0  1  0
+             .................  97                            1  0  0  1  0
+             .................  98                            1  0  0  1  1
+             .................  99                            1  0  0  1  1
+             .................  9A                            1  0  0  1  1
+             .................  9B                            1  0  0  1  1
+             .................  9C                            1  0  0  1  1
+             .................  9D                            1  0  0  1  1
+             .................  9E                            1  0  0  1  1
+             .................  9F                            1  0  0  1  1
+        TRIGNT ...............  A0       01      TRBDID       0  0  0  0  1        {Fusion HF Action Bus Trigger Board}
+        VXGTO.................  A1       01      GTOBID       0  0  0  0  1        {Fusion HF High Speed Data Channel}
+             .................  A2                            1  0  1  0  0
+             .................  A3                            1  0  1  0  0
+             .................  A4                            1  0  1  0  0
+             .................  A5                            1  0  1  0  0
+             .................  A6                            1  0  1  0  0
+             .................  A7                            1  0  1  0  0
+             .................  A8                            1  0  1  0  1
+             .................  A9                            1  0  1  0  1
+             .................  AA                            1  0  1  0  1
+             .................  AB                            1  0  1  0  0
+             .................  AC                            1  0  1  0  0
+             .................  AD                            1  0  1  0  0
+             .................  AE                            1  0  1  0  0
+             .................  AF                            1  0  1  0  1
+             .................  B0                            1  0  1  1  0
+             .................. B1                            1  0  1  1  0
+             .................. B2                            1  0  1  1  0
+             .................  B3                            1  0  1  1  0
+             .................  B4                            1  0  1  1  0
+             .................  B5                            1  0  1  1  0
+             .................  B6                            1  0  1  1  0
+             .................  B7                            1  0  1  1  0
+             .................  B8                            1  0  1  1  1
+             .................  B9                            1  0  1  1  1
+             .................  BA                            1  0  1  1  1
+             .................  BB                            1  0  1  1  1
+             .................  BC                            1  0  1  1  1
+             .................  BD                            1  0  1  1  1
+        TPAT2 (Delta-Series)..  BE       17      TTBID        1  0  1  1  1        {Delta-Series/MM TPA}
+             .................  BF                            1  0  1  1  1
+             .................  C0                            1  1  0  0  0
+             .................  C1                            1  1  0  0  0
+             .................  C2                            1  1  0  0  0
+             .................  C3                            1  1  0  0  0
+             .................  C4                            1  1  0  0  0
+             .................  C5                            1  1  0  0  0
+             .................  C6                            1  1  0  0  0
+             .................  C7                            1  1  0  0  0
+             .................  C8                            1  1  0  0  1
+             .................  C9                            1  1  0  0  1
+             .................  CA                            1  1  0  0  1
+             .................  CB                            1  1  0  0  1
+             .................  CC                            1  1  0  0  0
+        TPAT2A................  CD       19      TTBID        1  1  0  0  1        {Delta-Series/MM TPAT}
+        TPATNT (DeltaNT)......  CE       19      TTBID        1  1  0  0  1        {DeltaNT TPAT}
+             .................  CF                            1  1  0  0  1
+             .................  D0                            1  1  0  1  0
+             .................  D1                            1  1  0  1  0
+             .................  D2                            1  1  0  1  0
+             .................  D3                            1  1  0  1  0
+             .................  D4                            1  1  0  1  0
+        FLMYDB (Fusion HF)....  D5       02      FDBID        0  0  0  1  0        {Fusion HF Fail Log Memory (FLMY Daughter Board))}
+        DPRO (Fusion HF)......  D6       01      FLBID        0  0  0  0  1        {Fusion HF Fail Log Memory DPRO/FLMY)}
+             .................  D7                            1  1  0  1  0
+             .................  D8                            1  1  0  1  1
+        FARMNT (Fusion HF)....  D9       1B      FABID        1  1  0  1  1        {Fusion HF Format and Response Board}
+             .................  DA                            1  1  0  1  1
+             .................  DB                            1  1  0  1  1
+             .................  DC                            1  1  0  1  1
+             .................  DD                            1  1  0  1  1
+             .................  DE                            1  1  0  1  1
+             .................  DF                            1  1  0  1  1
+             .................  E0                            1  1  1  0  0
+             .................  E1                            1  1  1  0  0
+             .................  E2                            1  1  1  0  0
+        CBIFNT (Fusion HF)....  E3       1C      CBBDID       1  1  1  0  0        {Fusion HF Digital Crate Interface Board}
+        FARM500 (Fusion HF)...  E4       1C      FABID        1  1  1  0  0        {Fusion HF VX500 Format and Response Board}
+             .................  E5                            1  1  1  0  0
+             .................  E6                            1  1  1  0  0
+             .................  E7                            1  1  1  0  0
+             .................  E8                            1  1  1  0  1
+        DWBFNT (Fusion HF)....  E9       1D      DWBBID       1  1  1  0  1        {Fusion HF Digital Crate Buffer}
+	DWBFNTa (Ando AL7275).  EA       01      DWBBID       0  0  0  0  1        {Fusion HF Digital Crate Buffer Modified for Ando Fusion CT (AL7275)}
+	DWBFCT (Fusion CT)....  EB       03      DWBBID       0  0  0  1  0        {Fusion CT Digital Crate Buffer}
+             .................  EC                            1  1  1  0  1
+             .................  ED                            1  1  1  0  1
+             .................  EE                            1  1  1  0  1
+             .................  EF                            1  1  1  0  1
+             .................  F0                            1  1  1  1  0
+             .................  F1                            1  1  1  1  0
+             .................  F2                            1  1  1  1  0
+             .................  F3                            1  1  1  1  0
+             .................  F4                            1  1  1  1  0
+             .................  F5                            1  1  1  1  0
+        TSI500 (Fusion HF)....  F6       01      TSBDID       0  0  0  0  1        {Fusion HF Timing/Sequence/Control - VX500}
+        TSINT (Fusion HF).....  F7       1E      TSBDID       1  1  1  1  0        {Fusion HF Timing/Sequence/Control}
+        FLMYHF (Fusion HF)....  F8       1F      FLBID        1  1  1  1  1        {Fusion HF Fail Log Memory (DPRO LITE)}
+        TSICT (Fusion CT).....  F9       02      TSBDID       1  1  1  1  1        {Fusion CT Timing/Sequence/Control}
+	TSINTa (Ando AL7275)..  FA       03      TSBDID       0  0  0  1  1        {Fusion HF Timing/Sequence/Control Modified for Ando Fusion CT (AL7275)}
+        TSI3 (Fusion HF)......  FB       02      TSI3         0  0  0  1  0        {Fusion HF Timing/Sequence/Control - VX500}
+             .................  FC                            1  1  1  1  1
+             .................  FD                            1  1  1  1  1
+             .................  FE                            1  1  1  1  1
+             .................  FF                            1  1  1  1  1
+
+
+	Boards Grouped By Register Name
+        --------------------------------------------------------------------------------------------------------------------
+
+        Board Name             Type   Board ID   Register   [31 30 29 28 27 26]    Description
+        ----------             ----   --------   --------   -------------------    -----------
+        CTMUX (Fusion HF).....  58       0B     unassigned    0  1  0  1  1        {CTMU Mux for Fusion HF }
+
+        CBIFGL2 (Fusion HF).... 70       0E      CBBDID       0  1  1  1  0        {Fusion HF Digital Crate Interface Board}
+        CBIFNT (Fusion HF)....  E3       1C      CBBDID       1  1  1  0  0        {Fusion HF Digital Crate Interface Board}
+
+	DWBFNTa (Ando AL7275).  EA       01      DWBBID       0  0  0  0  1        {Fusion HF Digital Crate Buffer Modified for Ando Fusion CT (AL7275)}
+	DWBFCT (Fusion CT)....  EB       03      DWBBID       0  0  0  1  1        {Fusion CT Digital Crate Buffer}
+	DWBFNT (Fusion HF)....  E9       1D      DWBBID       1  1  1  0  1        {Fusion HF Digital Crate Buffer}
+
+        FARMCT (Fusion CT)....  79       0F      FABID        0  1  1  1  1        {FARM Board For Fusion CT}
+        FARMNT (Fusion HF)....  D9       1B      FABID        1  1  0  1  1        {Fusion HF Format and Response Board}
+        FARM500 (Fusion HF)...  E4       1C      FABID        1  1  1  0  0        {Fusion HF VX500 Format and Response Board}
+
+        DPRO (Fusion HF)......  D6       01      FLBID        0  0  0  0  1        {Fusion HF Fail Log Memory (DPRO/FLMY)}
+        DPROL (Fusion HF).....  78       0F      FLBID        0  1  1  1  1        {Fusion HF Fail Log Memory (DPRO LITE)}
+        FLMYHF (Fusion HF)....  F8       1F      FLBID        1  1  1  1  1        {Fusion HF Fail Log Memory (DPRO LITE)}
+
+        FLMYDB (Fusion HF)....  D5       02      FDBID        0  0  0  1  0        {Fusion HF Fail Log Memory (FLMY Daughter Board)}
+
+        HSDC (Fusion HF)......  68       1A      PEBDID       0  1  1  0  1  0     {High Speed Data Channel For Fusion HF}
+        HVDP (Fusion HF)......  69       1B      PEBDID       0  1  1  0  1  1     {High Voltage Pin Card For Fusion HF}
+        PECCT.................  87       21      PEBDID       1  0  0  0  0  1     {Fusion CT System PEC}
+        PECHF (Fusion HF).....  88       22      PEBDID       1  0  0  0  1  0     {Fusion HF System PEC}
+
+        TLBD .................  7C       0F      TLBBID       0  1  1  1  1        {Fusion VSB-GLINK HF Test Head Interface}
+        TLBD2 ................  7D       01      TLBBID       0  0  0  0  1        {Fusion VSB-GLINK HF Test Head Interface}
+        TLBD3 ................  6D       01      TLBBID       0  0  0  0  1        {Fusion VSB-GLINK HF Test Head Interface}
+
+        TSI500 (Fusion HF)....  F6       01      TSBDID       0  0  0  0  1        {Fusion HF Timing/Sequence/Control - VX500}
+        TSICT (Fusion CT).....  F9       02      TSBDID       0  0  0  1  0        {Fusion CT Timing/Sequence/Control}
+	TSINTa (Ando AL7275)..  FA       03      TSBDID       0  0  0  1  1        {Fusion HF Timing/Sequence/Control Modified for Ando Fusion CT (AL7275)}
+        TSINT (Fusion HF).....  F7       1E      TSBDID       1  1  1  1  0        {Fusion HF Timing/Sequence/Control}
+        TSI3 (Fusion HF)......  FB       02      TSI3         0  0  0  1  0        {Fusion HF Timing/Sequence/Control - VX500}
+
+        TPATHF................  7B       0F      TTBID        0  1  1  1  1        {Fusion HF 1024 Pin TPAT}
+        TPAT2 (Delta-Series)..  BE       17      TTBID        1  0  1  1  1        {Delta-Series/MM TPA}
+        TPAT2A................  CD       19      TTBID        1  1  0  0  1        {Delta-Series/MM TPAT}
+        TPATNT (DeltaNT)......  CE       19      TTBID        1  1  0  0  1        {DeltaNT TPAT}
+
+        TRIGNT ...............  A0       01      TRBDID       0  0  0  0  1        {Fusion HF Action Bus Trigger Board}
+
+        VXGTO.................  A1       01      GTOBID       0  0  0  0  1        {Fusion HF High Speed Data Channel}
+
+        ABDB .................  xx       01      xxxBID       0  0  0  0  1        {Fusion HF Action Bus Distribution Board}
+
+
+	Synchro Board Types:
+        --------------------------------------------------------------------------------------------------------------------
+
+        DPS  ................. 401
+        CPS  ................. 402
+        PPS  ................. 403
+

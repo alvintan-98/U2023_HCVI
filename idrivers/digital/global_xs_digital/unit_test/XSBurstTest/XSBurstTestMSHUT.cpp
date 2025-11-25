@@ -1,0 +1,22 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// Copyright (C) LTX Corporation  2018
+//               ALL RIGHTS RESERVED
+//
+////////////////////////////////////////////////////////////////////////////////
+//
+// Author:      Denise Nguyen
+// Module:      XSBurstTestMSHUT.cpp
+// Created:     Oct 20, 2018
+//
+// Description:
+//
+////////////////////////////////////////////////////////////////////////////////
+#include <unit_test/LtxHutMacros.h>
+
+bool PreSetupPattern()
+{
+  return CompilePatterns("XSBurstTestMSHUT.una","FX");
+}
+
+LOAD_RUN_APPLICATION_WITH_PRE_SETUP( "XSBurstTestMSHUT.una", PreSetupPattern);

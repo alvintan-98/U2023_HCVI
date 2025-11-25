@@ -1,0 +1,263 @@
+#pragma once
+/*************************************************************************\
+* (c) Copyright 2010-2012 Ltx-Credence Inc, unpublished work.
+*   This computer program includes Confidential, Proprietary Information
+*   and is a trade secret of Ltx-Credence.  All use, disclosure, and/or
+*   reproduction is prohibited unless authorized in writing by an officer
+*   of Ltx-Credence.  All Rights Reserved.
+\*************************************************************************/
+#include "dev/UTLPropertyPM1D.h"
+#include "CSCBasicTypes.h"
+#include "UTLSysSupport.h"
+#include "UTLPropertyS.h"
+#define UTL_NUM_DIBU_RES (70)
+
+/*
+ * DIBUCAL1..10 Is a six-wire path represented by a single tester resource
+ * since the individual lines cannot be controlled independently.
+ * The first resource corresponds to slot 9 and the last to slot 0.
+ */
+#define UTL_NUM_DIBU_CALBUS (10)
+#define UTL_DMM_MAX_CHANNELS 1
+
+class SYSTEM_PR_POWER_DMD : public UTL_PROPERTY_ENUM_PM1D<SYS_POWER_STATE>
+{
+public:
+	SYSTEM_PR_POWER_DMD(SYS_POWER_STATE status = SYS_POWER_OFF) :
+		UTL_PROPERTY_ENUM_PM1D<SYS_POWER_STATE> (
+				UTL::SYSTEM_PR_POWER, // property id
+				(UTL_PROPERTY_DESCRIPTION) (UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+				UTL_NUM_DIBU_RES,
+				status)
+	{
+		AddConstraint(SYS_POWER_ON);
+		AddConstraint(SYS_POWER_OFF);
+	}
+	~SYSTEM_PR_POWER_DMD() {}
+	void Read(const utl_IPinML &Pins, SYSPowerStateM1D &Status);
+	void Write(const utl_IPinML &Pins, const SYSPowerStateM1D &Status);
+	bool Validate(const utl_IPinML& pins, const EnumM1D<SYS_POWER_STATE> &value) const;
+	bool Validate(int hwType, const EnumM<SYS_POWER_STATE> &value) const;
+
+	bool NotPowered() { return SAPowerStatus.empty(); }
+private:
+	std::map<csc::SignalID, bool> SAPowerStatus;
+
+	bool PowerStateRedundant(const csc::SignalID &signal, const int &state);
+};
+
+class SYSTEM_PR_HEAD_POWER_DMD : public UTL_PROPERTY_BOOL_S
+{
+public:
+	SYSTEM_PR_HEAD_POWER_DMD() : UTL_PROPERTY_BOOL_S(SYSTEM_PR_HEAD_POWER, // property id
+		(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_WITHOUT_CACHE | UTL_PROPERTY_READ_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+		false) {}
+	~SYSTEM_PR_HEAD_POWER_DMD() {}
+	void Read(BoolS &value);
+};
+
+class SYSTEM_PR_DB_POWER_DMD : public UTL_PROPERTY_BOOL_S
+{
+public:
+	SYSTEM_PR_DB_POWER_DMD() : UTL_PROPERTY_BOOL_S(SYSTEM_PR_DB_POWER, // property id
+		(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_WITHOUT_CACHE | UTL_PROPERTY_READ_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+		false) {}
+	~SYSTEM_PR_DB_POWER_DMD() {}
+	void Read(BoolS &value);
+};
+
+class SYSTEM_PR_DB_PRESENT_DMD : public UTL_PROPERTY_BOOL_S
+{
+public:
+	SYSTEM_PR_DB_PRESENT_DMD() : UTL_PROPERTY_BOOL_S(SYSTEM_PR_DB_PRESENT, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_WITHOUT_CACHE | UTL_PROPERTY_READ_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			false) {}
+	~SYSTEM_PR_DB_PRESENT_DMD() {}
+	void Read(BoolS &value);
+};
+
+class SYSTEM_PR_DB_IDPROM_DMD : public UTL_PROPERTY_ENUM_S<DUT_BOARD_IDPROM>
+{
+public:
+	SYSTEM_PR_DB_IDPROM_DMD() : UTL_PROPERTY_ENUM_S<DUT_BOARD_IDPROM>(SYSTEM_PR_DB_IDPROM, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_WRITE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+		 	 DUT_BOARD_MAIN) {
+		AddConstraint(DUT_BOARD_MAIN); // Maximum of 1 ID eeprom max
+	}
+	~SYSTEM_PR_DB_IDPROM_DMD() {}
+	void Write(const DUTBoardIDPromS &IDProm);
+
+private:
+	std::string idPromToString(DUTBoardIDPromS const &IDProm);
+	unsigned int extractPrefix    (std::string const &str);
+	unsigned int extractPartNumber(std::string const &str);
+	unsigned int extractVariation (std::string const &str);
+};
+
+class SYSTEM_PR_DB_EEPROM_SETUP_DMD : public UTL_PROPERTY_STRUCT
+{
+public:
+	SYSTEM_PR_DB_EEPROM_SETUP_DMD() :
+    UTL_PROPERTY_STRUCT(UTL::SYSTEM_PR_DB_EEPROM_SETUP,
+    				   (UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_WRITE_ONLY)) {}
+
+  void Write(const UTL_GENERIC_STRUCT& value);
+};
+
+class SYSTEM_PR_DB_READ_EEPROM_DMD : public UTL_PROPERTY_UNSIGNED_S1D
+ {
+ public:
+	SYSTEM_PR_DB_READ_EEPROM_DMD() :
+		UTL_PROPERTY_UNSIGNED_S1D(UTL::SYSTEM_PR_DB_READ_EEPROM,
+								 (UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_READ_ONLY)) {}
+
+	void Read(UnsignedS1D& data);
+ };
+
+class SYSTEM_PR_DB_PREFIX_DMD : public UTL_PROPERTY_UNSIGNED_S
+{
+public:
+	SYSTEM_PR_DB_PREFIX_DMD() : UTL_PROPERTY_UNSIGNED_S(SYSTEM_PR_DB_PREFIX, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			0) {}
+	~SYSTEM_PR_DB_PREFIX_DMD() {}
+};
+
+class SYSTEM_PR_DB_PART_NUMBER_DMD : public UTL_PROPERTY_UNSIGNED_S
+{
+public:
+	SYSTEM_PR_DB_PART_NUMBER_DMD() : UTL_PROPERTY_UNSIGNED_S(SYSTEM_PR_DB_PART_NUMBER, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			0) {}
+	~SYSTEM_PR_DB_PART_NUMBER_DMD() {}
+};
+
+class SYSTEM_PR_DB_VARIATION_DMD : public UTL_PROPERTY_UNSIGNED_S
+{
+public:
+	SYSTEM_PR_DB_VARIATION_DMD() : UTL_PROPERTY_UNSIGNED_S(SYSTEM_PR_DB_VARIATION, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			0) {}
+	~SYSTEM_PR_DB_VARIATION_DMD() {}
+};
+
+class SYSTEM_PR_DB_REVISION_DMD : public UTL_PROPERTY_STRING_S
+{
+public:
+	SYSTEM_PR_DB_REVISION_DMD() : UTL_PROPERTY_STRING_S(SYSTEM_PR_DB_REVISION, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			"N/A") {}
+	~SYSTEM_PR_DB_REVISION_DMD() {}
+};
+
+class SYSTEM_PR_DB_SERIAL_NUMBER_DMD : public UTL_PROPERTY_STRING_S
+{
+public:
+	SYSTEM_PR_DB_SERIAL_NUMBER_DMD() : UTL_PROPERTY_STRING_S(SYSTEM_PR_DB_SERIAL_NUMBER, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			"N/A") {}
+	~SYSTEM_PR_DB_SERIAL_NUMBER_DMD() {}
+};
+
+class SYSTEM_PR_DB_DATE_DMD : public UTL_PROPERTY_STRING_S
+{
+public:
+	SYSTEM_PR_DB_DATE_DMD() : UTL_PROPERTY_STRING_S(SYSTEM_PR_DB_DATE, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			"N/A") {}
+	~SYSTEM_PR_DB_DATE_DMD() {}
+};
+
+class SYSTEM_PR_HEAD_TYPE_DMD : public UTL_PROPERTY_STRING_S
+{
+public:
+	SYSTEM_PR_HEAD_TYPE_DMD() : UTL_PROPERTY_STRING_S(SYSTEM_PR_HEAD_TYPE, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_WITHOUT_CACHE | UTL_PROPERTY_READ_ONLY | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS),
+			"N/A") {}
+	~SYSTEM_PR_HEAD_TYPE_DMD() {}
+	void Read(StringS &Value);
+};
+
+class SYSTEM_PR_CONFIG_BUS_SETUP_DMD : public UTL_PROPERTY_STRUCT_PINML
+{
+public:
+	SYSTEM_PR_CONFIG_BUS_SETUP_DMD() : UTL_PROPERTY_STRUCT_PINML(SYSTEM_PR_CONFIG_BUS_SETUP, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WRITE_ONLY | UTL_PROPERTY_WITHOUT_CACHE | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS))
+			{}
+	~SYSTEM_PR_CONFIG_BUS_SETUP_DMD() {}
+	void Write(const utl_IPinML& Pins, const UTL_GENERIC_STRUCT &Value);
+	bool Validate(const utl_IPinML &Pins, const UTL_GENERIC_STRUCT &Value) const;
+	bool Validate(int hwType, int pinIdx, UTL_GENERIC_STRUCT const &value) const;
+};
+
+class SYSTEM_PR_NO_PIN_CONFIG_BUS_SETUP_DMD : public UTL_PROPERTY_STRUCT
+{
+public:
+	SYSTEM_PR_NO_PIN_CONFIG_BUS_SETUP_DMD() : UTL_PROPERTY_STRUCT(SYSTEM_PR_NO_PIN_CONFIG_BUS_SETUP, // property id
+                                                                UTL_PROPERTY_WRITE_ONLY) {}
+
+	~SYSTEM_PR_NO_PIN_CONFIG_BUS_SETUP_DMD() {}
+	bool Validate( const UTL_GENERIC_STRUCT &Value) const;
+	void Write( const UTL_GENERIC_STRUCT &Value);
+};
+
+
+class SYSTEM_PR_BUS_IO_SETUP_DMD : public UTL_PROPERTY_STRUCT_PINML
+{
+public:
+	SYSTEM_PR_BUS_IO_SETUP_DMD() : UTL_PROPERTY_STRUCT_PINML(SYSTEM_PR_BUS_IO_SETUP, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_WRITE_ONLY | UTL_PROPERTY_WITHOUT_CACHE | UTL_PROPERTY_WITHOUT_GLOBAL_SS | UTL_PROPERTY_WITHOUT_LOCAL_SS))
+			{}
+	~SYSTEM_PR_BUS_IO_SETUP_DMD() {}
+	void Write(const utl_IPinML& Pins, const UTL_GENERIC_STRUCT &Value);
+	bool Validate(const utl_IPinML &Pins, const UTL_GENERIC_STRUCT &Value) const;
+	bool Validate(int hwType, int pinIdx, UTL_GENERIC_STRUCT const &value) const;
+};
+
+class SYSTEM_PR_BUS_READ_DATA_DMD : public UTL_PROPERTY_UNSIGNED_PM1D
+{
+public:
+	SYSTEM_PR_BUS_READ_DATA_DMD() : UTL_PROPERTY_UNSIGNED_PM1D(SYSTEM_PR_BUS_READ_DATA, // property id
+			(UTL_PROPERTY_DESCRIPTION)(UTL_PROPERTY_READ_ONLY), 10, 0)
+			{}
+	~SYSTEM_PR_BUS_READ_DATA_DMD() {}
+	void GetConstraints(unsigned int &mini, unsigned int &maxi) const
+	{
+		mini = 0;
+		maxi = 0xFF;
+	}
+	void Read(const utl_IPinML& Pins, UnsignedM1D &Result);
+};
+
+class SYSTEM_PR_BUS_NO_PIN_IO_SETUP_DMD : public UTL_PROPERTY_STRUCT
+{
+public:
+  SYSTEM_PR_BUS_NO_PIN_IO_SETUP_DMD () :
+    UTL_PROPERTY_STRUCT(UTL::SYSTEM_PR_BUS_NO_PIN_IO_SETUP,
+                        UTL_PROPERTY_WRITE_ONLY) {}
+  
+  bool Validate(const UTL_GENERIC_STRUCT& value) const;
+  void Write(const UTL_GENERIC_STRUCT& value);
+};
+
+class SYSTEM_PR_BUS_NO_PIN_READ_DATA_DMD : public UTL_PROPERTY_UNSIGNED_S1D
+{
+public:
+  SYSTEM_PR_BUS_NO_PIN_READ_DATA_DMD()
+    : UTL_PROPERTY_UNSIGNED_S1D(SYSTEM_PR_BUS_NO_PIN_READ_DATA, UTL_PROPERTY_READ_ONLY ) {}
+  void Read (UnsignedS1D& data);
+};
+
+class SYSTEM_PR_CONNECT_STATE_DMD: public UTL_PROPERTY_ENUM_PM1D<CONNECT_STATE>
+{
+public:
+	SYSTEM_PR_CONNECT_STATE_DMD(CONNECT_STATE state = CONNECT_OFF) :
+		UTL_PROPERTY_ENUM_PM1D<CONNECT_STATE> (SYSTEM_PR_CONNECT_STATE, // property id
+		(UTL_PROPERTY_DESCRIPTION) (UTL_PROPERTY_WITHOUT_VALIDATE | UTL_PROPERTY_CACHE_ONLY), 1, state)
+	{
+		AddConstraint(CONNECT_ON);
+		AddConstraint(CONNECT_OFF);
+	}
+	~SYSTEM_PR_CONNECT_STATE_DMD()
+	{}
+};

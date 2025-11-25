@@ -1,0 +1,73 @@
+Unison:U0.1:S4.3;
+
+Pattern PatSupportSimpleSubr {
+Type Logic;
+
+PinList = "AllPins"; 
+PinUsage "AllPins" = FX;
+AliasMap AliasMapCom;
+Default WaveformTable W0;
+
+$start
+
+*HLHHHHHH 10111111 HLHHHHHH 10111111*;       		" 0, count = 1"
+*HHLHHHHH 11011111 HHLHHHHH 11011111*;  	 	" 1, count = 2"
+*HHHLHHHH 11101111 HHHLHHHH 11101111*; <RPT 10> 	" 2, count = 12"
+*HHHHLHHH 11110111 HHHHLHHH 11110111*;			" 3, count = 13"
+*HHHHHLHH 11111011 HHHHHLHH 11111011*;			" 4, count = 14"
+*HHHHHHLH 11111101 HHHHHHLH 11111101*; <RPT 20>		" 5, count = 34"
+*HHHHHHHL 11111110 HHHHHHHL 11111110*;			" 6, count = 35"
+*HHHHHHHH 11111111 HHHHHHHH 11111111*; <Jsr subp1>	" 7, count = 46"
+*XXXXXXXX XXXXXXXX XXXXXXXX XXXXXXXX*;			" 8, count = 47"
+*LLLLLLLL 00000000 LLLLLLLL 00000000*;   		" 9, count = 48"
+*LLLHLLLH 00010001 LLLHLLLH 00010001*; <Jsr sub_simpe2>	"10, count = 58"
+*LLHLLLHL 00100010 LLHLLLHL 00100010*;			"11, count = 59"
+*LLHHLLHH 00110011 LLHHLLHH 00110011*; <jsr subext2>	"12, count = 71"
+*LHLLLHLL 01000100 LHLLLHLL 01000100*; <jsr subext1>	"13, count = 80"
+*LHLHLHLH 01010101 LHLHLHLH 01010101*;			"14, count = 81"
+*LHHLLHHL 01100110 LHHLLHHL 01100110*;			"15, count = 82"
+*LHLLLHLL 01000100 LHLLLHLL 01000100*;			"16, count = 83"
+*LHLHLHLH 01010101 LHLHLHLH 01010101*; <RPT 26>		"17, count = 109"
+*LHHLLHHL 01100110 LHHLLHHL 01100110*; <RPT 10>		"18, count = 119"
+$LAST	
+*XXXXXXXX XXXXXXXX XXXXXXXX XXXXXXXX*;  <Stop_Idle> 	"19, count = 120"
+
+$subp1
+"------------------------------------------------------- "
+"  Subroutine subp1()  // same name as subr in PatSupportSubrParams  , count = 10 "
+"------------------------------------------------------- "
+*LLHLLLHL 00100010 LLHLLLHL 00100010*; 
+*LLHHLLHH 00110011 LLHHLLHH 00110011*; 
+*LHLLLHLL 01000100 LHLLLHLL 01000100*;
+*LHLHLHLH 01010101 LHLHLHLH 01010101*; 
+*LHHLLHHL 01100110 LHHLLHHL 01100110*;
+*LHLLLHLL 01000100 LHLLLHLL 01000100*;
+*LHLHLHLH 01010101 LHLHLHLH 01010101*;
+*LHHLLHHL 01100110 LHHLLHHL 01100110*;
+*LHLHLHLH 01010101 LHLHLHLH 01010101*;
+*LHHLLHHL 01100110 LHHLLHHL 01100110*; <ret>
+
+
+$sub_simpe2
+"------------------------------------------------------- "
+"  Subroutine sub_simpe2() , count = 9                   "
+"------------------------------------------------------- "
+*LHLHLHLH 01010101 LHLHLHLH 01010101*;
+*LHHLLHHL 01100110 LHHLLHHL 01100110*; <RPT 3>
+*LHLHLHLH 01010101 LHLHLHLH 01010101*; <RPT 4>
+*LHHLLHHL 01100110 LHHLLHHL 01100110*; <ret>
+}
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+

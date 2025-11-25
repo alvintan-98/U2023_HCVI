@@ -1,0 +1,180 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VCM_CONNECT">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      SW
+    </page>
+    <address>
+      0x80C
+    </address>
+    <resource_mask>
+      0,4..15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      VCM connect/disconnect                            
+          This resource-based, per channel register is used by software to connect or disconnt VCM path on the PRISM instrument. Same as DUT_CONNECT
+          register, when the DBG_DUT_CONNECT_1 register is written, the state of the VCM_CONNECT register may become stale/invalid. The UPD_INV bit is set
+          with any write to the VCM_CON related switches via the DBG_DUT_CONNECT_1 register. It will be re-set when written to it (RC behavior), which
+          will restore all its controlling relays/state to default state as defined by VCM_CONNECT register reset state.
+          If a new state is requested when the status shows it is invalid, the connect FSM will follow the normal process of transitioning from the
+          previous known state to the requested state, regardless of whether this is a valid or safe state transition. DCV should put relays and switches
+          in safe state for transition before requesting mode change.
+    </register_description>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Asserted high if a connect or disconnect operation is in-progress and has not yet
+            completed. Deasserted low when no connect or disconnect operation is in-progress and the
+            REL_1_STIME interval has elapsed.
+      </field_description>
+    </bit_field>
+    <bit_field name="UPD_INV" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write '1' to this bit to restore all DUT_CON related relays/state to the default reset
+            value defined by VCM_CONNECT register.  Read this bit to determine any write to VCM_CON related
+            switches via DBG_DUT_CONNECT_1 register occurred and the current state of this register may be
+            invalid due to writes to the DBG_DUT_CONNECT_1 register.
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_MUX_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_MUX" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        AWG/DIG are based on resource selection (refer to resource mapping in 2.6).
+            0 - connect DUT_VCM_1
+            1 - connect DUT_VCM_2
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_ALT_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_ALT" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        AWG/DIG are based on resource selection (refer to resource mapping in 2.6). Note if
+            VCM_CON and VCM_ALT contradict, VCM_ALT wins. When VCM_ALT goes to disconnect state, VCM_CON
+            gets realized. Also, VCM_DAC switch is always closed when connect DUT_VCM to VCM_ALT
+            0 - disconnect DUT_VCM to ALT (restore to previous connection in VCM_CON)
+            1 - connect DUT_VCM to ALT
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_CON_WE" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="VCM_CON" column="1">
+      <bit_mask>
+        0x00000003
+      </bit_mask>
+      <bitrange>
+        1:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        AWG/DIG are based on resource selection (refer to resource mapping in 2.6)
+            00 - connect GND to VCM (load DAC_VCM_REF2 to DAC)
+            01 - connect internal DAC to VCM (load DAC_VCM_REF1 to DAC)
+            1X - connect external DUT_VCM to VCM
+            Refer to appendix 7.5 for switches need to be closed for different VCM connection.
+      </field_description>
+    </bit_field>
+  </register>

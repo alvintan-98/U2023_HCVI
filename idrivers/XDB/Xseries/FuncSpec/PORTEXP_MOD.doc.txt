@@ -1,0 +1,752 @@
+
+
+|                                                                                                                                                     |
+|[pic]                                                                                                                                                |
+|Functional Specification                                                                                                                             |
+|                                                                                                                                                     |
+|RF PORT Expansion Module                                                                                                                             |
+|Functional Specification                                                                                                                             |
+|xxx-xxxx-00 Rev. 1.2                                                                                                                                 |
+|                                                                                                                                                     |
+|Revised: 8-Feb-2024 11:19                                                                                                                            |
+|                   |COHU CORPORATION CONFIDENTIAL                                                                                |                  |
+|                   |DO NOT DISTRIBUTE                                                                                            |                  |
+|                   |Information in this document is the property of Cohu Corporation. It is for internal use only and is not     |                  |
+|                   |intended for publication. All specifications herein are estimates and/or targets and shall not be construed  |                  |
+|                   |as formal product parameters. This information is not to be distributed and is to be used only by Cohu       |                  |
+|                   |employees and contractors on a need-to-know basis.                                                           |                  |
+|                                                                                                                                                     |
+                                                                     CONTENTS
+                                                        - Click on entry to jump to page -
+
+
+
+1     INTRODUCTION     4
+1.1   Main Features    4
+2     REFERENCE  5
+2.1   Terminology      5
+2.2   Reference Documents    5
+3     FPGA FUNCTIONAL SPECIFICATIONS    6
+3.1   MSB FPGA Interface     6
+3.1.1 Individual Write command    6
+3.1.2 Individual Read command     6
+3.1.3 Write command followed by addition read or write command      7
+4     FPGA IMPLEMENTATION DETAILS 8
+4.1   Peripheral ADRF5720 (RF Digital Attenuator)  8
+5     DEBUG AND ANALYSIS     9
+5.1   FPGA debug 9
+6     DEVICE DETAILS   10
+6.1   Device Initialization  10
+6.1.1 PORT Expansion FPGA Initialization process   10
+6.1.2 PORT Expansion FPGA loading 10
+6.1.3 Bus Controlled Reprogramming      10
+6.2   Device specifics 11
+6.2.1 Preliminary DC Specification      11
+6.2.2 JTAG Header and Configuration Pins     11
+6.2.3 Overshoot Tolerance    12
+7     FPGA REGISTERs MAP     13
+7.1   Register Map     13
+7.2   PORT Module Only Register Map     16
+8     SPECIFICATIONS   18
+8.1   Detail of spec conditions   18
+8.2   Reliability      18
+9     MISCELLANEOUS    19
+9.1   Calibration      19
+9.2   Test & Diags     19
+9.3   EDVT  19
+9.4   Design Tools     19
+9.5   Component Issues 19
+10    HISTORY    20
+10.1  Decision Journal 20
+10.2  Review Notes     20
+10.3  Revision History 20
+11    Use Models copied from HMM  21
+11.1  Time Completion Latency Requirements   21
+11.1.1      User Flash Memory Control Register     21
+11.1.2      Switches (multiple registers)    21
+11.1.3      EEPROM Registers 21
+11.2  Example Software Driver Routines  21
+12    Embedded VISIO drawings     22
+
+
+                                                                 LIST OF FIGURES
+                                                        - Click on entry to jump to page -
+
+
+Figure 1 - Individual Write Command     7
+Figure 2 - Individual Read Command      8
+Figure 3 - Write Command followed by a read or write command  8
+Figure 6: JTAG Header and Config Pin Connections   13
+Figure 7: Maxium Allowed Overshoot      13
+Figure 8: Embedded Visio doc with all document drawings  33
+
+
+
+                                                                  LIST OF TABLES
+Table 1: Terminology   5
+Table 2: Reference Documents 5
+Table 4: MAX10   11
+Table 5:  PORT Module Common Registers  13
+Table 7:  PORT Module Registers   16
+
+
+
+
+
+
+
+
+INTRODUCTION
+
+This document provides the functional specification for the PORT Expansion Module FPGA (traditionally called "CPLD").
+.
+
+1 Main Features
+
+
+The main features of the hardware are as follows:
+
+    . 33MHz SPI bus connectivity with Module Support Board (MSB) FPGA
+    . Digital Attenuator
+    . Module ID-EEprom access
+    . Analog switch controls
+
+
+
+REFERENCE
+
+
+1 Terminology
+
+   Below are the terms, acronyms, and special-use words found in this document.
+
+
+Table 1: Terminology
+
+|TERM                           |DEFINITION                                                                                                           |
+|ADC                            |Analog to digital converter                                                                                          |
+|BIST                           |Built in self test                                                                                                   |
+|CMT                            |A Xilinx Clock Management Tile, which contains a PLL as its basic function                                           |
+|BP                             |Backplane - the board this instrument connects to for host access                                                    |
+|DAC                            |Digital to analog converter                                                                                          |
+|DUT                            |Device Under Test                                                                                                    |
+|DDR                            |Double Data Rate - data transitions on both edges of the clock (Same as SW DR2: Date Ratio of 2; 2 data bits per pin |
+|                               |per vector)                                                                                                          |
+|EEPROM                         |Electrically Erasable Programmable Read Only Memory                                                                  |
+|EDUM                           |Extended Digital Use Model, software concept to include pattern generators in non-digital instruments                |
+|FPGA                           |Field Programmable Gate Array                                                                                        |
+|FSM                            |Finite State Machine                                                                                                 |
+|LB                             |The loadboard attached to a test head that contains the devices to be tested                                         |
+|SW                             |Software                                                                                                             |
+|UFM                            |User Flash Memory                                                                                                    |
+
+
+2 Reference Documents
+
+The following documents or files are pertinent to this Specification.
+
+Table 2: Reference Documents
+
+|DESCRIPTION                                         |DOCUMENT                          |Location/URL etc.                                                   |
+|Intel Max10 data sheet                              |M10_datasheet                     |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/hb/max-10/m10_datasheet.pdf                                    |
+|Intel fpga BLVDS                                    |AN522                             |https://www.intel.com/content/dam/www/programmable/us/en/pdfs/litera|
+|                                                    |                                  |ture/an/an522.pdf                                                   |
+|Intel Max 10 configuration guide                    |M10_Configuration_UG              |https://www.intel.com/content/dam/altera-www/global/en_US/pdfs/liter|
+|                                                    |                                  |ature/hb/max-10/ug_m10_config.pdf                                   |
+|DSA (ADRF5720)                                      |ADRF5720 Datasheet                |https://www.analog.com/media/en/technical-documentation/data-sheets/|
+|                                                    |                                  |adrf5720.pdf                                                        |
+|Legacy X-Series Documents                           |                                  |http://pdeng.ltx.com/projects/SSBA_PCIe/Phase_3_-_Design/Legacy_desi|
+|                                                    |                                  |gns/                                                                |
+|StepBus Specs                                       |924H0006/924H0007/                |Agile                                                               |
+|RF Port Mux Expansion Concept Document              |                                  |https://cohuinc.sharepoint.com/:w:/r/sites/ProjPortMuxExpansion/Shar|
+|                                                    |                                  |ed%20Documents/General/Phase%201-2%20-%20Idea%20and%20Definition/Con|
+|                                                    |                                  |cept%20Docs/HW%20Concept%20Docs/RF_Port_Expansion_Concept.docx?d=w97|
+|                                                    |                                  |0460439da84276a00c11d9f952debb&csf=1&web=1&e=MW7XjV                 |
+
+Note that some of the related documentation is up in Agile with the first "-" replaced with an "H" (for "Hopkinton" where StepTech was at the
+time) The raw documents don't have the "H" in their names but they were loaded into Agile with the "H".
+
+
+FPGA FUNCTIONAL SPECIFICATIONS
+
+
+
+1 MSB FPGA Interface
+
+
+The MSB FPGA to Port Expansion FPGA (traditionally called CPLD) interface is a 4 bit interface consisting of the following nets:
+
+|Name                    |Description                                                                                                               |
+|Fpgaclk                 |Gated clock that is used for the data in the interface and to allow for the cpld to propagate any write to a peripheral   |
+|                        |device to completion.                                                                                                     |
+|Reset_n                 |Soft reset of communication logic inside the cpld and any other needed logic in cpld.                                     |
+|Data1(fpga_dat)         |Bi-directional Data bit 1 between fpga and the cpld                                                                       |
+|Data0(cpld_dat)         |Bi-directional Data bit 0 between fpga and the cpld                                                                       |
+
+The data or reset should be switched and synchronous to the falling edge of fpgaclk to allow for maximum timing buffer.
+
+1 Individual Write command
+
+An individual write command can be found in Figure 6.
+   1) With the reset still asserted low and data[1:0] still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be low to notify the cpld it is a write transfer.
+   3) For the next 5 clocks the 5 address bits will be driven. 16 write data bits will then be driven over the next 16 clocks.  Address and data
+      is driven Msbit first.
+   4) The fpga will continue to drive fpgaclk until there are sufficient clock cycles to propagate the write data to any required peripherals.
+   5) A final clock positive edge will occur with the reset_n asserted low before gating fpgaclk.
+
+                                                                      [pic]
+
+Figure 1 - Individual Write Command
+
+
+2 rIndividual Read command
+
+An individual read command can be found in Figure 7.
+   1) With the reset still asserted low and both cpld and fpga dat still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be high to notify the cpld it is a read transfer.
+   3) For the next 5 clocks the 5 address bits will be driven.
+   4) An additional 3 clocks later (time to get data from cpld), the cpld will send 16 clocks of data (16-bits) of the read data over data0
+      (MSBit first)
+   5) The FPGA will drive logic low on data[1] to signify the end of the transfer.
+   6) A final clock positive edge will occur with the reset_n asserted low before gating fpgaclk.  (unless a previous write requires the clocks
+      to continue)
+
+                                                                      [pic]
+
+Figure 2 - Individual Read Command
+
+
+3 Write command followed by addition read or write command
+
+This back-to-back transition can be found in Figure 8.   Note the first 3 steps are the same as the Individual Write Command's first 3 steps
+(thus are italicized):
+   1) With the reset still asserted low and data[1:0] still low, the fpgaclk is asserted for 1 clock cycle.
+   2) When reset_n is released (logic high), data[1] will be low to notify the cpld it is a write transfer.
+   3) For the next 5 clocks the 5 address bits will be driven. 16 write data bits will then be driven over the next 16 clocks.  Address and data
+      is driven Msbit first.
+   4) At least 1 clock of buffer is given to the cpld with the data driven low.
+   5) By driving dat[1] both high for 1 clock the start of a new cycle is communicated to the cpld.
+   6) Remaining steps are the same as Individual write or read command. Note, any additional clock cycles required for previous write commands
+      are still required and care should be taken to make sure they still do occur. This is defined in register 0x040 through 0x05F.
+
+
+   Note A read command once completed can use the same minimum 1 clock low, then 1 clock high on data1 to denote a new command request.
+                                                                      [pic]
+
+Figure 3 - Write Command followed by a read or write command
+
+
+
+
+
+
+
+
+
+
+
+
+
+FPGA IMPLEMENTATION DETAILS
+
+
+1 Peripheral ADRF5720 (RF Digital Attenuator)
+
+    The ADRF5720(5970) will always initialize to the maximum attenuation setting (31.75 dB) on power-up for both the serial-addressable and
+    latched-parallel modes of operation and will remain in this setting until the user latches in the next programming word. It supports
+    frequency up to 40GHz and the databus is 6-bit wide.
+
+
+DEBUG AND ANALYSIS
+
+
+1 FPGA debug
+
+
+Most FPGA debug will be done via an imbedded logic analyzer. This analyzer communicates to the FPGA via JTAG, and the tools are supplied by the
+FPGA vendor. Enough FPGA resources will need to be reserved to assure that the analyzer can be added to the design as needed.
+
+
+DEVICE DETAILS
+
+
+
+1 Device Initialization
+
+
+
+1 PORT Expansion FPGA Initialization process
+
+     Initialization is defined as a multi-step flow.
+     FPGA self-initialization, built into FPGA logic.
+     Instrument configuration, by Unison Instrument driver SW.
+
+
+2 PORT Expansion FPGA loading
+
+     In PAX system, the PORT Expansion FPGA loading is done via JTAG by the external JTAG header with the FPGA vendor supplied tools. In DMDX
+     system, the PORT Expansion FPGA loading is done via MSB (JTAG signals on the connector to MSB board).
+
+
+2 Device specifics
+
+    The MAX10 device is: 10M04DAU324C8G, 158-0380-00
+
+Table 4: MAX10
+
+|Capability                     |Quantity       |Utilization       |Comments                                                      |
+|User IO                        |246            |44 (18%)          |                                                              |
+|Block-Ram (36 Kbits)           |189k           |                  |                                                              |
+|UFM                            |1248k          |                  |                                                              |
+|LUT                            |4k             |                  |                                                              |
+
+
+1 Preliminary DC Specification
+
+     The FPGA power requirement is targeted to be less than 250mW total, based on an ambient temperature of 25 C, no heat sink, and airflow of
+     200 lfm (1.0m/s). See the MPAT FPGA Power Estimate spreadsheet for details in calculating the DC requirements. The supply current
+     requirements are as follows:
+
+
+
+|Supply             |Voltage (V)                         |Typical Current (mA)                |Maximum Current (A)                 |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+|                   |                                    |                                    |                                    |
+
+
+
+
+
+2 JTAG Header and Configuration Pins
+
+The following figure from M10_Configuration_UG shows the recommended connection method to the JTAG programming cable header. Note that for this
+fpga bank 1B contains the JTAG and and its VCCIO is 2.5volts. CONFIG pins are in bank 8 which also has VCCIO of 2.5volts.
+[pic]
+Figure 6: JTAG Header and Config Pin Connections
+
+
+
+3 Overshoot Tolerance
+
+The newer lower voltage parts are capable of interface at 3.3volts but have a low tolerance for overshoot, as shown in this snippet from the
+Max10 datasheet. Long lines driven to device inputs may have a doubling of the incident voltage. The first sentence in this note indicates that
+overshoot of less than 20ns duration is allowed..
+
+[pic]
+Figure 7: Maxium Allowed Overshoot
+
+
+
+FPGA REGISTERs MAP
+
+
+1 Register Map
+
+   Note any read from the Port module will require 1 additional consecutive read (3 total) than the MSB. The data from the first 2 reads should
+   be ignored.  The read data will be present on the third read cycle.
+
+
+The registers in Table 5 reside in are common registers unless otherwise stated.
+
+<Fpga name=RFPX>
+<Module name=PD, prefix=rev0, kind=generic>
+
+
+Table 5:  PORT Module Common Registers
+
+
+|Address       |Name                  |Function                                                               |Do Not Test        |Alt FPGA Name  |
+|0x00          |TEST                  |Test Register                                                          |                   |               |
+|0x01          |REV_RST               |Revision and Reset Register                                            |Skip               |               |
+|0x02          |UFM_SET               |Flash Memory Setup Register                                            |Skip               |               |
+|0x03          |UFM_WDAT              |Flash Memory Write Data Register                                       |Skip               |               |
+|0x04          |UFM_RDAT              |Flash Memory Read Data Register                                        |Skip               |               |
+|0x05          |UFM_EXTA              |Flash Memory additional address                                        |Skip               |               |
+|0x06          |ATTEN                 |Attenuator Register                                                    |Skip               |               |
+|0x1F          |INVENTORY             |EEPROM & temperature sensor Register (Internal Use Only)               |Skip               |               |
+
+Minimum MSB Gated clocks required for a write to most registers is 70 unless otherwise specified.
+
+<Register size=16>
+
+TEST
+
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |DATA: Generic 16-bit test register for any read/write accesses                                  |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+REV_RST
+
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |W         |0                 |RESET: 1: If write 1, Hard Reset of entire cpld will occur (self clearing)                      |
+|[14]            |WE        |0                 |UFMCLK_WE:                                                                                      |
+|[13]            |RW        |0                 |UFMCLK:  0=UFM Clock OFF, 1=UFM Clock ON                                                        |
+|[12:8]          |R         |                  |RESERVED                                                                                        |
+|[7:0]           |R         |0                 |REV: Revision                                                                                   |
+
+
+</BitField>
+</Register>
+
+
+<Register size=16>
+
+UFM_SET
+
+The flash memory is a write once, read many times, erase a couple thousand times memory.  Once a location is written, if there is a need to
+write to the same location again, the entire memory must be erased prior to re-writing that same location.  There are 512, 16-bit locations of
+data available for storage.
+
+When writing to this register, the reading (bit13) writing (bit12) and erasing (bit11) must be done individually or harm may occur to the Flash
+memory.  The busy indicator (bit15) notifies the controller when it is safe to issue a new command. (Another read, write, or erase).  Issuing a
+new command prior to busy being removed could harm the device. (Erase takes approximately 500mS, write approximately 100uS)
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15]            |R         |0                 |BUSY: 1: UFM is busy, no new commands allowed                                                   |
+|[14]            |R         |0                 |DV: 1: After issuing a read, bit will be set when data is valid                                 |
+|[13]            |W         |0                 |RD_REQ:                                                                                         |
+|                |          |                  |1: Request to Read from UFM (after bit[14] becomes set by FPGA, data will be available in       |
+|                |          |                  |register 0x046) (self clearing)                                                                 |
+|[12]            |W         |0                 |WR_REQ:                                                                                         |
+|                |          |                  |1: Request to Write to UFM (needs data to be already written in register 0x045, up to 305uS to  |
+|                |          |                  |complete) (self clearing). Note writing to the same address again without a erase before the    |
+|                |          |                  |second write will be ignored.                                                                   |
+|[11]            |W         |0                 |ER_REQ:                                                                                         |
+|                |          |                  |1: Request to Erase entire User space in UFM (up to 350mS to complete) (self clearing). The     |
+|                |          |                  |Flash memory is partitioned into 2 sectors.  Erasing both sectors is required to fully erase the|
+|                |          |                  |flash.  ADDR_ER (bit 9) selects the sector of memory to erase                                   |
+|[10]            |WE        |                  |ADDR_WE: [9:0]                                                                                  |
+|[9]             |RW        |0                 |ADDR_ER: The sector number to erase.                                                            |
+|[8:0]           |RW        |0                 |ADDR: The lower 9-bit ufm_address[8:0] to read or write the UFM                                 |
+|                |          |                  |See UFM_EXTA for full access of all 15bit ufm_address.                                          |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_WDAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |RW        |0                 |D: Lower 16bit Data to Write to UFM during a write cycle                                        |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_RDAT
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:0]          |R         |0                 |D: Lower 16bit Data returned from a UFM Read cycle (Not valid until Data valid bit set in       |
+|                |          |                  |register UFM_SETUP)                                                                             |
+
+
+</BitField>
+</Register>
+<Register size=16>
+
+UFM_EXTA
+Bits to allow addressing for the full range of ufm data
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:7]          |R         |                  |RESERVED                                                                                        |
+|[6]             |WE        |0                 |ADDR_WE: write enable for bits [5:0]                                                            |
+|[5:0]           |RW        |0                 |ADDR: The top 6-bit ufm_address[14:9] to read or write the UFM. The top 6-bit address will be   |
+|                |          |                  |concatenated with the lower 9-bit address defined in ADDR field of UFM_SETUP register to make   |
+|                |          |                  |the full 15 bit ufm_address                                                                     |
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+ATTEN
+A write to this register will update Attenuator(s). A read will read back data mirrored in the CPLD of what was last written to the
+attenuator(s). Any or all fields can be written in a signal transaction. If all fields are written at the same time the new values of ATEN_DAT
+and ATEN_SEL fields are used. The DSA_x_LE signal is pulsed after the data settling time. PORT Expansion module has 8 DSAs - ADRF5720(5970) with
+6-bit databus.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:13]         |R         |0                 |RESERVED                                                                                        |
+|[12]            |RC        |0                 |LE: Attenuator DSA_x_LE will be written where x is determined by ATTEN_SEL field. Write to 1 to |
+|                |          |                  |create LE signal, bit is automatically cleared to 0                                             |
+|[11]            |WE        |0                 |SEL_WE:                                                                                         |
+|[10:7]          |RW        |0                 |SEL: Select 1 of 8 DSAs to access. Note only values 1-8 are valid, connected to output pins     |
+|                |          |                  |DSA_1_LE through DSA_8_LE respectively, e.g when SEL is 1, DSA 1 is selected.                   |
+|[6]             |WE        |0                 |DAT_WE:                                                                                         |
+|[5:0]           |RW        |0                 |DAT: Data for Attenuator(s).                                                                    |
+
+</BitField>
+</Register>
+
+
+<Register size=16>
+
+INVENTORY
+Writes to this register bit [1:0] should be made only from the MSB FPGA generated via writes to registers 0x10-0x17 in the MSB register map.
+Direct writes or reads to/from this register bit [1:0] are for debug use only by COHU. I2C bus is shared between EEPROM and two temperature
+sensors. The address of the EEPRM is 1010000x, the address of the 1st temperature sensor is 1000100x, and the address of the 2nd temperature
+sensor is 100101x, where x is the R/W bit.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:8]          |R         |                  |RESERVED                                                                                        |
+|[7]             |R         |0                 |RDAT: Inventory EEPROM and two temperature sensors read back - LTXC Internal use                |
+|[6:2]           |R         |                  |RESERVED                                                                                        |
+|[1]             |R         |0                 |SCL: Serial clock to Inventory EEPROM and two temperature sensors - LTXC Internal use           |
+|[0]             |R         |0                 |SDA: Serial Data to Inventory EEPROM and two temperature sensors - LTXC Internal use            |
+
+</BitField>
+</Register>
+
+</Module>
+
+
+
+2 PORT Module Only Register Map
+
+The registers in Table 6 reside in PORT Module only.
+
+<Module name=PORT, prefix=rev0, kind=generic>
+
+
+Table 7:  PORT Module Registers
+
+
+|Address              |Name                     |Function                                                    |Do Not Test        |Alt FPGA Name  |
+|0x07                 |P_SWITCH_A               |PORT Module Switch A Control                                |Skip               |               |
+|0x08                 |P_SWITCH_B               |PORT Module Switch B Control                                |Skip               |               |
+
+
+
+<Register size=16>
+
+P_SWITCH_A
+Register for A switches controls section 1 of the module.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |R         |                  |RESERVED                                                                                        |
+|[13]            |WE        |0                 |SW4_IN1_WE: write enable for bits [12:11]                                                       |
+|[12]            |RW        |0                 |SW4_IN1_CV2: bit [12:11] is for J9 SMA function.                                                |
+|                |          |                  |0: PASS J9 through to J11                                                                       |
+|                |          |                  |1: MUX                                                                                          |
+|                |          |                  |2: Reserved                                                                                     |
+|                |          |                  |3: SOURCE AMPS 1-4                                                                              |
+|[11]            |RW        |0                 |SW4_IN1_CV1:  refer to SW4_IN1_CV2                                                              |
+|[10]            |WE        |0                 |SW4_WAY1_WE: write enable for bits [9:8]                                                        |
+|[9]             |RW        |0                 |SW4_WAY1_CV2:  bit [9:8] is for MUX PORT selection.                                             |
+|                |          |                  |0: J1                                                                                           |
+|                |          |                  |1: J2                                                                                           |
+|                |          |                  |2: J3                                                                                           |
+|                |          |                  |3: J4                                                                                           |
+|[8]             |RW        |0                 |SW4_WAY1_CV1:  refer to SW4_WAY1_CV2                                                            |
+|[7]             |WE        |0                 |SW2_4_WE:                                                                                       |
+|[6]             |RW        |0                 |SW2_4: 2-way switch control for Channel 1D (pin C33_SW_CTRL_4).                                 |
+|                |          |                  |Please note SW2_4 is opposite of SW2_1 and SW_2.                                                |
+|                |          |                  |1: MUX PORT J4                                                                                  |
+|                |          |                  |0: Drive Port J4 with AMP4_OUT                                                                  |
+|[5]             |WE        |0                 |SW2_3_WE:                                                                                       |
+|[4]             |RW        |0                 |SW2_3: 2-way switch control for Channel 1C (pin C33_SW_CTRL_3).                                 |
+|                |          |                  |Please note SW2_3 is opposite of SW2_1 and SW_2.                                                |
+|                |          |                  |1: MUX PORT J3                                                                                  |
+|                |          |                  |0: Drive Port J3 with AMP3_OUT                                                                  |
+|[3]             |WE        |0                 |SW2_2_WE:                                                                                       |
+|[2]             |RW        |0                 |SW2_2: 2-way switch control for Channel 1B (pin C33_SW_CTRL_2)                                  |
+|                |          |                  |0: MUX PORT J2                                                                                  |
+|                |          |                  |1: Drive Port J2 with AMP2_OUT                                                                  |
+|[1]             |WE        |0                 |SW2_1_WE:                                                                                       |
+|[0]             |RW        |0                 |SW2_1: 2-way switch control for Channel 1A (pin C33_SW_CTRL_1)                                  |
+|                |          |                  |0: MUX PORT J1                                                                                  |
+|                |          |                  |1: Drive Port J1 with AMP1_OUT                                                                  |
+
+
+</BitField>
+</Register>
+
+<Register size=16>
+
+P_SWITCH_B
+Register for B switches controls section 2 of the module.
+
+<BitField>
+|Bit Field       |R/W       |RESET             |DESCRIPTION                                                                                     |
+|[15:14]         |R         |                  |RESERVED                                                                                        |
+|[13]            |WE        |0                 |SW4_IN2_WE: write enable for bits [12:11]                                                       |
+|[12]            |RW        |0                 |SW4_IN2_CV2: bit [12:11] is for J9 SMA function.                                                |
+|                |          |                  |0: PASS J10 through to J12                                                                      |
+|                |          |                  |1: MUX                                                                                          |
+|                |          |                  |2: Reserved                                                                                     |
+|                |          |                  |3: SOURCE AMPS 5-8                                                                              |
+|[11]            |RW        |0                 |SW4_IN2_CV1: refer to SW4_IN2_CV2                                                               |
+|[10]            |WE        |0                 |SW4_WAY2_WE: write enable for bits [9:8]                                                        |
+|[9]             |RW        |0                 |SW4_WAY2_CV2: bit [9:8] is for MUX PORT selection.                                              |
+|                |          |                  |0: J5                                                                                           |
+|                |          |                  |1: J6                                                                                           |
+|                |          |                  |2: J7                                                                                           |
+|                |          |                  |3: J8                                                                                           |
+|[8]             |RW        |0                 |SW4_WAY2_CV1: refer to SW4_WAY2_CV2                                                             |
+|[7]             |WE        |0                 |SW2_8_WE:                                                                                       |
+|[6]             |RW        |0                 |SW2_8: 2-way switch control for Channel 2D (pin C33_SW_CTRL_8).                                 |
+|                |          |                  |Please note SW2_8 is opposite of SW2_5 and SW_6.                                                |
+|                |          |                  |1: MUX PORT J8                                                                                  |
+|                |          |                  |0: Drive Port J8 with AMP8_OUT                                                                  |
+|[5]             |WE        |0                 |SW2_7_WE:                                                                                       |
+|[4]             |RW        |0                 |SW2_7: 2-way switch control for Channel 2C (pin C33_SW_CTRL_7)                                  |
+|                |          |                  |Please note SW2_7 is opposite of SW2_5 and SW_6.                                                |
+|                |          |                  |1: MUX PORT J7                                                                                  |
+|                |          |                  |0: Drive Port J7 with AMP7_OUT                                                                  |
+|[3]             |WE        |0                 |SW2_6_WE:                                                                                       |
+|[2]             |RW        |0                 |SW2_6: 2-way switch control for Channel 2B (pin C33_SW_CTRL_6)                                  |
+|                |          |                  |0: MUX PORT J6                                                                                  |
+|                |          |                  |1: Drive Port J6 with AMP6_OUT                                                                  |
+|[1]             |WE        |0                 |SW2_5_WE:                                                                                       |
+|[0]             |RW        |0                 |SW2_5: 2-way switch control for Channel 2A (pin C33_SW_CTRL_5)                                  |
+|                |          |                  |0: MUX PORT J5                                                                                  |
+|                |          |                  |1: Drive Port J5 with AMP5_OUT                                                                  |
+
+
+</BitField>
+</Register>
+
+</Module>
+</Fpga>
+
+
+SPECIFICATIONS
+
+
+
+1 Detail of spec conditions
+
+
+2 Reliability
+
+Individual pertinent/critical components' reliability
+Overall reliability (typically a calculated MTBF)
+ESD tolerance
+
+MISCELLANEOUS
+
+
+1 Calibration
+
+
+2 Test & Diags
+
+
+3 EDVT
+
+Basic or advanced Engineering Design Verification Test task list, plan, or reference to separate document.
+
+|ITEM     |DESCRIPTION                      |HOW TESTED                     |EXPECTED RESULTS               |COMMENTS                               |
+|         |                                 |                               |                               |                                       |
+
+
+
+4 Design Tools
+
+The PAT FPGA was created using the following design tools.
+|DESIGN ELEMENT                                               |DESIGN TOOL                                                  |Version             |
+|RTL Simulation                                               |Cadence Incisive 12.10-s003                                  |                    |
+|Timing Analysis                                              |                                                             |                    |
+|Synthesis, PAR                                               |                                                             |                    |
+
+
+5 Component Issues
+
+The following components of the design are of concern with respect to
+      . Availability
+      . Leadtime
+      . Cost
+      . EOL
+      . Reliability
+
+
+HISTORY
+
+
+1 Decision Journal
+
+
+
+2 Review Notes
+
+
+
+
+
+3 Revision History
+
+|DATE            |REV        |WHO            |DESCRIPTION                                                                                                    |
+|03/09/23        |1.0        |XWang          |Initial Revision.                                                                                              |
+|08/04/23        |1.1        |XWang          |Updated switch functionality                                                                                   |
+|02/07/24        |1.2        |XWang          |Updated switch register description for SW2_3, SW2_4, SW2_7, SW2_8                                             |
+|                |           |               |                                                                                                               |
+|                |           |               |                                                                                                               |
+|                |           |               |                                                                                                               |
+|                |           |               |                                                                                                               |
+|                |           |               |                                                                                                               |
+|                |           |               |                                                                                                               |
+
+
+ Use Models copied from HMM
+
+
+1 Time Completion Latency Requirements
+
+Requirements for the register RF PORT Modules in regard to time completion latency requirements are the following.  If a register is not listed
+in this section, no time completion latency requirements exist.
+
+1 User Flash Memory Control Register
+
+No minimum time between register reads or writes required.
+There is a busy bit that needs to be polled for prior command completion, before issuing a new write, read or erase memory command.
+
+2 Switches (multiple registers)
+
+No minimum time between register reads or writes required.
+The settling time for the various switches can be up to 50uS.
+
+3 EEPROM Registers
+
+TBD uS is required between consecutive reads or writes from this register as per legacy x-series requirements.
+
+
+2 Example Software Driver Routines
+
+Some sample low level driver routines are explained in this section to describe hardware's intent of use of the register map.
+
+Example Driver Routines are maintained in the Module Support Board (MSB) FPGA Specification User Models section, Example Software Driver
+Routines
+
+Embedded VISIO drawings
+
+The following is the multi-page visio document which contains all the drawings used in this document.  The pictures in the document are "pasted
+special" as Enhanced Meta-pictures.  This keeps the file size smaller.
+To access the drawings, select the object and "Right-Mouse-Button".  Select "Visio Object" -> "Open". This will open a separate Visio frame.
+Make updates as needed and "Paste-Special".
+When finished, position the window back to the front page before closing the Visio frame.
+                                                                      [pic]
+
+Figure 8: Embedded Visio doc with all document drawings
+
+
+

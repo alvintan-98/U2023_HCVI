@@ -1,0 +1,115 @@
+Unison:U1.0:S4.3;
+
+__PinType my_pt {
+    __Type = RFPin;
+    __Direction = Bidirect;
+}
+__PinType res_pt {
+    __Type = ResourcePin;
+}
+__AdapterBoard sqalx {
+	__Pin { __Name = rf_msr; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __TesterChannel[1] = @RF32_3; }
+	}
+	__Pin { __Name = rf_src; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __TesterChannel[1] = @RF32_1; }
+	}
+	__Pin { __Name = RF32_11; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __TesterChannel[1] = @RF32_11; }
+	}
+	__Pin { __Name = RF32_2; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __TesterChannel[1] = @RF32_2; }
+	}
+	__Pin { __Name = RF32_3; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+		__Connection[0] { __TesterChannel[1] = @RF32_3; }
+	}
+	__Pin { __Name = SYSTRIGOUT1; __XCoord = (480,0); __Shape = 16; __PinType = res_pt; 
+		__Connection[0] { __TesterChannel[1] = @SYSTRIGOUT1; }
+	}
+	__Pin { __Name = SYSTRIGOUT2; __XCoord = (480,0); __Shape = 16; __PinType = res_pt; 
+		__Connection[0] { __TesterChannel[1] = @SYSTRIGOUT2; }
+	}
+	__Pin { __Name = SYSTRIGIN1; __XCoord = (480,0); __Shape = 16; __PinType = res_pt; 
+		__Connection[0] { __TesterChannel[1] = @SYSTRIGIN1; }
+	}
+	__MaxSite = 1;
+	__SyncToConfig = __True;
+}
+__SyncTable MySyncTable {
+    __SyncRow SyncRef_2 {
+        __SyncType = __Expression { __String = "SyncType:Pin"; }
+        __SourcePin = __Expression { __String = "SYSTRIGOUT1"; }
+        __DestinationPins = __Expression { __String = "rf_msr"; }
+    }
+
+    __SyncRow SyncRef_SrcMsr {
+        __SyncType = __Expression { __String = "SyncType:Pin"; }
+        __SourcePin = __Expression { __String = "SYSTRIGOUT2"; }
+        __DestinationPins = __Expression { __String = "rf_src+rf_msr"; }
+    }
+
+    __SyncRow SyncRef_SrcToMsr {
+        __SyncType = __Expression { __String = "SyncType:Pin"; }
+        __SourcePin = __Expression { __String = "rf_src"; }
+        __DestinationPins = __Expression { __String = "rf_msr"; }
+    }
+}
+
+__TestProg my_test {
+    __ParamCheck = 1;
+        __AdapterBoard = sqalx;
+        __Flow = Flow1;
+        __BinMap =         __BinMap  {
+            __Bin evResetBin = 0;
+        }
+        __Mode = 0x00000000, 0x00000000, 0x00000001;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+}
+__Flow Flow1 {
+    OnStart = F1Start;
+    OnReset = evDefaultReset;
+    OnInitFlow = F1Init;
+    __LoopNotify = __False;
+}
+__SubFlow F1Start {
+    __Node FlowNode_38 {
+        __XCoord = (139,64);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __InputPosition = 0;
+        __TestID = "";
+        __PortSelect = "";
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = FlowNode_38;
+}
+__SubFlow F1Init {
+    __Node FlowNode_41 {
+        __XCoord = (91,47);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __InputPosition = 0;
+        __TestID = "";
+        __PortSelect = "";
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = FlowNode_41;
+}
+__ExternalRef {
+   __Type = __UnitTestLibrary;
+   __Cache = TestRF32LibGDT.utso;
+   __Path = "./";
+}
+__GraphicalDebug RF_GDT_Pins {
+    __Row "RF_RF32" { 
+        "rf_src+rf_msr"; 
+    } 
+}

@@ -1,0 +1,28 @@
+#pragma once
+/*************************************************************************\
+* (c) Copyright 2015-2015 Ltx-Credence Inc, unpublished work.
+*   This computer program includes Confidential, Proprietary Information
+*   and is a trade secret of Ltx-Credence.  All use, disclosure, and/or
+*   reproduction is prohibited unless authorized in writing by an officer
+*   of Ltx-Credence.  All Rights Reserved.
+\*************************************************************************/
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Module: CLIPON_DataBusTest.h
+//
+// Purpose: Class declarations for all checker tasks.
+//
+// History: 04/17/2015   Rev. 1.0  Created
+//
+//////////////////////////////////////////////////////////////////////////
+
+#include "dev/DcvTaskBase.h"                                    // for DCVAPI
+
+// Data Bus Test
+class CLIPON_DataBusTest : public LTXC::DCVAPI::DcvTaskBase
+{
+    virtual LTXC::DCVAPI::DiagStatus Execute(const utl_IPinML& Pins);
+    virtual void TaskSetup(const utl_IPinML&) {};
+    virtual void TaskCleanup(const utl_IPinML&) {};
+};

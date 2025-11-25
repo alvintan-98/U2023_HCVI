@@ -1,0 +1,224 @@
+Unison-UDS:SyntaxRevision6.310000;
+__TestProg RF32 {
+    __ParamCheck = 0;
+    __Mode = UDSEngDev;
+        __AdapterBoard = __AdapterBoard { }
+        __Flow = MainFlow;
+        __BinMap = SimpleBins;
+        __DatalogObject[0] {
+            __Method = LTXC_Datalog;
+            __Format = ASCII;
+            __Mode = __Immediate;
+            __DatalogFilter = __Expression { __String = "Dlog:FilterOn"; }
+            __SamplingSize = 1;
+            __TestIDFilter = __Expression { __String = "#"; __Mode = Output; }
+            __FileFrequency = __Expression { __String = "DlogFreq:Lot"; }
+        }
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __CalMethod = __Expression { __String = "CalMethod:Standard"; }
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x80001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "./";
+        }
+}
+__Flow MainFlow {
+    OnStart = StartFlow;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+__SubFlow StartFlow {
+    __TestGroup MyTest {
+        __XCoord = (41,134);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "1000000";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS OR NOT TestProgData.evFastBinning"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1_1;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = Globals::SetModule;
+                    Brick = __Expression { __String = "4"; }
+                    ModuleNum = __Expression { __String = "1"; }
+                    Cage = __Expression { __String = "7"; }
+                    MSBOffset = __Expression { __String = "00"; }
+                }
+            }
+            __Block[1] = {
+                __Title = Block9_1;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = Globals::SetEepromId;
+                    ModulePartNum = __Expression { __String = "'979-1259'"; }
+                    ModuleVariantNum = __Expression { __String = "'50'"; }
+                    ModuleBoardRev = __Expression { __String = "'HA'"; }
+                    ModuleSerialNum = __Expression { __String = "'11426343'"; }
+                }
+            }
+            __Block[2] = {
+                __Title = Block10_1;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = Globals::GetEepromId;
+                }
+            }
+            __Block[3] = {
+                __Title = Block2;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = Globals::SetPorts;
+                    J1ToJ4 = __Expression { __String = "'6,8,9,11'"; }
+                }
+            }
+            __Block[4] = {
+                __Title = Block3;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = Globals::SetSavePath;
+                    Path = __Expression { __String = "'/RF_DATA/temp_data'"; }
+                }
+            }
+            __Block[5] = {
+                __Title = Block4;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __TestMethod {
+                    __Name = Globals::PrintGlobals;
+                }
+            }
+            __Block[6] = {
+                __Title = Block5;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = MSBDigitalCheck;
+                }
+            }
+            __Block[7] = {
+                __Title = Block6;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = MSBBrickMonitor;
+                }
+            }
+            __Block[8] = {
+                __Title = Block7;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = MSBIFMatrix;
+                    plotEnable = __Expression { __String = "FALSE"; }
+                    Debug = __Expression { __String = "false"; }
+                }
+            }
+            __Block[9] = {
+                __Title = Block8;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+            }
+        }
+    }
+    __Node Pass_55 {
+        __XCoord = (40,304);
+        __InputPosition = 0;
+        __TestID = "";
+        __Exec = Pass;
+    }
+    __Node Fail_59 {
+        __XCoord = (122,304);
+        __InputPosition = 0;
+        __TestID = "";
+        __Exec = Fail;
+    }
+    __StartNode = MyTest;
+    __PortConnections {
+        MyTest __Port[0] = Fail_59;
+        MyTest __Port[1] = Pass_55;
+    }
+}
+__BinMap SimpleBins {
+    __Bin Pass = 0;
+    __Bin Fail = 1;
+    __Bin evResetBin = 0;
+    __Bin evDefaultBin = 0;
+}
+__Bin Pass {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin Fail {
+    __Number = 0;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__ApplicationLibrary RF32_MSB_AppLib {
+   __LibraryPath = "../Libraries/AppsLib";
+   __BuildPath = "../Libraries/AppsLib";
+   __LibraryType = __Debug;
+   __Source = "../Libraries/AppsLib/RF32.cpp";
+   __Source = "../Libraries/AppsLib/RF32SrcFrequencies.cpp";
+   __Source = "../Libraries/AppsLib/RF32Globals.cpp";
+   __Source = "../Libraries/AppsLib/IFMatrixPaths.cpp";
+   __Source = "../Libraries/AppsLib/MSBBrickMonitor.cpp";
+   __Source = "../Libraries/AppsLib/MSBDigitalCheck.cpp";
+   __Source = "../Libraries/AppsLib/MSBIFMatrix.cpp";
+   __Source = "../Libraries/AppsLib/RF32MSBFreqs.cpp";
+   __Source = "../Libraries/AppsLib/hsbDigMeasure.cpp";
+   __Source = "../Libraries/AppsLib/RF32MSBFreqsGali.cpp";
+   __IncludePath = "../../../sad/project/bl8/target";
+   __IncludePath = "$BOOST_DIR/include";
+   __IncludePath = "/vobs/testscape";
+   __IncludePath = "/vobs/testscape/Source/Core";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/Inventory";
+   __IncludePath = "/vobs/testscape/Source/Core/MathLib";
+   __IncludePath = "/vobs/testscape/Source/Core/StiUtil";
+   __IncludePath = "/vobs/testscape/Source/IDrivers";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/Gpib";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/DigHsb";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/AwgHsb";
+   __IncludePath = "/vobs/testscape/AppsLib/MathUtilLib";
+   __IncludePath = "/vobs/diags/common/support";
+   __IncludePath = "/vobs/testscape/Source/Core/SolarisPort";
+   __IncludePath = "/vobs/testscape/Source/IDrivers/MeterMan";
+   __IncludePath = "/vobs/lc-comp/core";
+   __IncludePath = "/vobs/lc-comp/core/testerbus";
+   __IncludePath = "/vobs/lc-comp/cosmos/cosmlib";
+   __IncludePath = "/vobs/lc-comp/core/instrument_generic";
+   __IncludePath = "/vobs/lc-comp/cosmos";
+   __IncludePath = "/vobs/ltx_libs";
+   __IncludePath = "/vobs/ltx_mtp";
+   __IncludePath = "..";
+   __IncludePath = "../Libraries/AppsLib";
+   __Include = "../Libraries/AppsLib/RF32Globals.h";
+   __Include = "../Libraries/AppsLib/RF32.h";
+   __Include = "../Libraries/AppsLib/RF32IFMAtrix.h";
+   __LinkerFlags = "-L${CUSTOMER_DIR}/lib64";
+   __LinkerFlags = "-lDiagCommonSupport";
+   __LinkerFlags = "-L $LTXHOME/$LIB";
+   __CompilerFlags = "-g";
+   __CompilerFlags = "-DEXCLUDE_DATACORE";
+}
+__PinType rf {
+    __Type = NullPin;
+}
+__PinGroup OviSLot2 {
+	__Group = __Expression { __String = "OVI1+OVI2+OVI3+OVI4+OVI5+OVI6+OVI7+OVI8"; }
+}
+__PinType vi_pins {
+    __Type = NullPin;
+}

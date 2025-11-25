@@ -1,0 +1,337 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="IC_DAC_CTRL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      Analog
+    </page>
+    <address>
+      0x1C4
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      DAC AC, clock, trigger and path controls                
+          This register selects the clock, frequency domain, source of data, data path, counter usage, sequencing controls and trigger mode of the Awgs.
+          DLAM INFO
+          in sw, used in start, stop, apply, arm awg
+          arm v3
+          ram and dac clk reset enable then disable
+          arm arm
+          start v0
+          sample enable
+          stop v0
+          sample disable
+          arm
+          apply arbi v3
+          common=sample disable, count up, ram
+          lf=common, lf clk, lf clk enable, lf path
+          hf=common, hf clk, lf clk disable, hf path
+          apply ramp v3
+          count up or down
+          common=sample disable, generator, ramp
+          lf=common, lf clk, lf clk enable, lf path
+          hf=common, hf clk, lf clk disable, hf path
+          apply sine v3
+          common=sample disable, count up, generator, sine
+          lf=common, lf clk, lf clk enable, lf path
+          hf=common, hf clk, lf clk disable, hf path
+          Set Bits are 0..11, Reset Bits are 16..27
+          logic table for bit x:
+          bit x &amp;lt;&amp;lt; 16 ! bit x ! description
+          ------------+-------+------------
+          0      !   0   ! no op
+          0      !   1   ! set   (1)
+          1      !   0   ! reset (0)
+          1      !   1   ! set   (1)
+          HW REG_ENA -&amp;gt; 20
+          There is one register per channel. There are 4 channels per instrument.
+          Each channel contains two resources.
+          In order to access the register of a channel,
+          the channel offset must be applied to the address.
+          physical address = address + channel_offset
+          where channel_offset is
+          channel_offset ! channel ! resources ! access
+          ---------------+---------+-----------+-------
+          0x40000    !    0    !   0, 1    ! RW
+          0x48000    !    1    !   2, 3    ! RW
+          0x50000    !    2    !   4, 5    ! RW
+          0x58000    !    3    !   6, 7    ! RW
+          0x60000    ! "unit0" !   0-7     !  W
+          "unit 0" allows parallel write access to multiple channels depending on the channel mask setting in register BI_CH_MASK (x1040).
+    </register_description>
+    <bit_field name="IC_DAC_CTRL_CLK_PD" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        reserved
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_CLK_SEL" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=lf
+            Value= 1 Title=hf
+            This bit selects the DAC clock frequency domain.
+            bit 1 ! DAC clock
+            ------+----------
+            0  ! LF (dir)
+            1  ! HF (/ 2)
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_LF_ENA" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the DAC LF clock.
+            bit 2 ! DAC LF clock
+            ------+-------------
+            0  ! disable
+            1  ! enable
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_ARM" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Write only:
+            Write 1 to this bit to arm the generator.
+            This bit is auto-cleared after a write.
+            Writing 0 has no effect.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_SAMPLE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the DAC sample counter.
+            bit 4 ! DAC sample counter
+            ------+-------------------
+            0  ! disable
+            1  ! enable
+            First fill the pipeline structure with data (IC_DAC_CTRL_ARM), then start sampling by setting this bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_DIRECTION" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=down
+            Value= 1 Title=up
+            This bit selects the direction of the DAC counter for ramp mode only.
+            bit 5 ! DAC counter direction (ramp mode only)
+            ------+---------------------------------------
+            0  ! count down
+            1  ! count up
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_RAM" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=generator
+            Value= 1 Title=ram
+            This bit selects the source for the DAC: ram or ramp/sine generators.
+            bit 6 ! DAC LF data source
+            ------+-------------------
+            0  ! ramp or sine generator
+            1  ! ram data path
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_TYPE" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=hf
+            Value= 1 Title=lf
+            This bit selects the DAC data path's frequency domain.
+            bit 7 ! DAC data path
+            ------+--------------
+            0  ! HF data path
+            1  ! LF data path
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_WAVE" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=ramp
+            Value= 1 Title=sine
+            This bit selects the DAC waveform type.
+            bit 8 ! DAC waveform type
+            ------+------------------
+            0  ! ramp data path
+            1  ! sine data path
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_RAM_CLK_RESET" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the RAM clock reset.
+            bit 9 ! RAM clock reset
+            ------+----------------
+            0  ! disable
+            1  ! enable
+            This is a legacy bit, no longer implemented.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_DAC_CLK_RESET" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=disable
+            Value= 1 Title=enable
+            This bit enables the DAC clock reset.
+            bit 10 ! DAC clock reset
+            -------+----------------
+            0  ! disable
+            1  ! enable
+            This is a legacy bit, no longer implemented.
+      </field_description>
+    </bit_field>
+    <bit_field name="IC_DAC_CTRL_UP_DN_MODE" column="1">
+      <bit_mask>
+        0x00000800
+      </bit_mask>
+      <bitrange>
+        11:11
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Value= 0 Title=automatic
+            Value= 1 Title=external
+            This bit selects the ramp up/down control, available only for LF.
+            bit 11 ! ramp
+            -------+----------------
+            0  ! ramp direction is automatically controlled
+            1  ! ramp direction depends on level of trigger line
+            This is not fully tested.
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,569 @@
+                                    Printf
+                                    ------
+
+
+The Printf User Function supports all of the standard C printf format specifiers.
+In addition it supports extensions to the standard format specifiers as well as
+enVision-specific ones.
+
+
+
+FEATURES
+--------
+
+	* Supports multiple arguments.
+	* Supports the full set of C standard format specifiers.
+	* Supports run-time width and precision settings.
+	* Prints to string variables and files.
+	* Prints to any of the DLOGn outputs, stdout and stderr.
+	* Default output can be set via Test Option.
+	* Site can be explicitly set via fixed or run-time variable values at any
+	  number of points within the format string.
+	* Multi-Print capability allows a simple format string to specify sub-sections
+	  within itself that are looped through all availabile sites or a fixed or
+	  run-time variable sub-set of sites.
+	* Site availability settings allow printing to be enabled/disabled/substituted
+	  for any number of format string sub-sections per site. Site availability is
+	  user-defined globally or per Printf to be based on sites that are: Loaded,
+	  Selected, Enabled, or Active. Format string sub-sections can be set to print:
+	  always, only for available sites, or only for un-available sites.
+	* Correctly handles multiple expression executions within exit ports, setting
+	  the site appropriately.
+	* Resolves dot expressions (.Result etc.) without requiring the object name.
+	* Prints simple bar graphs using %c enhancements.
+	* Datalog switch allows printing to be enabled: always (default), only when
+	  Datalog is on, or only when Datalog is off.
+	* Fail switch allows printing to be enabled: always (default), only when
+	  site fails, or only when site passes.
+	* Simple syntax prints the current site, serial number and other values.
+	* Many enVision strings are accessable via %V or %<. Examples are:
+	  Active Test Comment/Name, Active Pattern Sequence Comment/Name,
+	  Test Column Title etc.
+	* Supports Perl-like embedded variables in the format string.
+	* Translates escape-characters even in argument strings.
+	* Allows printing of single and double quotes via \q and \Q.
+
+
+
+RETURN VALUE
+------------
+Printf returns the number of characters printed or -1 if an error occurs.
+
+
+
+ARGUMENTS
+---------
+Printf supports a variable number of arguments. But since the current User
+Function interface does not support this directly, the argument list must be
+enclosed within a string. This is similar to the Print function. However, Printf
+requires three separate User Function arguments whereas Print combines everything
+into one string. Using separate strings for Destination, FormatString and
+ArgumentList eliminates the need for backquotes (`) around the format string.
+It also allows for the simplified use of enVision string variables for the
+Destination, FormatString and ArgumentList. 
+
+The basic syntax is:
+	Printf(Destination, FormatString, ArgumentList)
+A simple example:
+	Printf('DLOG', 'Value1=%f, Value2=%f\n', 'Val1, Val2')
+
+The Destination, FormatString and ArgumentList can be spcified as a literal
+string (i.e. 'DLOG' etc.) or as an enVision string variable from a Test Option,
+Spec Table or MicroFlow tag.
+
+
+Destination
+-----------
+The Destination parameter determines where the Printf output string will be
+sent. Available options are: DLOG, DLOGn (where n=0,1,2...), stdout, stderr,
+specified file, specified string variable. The user can specify the ultimate
+destination of the output streams DLOG(n), stdout, stderr via the Output
+Setup in the Operator Tool. Note that there is a difference between using a
+string variable to specify the Destination, and specifying the Destination to
+be output to a string variable. Using a string variable for the Destination
+will not cause the output to be sent to that string variable. Instead, Printf
+will examine the contents of the string and use that as the Destination
+specifier. To specify a string as the output, the evaluated result of the
+Destination (whether a literal or variable string) must be of the format
+'<string name>, s' as shown below.
+
+Syntax:
+	''
+	'NULL'
+		The format string and arguments are processed and the number of
+		characters to be printed is returned, but no actual printing occurs.
+	'DLOG'
+	'DLOGn'
+		Where n=0,1,2...
+	'<path/filename>, <mode>'
+		The path can be absolute or relative. The mode is either 'a' for
+		append, or 'n'/'w' for new (write).
+	'<string name>, s'
+		The specified string variable receives the Printf output string.
+	<string variable containing one of the above>
+		The specified string variable must contain a string like those
+		shown above (i.e. 'DLOG' etc.).
+
+If the default output is specified '', the output will be sent by default to
+stdout. This can be changed by defining a Test Option string (OpVar) named
+"Printf_OutputDefault". This Option should contain a string such as one of
+those spcified above (with the obvious exception of ''). Changes made to the
+test option are not reflected until a test program reset or save/reload.
+
+
+
+FormatString
+------------
+
+The format string defines the text to be printed. In the most basic case it
+is nothing more than a simple string. Often special "non-printing" characters
+must be inserted into the string. The most common example being newline. These
+are represented by "escape sequences".
+
+The following escape sequences are supported. Note that these characters are
+also converted within literal and variable string arguments to Printf.
+	\a    - alarm (bell)
+	\b    - backspace
+	\f    - form feed
+	\n    - newline
+	\r    - return
+	\t    - tab
+	\v    - vertical tab
+	\\    - backslash (\) character
+	\xnn  - hexadecimal digits (unlimited, terminated by non-hex character)
+	\0-9  - octal digits (maximum of three, terminated by non-octal character)
+
+Non C-standard
+	\cN   - control character Ctrl+N
+	\e    - escape (hex 27)
+	\q    - single quote (') 
+	\Q    - double quote (")
+
+The format string may also contain variable conversion characters or "format
+specifiers". These are preceded by the '%' character. The "type" of formatting
+is specified by certain usually alphabetic characters. In addition there are
+formatting flags, width, and precision specifiers (the C standard size specifier
+is ignored). The syntax is as follows:
+
+	Format Specifier Syntax:
+	%[flags][width].[precision][type]
+	  -+#    0-9*  . 0-9* 	    cde...etc.
+
+	flags:
+		' ' 	blank inserted for positve numbers (+ overrides)
+		'#' 	octal: 0 prefix; hex: 0x/0X; float: force decimal point
+		'-' 	left justify
+		'+' 	include plus sign for positive numbers
+
+		These flags are also used for different purposes with the enVision-specific
+		format specifiers.
+
+	width:
+		0-9 	Specified the minimum width of the print field. At least this
+				many characters will be printed. The actual width may be greater.
+				By default the width is 0, which means that as many characters as
+				needed to print the variable without truncation will be used, but
+				no more.
+
+		'*' 	Same as above but run-time width specified by variable. If the
+				asterisk appears then an extra numeric variable will be expected
+				in the argument list.
+
+		This setting is also used for different purposes with the enVision-specific
+		format specifiers and enhancements.
+
+	precision:
+		0-9 	Specified the precision (number of decimal places) of real (floating
+				point) values. The default Precision is 6. With strings, if specified,
+				it specifies the maximum length of the string to be printed (i.e. it
+				will truncate to the given length). The default for strings is to
+				print the entire string.
+
+		'*' 	Same as above but run-time precision specified by variable. If the
+				asterisk appears then an extra numeric variable will be expected
+				in the argument list.
+
+		This setting is also used for different purposes with the enVision-specific
+		format specifiers and enhancements.
+
+	type:
+		Detailed in the following table.
+
+
+
+Standard Variable Conversion Characters (type):
+
+	%c    - single character (nth char of string: n=precision)
+			There are some non-standard enhancements to this specifier.
+			The actual argument for it is a string (enVision expressions
+			do not have characters per-se). Because of this the Precision
+			field can be used as an offset into the string to pick out a
+			single character at the specified location. In addition, if a
+			'#' appears the character argument will be repeated the number
+			of times given by the Width. So %#80c will print the character
+			argument 80 times. Combining with the run-time specifier (%#*c)
+			allows the printing of simple bar graphs.
+
+	%d    - decimal integer
+
+	%e    - floating point in scientific notation
+
+	%E    - same as e format with uppercase E
+
+	%f    - floating point number
+
+	%g    - shorter of e or f format
+
+	%G    - shorter of E or f format
+
+	%i    - decimal integer
+
+	%o    - octal integer
+
+	%s    - string (supports enVision variables of any type)
+
+	%u    - unsigned decimal integer
+
+	%x    - hexadecimal integer (lowercase)
+
+	%X    - hexadecimal integer (uppercase)
+
+	%%    - print '%'
+
+
+enVision-specific Format Characters (out-type/arg-type):
+
+	%$    - Inline (Perl-like) variables (s/embedded)
+			This format specifier allows embedding variable names directly
+			into the format string. This is similar to Perl where text within
+			the format string preceded by a '$' is interpreted as a variable
+			name. With Printf there must also be a '%'. While this is not as
+			compact as the plain dollar syntax it does allow for field formatting
+			of the output string. In other words the "%$" operates like "%s".
+			The format of the output string is determined by enVision and appears
+			in its "natural format". This means that formatting Width and Precision
+			of numeric values will not have the same effect as it would with %f,E
+			etc. since variable values have already been converted to strings. The
+			output will be similar to the way that variable values appear in Spec
+			Tables etc. All characters following the '$' up to the first character
+			that is not [0-9a-zA-Z_] are used to form the variable name.
+			Example format string: "The value of var=%$var\n"
+
+	%A    - site availability config (-/s)
+			Expects a two character string specifying the site availability
+			modes for default and Ignore active respectively.
+			L = Loaded, E = Enabled, S = Selected, A = Active, - = no change.
+			By default the modes are "LA" which means all loaded sites (L) are
+			considered available (will print) until a %+I occurs, at which
+			time only active (A) sites will be considered available for
+			printing.
+
+	%D    - display current site (DUT) number (d/-)
+			Accepts %d formatting.
+
+	%F    - fail ignore-print specifier (-/-)
+			%+F = print the following only when site failed
+			%-F = print the following only when site passed
+			%F  = default (always print)
+			Note: Only effective in port expressions or exit objects.
+
+	%I    - ignore-print specifier (-/-)
+			These remain in effect until the next %[+][-]I.
+			%+I = ignore unavailable (print what follows if site available)
+			%-I = ignore available (print what follows if site unavailable)
+			%I  = default (always print)
+
+	%K    - serial number of current site (d/-)
+			Accepts %d formatting.
+
+	%L    - datalog ignore-print specifier (-/-)
+			%+L = print the following only when datalog is on
+			%-L = print the following only when datalog is off
+			%L  = default (always print)
+
+	%M    - multi-print mode markers (-/*)
+			First %M is start of multi-print section; next %M marks the end.
+			By default all sites are looped starting with the first. To loop
+			through a specific set use %<fr>.<to>M where <fr>/<to> are digits
+			on first %M specifying site number from/to. It is also permissible
+			to change the site using %+S within the multi-print section.
+
+	%n,N  - tester channel number (d/i)
+			Accepts %d formatting.
+
+	%p    - pin name (s/i)
+			Accepts %s formatting.
+
+	%P    - exit port number/next-object-name (d,s/-)
+			Accepts %s formatting for object name and %d formatting for port
+			number. If the '#' flag is present the test method exit port
+			number  for the current site is printed. Otherwise the name of the
+			next bin is printed. Note that these operations are only up to date
+			if the Printf is executed via an exit object since the port
+			data is not updated until then.
+
+	%R    - test Result strings (s/r)
+			Accepts %s formatting. Argument should be a tm_rslt enumeration.
+			The output string will be of the form PASS, FAIL, PARAM_FAIL etc.
+			If the '#' character appears (%#R) then the global result is used
+			and NO argument should be given (an error will be reported). 
+
+	%S    - site specifier: #=displayable, +=next, -=1st (-/*)
+			Sets the site for printing. This determines which elements of
+			multi-site expressions are used. To explicitly set the site, either
+			specify using a number after the '%' (e.g. %2S) or use an argument
+			via the run-time specifier '*' (e.g. %*S).
+			%S  = set to the current expression site
+			%0-9S = set to site specified
+			%*S = set according to integer argument (0=current, -1=display)
+			%#S = set to the current displayable (as set by the Bin Tool).
+			%+S = increment the site (skips unavailable sites).
+			%-S = reset to first available site.
+
+	%U    - units of last float arg (s/-)
+			Accepts %s formatting.
+
+	%<    - special enVision strings (s/embedded)
+			This format specifier accepts the same string arguments as shown
+			below for the %V specifier. However, the argument is embedded within
+			the format string and is terminated with the '>' character.
+			Example format string: "Current test name is %<ATN>\n"
+
+	%V    - special enVision strings (s/s)
+			Specify which string to print via a short mnemonic.
+			The following are supported:
+
+		Test Objects:
+			"ATC"  - Active Test Comment
+			"ATN"  - Active Test Name
+			"CLI"  - current test Column Index (column number)
+			"CLT " - current test Column Title
+			"CLTn" - specified test Column Title [n=column number]
+			"FLC"  - active Flow Comment
+			"FLN"  - active Flow Name
+			"MFC"  - active MicroFlow Comment
+			"MFN"  - active MicroFlow Name
+			"MFR"  - MicroFlow Row being executed ("Not Available" if none)
+			"PSC"  - active Pattern Sequence Comment
+			"PSN"  - active Pattern Sequence Name
+			"PTI"  - active Pattern Thread Index
+			"PTN"  - active Pattern Thread Name
+			"EIC"  - active External Interface Comment
+			"EIN"  - active External Interface Name
+			"TRC"  - active Trigger Comment
+			"TRN"  - active Trigger Name
+			"BMC"  - active Bin Map Comment
+			"BMN"  - active Bin Map Name
+			"WMC"  - active Wafer Map Comment
+			"WMN"  - active Wafer Map Name
+			"LBC"  - Adapter/Load Board Comment
+			"ABC"  - Adapter/Load Board Comment
+			"LBN"  - Adapter/Load Board name
+			"ABN"  - Adapter/Load Board name
+			"FNC"  - Flow Node Comment
+			"FNN"  - Flow Node Name
+			"FNR"  - Flow Node Run number
+			"TON"  - Test Object name
+			"OBJ"  - current Execute Object name
+			"OBJ+n"- current Execute Object Child (current+n) Name
+			"OBJ-n"- current Execute Object Parent (current-n) Name
+			"TMN"  - Test Method Name
+
+		General:
+			"TCN"  - Tester Controller Name
+			"USR"  - User name
+			"OPR"  - Operator name
+			"DIR"  - current Directory name
+			"TPP"  - current Test Program Path
+			"TPF"  - current Test Program File name
+			"TPC"  - current Test Program Comment
+			"TPH"  - current Test Program Header
+			"TPI"  - current Test Program Index (number)
+			"TPN"  - current Test Program Name
+			"DLC"  - current Datalog Comment
+			"DLH"  - current Datalog Header
+			"SMC"  - current Summary Comment
+			"SMH"  - current Summary Header
+			"INC"  - current Init Comment
+			"INH"  - current Init Header
+			"THD"  - current Test Head number
+			"PIN"  - Pattern Pins
+
+		Lot Status:
+			"DEV"  - Device
+			"DEV+" - Next Device
+			"LOT"  - Lot ID
+			"LOT+" - Next Lot ID
+			"SLT"  - Sublot ID
+			"SLT+" - Next Sublot ID
+			"LDS"  - Lot Description
+			"PRD"  - Product ID
+			"FAB"  - Fab ID
+			"FAB+" - Next Fab ID
+			"WAF"  - Wafer ID
+			"WAF+" - Next Wafer ID
+			"PHI"  - Prober/Handler ID
+			"OPT"  - Op Time
+			"SHF"  - Shift
+
+		Misc:
+			"TYP"  - Tester Type
+			"TID"  - Test ID
+			"IMJ"  - Test Major ID
+			"IMN"  - Test Minor ID
+			"CCS"  - Concat String
+			"PWR"  - Power (TURE/FLASE)
+
+		Misc numeric
+			"RMJ"  - Major Revision number
+			"RMN"  - Minor Revision number
+			"TOP"  - Total Pass
+			"TOF"  - Total Fail
+			"TOT"  - Total Tested
+			"TIC"  - Cumulative Test Time
+			"TIE"  - Execute Test Time
+		Misc numeric - site dependent
+			"TSP"  - Total Pass by Site
+			"TSF"  - Total Fail by Site
+			"TST"  - Total Tested by Site
+			"WCX"  - Wafer Coordinate X
+			"WCY"  - Wafer Coordinate Y
+
+
+
+ArgumentList
+------------
+
+The argument list is a string (literal enclosed within single quotes or a variable)
+that contains the list of comma-separated arguments required by the format string.
+If a literal string is required as one of the arguments then it must be delimited.
+Since enVision uses the single and double quotes these cannot be used. The available
+characters that can be used to enclose literal string arguments are [`/|^] (not
+including the square brackets). Although any of the four choices may be used, which
+ever appears as the first delimeter must be used as the second. If the delimeter
+must appear within the string it may be "escaped" by preceding it with the backslash
+('\') character or it may be doubled (i.e. ^print a caret here ^^\n^).
+
+
+
+OPTIONS
+-------
+
+Some of the operations of Printf can be changed globally via Test Options (OpVars).
+If the Test Options are not defined default values are used. The supported options
+and their functions are as follows:
+
+	Printf_SiteAvail
+		Sets the default site availability levels. The default is "LA".
+	Printf_OutputDefault
+		Sets the default output for cases where the Destination is ''. The default
+		is stdout.
+	Printf_LogErrorsToOutput
+		By default error messages are sent to the Error Tool. If this boolean
+		option is defined and TRUE, error messages will be logged to the output
+		as determined by Destination.
+
+
+
+
+ERRORS
+------
+
+If an error occurs the error tool will display the error message and will
+prompt the user to determine if a help message should be displayed. If the
+YES button is pressed a usage message is written to stderr (by default
+mapped to the DataViewer).
+
+Many error messages will refer to particular arguments that caused the error.
+In these cases the argument number is given. This number refers to the
+argument without distinction between true User Function arguments and the
+quasi-arguments contained in ArgumentList. In other words argument 1 is
+Destination, 2 is FormatString, 3 is the first argument within ArgumentList,
+4 is the second argument within ArgumentList and so on.
+
+
+
+
+EXAMPLES
+--------
+
+Simple:
+------
+	Printf('', 'Hello world\n', '')
+
+Variable for destination:
+	Printf(prnout, 'Hello world\n', '')
+
+Unusual syntax:
+--------------
+	Printf('', 'var=%$var\n', '')
+		is equivalent to:
+			Printf('', 'var=%s\n', 'var')
+
+	Printf('', 'User:%<USR>\n', '')
+		is equivalent to:
+			Printf('', 'User:%V\n', '^USR^')
+
+	Printf('', '%#80c\n', '|*|')
+		Prints a line of 80 asterisks.
+
+	Printf('', '%#*c\n', 'MyVar*10, `*`')
+		Bargraph: prints a line of MyVar*10 asterisks.
+
+Multi-site examples:
+-------------------
+Specify/display site:
+	Printf('DLOG', 'Vex for site 1%1S is %fV, site 2%2S is %fV\n', 'Vex, Vex')
+	Output:
+		"Vex for site 1 is 2.345678V, site 2 is 2.654321V"
+
+	Printf('DLOG9', 'values for site %*S%%D are:%5.2fV %5.2mA, %7.4fV\n', '.Iterator, Vout, Idd, Vxy')
+	Output:
+		"values for site 1 are: 2.55V, 3.86mA, 1.2354V"   -- Iterator = 1
+		"values for site 2 are: 2.53V, 3.74mA, 1.2156V"   -- Iterator = 2
+
+Ignore inactive sites: (%+I print if active, %-I print if inactive, %I normal):
+	Printf(mydest, 'Vex site 1%1S%+I is %4.2fV%-Iinactive%I, site 2%2S%+I is %4.2fV%-Iinactive\n', 'Vex, Vex')
+	Output:
+		"Vex site 1 is 2.34V, site 2 is 2.65V"    -- both sites active
+		"Vex site 1 is 2.34V, site 2 inactive"    -- site 2 inactive
+		"Vex site 1 inactive, site 2 is 2.65V"    -- site 1 inactive
+
+Exit Port to print PASS/FAIL if datalog is off:
+	Printf('', '%-L%<ATN>: Site %D %R\n', '.Result')
+	Output:
+		"Functional: Site 1 PASS"
+		"Functional: Site 2 FAIL"
+		"Functional: Site 3 PASS"
+		"Functional: Site 4 PARAM_FAIL"
+
+MultiPrint a range of sites (%M starts multiprint section, next %M ends):
+	Printf('', '%3.6MVex for site %D is %4.2fV\n%M', 'Vex')
+	Output:
+		"Vex for site 3 is 2.33V"
+		"Vex for site 4 is 2.65V"
+		"Vex for site 5 is 2.21V"
+		"Vex for site 6 is 2.78V"
+
+MultiPrint with alternate text for inactive sites:
+	Printf('', 'header\n%MSite %D: %+IVex=%4.2fV%-IINACTIVE %I, always prints\n%Mfooter\n', 'Vex')
+	Output -- both active:
+		"header"
+		"Site 1: Vex=2.34V, always prints"
+		"Site 2: Vex=2.65V, always prints"
+		"footer"
+	Output -- site 2 active:
+		"header"
+		"Site 1: INACTIVE , always prints"
+		"Site 2: Vex=2.65V, always prints"
+		"footer"
+
+MultiPrint bargraph:
+	Printf('', '%MVex site %D >%#*c\n%M', 'Vex*10+0.5, ^*^')
+	Output:
+		"Vex site 1 >***********************"
+		"Vex site 2 >***************************"
+		"Vex site 3 >**********************"
+		"Vex site 4 >****************************"
+
+

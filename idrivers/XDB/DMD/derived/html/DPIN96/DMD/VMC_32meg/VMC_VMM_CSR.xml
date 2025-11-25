@@ -1,0 +1,185 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VMC_VMM_CSR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      VMC_32meg
+    </page>
+    <address>
+      0x4F5C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      VMC Vector Data Memory Manipulator Control Status Register 
+          VMC_VMM_CSR   'h0080a05c
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          R/W     1098 7654 3210 9876 5432 1098 7654 3210
+          ---     ---------------------------------------  -----------------
+          w     .... .... .... .... e... .... .... ....  write-enable
+          r/w     .... .... .... .... .... .... ..00 0001  read modify write
+          r/w     .... .... .... .... .... .... ..00 0010  fill memory
+          r/w     .... .... .... .... .... .... ..00 0011  insert vector
+          r/w     .... .... .... .... .... .... .... 0100  delete vector
+          r/w     .... .... .... .... .... .... ...1 ....  stop_on_error
+          r/w     .... .... .... .... .... .... ..1. ....  vmm_shft_da enbles shifting of test data and expect data
+          r/w     .... .... .... .... 1... .... .1.. ....  vmm_enable  enable vmm, disables vlc access to Vector LoAD cACHE
+          r/w     .... .... .... .... 1... .... 1... ....  vmm_reset
+          r       .... .... .... ...1 .... .... .... ....  vmm_busy_done_
+          r       .... .... 1111 111. .... .... .... ....  memory_error v6,v5,v4,v3,v2,v1,v0
+          0000 0000 0000 0000 0000 000. .... ....  &amp;lt;reserved&amp;gt;
+          *  The test code for insert and delete must be written to the VMC_VMM_CSR before the VMC_VMM_START_PTR
+          is written.  Setting up the  VMC_VMM_CSR requires two writes. The bits [5:0] must be written with bit [15]
+          equal to zero, then bits [6] is written with bit [15] equal to one.
+          1. write-enable bit - enable bit for writing to csr bits [7:6]. Must be set to one to change
+          csr bits [7:6]. Must be zero to change bits [5:0]. Write only bit, is not read back,
+          this bit position is always zero.
+          2. read modify write test code. Read Modify Write Test reads data from memory, ANDs it with
+          VMC_VMM_MASK_DATA Register, ORs the output of this operation with the AND of the memory
+          read data (c100_vlc_q) with the complement of the VMC_VMM_MASK_DATA register, and writes
+          the output of OR operation to the memory.
+          3. fill memory - Reads data ANDs it with VMC_VMM_MSK Register and writes the output of this operation
+          back to memory.
+          4. insert vector - reads data from memory, preserves the data at the start pointer address location, and write
+          the data at the start pointer address location back at start pointer address plus one location. Data is
+          sequencially read from memory and written back at the incrementing address locations. The reading from memory
+          continues until reading reaches the stop pointer location. At this point the data at the stop ponter address
+          minus one is written to the stop pointer address location.
+          This operation essentially shift the data up one location. The data at the stop pointer address location
+          prior to this is lost. A new vector can be written now at the start pointer address location.
+          5. Delete Vector - reads data from memory; the data at the start pointer address location is dropped and
+          the data at the start pointer plus one is written back at the start pointer address location. Data is
+          sequencially read and written back at incrementing address locations. The reading from memory continues until
+          reading reaches the stop pointer location. Writing to memory trails reads from memory by one address location,
+          therefore reading reaches the stop pointer address location before the writing address pointer. This results
+          in the dat stop pointer address location being being written to the stop address location minus one and at the
+          stop pointer address location.
+          A new vector can now be written to the stop pointer address location. The vector at the start pointer address
+          location is lost.
+          6.  stop_on_error - If this bit is set to one Read Modify Write Operations stop when the VMC_VMM_EXPECT_DATA does
+          not match the data read from cache/DDR memory. If this bit is zero Read Modify Write Operations stop when
+          the VMC_VMM_STOP_POINTER address location is reached, even if an data comparision fails before it is reached.
+          7.  vmm_shft_da - When this bit is set to one, data in the 7 VMC_VMM_DA registers and the VMC_VMM_EXP
+          registers are shifted left every time the address counter is incremented. The shifting is circlar, since bit[31] of
+          the register is fead back into bit[0].
+          8.  vmm_enable - When this bit is set to one, the operation programmend by bit[3:0] of the CSR is executed. This bit also
+          generates a signal that disables the Vector Load Controller from accessing the Vector Load Cache/DDR memory. Writing one
+          to this bit also set the vmm_busy_done_ to one. When vmm_busy_done_ goes low the programmed operation is done.
+          For normal VMC operations to proceed this bit must be cleared. Bit[15] must be one when writing to the VMC_VMM_CSR
+          in order to make any changes to this bit.
+          9.  vmm_reset - When this bit is set to one, the three VMM state machines are returned from any state to their IDLE state
+          and held there until this bit is cleared. If the intention is to stop operation the vmm_enable bit should also
+          written with zero when the reset signal is written with zero. The vmm_reset also clears the vmm_busy_done_ bit.
+          Bit[15] must be one when writing to the VMC_VMM_CSR in order to make any changes to this bit.
+          10. vmm_busy_done_ - This bit is set to one(busy) when writing one to the vmm_enable of the VMC_VMM_CSR. It is cleared by
+          the VMM state machine that write data to the cache when the stop location is reached and the last flush to DDR is done.
+          vmm_reset also clears this bit.
+          11. memory_error - There are 7 memory compare error bits each one corresponding to a Vector Memory DDR2 SDRAM chip.
+          A bit is set when the VMC_VMM_EXP does not match the data read from Vector Memory. The bit is set by the
+          first data
+          Low SDRAM MEMORY  High SDRAM MEMORY     VMC_VMM_CSR bit VMC_VMM_EXP  Register
+          U76              U147                   17            0
+          U56              U133                   18            1
+          U50              U131                   19            2
+          U41              U120                   20            3
+          U31              U113                   21            4
+          U15              U102                   22            5
+          U24              U111                   23            6
+          DD10963 only register
+    </register_description>
+    <bit_field name="VMC_VMM_CSR" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        VMC_VMM_CSR   'h0080a05c
+            dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            R/W     1098 7654 3210 9876 5432 1098 7654 3210
+            ---     ---------------------------------------  -----------------
+            w     .... .... .... .... e... .... .... ....  write-enable
+            r/w     .... .... .... .... .... .... ..00 0001  read modify write
+            r/w     .... .... .... .... .... .... ..00 0010  fill memory
+            r/w     .... .... .... .... .... .... ..00 0011  insert vector
+            r/w     .... .... .... .... .... .... .... 0100  delete vector
+            r/w     .... .... .... .... .... .... ...1 ....  stop_on_error
+            r/w     .... .... .... .... .... .... ..1. ....  vmm_shft_da enbles shifting of test data and expect data
+            r/w     .... .... .... .... 1... .... .1.. ....  vmm_enable  enable vmm, disables vlc access to Vector LoAD cACHE
+            r/w     .... .... .... .... 1... .... 1... ....  vmm_reset
+            r       .... .... .... ...1 .... .... .... ....  vmm_busy_done_
+            r       .... .... 1111 111. .... .... .... ....  memory_error v6,v5,v4,v3,v2,v1,v0
+            0000 0000 0000 0000 0000 000. .... ....  &amp;lt;reserved&amp;gt;
+            *  The test code for insert and delete must be written to the VMC_VMM_CSR before the VMC_VMM_START_PTR
+            is written.  Setting up the  VMC_VMM_CSR requires two writes. The bits [5:0] must be written with bit [15]
+            equal to zero, then bits [6] is written with bit [15] equal to one.
+            1. write-enable bit - enable bit for writing to csr bits [7:6]. Must be set to one to change
+            csr bits [7:6]. Must be zero to change bits [5:0]. Write only bit, is not read back,
+            this bit position is always zero.
+            2. read modify write test code. Read Modify Write Test reads data from memory, ANDs it with
+            VMC_VMM_MASK_DATA Register, ORs the output of this operation with the AND of the memory
+            read data (c100_vlc_q) with the complement of the VMC_VMM_MASK_DATA register, and writes
+            the output of OR operation to the memory.
+            3. fill memory - Reads data ANDs it with VMC_VMM_MSK Register and writes the output of this operation
+            back to memory.
+            4. insert vector - reads data from memory, preserves the data at the start pointer address location, and write
+            the data at the start pointer address location back at start pointer address plus one location. Data is
+            sequencially read from memory and written back at the incrementing address locations. The reading from memory
+            continues until reading reaches the stop pointer location. At this point the data at the stop ponter address
+            minus one is written to the stop pointer address location.
+            This operation essentially shift the data up one location. The data at the stop pointer address location
+            prior to this is lost. A new vector can be written now at the start pointer address location.
+            5. Delete Vector - reads data from memory; the data at the start pointer address location is dropped and
+            the data at the start pointer plus one is written back at the start pointer address location. Data is
+            sequencially read and written back at incrementing address locations. The reading from memory continues until
+            reading reaches the stop pointer location. Writing to memory trails reads from memory by one address location,
+            therefore reading reaches the stop pointer address location before the writing address pointer. This results
+            in the dat stop pointer address location being being written to the stop address location minus one and at the
+            stop pointer address location.
+            A new vector can now be written to the stop pointer address location. The vector at the start pointer address
+            location is lost.
+            6.  stop_on_error - If this bit is set to one Read Modify Write Operations stop when the VMC_VMM_EXPECT_DATA does
+            not match the data read from cache/DDR memory. If this bit is zero Read Modify Write Operations stop when
+            the VMC_VMM_STOP_POINTER address location is reached, even if an data comparision fails before it is reached.
+            7.  vmm_shft_da - When this bit is set to one, data in the 7 VMC_VMM_DA registers and the VMC_VMM_EXP
+            registers are shifted left every time the address counter is incremented. The shifting is circlar, since bit[31] of
+            the register is fead back into bit[0].
+            8.  vmm_enable - When this bit is set to one, the operation programmend by bit[3:0] of the CSR is executed. This bit also
+            generates a signal that disables the Vector Load Controller from accessing the Vector Load Cache/DDR memory. Writing one
+            to this bit also set the vmm_busy_done_ to one. When vmm_busy_done_ goes low the programmed operation is done.
+            For normal VMC operations to proceed this bit must be cleared. Bit[15] must be one when writing to the VMC_VMM_CSR
+            in order to make any changes to this bit.
+            9.  vmm_reset - When this bit is set to one, the three VMM state machines are returned from any state to their IDLE state
+            and held there until this bit is cleared. If the intention is to stop operation the vmm_enable bit should also
+            written with zero when the reset signal is written with zero. The vmm_reset also clears the vmm_busy_done_ bit.
+            Bit[15] must be one when writing to the VMC_VMM_CSR in order to make any changes to this bit.
+            10. vmm_busy_done_ - This bit is set to one(busy) when writing one to the vmm_enable of the VMC_VMM_CSR. It is cleared by
+            the VMM state machine that write data to the cache when the stop location is reached and the last flush to DDR is done.
+            vmm_reset also clears this bit.
+            11. memory_error - There are 7 memory compare error bits each one corresponding to a Vector Memory DDR2 SDRAM chip.
+            A bit is set when the VMC_VMM_EXP does not match the data read from Vector Memory. The bit is set by the
+            first data
+            Low SDRAM MEMORY  High SDRAM MEMORY     VMC_VMM_CSR bit VMC_VMM_EXP  Register
+            U76              U147                   17            0
+            U56              U133                   18            1
+            U50              U131                   19            2
+            U41              U120                   20            3
+            U31              U113                   21            4
+            U15              U102                   22            5
+            U24              U111                   23            6
+            DD10963 only register
+      </field_description>
+    </bit_field>
+  </register>

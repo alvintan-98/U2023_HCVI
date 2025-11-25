@@ -1,0 +1,100 @@
+1. Kernel PlugIn Overview:
+        
+    The WinDriver Kernel PlugIn enables optimal performance IO and interrupt handling, 
+    by running these from the kernel mode.  The Kernel PlugIn's architecture supports 
+    the same WinDriver calls (WD_XXX) in the kernel mode, as are supported in the user 
+    mode.  This enables user mode WinDriver code to run from the kernel mode, thereby 
+    saving the context-switch time, and enabling the developer to create a high 
+    performance driver.  It is possible to call any WinDriver function from the Kernel 
+    PlugIn.  As in the user mode, these functions call the WinDriver kernel module, 
+    which in turn communicates with the hardware.
+
+2.General information:
+
+    The KPTEST sample demonstrates how to write a WinDriver Kernel PlugIn. 
+    It implements a function which gets the version of the the WinDriver kernel module, 
+    in order to demonstrate passing data to/from the kernel driver.  This sample also 
+    implements an interrupt handler in the kernel mode.
+
+    The interrupt handler implemented counts 5 interrupts, and notifies the
+    user-mode only on one out of every 5 incoming interrupts. This means 
+    WD_IntWait (in the user mode) will return only for one out of 5 incoming interrupts.
+
+3.To compile the kernel mode driver:
+
+    On Win32 platforms:
+        Run COMPILE.BAT in KERMODE directory
+
+    On LINUX platform:
+        Run the "make" command in kermode/LINUX directory
+
+    On SOLARIS platform:
+        Run the "make" command in kermode/SOLARIS directory
+
+4.To install the driver:
+
+    On Win32 platforms:
+        On Win95 and WinNT:
+            Copy the driver created to c:\win95\system\vmm32 directory 
+            (KPTEST.VXD) or c:\winnt\system32\drivers directory (KPTEST.SYS).
+
+        On Win98:
+            you can either copy the created driver to the c:\win98\system\vmm32 
+            directory (KPTEST.VXD) or to the c:\win98\system32\drivers directory 
+            (KPTEST.SYS).
+
+    On all Win32 platforms you will need to run WDREG.EXE to install the driver:
+        On Win95 and WinNT
+            c:\WinDriver\util\WDREG -name KPTEST install
+
+        On Win98
+            To install the SYS file use:
+                c:\WinDriver\util\WDREG -name KPTEST install
+            To install the VXD file use (note the -vxd flag):
+                c:\WinDriver\util\WDREG -vxd -name KPTEST install
+
+    On LINUX:
+        Copy the driver created to the modules directory:
+        For example:
+            kptest/LINUX# cp kptest_module.o /lib/modules/misc/
+        Insert the module to the kernel.
+        For example:
+            kptest/LINUX# /sbin/insmod kptest_module.o
+
+        On SOLARIS:
+        Copy the driver created to the drivers directory:
+        For example:
+            kptest/SOLARIS# cp kptest /kernel/drv/
+        Install the driver.
+        For example:
+            kptest/SOLARIS# add_drv kptest
+
+5.After installing the Kernel Plug In, run the sample USERMODE application,
+  that demonstrates communication with the Kernel PlugIn.
+
+    On Win32 platforms:
+        Run:
+        c:\WinDriver\kerplug\kptest\usermode\win32\usermode.exe
+
+    On LINUX:
+        Run:
+        .../WinDriver/kerplug/kptest/usermode/LINUX# usermode
+
+    On SOLARIS:
+        Run:
+        .../WinDriver/kerplug/kptest/usermode/SOLARIS# usermode
+
+6.Overview of the files and directories:
+
+KPTEST_COM.H - A common header file, between the kernel-mode 
+               and the user-mode. This file should have the message 
+               definitions (IDs) and data structures used to communicate 
+               between the kernel-mode and user-mode.
+
+KERMODE      - This directory contains the sample Kernel PlugIn source code
+               and makefiles to build the driver(module) KPTEST.(VXD/SYS/o)
+
+USERMODE     - This directory has a sample user-mode application,
+               that opens the Kernel PlugIn, calls the Kernel PlugIn KP_Call
+               function with a version message request, and the installs an 
+               interrupt, that is handled by the Kernel PlugIn.

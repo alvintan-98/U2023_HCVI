@@ -1,0 +1,32 @@
+#
+DIAG=QtmuChecker
+MAKERELATIVEPATH=../..
+include $(MAKERELATIVEPATH)/Makefile.opt
+include ../common.mak
+
+CSRC := $(filter-out $(CSRCEXCL), $(wildcard *.cpp))
+
+# Build targets:
+
+all:	$(SHRDIR)/$(DIAG) \
+	check_$(DIAG)
+
+clean::
+	rm -f $(CSRC:%.cpp=%.o)
+	rm -f $(SHRDIR)/$(DIAG)
+
+$(SHRDIR)/$(DIAG):	$(CSRC:%.cpp=%.o) $(DUTSITELIB)
+	$(CXX) -o $@ $^  $(LDFLAGS)
+
+# check_$(DIAG) runs 'dltest' to make sure all symbols are defined,
+# but only if the current view has the dltest binary
+check_$(DIAG):	$(SHRDIR)/$(DIAG)
+	@if [ -x $(DLTEST_EXEC) ] ; then \
+	  printf "  Checking symbol definitions: " ; \
+	  LD_LIBRARY_PATH=$(DLTEST_LIBPATH) $(DLTEST_EXEC) $(SHRDIR)/$(DIAG) ; \
+	else \
+	  echo No dltest available. Cannot check $(DIAG) symbol definitions ; \
+	fi
+
+# DO NOT DELETE
+

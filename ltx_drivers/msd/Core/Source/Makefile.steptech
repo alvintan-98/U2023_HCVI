@@ -1,0 +1,90 @@
+#
+# Makefile for common Dynamic Digital libraries and tools
+#
+DIR=.
+
+include bld_tools/global_macros.mkf
+
+ifeq ($(findstring GCC,$(LTX_COMPILER_FLAGS)), GCC)
+GCC=1
+endif
+
+ifeq ($(findstring WS6,$(LTX_COMPILER_FLAGS)), WS6)
+WS6=1
+endif
+
+ifdef WS6
+include common_ws6.mak
+DEFINE_MSG:=WS6 defined
+endif
+
+ifdef GCC
+include common_gcc3.mak
+DEFINE_MSG:=GCC defined
+endif
+
+include common.mak
+
+
+LIBDIR:=../../lib
+BINDIR:=../../bin
+INCDIRS:=-I../Include
+
+TARGETS:= 
+
+TARGETDIRS:=$(LIBDIR)
+
+FILES_TO_CLEAN:=
+
+CLASS_UTILS_DIR:=ClassUtils
+CLASS_UTILS_LIB:=MsdClassUtils
+include ClassUtils/ClassUtils.mak
+
+PATTERN_DIR:=Pattern
+PATTERN_LIB:=MsdPattern
+include Pattern/Pattern.mak
+
+DDAS_DIR:=DDTools/DDas
+include DDTools/DDas/DDas.mak
+
+DDDAS_DIR:=DDTools/DDdas
+include DDTools/DDdas/DDdas.mak
+
+DDLD_DIR:=DDTools/DDld
+include DDTools/DDld/DDld.mak
+
+DDNM_DIR:=DDTools/DDnm
+include DDTools/DDnm/DDnm.mak
+
+MEMORYUTILS_DIR:=MemoryUtils
+MEMORYUTILS_LIB:=MsdMemUtils
+include MemoryUtils/MemoryUtils.mak
+
+DLTEST_DIR:=Test
+include Test/Test.mak
+
+DIRS=\
+	ClassUtils\
+	Pattern\
+	DDTools\
+	Test\
+
+all: $(DIRS)
+
+.PHONY: $(DIRS)
+
+$(DIRS):
+	cd $@ && $(MAKE) all
+
+clean:
+	CURDIR=`pwd`;for i in $(DIRS) ; do cd $$i && $(MAKE) clean; cd $$CURDIR; done
+
+veryclean:
+	CURDIR=`pwd`;for i in $(DIRS) ; do cd $$i && $(MAKE) veryclean ; cd $$CURDIR; done
+
+
+
+
+
+
+

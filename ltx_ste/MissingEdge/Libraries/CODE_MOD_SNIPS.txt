@@ -1,0 +1,59 @@
+in Program/Libraries/cadence_wo_ArrayDefine.cpp
+
+Find:
+ UC_ReadAndCompare 
+
+Set the DUMP_DATA to true (see below). This will result in the data being
+ printed to dataviewer.
+
+Start with a loose period that you know passes consistently.
+
+Run and grab the printout for the given test. Using nedit or similar copy
+ this data into the arrays at the bottom.
+
+ref_fails[0] are the FA pins (I think), ref_fails[1] are the FB pins for
+ all tests but the COMBINED tests and the DBLCLK tests.
+ref_fails[2] is for COMBINED (which has not been an issue) ref_fails[3]
+ is for the passing DBLCLK test and thus all elements are
+zero. ref_fails[4] is for the DBLCLK Fail tests (both FA & FB).
+
+With this you can modify and patterns and regenerate the arrays. It
+ should also work for the NULL pin scenarios since
+each word is 24 pins. If you only have 1 pin then
+ref_fails[0][444] = 0x80000000; would be populated only for the failing
+ vectors and you wouldn't get the other bit sequences which follow.
+
+
+ This technique should give you full freedom to edit the patterns.
+ 
+
+Anthony
+ 
+
+
+BoolM  BoolS DUMP_DATA=false; // defined this way so debugger can change!
+   if (DUMP_DATA) {
+      for (int i=0; i<stb2chk; i++) {
+         std::cout << "myfdo[" << dec << i << "] = ";
+         for(SiteIter site_iter=ActiveSites.Begin(); !site_iter.End();++site_iter) {
+             std::cout << hex << myfdo[*site_iter][i] << ";\t";
+         }
+         std::cout << endl;
+      }
+   }
+
+
+
+....
+
+TMResultM UC_assign_array1 () {
+....
+
+// First 24 pins                  second 24 pins                  COMBINED_PASS_FAIL	(32 pins @ a time, execute 3X)
+ref_fails[0][0] = 0x0;           ref_fails[1][0] = 0x0;           ref_fails[2][0] = 0x0;   ref_fails[3][0] = 0x0; ref_fails[4][0] = 0x0; 
+ref_fails[0][1] = 0x0;					 ref_fails[1][1] = 0x0; 				  ref_fails[2][1] = 0x0;						ref_fails[4][1] = 0x0; 
+ref_fails[0][2] = 0x0;					 ref_fails[1][2] = 0x0; 				  ref_fails[2][2] = 0x0;						ref_fails[4][2] = 0x0; 
+ref_fails[0][3] = 0x0;					 ref_fails[1][3] = 0x0; 				  ref_fails[2][3] = 0x0;						ref_fails[4][3] = 0x0; 
+.....
+....
+...

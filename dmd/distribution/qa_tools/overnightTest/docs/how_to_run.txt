@@ -1,0 +1,61 @@
+HOW TO RUN OVERNIGHT SCRIPTS
+============================
+This text file describes the basics of running the qa_tools over
+night test scripts
+
+What the scripts do:
+--------------------
+The scripts run, from inside or outside a clearcase view
+the tests run on a weekly basis by Diamond project qa.  The tests
+will copy all logs and benchmark .xml files to the shared folder and 
+clean up after themselves.  The tests will provide the appropriate 
+DMD_TESTER_MODE.
+
+What the scripts don't do:
+-------------------------
+The scripts don't build Diamond, qa_tools, or SWTest.  Why?
+Because there are enough build problems still that interpretation 
+is required before proceeding with test.  However, the combination
+of build with test in these scripts is believed to be a very
+minor task.
+
+overnight_test_online.csh
+-------------------------
+This script tests online, release build mode, expecting there
+to be a fresh, clean release build in the clearcase view
+dhoskin_test_DMD_v1b_lnx.  A tester with the configuration of 
+diamond1-lnx (DPIN96 in slots 0,1,2 and dps in slot 5) is expected
+and an oddEven load board needs to be installed on slot 0.  The
+results' logs and xml files are written to the Diamond shared folder
+in WeeklySoftwareTest/temp. The script runs unit test, interface test,
+system benchmarks, oddEven tests, and core team benchmarks.
+
+overnight_test_offline.csh
+--------------------------
+This script tests offline release and debug build modes, expecting there
+to be a fresh release build in the view dhoskin_test_DMD_v1b_lnx
+and a fresh debug build dhoskin_gcov_DMD_v1b_lnx.  The results'
+logs and the xml files from the release run are written to the Diamond 
+shared folder in WeeklySoftwareTest/temp.  The script runs unit test, interface
+test, system benchmarks, oddEven tests, and core team benchmarks in both modes.
+In addition, component coverage and unti test coverage are run in debug 
+mode, with an added, automatic rebuild, between them.  As the latter 
+two tools take up to 6hrs to run, and a single benchmark series runs close to an
+hour, this script takes a projected 8+ hours to run.
+
+Procedure
+---------
+1) Set view to dhoskin_test_DMD_v1b_lnx
+2) cd to $DMD/../distribution/qa_tools
+3) Execute the script build_debug.csh.  This will build Diamond, qa_tools, and the 
+   tests we use in SWTest.  Separate output logs will be written and 
+   automatically checked for each build.
+4) Set view to dhoskin_gcov_DMD_v1b_lnx
+5) Execute build_release.cfg
+6) cd to ./overnightTest/scripts
+7) copy the scripts overnight_test_online.csh and overnight_test_offline.csh
+   to the directories they will be executed from
+8) log onto the machines that testing will be done on and execute the scripts
+9) after both scripts have completed execution, change the name of the
+   temp folder in the WeeklySoftwareTest folder
+

@@ -1,0 +1,125 @@
+{
+    /*=CHANGE:===============================================================*
+        
+        NOTE TO THE DEVELOPER:  Many function generators store arbitrary
+        waveforms and sequences in non-volatile memory.  Some waveforms and
+        sequences might already exist in the instrument's memory before the 
+        user initiates a session.  In order to allow the user to use these
+        waveforms in their application, the instrument driver must query the
+        instrument to determine if any waveforms exist.  The example code below
+        uses a value from the option string the user passes to the 
+        @REPLACE[Prefix]_InitWithOptions function.  If the option is set, the
+        driver retrieves information about all existing waveforms and adds this
+        information to the arbitrary waveform records it keeps in memory.  If
+        the option is not set, the driver deletes all existing waveforms from 
+        the instrument's memory.  If the user calls @REPLACE[Prefix]_init instead of
+        @REPLACE[Prefix]_InitWithOptions the driver removes all waveforms from
+        the instrument's memory.  If your instrument does not support arbitrary
+        waveform generation, remove this code.  
+        
+    ViChar    driverSetup[BUFFER_SIZE];
+    ViString  matchPtr = VI_NULL;
+    ViBoolean clearArbData;
+        
+    checkErr( Ivi_GetAttributeViString (vi, VI_NULL, IVI_ATTR_DRIVER_SETUP,
+                                        0, BUFFER_SIZE, driverSetup));
+        
+    matchPtr = strstr (driverSetup, "ClearArbData");
+    if (matchPtr)
+        {
+        sscanf (matchPtr, "ClearArbData=%d", &clearArbData);
+        if (!clearArbData)
+            {
+            checkErr( @REPLACE[Prefix]_ClearDriverWfmRecord (vi, @REPLACE[MacroPrefix]_VAL_ALL_WAVEFORMS));
+    
+            if (!Ivi_Simulating(vi))
+                {
+                ViSession   io = Ivi_IOSession(vi);
+                ViChar      catalog[BUFFER_SIZE], name[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+                ViInt32     catBuffSize;
+                ViInt32     index, size, handle, scanCnt;
+                
+                checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+                // clear instrument
+                viCheckErr( viPrintf (io, "*CLS;*ESE 1;*SRE 32"));
+        
+                // retrieve all existing arbitrary waveforms
+                viCheckErr( viPrintf (io, "DATA:CAT?"));
+                viCheckErr( viScanf (io, "%#s", &catBuffSize, catalog));
+                
+                // update the driver's waveform record to reflect names and sizes of
+                // existing waveforms.
+                scanCnt = 1;
+                for (index = 0; scanCnt > 0; index++)
+                    {
+                    scanCnt = sscanf (catalog, "%*[,\"]%[^\"]%s", name, catalog);
+                    if (scanCnt <= 0)
+                    break;
+                    viCheckErr( viPrintf (io, "DATA:ATTR:POIN? %s", name));
+                    viCheckErr( viScanf  (io, "%d", &size));
+                    handle = @REPLACE[MacroPrefix]_WFM_HANDLE_FROM_INDEX(index);
+                    checkErr( @REPLACE[Prefix]_UpdateDriverWfmRecord (vi, handle, size, name));
+                    }
+    //=CHANGE:===============================================================*
+       The remainder of this code determines the existence of arbitrary sequences.  If your
+       instrument does not support arbitrary sequence generation, remove this code.
+                
+                // retrieve all existing arbitrary sequences
+                viCheckErr( viPrintf (io, "DATA:SEQ:CAT?"));
+                viCheckErr( viScanf (io, "%#s", &catBuffSize, catalog));
+                
+                // update the driver's sequence record to reflect names and sizes of
+                // existing sequences.
+                scanCnt = 1;
+                for (index = 0; scanCnt > 0; index++)
+                    {
+                    ViChar  seqContents[BUFFER_SIZE], wfmName[@REPLACE[MacroPrefix]_VAL_NAME_LENGTH];
+                    ViInt32 wfmCnt, seqBuffSize = sizeof (seqContents);
+                    ViInt32 *wfmArray;
+                    
+                    scanCnt = sscanf (catalog, "%*[,\"]%[^\"]%s", name, catalog);
+                    if (scanCnt <= 0)
+                    break;
+                    viCheckErr( viPrintf (io, "DATA:ATTR:SEQ:SIZE? %s", name));
+                    viCheckErr( viScanf  (io, "%d", &size));
+                    
+                    // retrieve waveform names in the sequence
+                    viCheckErr( viPrintf (io, "DATA:ATTR:SEQ:WFMS? %s", name));
+                    viCheckErr( viScanf  (io, "%#s", &seqBuffSize, seqContents));
+                    
+                    // create array to hold waveform handles in sequence
+                    checkErr( Ivi_Alloc (vi, (sizeof(ViInt32)*size), (ViAddr *)&wfmArray));
+                    
+                    // retrieve waveform handles from names
+                    for (wfmCnt = 0; wfmCnt < size; wfmCnt++)
+                        {
+                        sscanf (seqContents, "%*[,\"]%[^\"]%s", wfmName, seqContents);
+                        checkErr( @REPLACE[Prefix]_GetWfmHandleFromNameUtil (vi, (ViConstString)wfmName, &(wfmArray[wfmCnt])));
+                        }
+                    handle = @REPLACE[MacroPrefix]_SEQ_HANDLE_FROM_INDEX(index);
+                    checkErr( @REPLACE[Prefix]_UpdateDriverSeqRecord (vi, handle, size, wfmArray, name));
+                    checkErr( Ivi_Free (vi, (ViAddr)wfmArray));
+                    }
+
+     /============================================================END=CHANGE=//
+
+                }
+            }
+        }    
+    
+    if (!Ivi_Simulating(vi))
+        {
+        ViSession   io = Ivi_IOSession(vi);
+ 
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        // clear instrument
+        viCheckErr( viPrintf (io, "*CLS;*ESE 1;*SRE 32"));
+        
+        }
+    
+    *============================================================END=CHANGE=*/
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+}

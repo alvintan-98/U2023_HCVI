@@ -1,0 +1,46 @@
+########################################################################
+# This include file is for use in all cases in which we are building a
+# PDF file per Frame file. In each BOOK directory, this include file is 
+# included in subdir_makefile. During the build, the directory 
+# BOOK/book_build is populated; BOOK/subdir_makefile is the 
+# makefile for that directory.
+# To use this include file, the subdir_makefile must set the values of 
+# BOOK (the directory name and book name must be the same) and 
+# CHAPTER_FILES - all of the frame files which make up the book. Except
+# for the TOC, LOF, LOF, BOOK_cover.fm, these must be the same filenames
+# as listed in BOOK.book.
+#
+########################################################################
+
+########################################################################
+# This include defines the Framemaker version for updating the books and
+# printing the PDF files. It also sets the default lists of books to
+# update and print.
+########################################################################
+include ${DOC_INCLUDES_DIR}common_defines.mkf
+
+########################################################################
+# If a book is printed as a PDF per file, the macros below need to be 
+# defined to not be the default. These are redefined from the values set
+# in common_defines.mkf.
+
+FILES_TO_PRINT = ${BOOK}.book ${CHAPTER_FILES}
+PDFS_TO_COPY =   ${BOOK}.pdf  ${CHAPTER_FILES:.fm=.pdf}
+GLOBAL_SETTINGS_FILES = os_version.fm ${TEMPLATE_COVER_FILE} ${PRINT_FLAG_FILE}
+MAIN_TARGET = MakePdf
+FILES_TO_CLOBBER += ${MAIN_TARGET}
+PDFFLAG = -p ${PRINT_FLAG_FILE}
+PDF_PER_CH_MAKE_INSTRUCTIONS = @$(ECHO) Rebuilding $@ because of change to $? > ${MAIN_TARGET}
+
+########################################################################
+# This include is for all of the main build targets - the PDF files
+#
+########################################################################
+include ${DOC_INCLUDES_DIR}common_build_rules.mkf
+
+########################################################################
+# This include is for all of the Frame source documents and the 
+# fmbatch file.
+#
+########################################################################
+include ${DOC_INCLUDES_DIR}source_rules.mkf

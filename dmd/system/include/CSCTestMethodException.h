@@ -1,0 +1,31 @@
+#pragma once
+#ifndef _CSC_TEST_METHOD_EXCEPTION_H_
+
+#include "CErrorException.h"
+
+CSC_DEFINE_EXCEPTION(CSCTestMethodException, CSCErrorException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodUndefinedMethodName, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodInvalidParameterName, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodIsListParameter, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodNotListParameter, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodInvalidValue, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodOutOfRange, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodOutOfMinimumRange, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodOutOfMaximumRange, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodDuplicateObjectName, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodUndefinedObjectName, CSCTestMethodException)
+
+CSC_DEFINE_EXCEPTION(CSCErrorTestMethodMissingRequiredParameters, CSCTestMethodException)
+
+#define  _CSC_TEST_METHOD_EXCEPTION_H_
+#endif //_CSC_TEST_METHOD_EXCEPTION_H_

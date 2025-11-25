@@ -1,0 +1,265 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_PPMU_CFG">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      ICHB
+    </page>
+    <address>
+      0x400180
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE PPMU Configuration Registr                                
+          PPMU Overview
+          Each channel has a Per Pin Parametric Measurement Unit
+          with the ability to:
+          - Force Voltage
+          - Measure Voltage
+          - Force Current
+          - Measure Current.
+          The current or voltage measured may be tested via two
+          paths:
+          - On board PPMU window comparator
+          - MONITOR analog voltage output.
+          Each channel? PPMU is an independent functional block,
+          with no channel to channel restrictions.
+          PPMU High Impedance
+          The PPMU may be placed in an off state, where it maintains
+          a high impedance between the supply voltages VCC_SV and
+          VEE. PPMU-En is the internal register that controls the
+    </register_description>
+    <bit_field name="PE_FI_FV" column="1">
+      <bit_mask>
+        0x00000003
+      </bit_mask>
+      <bitrange>
+        1:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_FI_FV[0]=0
+            Force Voltage Mode
+            To establish the load voltage source, select V-FV, program it
+            to the desired voltage level, and set Loop = 0. In this
+            configuration the forcing op amp will be a low impedance
+            voltage source.
+            1) PE_FI_FV[0] = 0 (Voltage Force)
+            2) V-FV        = Desired Load Voltage
+            3) PE_PPMU_LOOP[0]  = 0 (Tight Loop)
+            In this mode, there is a 1:1 correspondence between the
+            voltage source and the forced voltage at DOUT.
+            DOUT_0 = V-FV-0 or DOUT_0 = EXT_FORCE
+            DOUT_1 = V-FV-1 or DOUT_1 = EXT_FORCE
+            PE_FI_FV[0]=1  and !(High Sense Resistance Value)
+            Force Current (Load Resistor) Mode
+            The resistance between the load voltage and DOUT will be
+            the series combination of the sense resistor inside the PPMU
+            and the switch resistance of the real time super voltage
+            controlled isolation switch.
+            Rload = Rsense + R(SV switch)
+            In this mode, the current forcing voltage source has the
+            following transfer function.
+            ------------------------------
+            V-FI!Current at DOUT
+            ----!-----------------------
+            -1V !  -Imax
+            0V !   0
+            +1V !  +Imax
+            PE_FI_FV[0] =1 and (High Sense Resistance  Value)
+            HIZ Force Mode
+            HiZ force uses a similar PPMU configuration as does the
+            resistive load. However, in this case, the PPMU is placed
+            into a low current mode (high sense resistor value) and is
+            invoked whenever the driver goes into HiZ. At that point,
+            the PPMU will pull the transmission line between the pin
+            electronics and the DUT to a known state.
+            PE_PPMU_CFG[1] enables CPU write in PE_PPMU_CFG[0]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_MI_MV" column="1">
+      <bit_mask>
+        0x0000000C
+      </bit_mask>
+      <bitrange>
+        3:2
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_MI_MV[0] control measuring current or voltage
+            ---------------------------------
+            PE_MI_MV[0]!  Ch Function
+            -----------!-----------------------------
+            0       ! Measure Voltage
+            1       ! Measure Current
+            There are no restrictions between PE_FI_FV[0] and PE_MI_MV[0] in
+            that all combinations of these two registers are legal.
+            CVA-PPMU and CVB-PPMU should only use the VIR
+            range when measuring current (PE_MI_MV[0] = 1)
+            PE_PPMU_CFG[3] enables CPU write in PE_PPMU_CFG[2]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_PPMU_LOOP" column="1">
+      <bit_mask>
+        0x00000030
+      </bit_mask>
+      <bitrange>
+        5:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PE_PPMU_LOOP[0]=1
+            Enabled PPMU FI or FV modes.
+            PE_PPMU_LOOP[0]=0
+            Tight Loop Option
+            The forcing op amp will be configured as a unity gain
+            amplifier tracking either V-FV or V-FI. This tight
+            loop is the default condition of the PPMU upon reset or
+            power up.
+            The Tight Loop configuration is NOT used for any
+            traditional PMU FI or FV functions. It is used mainly for:
+            1) a stable default condition
+            2) resistive load applications
+            3) super voltage applications.
+            Current and Voltage Sense Options
+            ----------------------------------------------------------------
+            PE_PPMU_ !PE_FI_FV!SEL_MV!SEL_EXT_ !PMU    ! Feedback_
+            LOOP[0]  !FV[0]   !      !SENSE    !MODE   ! Parameter
+            ---------!--------!------!---------!-------!--------
+            0   !  X     !  X   !    X    !  n/A  ! V_FV or V_FI
+            1   !  1     !  X   !    X    !  FI   ! MI
+            1   !  0     !  0   !    0    !  FV   ! Voltage at DOUT
+            1   !  0     !  1   !    0    !  FV   ! Voltage at other DOUT
+            1   !  0     !  1   !    1    !  FV   ! Voltage at EXT_SENSE
+            PE_PPMU_CFG[5] enables CPU write in PE_PPMU_CFG[4]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_PPMU_SEL_MU" column="1">
+      <bit_mask>
+        0x000000C0
+      </bit_mask>
+      <bitrange>
+        7:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Each PPMU has access to key internal nodes so that the
+            voltage on these nodes may be monitored. This access is
+            typically used for testing and diagnostic purposes.
+            Access to the internal test nodes is controlled by the CPU
+            port.
+            Channel Diagnostic Selection
+            ------------------------
+            PE_PPMU_SEL_MU[0]!  MU-Source
+            -----------------!-----------
+            0            ! MI or MV
+            1            ! Test &amp;amp; Cal
+            PE_PPMU_CFG[7] enables CPU write in PE_PPMU_CFG[6]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_PPMU_SEL_MV" column="1">
+      <bit_mask>
+        0x00000300
+      </bit_mask>
+      <bitrange>
+        9:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        -----------------------------
+            PE_PPMU_SEL_MV[0]!  MU-Source
+            -----------------!-----------
+            0            ! MI
+            1            ! MV
+            PE_PPMU_CFG[9] enables CPU write in PE_PPMU_CFG[8]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_CL_EN" column="1">
+      <bit_mask>
+        0x00000C00
+      </bit_mask>
+      <bitrange>
+        11:10
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Each PPMU has a set of programmable voltage clamps that
+            limit the voltage swing at DOUT when the PPMU is forcing
+            current. These clamps protect the DUT when current is
+            being forced into a high impedance at the DUT.
+            The clamps may be turned off by setting Cl-En = 0, in which
+            case the clamps will remain in a high impedance state
+            between the supply voltages VCC_SV and VEE.
+            -----------------------------
+            PE_CL_EN[0] !  MU-Source
+            ------------!-----------
+            0       ! HIZ
+            1       ! Active
+            PE_PPMU_CFG[11] enables CPU write in PE_PPMU_CFG[10]
+      </field_description>
+    </bit_field>
+    <bit_field name="PE_PPMU_EN" column="1">
+      <bit_mask>
+        0x00003000
+      </bit_mask>
+      <bitrange>
+        13:12
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        PPMU High Impedance
+            The PPMU may be placed in an off state, where it maintains
+            a high impedance between the supply voltages VCC_SV and
+            VEE. PPMU-En is the internal register that controls the
+            PPMU, and is set by the CPU port.
+            PPMU-En0(1) Ch 0(1) PPMU
+            0 HiZ
+            1 Active
+            -----------------------------
+            PE_PPMU_EN[0] !  Ch PPMU
+            --------------!-----------
+            0         ! HIZ
+            1         ! Active
+            PE_PPMU_CFG[13] enables CPU write in PE_PPMU_CFG[12]
+      </field_description>
+    </bit_field>
+  </register>

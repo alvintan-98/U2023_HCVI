@@ -1,0 +1,19 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// Copyright (C) LTX-Credence Corporation  2013
+//               ALL RIGHTS RESERVED
+//
+////////////////////////////////////////////////////////////////////////////////
+//
+// Author:      Adel Sawaya
+// Module:      D96FixtureCalTestHUT.cpp
+//
+// Description:
+//      Hardware unit test for testing Fixture Cal for the Dpin96 instruments.
+//
+////////////////////////////////////////////////////////////////////////////////
+
+#include <unit_test/LtxHutMacros.h>
+
+
+LOAD_RUN_APPLICATION_WITH_UTSO( "D96FixtureCalTestHUT.una", "D96FixtureCalTestLIB.utso");

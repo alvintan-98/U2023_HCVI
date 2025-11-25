@@ -1,0 +1,141 @@
+Unison:SyntaxRevision7.000000;
+
+__PinType Custom_type {
+    __Type = AnalogPin;
+}
+
+__AdapterBoard OneBoardAll {
+	__Pin { __Name = Adc00; __Comment = ""; __XCoord = (0,0); __Shape = 0; __PinType = Custom_type; 
+		__Connection[0] { __Instrument { "TEXAMPLE" }; __SlotChannel[1] = @Slot0.TEXAMPLE_1; __SlotChannel[2] = @Slot1.TEXAMPLE_1; }
+	}
+	__Pin { __Name = Adc01; __Comment = ""; __XCoord = (0,0); __Shape = 0; __PinType = Custom_type; 
+		__Connection[0] { __Instrument { "TEXAMPLE" }; __SlotChannel[1] = @Slot0.TEXAMPLE_2; __SlotChannel[2] = @Slot1.TEXAMPLE_2; }
+	}
+	__Pin { __Name = Adc02; __Comment = ""; __XCoord = (0,0); __Shape = 0; __PinType = Custom_type; 
+		__Connection[0] { __Instrument { "TEXAMPLE" }; __SlotChannel[1] = @Slot0.TEXAMPLE_3; __SlotChannel[2] = @Slot1.TEXAMPLE_3; }
+	}
+	__Pin { __Name = Adc03; __Comment = ""; __XCoord = (0,0); __Shape = 0; __PinType = Custom_type; 
+		__Connection[0] { __Instrument { "TEXAMPLE" }; __SlotChannel[1] = @Slot0.TEXAMPLE_4; __SlotChannel[2] = @Slot1.TEXAMPLE_4; }
+	}
+	__Pin { __Name = Dig00; __Comment = ""; __XCoord = (0,0); __Shape = 0; __PinType = Custom_type; 
+		__Connection[0] { __Instrument { "DPIN96" }; __SlotChannel[1] = @Slot0.DP_0; __SlotChannel[2] = @Slot0.DP_8; }
+	}
+	__Pin { __Name = Dig01; __Comment = ""; __XCoord = (0,0); __Shape = 0; __PinType = Custom_type; 
+		__Connection[0] { __Instrument { "DPIN96" }; __SlotChannel[1] = @Slot0.DP_1; __SlotChannel[2] = @Slot0.DP_9; }
+	}
+	__MaxSite = 2;
+	__SyncToConfig = __True;
+}
+
+__PinGroup AnaPins {
+	__Group = __Expression { __String = "Adc00+Adc01+Adc02+Adc03"; }
+}
+
+__PinGroup DigPins {
+	__Group = __Expression { __String = "Dig00+Dig01"; }
+}
+
+__PinGroup AllPins {
+	__Group = __Expression { __String = "AnaPins+DigPins"; }
+}
+
+__TestProg SimpTestProg {
+    __ParamCheck = 0;
+        __AdapterBoard = OneBoardAll;
+        __Flow = MainFlow;
+        __BinMap =         __BinMap  {
+            __Bin PassBin = 1;
+            __Bin FailBin = 2;
+            __Bin evResetBin = 0;
+            __Bin evDefaultBin = 0;
+        }
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/ltx/code_templates";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+          "$CUSTOMER_DIR/unison/site/code_templates";
+          "./";
+        }
+}
+
+__ApplicationLibrary LocalLibrary {
+   __LibraryPath = "./";
+   __BuildPath = "./";
+   __LibraryType = __Debug;
+   __Source = "SimpTestMethods.cpp";
+}
+
+__Flow MainFlow {
+    OnStart = SubFlowOnStart;
+    OnReset = evDefaultReset;
+    __LoopNotify = __False;
+}
+
+__SubFlow SubFlowOnStart {
+    __TestGroup AdcDoCapture {
+        __XCoord = (118,73);
+        __Port[0] {
+            __PortPosition = 78;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "1000000";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Test1;
+                __EnableExpression = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DoVStepCapture;
+                    MeasPins = __Expression { __String = "AnaPins"; }
+                    ForceV = __Expression { __String = "+5.0V"; } 
+                }
+            }
+        }
+    }
+    __Node PassBin_14 {
+        __XCoord = (449,140);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = PassBin;
+    }
+    __Node FailBin_15 {
+        __XCoord = (154,215);
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = FailBin;
+    }
+    __StartNode = AdcDoCapture;
+    __PortConnections {
+        AdcDoCapture __Port[0] = PassBin_14;
+        AdcDoCapture __Port[1] = FailBin_15;
+    }
+}
+__Bin PassBin {
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 0;
+}
+__Bin FailBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}

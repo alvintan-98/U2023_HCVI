@@ -1,0 +1,594 @@
+Unison-UDS:U1.0:S4.3;
+__TestProg hsio_cal {
+    __ParamCheck = 0;
+    __Mode = UDSBoardUser;
+    __OperatorVariable[0] = CUSTOMER_FLOW;
+    __OperatorVariable[1] = FACTORY_FLOW;
+    __AdapterBoard = __AdapterBoard {
+    }
+    __Flow = MainFlow;
+    __BinMap = __BinMap {
+        __Bin Pass = 1;
+        __Bin LoadPass = 9;
+        __Bin Fail = 10;
+        __Bin ResetBin = 0;
+    }
+    __Mode = 0x00000000, 0x00000000, 0x00000001;
+    __CollectTestSummaryInfo = __True;
+    __FunctionalFails = 1;
+    __IOStreamList[0] {
+        __IOStreamType = DataViewIO;
+        __IOStreamCode = 0x00001bff;
+    }
+    __LotTypeSummary = "Lot";
+    __ReportSummary = "Final";
+    __SearchPaths {
+      "$CUSTOMER_DIR/unison/dcv/methods";
+      "$CUSTOMER_DIR/unison/site/methods";
+      "$CUSTOMER_DIR/unison/site/libraries";
+      "./";
+    }
+}
+__ExternalRef {
+    __Path = "./";
+    __File = "hsio_cal.uno";
+}
+__ExternalRef {
+    __Path = "./";
+    __File = "hsio_cal_library.uno";
+}
+__Flow MainFlow {
+    OnStart = DiagMainFlow;
+    OnUnload = DiagUnloadFlow;
+    OnReset = DiagResetFlow;
+    OnPowerDown = DiagPowerDown;
+    OnInitFlow = DiagInitFlow;
+    __LoopNotify = __False;
+}
+__SubFlow DiagMainFlow {
+    __TestGroup DcvStartFlow {
+        __XCoord = (80,200);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 0;
+        __TestID = "2000000";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvStartFlow'"; }
+                }
+            }
+        }
+    }
+    __TestGroup HSIO_cal {
+        __XCoord = (190,170);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000001";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = DMM_Rear_Terminals_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.Meter_Term_Cal'"; }
+                }
+            }
+            __Block[1] = {
+                __Title = Loadboard_Chk;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.Lb_Installed'"; }
+                }
+            }
+            __Block[2] = {
+                __Title = Setup;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.HSIO_Init'"; }
+                }
+            }
+            __Block[3] = {
+                __Title = Set_instrument_defaults;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.HSIO_DfltCalVals'"; }
+                }
+            }
+        }
+    }
+    __TestGroup HSIO_cal_AdcTransferTests {
+        __XCoord = (300,140);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000002";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = ADC_Transfer_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.AdcTransferTests.HSIO_ADC_Transfer_cal'"; }
+                }
+            }
+        }
+    }
+    __TestGroup HSIO_cal_PpmuTests {
+        __XCoord = (410,110);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000003";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Ppmu_Voltage_Force_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_VF_cal'"; }
+                }
+            }
+            __Block[1] = {
+                __Title = Ppmu_Voltage_Measure_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_VM_cal'"; }
+                }
+            }
+            __Block[2] = {
+                __Title = Ppmu_Current_Force_Range_A_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_IF_RngA_cal'"; }
+                }
+            }
+            __Block[3] = {
+                __Title = Ppmu_Current_Force_Range_B_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_IF_RngB_cal'"; }
+                }
+            }
+            __Block[4] = {
+                __Title = Ppmu_Current_Measure_Range_A_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_IM_RngA_cal'"; }
+                }
+            }
+            __Block[5] = {
+                __Title = Ppmu_Current_Measure_Range_B_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_IM_RngB_cal'"; }
+                }
+            }
+            __Block[6] = {
+                __Title = Ppmu_Current_Measure_Range_C_Cal;
+                __EnableExpression = __Expression { __String = "FALSE"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_IM_RngC_cal'"; }
+                }
+            }
+            __Block[7] = {
+                __Title = Ppmu_Voltage_Clamp_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_Vclamp_cal'"; }
+                }
+            }
+            __Block[8] = {
+                __Title = Ppmu_Current_Clamp_Range_A_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_Iclamp_RngA_cal'"; }
+                }
+            }
+            __Block[9] = {
+                __Title = Ppmu_Current_Clamp_Range_B_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.PpmuTests.HSIO_PPMU_Iclamp_RngB_cal'"; }
+                }
+            }
+        }
+    }
+    __TestGroup HSIO_cal_LevelsTests {
+        __XCoord = (520,80);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000004";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = BIBB_FAULT_1_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_BIBBFaultAlarmBeforeLevels_Test'"; }
+                }
+            }
+        }
+    }
+    __TestGroup HSIO_cal_LevelsTests_HSIO_Vih_cal {
+        __XCoord = (630,50);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000005";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Vih_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Vih_cal.HSIO_VihB_cal'"; }
+                }
+            }
+            __Block[1] = {
+                __Title = Vih_1.8V_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Vih_cal.HSIO_VihA_cal'"; }
+                }
+            }
+            __Block[2] = {
+                __Title = Vswing_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Vswing_cal'"; }
+                }
+            }
+            __Block[3] = {
+                __Title = Vshiftp_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Vshiftp_cal'"; }
+                }
+            }
+            __Block[4] = {
+                __Title = Vshiftn_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Vshiftn_cal'"; }
+                }
+            }
+            __Block[5] = {
+                __Title = Vterm_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Vterm_cal'"; }
+                }
+            }
+            __Block[6] = {
+                __Title = Voda_Levels_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_Voda_cal'"; }
+                }
+            }
+            __Block[7] = {
+                __Title = BIBB_FAULT_2_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.LevelsTests.HSIO_BIBBFaultAlarmAfterLevels_Test'"; }
+                }
+            }
+        }
+    }
+    __TestGroup HSIO_cal_CommunicationTests {
+        __XCoord = (80,370);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 0;
+        __TestID = "2000006";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = LVDS_Bus_Cal;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.CommunicationTests.HSIO_LVDSBusEyeCal_cal'"; }
+                }
+            }
+            __Block[1] = {
+                __Title = Save_Cal_Data;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.HSIO_SaveCalVals'"; }
+                }
+            }
+            __Block[2] = {
+                __Title = Cleanup;
+                __EnableExpression = __Expression { __String = "CUSTOMER_FLOW OR FACTORY_FLOW"; }
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'HSIO_cal.HSIO_Cleanup'"; }
+                }
+            }
+        }
+    }
+    __TestGroup DcvEndFlow {
+        __XCoord = (190,340);
+        __Port[0] {
+            __PortPosition = 70;
+        }
+        __Port[1] {
+            __PortPosition = 105;
+        }
+        __InputPosition = 270;
+        __TestID = "2000007";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvEndFlow'"; }
+                }
+            }
+        }
+    }
+    __Node Pass_50 {
+        __XCoord = (450,510);
+        __InputPosition = 0;
+        __TestID = "";
+        __Exec = Pass;
+    }
+    __Node Fail_54 {
+        __XCoord = (350,510);
+        __InputPosition = 0;
+        __TestID = "";
+        __Exec = Fail;
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = DcvStartFlow;
+    __PortConnections {
+        HSIO_cal __Port[0] = DcvEndFlow;
+        HSIO_cal __Port[1] = DcvEndFlow;
+        HSIO_cal_AdcTransferTests __Port[0] = DcvEndFlow;
+        HSIO_cal_AdcTransferTests __Port[1] = DcvEndFlow;
+        HSIO_cal_PpmuTests __Port[0] = DcvEndFlow;
+        HSIO_cal_PpmuTests __Port[1] = DcvEndFlow;
+        HSIO_cal_LevelsTests __Port[0] = DcvEndFlow;
+        HSIO_cal_LevelsTests __Port[1] = DcvEndFlow;
+        HSIO_cal_LevelsTests_HSIO_Vih_cal __Port[0] = DcvEndFlow;
+        HSIO_cal_LevelsTests_HSIO_Vih_cal __Port[1] = DcvEndFlow;
+        HSIO_cal_CommunicationTests __Port[0] = DcvEndFlow;
+        HSIO_cal_CommunicationTests __Port[1] = DcvEndFlow;
+        DcvStartFlow __Port[0] = HSIO_cal_CommunicationTests;
+        DcvStartFlow __Port[1] = HSIO_cal_CommunicationTests;
+        DcvEndFlow __Port[0] = Pass_50;
+        DcvEndFlow __Port[1] = Fail_54;
+    }
+}
+__SubFlow DiagInitFlow {
+    __TestGroup DcvInitFlow {
+        __XCoord = (40,40);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "3000000";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvInitFlow'"; }
+                }
+            }
+        }
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = DcvInitFlow;
+}
+__SubFlow DiagResetFlow {
+    __Node ResetBin_57 {
+        __XCoord = (40,40);
+        __InputPosition = 0;
+        __TestID = "";
+        __Exec = ResetBin;
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = ResetBin_57;
+}
+__SubFlow DiagUnloadFlow {
+    __TestGroup DcvUnloadFlow {
+        __XCoord = (40,40);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "6000000";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvUnloadFlow'"; }
+                }
+            }
+        }
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = DcvUnloadFlow;
+}
+__SubFlow DiagPowerDown {
+    __TestGroup DcvPowerDown {
+        __XCoord = (40,40);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __Port[1] {
+            __PortPosition = 180;
+        }
+        __InputPosition = 0;
+        __TestID = "6000010";
+        __Exec = __Test {
+            __PortExpression[0] = __Expression { __String = ".Result = TM_RESULT:TM_PASS"; }
+            __PortExpression[1] = __Expression { __String = "TRUE"; }
+            __Block[0] = {
+                __Title = Block1;
+                __ContinueOnFail = __Expression { __String = "TRUE"; }
+                __TestMethod {
+                    __Name = DiagBridgeTM;
+                    TaskName = __Expression { __String = "'DcvPowerDown'"; }
+                }
+            }
+        }
+    }
+    __Node ResetBin_52 {
+        __XCoord = (96,200);
+        __InputPosition = 0;
+        __TestID = "6000011";
+        __Exec = ResetBin;
+    }
+    __NameFormat = "{Exec}_{GCounter}";
+    __StartNode = DcvPowerDown;
+    __PortConnections {
+        DcvPowerDown __Port[1] = ResetBin_52;
+    }
+}
+__Bin Pass {
+    __Number = 1;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 7;
+}
+__Bin LoadPass {
+    __Number = 9;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 7;
+}
+__Bin Fail {
+    __Number = 10;
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__Bin ResetBin {
+    __Number = 0;
+    __Result = __True;
+    __CheckOverFlow = __True;
+    __Color = 4;
+}
+__OperatorVariable CUSTOMER_FLOW {
+    __Comment = "";
+    __Expression = __Expression { __String = "TRUE"; }
+    __UserMode = Production;
+}
+__OperatorVariable FACTORY_FLOW {
+    __Comment = "";
+    __Expression = __Expression { __String = "FALSE"; }
+    __UserMode = Production;
+}

@@ -1,0 +1,58 @@
+#
+MAKERELATIVEPATH=../../..
+include $(MAKERELATIVEPATH)/Makefile.opt
+INSTALL=$(MAKERELATIVEPATH)/../ltx_libs/bld_tools/install.ksh
+MKDIRHIER=$(MAKERELATIVEPATH)/../ltx_libs/bld_tools/need_dir
+LNR=$(MAKERELATIVEPATH)/../ltx_libs/bld_tools/ln_r.bsh
+LIBDIR=../Library
+
+INCDIRS=\
+	-I.. \
+	-I../Inventory \
+	-I../../Core/StepDll \
+	-I../../Core/StiUtil \
+	-I../../Core/SolarisPort \
+	-I../../Core/MathLib \
+	-I../../Envision/Include \
+	-I../../../../lc-comp/core/testerbus \
+
+CSRC= 			 	\
+	SbaIDriver.cpp	\
+	Sba.cpp \
+	Dtt.cpp \
+	SbaBoard.cpp	\
+    SbaPropertySet.cpp \
+    SsbaPropertySet.cpp \
+    TesterPropertySet.cpp \
+	GDT_Tester.cpp \
+	GDT_Sba.cpp
+
+TARGET = $(LIBDIR)/libsba$(POST).a\
+
+### Test Stuff
+
+all:	$(TARGET)
+
+clean:	
+	rm -f $(CSRC:%.cpp=%.o)
+	rm -f $(TARGET)
+
+veryclean:	clean
+	rm -f $(TARGET)
+
+depend:	
+	makedepend -- ${CFLAGS} -- ${CSRC}
+
+$(TARGET):	$(CSRC:%.cpp=%.o)
+	ar cru $@ $(CSRC:%.cpp=%.o)
+	ranlib $@
+
+install:
+#   copy any xml files that exist to the gdt target.
+	@$(MKDIRHIER) $(LTX_DIR)/../common/gdt_support
+#	@$(MKDIRHIER) $(LTX_DIR)/customer
+	@$(LNR)  ../common/gdt_support $(LTX_DIR)/customer/gdt_support
+	@for fle in *.xml ; do $(INSTALL) $(LTX_DIR)/customer/gdt_support $$fle ; done
+
+# DO NOT DELETE
+

@@ -1,0 +1,228 @@
+//==============================================================================
+// LowI_Accuracy.cpp (User function)
+//
+//	void LowI_Accuracy_user_init(test_function& func)
+//	void LowI_Accuracy(test_function& func)
+//
+//==============================================================================
+
+#include "asl.h"
+// Disable warning C4244 "conversion from 'const double' to 'float', possible loss of data"
+#pragma warning (disable : 4244)
+
+#include "LowI_Accuracy.h"
+
+// !!!! User #includes and externs can be placed between the comments
+// !!!!
+
+// *************************************************************************
+
+void LowI_Accuracy_user_init(test_function& func)
+{
+	LowI_Accuracy_params *ours;
+	ours = (LowI_Accuracy_params *)func.params;
+
+// !!!! User initialization code below this comment (do not remove comment)
+
+// !!!! User initialization code above this comment (do not remove comment)
+}
+
+// *************************************************************************
+
+void LowI_Accuracy(test_function& func)
+{
+	// The two lines below must be the first two in the function.
+	LowI_Accuracy_params *ours;
+	ours = (LowI_Accuracy_params *)func.params;
+
+///////////////////Force_Current_Range//////////////////////////////////
+//test to show device can function well throughout entire current range
+
+    int i, m, index_i, index_v, Qfvi_ch, Qfvi_ch_connect;  
+	int NumSamples = 100;
+	double I_Llimit, I_Ulimit;
+	double V_Llimit=-10e-6, V_Ulimit=10e-6;
+    double force_current;
+	double bandwidth = 80e3;
+	double SampleRate = 5.0e-6;
+	char name[256];
+	char t_name[256];
+	QFVI_CHANNEL_e ch;
+	double credit = 0;
+	double time = 0;
+
+	#define NUM_I_STEPS 5		// Number of Steps per Range
+	#define NUM_Test_Chans 1	// 4 Number of Test Channels 
+    
+    #define START_5A_RAMP 0.0       
+    #define END_5A_RAMP 0.5 
+    #define CURR_RAMP_STEP 250e-6 // 0.025
+       
+    #define START_I_RAMP 0.0
+
+    #define ACTUAL_RES_VALUE 12.0
+   
+	hw.vi->disable_alarm_checking();
+     
+    hw.relay->close(pin.CBIT31);
+    hw.relay->close(pin.CBIT25); // 12 ohms
+
+    UF.Timer.Delay(0.002); //wait(2ms)
+	
+	for(m = 1; m <= NUM_Test_Chans; m++)
+	{
+		if (m == 1)
+		{
+			ch = QFVI_CH_1;
+			hw.relay->close(pin.CBIT20);				//Connect QFVI Chan to Res Bus	
+		    Qfvi_ch = pin.QFVI_CH1_HF;
+			Qfvi_ch_connect  = pin_group.QFVI_CHAN1;	//Qfvi_ch
+			index_i = 1;
+			index_v = 22;
+		}
+		else if (m == 2)
+		{
+			ch = QFVI_CH_2;
+			hw.relay->close(pin.CBIT21);
+			Qfvi_ch = pin.QFVI_CH2_HF;
+		    Qfvi_ch_connect  = pin_group.QFVI_CHAN2;
+			index_i = 33;
+			index_v = 54;
+		}
+		else if (m == 3)
+		{
+			ch = QFVI_CH_3;
+			hw.relay->close(pin.CBIT22);
+			Qfvi_ch = pin.QFVI_CH3_HF;
+		    Qfvi_ch_connect  = pin_group.QFVI_CHAN3;
+			index_i = 65;
+			index_v = 86;
+		}
+		else
+		{
+			ch = QFVI_CH_4;
+			hw.relay->close(pin.CBIT23);
+			Qfvi_ch = pin.QFVI_CH4_HF;
+		    Qfvi_ch_connect  = pin_group.QFVI_CHAN4;
+			index_i = 97;
+			index_v = 118;
+		}
+
+		hw.vi->set_power_region(Qfvi_ch, -25, 25); //set qfvi Qfvi_ch rails to min -25V max 25V
+		hw.QFVI->set_sample_period(alias.QFVI_F3_L14, ch, SampleRate);
+		hw.QFVI->disable_measure_filter(alias.QFVI_F3_L14,ch);
+		msBool status(Qfvi_ch);
+		hw.vi->is_instrument_ready(Qfvi_ch, 100e-3, status); //wait for qfvi Qfvi_ch rails ready 
+		if (status == 0)
+		{
+			UF.Common.GetPinName(Qfvi_ch, 11, name);
+			sprintf(t_name, " %s:  timed out while waiting for rails ready",name);
+			UF.Common.InfoMessage(t_name);
+			continue;
+		}
+
+		hw.vi->set_bandwidth(Qfvi_ch, bandwidth); //set qfvi Qfvi_ch bandwidth to 80KHz
+		hw.vi->connect(Qfvi_ch_connect); //connect qfvi Qfvi_ch remote  
+		hw.vi->gate_on(Qfvi_ch); //gate qfvi Qfvi_ch on
+        
+	//check accuracy of forcing current for 5A range 
+		msDouble IMeas_Off(Qfvi_ch, NumSamples);
+		msDouble VMeas_Off(Qfvi_ch, NumSamples);
+		msDouble IMeas_On(Qfvi_ch, NumSamples);
+		msDouble VMeas_On(Qfvi_ch, NumSamples);
+
+		force_current = START_5A_RAMP;
+		hw.vi->force_i(Qfvi_ch, force_current, 0.05, -25.0, 25.0); //set qfvi Qfvi_ch to fi force_current max r5a
+		UF.Timer.Delay(0.001); //wait(1ms)
+
+		for(i = 1; i <= NUM_I_STEPS; i++)
+		{
+			//wait for qfvi Qfvi_ch pulse ready;
+			credit = 0;
+			time = 0;
+			credit = QFVICreditReport(alias.QFVI_F3_L14, ch, Qfvi_ch, 0.5, 80e-3);
+
+			while (credit + 1e-9 < 1.0  && time < 80e-3)
+			{
+				time += 100e-6;
+				UF.Timer.Delay(0.0001);
+				hw.QFVI->get_gate_credit(alias.QFVI_F3_L14, ch, credit); 
+			}
+			if (credit + 1e-9 < 1.0)
+			{
+				UF.Common.GetPinName(Qfvi_ch, 11, name);
+				sprintf(t_name, " %s: timed out while waiting for credit",name);
+				UF.Common.InfoMessage(t_name);
+				break;  
+			}
+
+			if (force_current < 50e-3) //(i == 1)
+			{
+				//hw.vi->force_i(Qfvi_ch, force_current, 500.0e-6, -25.0, 25.0); //set qfvi Qfvi_ch to fi force_current max r50ma
+				hw.vi->force_i(Qfvi_ch, force_current, 50.0e-3, -25.0, 25.0); //set qfvi Qfvi_ch to fi force_current max r50ma
+				I_Llimit = force_current + (-(0.003*force_current) - (0.002*(50e-3)));
+				I_Ulimit = force_current + ((0.003*force_current) + (0.002*(50e-3)));
+			}
+			else
+			{
+				hw.vi->force_i(Qfvi_ch, force_current, 500.0e-3, -25.0, 25.0); //set qfvi Qfvi_ch to fi force_current max r500ma
+			    I_Llimit = force_current + (-(0.003*force_current) - (0.002*(500e-3)));
+				I_Ulimit = force_current + ((0.003*force_current) + (0.002*(500e-3)));
+			}
+            
+			//UF.Timer.Delay(0.0002); //wait(200us)        
+			hw.vi->measure_current(Qfvi_ch, IMeas_Off, 200e-6); //measure qfvi Qfvi_ch for 10 samples every 5.1us averaged into i_force_t1
+			UF.Timer.Delay(0.002);
+			hw.vi->measure_voltage(Qfvi_ch, VMeas_Off, 200e-6, 1.); //measure qfvi Qfvi_ch for 10 samples every 5.1us averaged into i_force_t1
+ 
+			// Turn Filter On and RE-MEasure
+			hw.QFVI->enable_measure_filter(alias.QFVI_F3_L14,ch);
+ 			hw.vi->measure_current(Qfvi_ch, IMeas_On, 200e-6); //measure qfvi Qfvi_ch for 10 samples every 5.1us averaged into i_force_t1
+			UF.Timer.Delay(0.002);
+			hw.vi->measure_voltage(Qfvi_ch, VMeas_On, 200e-6, 1.); //measure qfvi Qfvi_ch for 10 samples every 5.1us averaged into i_force_t1
+           
+			if (i == 1)
+			{
+				SetSubtestLimitMinMaxDouble(index_i, 1, 1, I_Llimit, I_Ulimit);
+				smartDatalog(IMeas_Off, POWER_MICRO, index_i++, Qfvi_ch);
+				SetSubtestLimitMinMaxDouble(index_i, 1, 1, V_Llimit, V_Ulimit);
+				smartDatalog(VMeas_Off, POWER_MICRO, index_i++, Qfvi_ch);
+				SetSubtestLimitMinMaxDouble(index_i, 1, 1, I_Llimit, I_Ulimit);
+				smartDatalog(IMeas_On, POWER_MICRO, index_i++, Qfvi_ch);
+				SetSubtestLimitMinMaxDouble(index_i, 1, 1, V_Llimit, V_Ulimit);
+				smartDatalog(VMeas_On, POWER_MICRO, index_i++, Qfvi_ch);
+
+            }
+			else
+			{
+				//SetSubtestLimitMinMaxDouble(index_i, 1, 1, I_Llimit, I_Ulimit);
+				//smartDatalog(IMeas_Off, POWER_MILLI, index_i++, Qfvi_ch);
+
+            }
+
+			force_current = force_current + CURR_RAMP_STEP;
+			hw.vi->force_i(Qfvi_ch, 0.0, 5, -25.0, 25.0); //set qfvi Qfvi_ch irange to r5a iclamps to imax 5a imin -5a        
+			//set qfvi Qfvi_ch to fi 0.0ma max r5a
+			//set qfvi Qfvi_ch to fv 0.0V -- max 60V
+			hw.vi->force_v(Qfvi_ch, 0.0, 60.0, -5.0, 5.0);
+			//++index_i;            
+		}
+		//hw.relay->open(pin.CBIT36); //close digital cbit FX_CBIT10 -- 12ohms
+		UF.Timer.Delay(0.01); //wait(10ms)
+
+		UF.Timer.Delay(0.001); //wait(1ms)
+		hw.vi->gate_off(Qfvi_ch); //gate qfvi Qfvi_ch off
+		hw.vi->disconnect(Qfvi_ch_connect); //disconnect qfvi Qfvi_ch
+       
+		hw.relay->open(pin.CBIT20); //open digital cbit FX_CBIT5
+		hw.relay->open(pin.CBIT21); //open digital cbit FX_CBIT6
+		hw.relay->open(pin.CBIT22); //open digital cbit FX_CBIT7
+		hw.relay->open(pin.CBIT23); //open digital cbit FX_CBIT8
+		hw.relay->open(pin.CBIT25); //open digital cbit FX_CBIT10 -- 12ohms
+		UF.Timer.Delay(0.002); //wait(2ms)
+	}
+    hw.relay->open(pin.CBIT31); //open digital cbit FX_CBIT16
+    UF.Timer.Delay(0.002); //wait(2ms)
+/////////////////////////////////end Force_Current_Range////////////////////////////////////
+
+}

@@ -1,0 +1,323 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="MEAS_CONFIG">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x204
+    </address>
+    <resource_mask>
+      0-15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Select measure source, range and filter per channel
+          The MAX395 measure switch state is controlled by the per-resource MEAS_CONFIG register.  The measure switch controls the IDDQ_FET state, the
+          ADC input filter selection, the measure source, the measure current range, and the measure voltage range.
+          Since the MEAS_CONFIG register controls the measure current range, and the current range cannot be updated until the power calculation
+          indicates there is no overload condition (see 3.10), none of the bits in this register are updated at the MAX395 switch until the current
+          range programming is valid for all channels (i.e. all MEAS_IRNG_BUSY bits are 0).
+          The MEAS_SW_BUSY bit (in the STATUS register) indicates when the measure switch state machine is either:
+          i)  waiting for the power overload condition to be resolved, or
+          ii) waiting for the serial output to the MAX395 to complete
+          Writes to MEAS_CONFIG while MEAS_SW_BUSY=1 are accepted, but only the last written value is guaranteed to be applied to the MAX395 (i.e. "last
+          write wins").  The MEAS_SW_BUSY bit also stays high during the maximum settling time of the switch outputs and other downstream devices to the
+          ADC, which is 10 us.
+          A read of this register reads back the internal FPGA register.  It does not go out to read the actual MAX395 switch.  To read back from the
+          MAX395 switch, use MEAS_CONFIG_RDBK.
+          |MAX395 Pins   |Schematic Net Name         |MAX395 Serial Control  |MEAS_CONFIG register bit control                                         |
+          |              |                           |Bit                    |                                                                         |
+          |Pins 5,6      |IM_MUX0_                   |D0                     |MEAS_IRNG=0 (8A):         [D1: D0] =  00                                 |
+          |Pins 7,8      |IM_MUX1_                   |D1                     |MEAS_IRNG=1 (2A):         [D1: D0] =  00                                 |
+          |              |                           |                       |MEAS_IRNG=2 (200mA):  [D1: D0] =  00                                     |
+          |              |                           |                       |MEAS_IRNG=3 (20mA):    [D1: D0] =  00                                    |
+          |              |                           |                       |MEAS_IRNG=4 (2mA):      [D1: D0] =  10                                   |
+          |              |                           |                       |MEAS_IRNG=5 (200uA):   [D1: D0] =  11                                    |
+          |              |                           |                       |MEAS_IRNG=6 (20uA):     [D1: D0] =  00                                   |
+          |              |                           |                       |MEAS_IRNG=7 (debug):   [D1: D0] =  00                                    |
+          |              |                           |                       |                                                                         |
+          |              |                           |                       |MEAS_IRNG also controls the A0/A1/A2 inputs to a 3-to-8 decoder on the   |
+          |              |                           |                       |mainboard.  The bits map directly (i.e. MEAS_IRNG=2 results in           |
+          |              |                           |                       |{A0,A1,A2}=0b010                                                         |
+          |Pins 9,10     |M_MUX0_                    |D2                     |MEAS_SRC_CAL=0, MEAS_SRC_VI=0: [D3:D2] = 00                              |
+          |Pins 11,12    |M_MUX1_                    |D3                     |MEAS_SRC_CAL=0, MEAS_SRC_VI=1: [D3:D2] = 01                              |
+          |              |                           |                       |MEAS_SRC_CAL=1, MEAS_SRC_VI=0: [D3:D2] = 10                              |
+          |              |                           |                       |MEAS_SRC_CAL=1, MEAS_SRC_VI=1: [D3:D2] = 10                              |
+          |Pins 14,13    |IDDQ_FET_SW_CTL            |D4                     |IDDQ_FET_SW=0: D4=0                                                      |
+          |              |                           |                       |IDDQ_FET_SW=1: D4=1                                                      |
+          |Pins 16,15    |n/a                        |D5                     |MEAS_SRC_CAL=0, MEAS_SRC_VI=1, MEAS_VRNG=1: D5=0                         |
+          |              |                           |                       |MEAS_SRC_CAL=0, MEAS_SRC_VI=1, MEAS_VRNG=0: D5=1                         |
+          |              |                           |                       |MEAS_SRC_CAL=0, MEAS_SRC_VI=0: D5=0                                      |
+          |              |                           |                       |MEAS_SRC_CAL=1: D5=0                                                     |
+          |Pins 18,17    |n/a                        |D6                     |ADC_IFILT=0: [D7:D6] = 10                                                |
+          |Pins 20,19    |                           |D7                     |ADC_IFILT=1: [D7:D6] = 11                                                |
+          |              |                           |                       |ADC_IFILT=2: [D7:D6] = 01                                                |
+          |              |                           |                       |ADC_IFILT=3: [D7:D6] = 00                                                |
+    </register_description>
+    <bit_field name="IDDQ_FET_SW_WE" column="1">
+      <bit_mask>
+        0x00008000
+      </bit_mask>
+      <bitrange>
+        15:15
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="IDDQ_FET_SW" column="1">
+      <bit_mask>
+        0x00004000
+      </bit_mask>
+      <bitrange>
+        14:14
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Control of DPS1_FET_SW  (CBIT) function, using MAX395 Switch
+            Control bits - 4
+            0: Output FET disabled
+            1: Output FET enabled
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_IFILT_WE" column="1">
+      <bit_mask>
+        0x00002000
+      </bit_mask>
+      <bitrange>
+        13:13
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="ADC_IFILT" column="1">
+      <bit_mask>
+        0x00001800
+      </bit_mask>
+      <bitrange>
+        12:11
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ADC input filter selection.  The selected value alters the resistance value in the filter's
+            RC time constant by opening/closing switches S7 and S6 on a MAX395 device.
+            6.19k) = 4.97k          ; MAX395 Switch[7:6] = 10
+            24.9k) = 1.03k   ; MAX395 Switch[7:6] = 11
+            24.9k) = 1.24k                ; MAX395 Switch[7:6] = 01
+            3: Filter with R = 24.9k                                          ; MAX395 Switch[7:6] = 00
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_SRC_CAL_WE" column="1">
+      <bit_mask>
+        0x00000400
+      </bit_mask>
+      <bitrange>
+        10:10
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_SRC_CAL" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Selects between calibration or current/voltage measurement source (uses MAX395
+            Switch[3:2]).  When this bit is 0, the measure source is controlled by MEAS_SRC_VI.  When this bit is 1,
+            calibration mode is selected. Calibration control registers are in the Page 5.
+            0: Current/Voltage (in MEAS_SRC_VI)
+            1: Calibration
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_SRC_VI_WE" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_SRC_VI" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Selects between current or voltage measurement, if MEAS_SRC_CAL is 0 (uses MAX395
+            Switch[3:2]).  Current range is selected in MEAS_IRNG field.  Voltage measure range is selected in
+            MEAS_VRNG field.
+            0: Current
+            1: Voltage
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_VRNG_WE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_VRNG" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Selects between the 4V and 8V measure voltage ranges by controlling the ADC input gain, using
+            MAX395 Switch[5].
+            When the MAX395 switch is open, the ADC input gain is 1 and the 8V range is selected.  When the MAX395
+            switch is closed, the ADC input gain is 2 and the 4V range is selected.  The MEAS_SRC must be set to
+            "voltage" for these settings to be applied.  If MEAS_SRC is not set for "voltage", then the 8V range is
+            always selected.
+            0: 4V range (gain=2, switch closed)
+            1: 8V range (gain=1, switch open)
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_SW_BUSY" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that the measure switch (MAX395) on the daughter cards are busy being updated
+            (includes a 10 us settling time after data is serialized to the MAX395 devices).  Also busy if power
+            calculation is active or power overload condition exists.
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_IRNG_WE" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_IRNG" column="1">
+      <bit_mask>
+        0x00000007
+      </bit_mask>
+      <bitrange>
+        2:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Selects the measure current range, using MAX395 Switch and 3-to-8 decoders on the
+            Control bits - D1:D0
+            mainboard.
+            0: I meas, range 8A
+            1: I meas, range 2A
+            2: I meas, range 200mA
+            3: I meas, range 20mA
+            4: I meas, range 2mA
+            5: I meas, range 200uA
+            6: I meas, range 20uA
+            7: debug (connects to switch amp monitor output)
+            Write to the MEAS_IRNG field is currently shadowed by F/W. F/W waits the power calculation to be valid
+            and within power limit and the switch settling time has passed, then apply the measure range update.
+            Otherwise, the MEAS_SW_BUSY bit stays asserted as long as the overpower condition is true and no
+            MEAS_IRNG update will be applied
+      </field_description>
+    </bit_field>
+  </register>

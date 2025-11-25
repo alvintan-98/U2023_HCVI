@@ -1,0 +1,65 @@
+This is a list of tags that will get replaced by syscon resources.
+
+Chassis
+
+0 : will be be replaced with 0
+1 : will be be replaced with 0
+2 : will be be replaced with 0
+3 : will be be replaced with 0
+
+2 : this will be replace by the bucket number provided as the 2nd command line argument, 
+the default is 0
+
+
+Slot
+
+$DD1096-16_n
+$DD1096-32_n
+$DPS16_n
+$VIS16_n
+$DMSDIG_n
+$DMSAWG_n
+$MULTI_WAVE_n
+$HDVI_n
+
+Where n is the nth instrument
+
+0 = first DPIN on that bucket
+1 = second DPIN on that bucket
+2 = third etc
+
+
+All other text will remain the same.  Simply use the orginal .res and insert the keywords 
+where the bucket/slot numbers go and rename the file to .rin.
+
+example:
+
+run makeRes.pl example.rin	: this will map to Bucket 0
+run makeRes.pl example.rin 2	: this will map to Bucket 2
+
+In the Makefile for the test, you must add the following to run the makeRes.pl script:
+
+1. Add this line before the alldmd target
+   MYRES = example.res
+
+2. Add $(MYRES) to the all dmd target
+   alldmd: $(MYRES) all
+
+3. Add after all the .pat dependencies but before the "include $DMD)/sys/system.makefile
+   $(MYRES): example.rin
+	     perl makeRes.pl example.rin;
+
+For example:
+STILHDRS = \
+	../vectors/dut_test_signals.stil \
+	#
+
+MYRES = example.res
+
+alldmd: $(MYRES) all
+../vectors/example.pat: ../vectors/example.stil $(STILHDRS)
+
+$(MYRES): example.rin
+	perl makeRes.pl example.rin;
+
+include $(DMD)/sys/system.makefile

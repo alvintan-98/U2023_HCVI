@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="THT_CH0DAT">
+    <segment>
+      SEG2
+    </segment>
+    <page>
+      THC_Page8
+    </page>
+    <address>
+      0x800
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      TMU CH0 Time Interval Data                           
+          This register provides a direct interface to TMU Rider Register E0758200 (FMT128-235)
+          A write to this register will produce a write to the associated TMU Rider card register.
+          A read will produce a read transfer from the TMU Rider card register and then pass the data back to SEGBus (CPIn)
+          (NOTE: CH1DAT is not in the specification as CH1 is not being used in the design)
+    </register_description>
+    <bit_field name="VAL00" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x1
+      </param>
+      <field_description>
+        Valid bit: This bit reads as one to maintain compatibility with deprecated functionality wherein
+            this bit indicated that the measurement was a valid measurement.  In the current implementation, as long
+            as busy is deasserted, all measurements are valid and this bit always reads as one.
+      </field_description>
+    </bit_field>
+    <bit_field name="TIDAT" column="1">
+      <bit_mask>
+        0x7FFFFFFF
+      </bit_mask>
+      <bitrange>
+        30:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Measurement Data Field:
+            This register is the means by which measurements are read.  The format of data read from this register is
+            dependent on the type of measurement being made, single shot or TED mode.  Each mode has its owm
+            resolution and as a result the number of bits used for a measurement is different.
+            Single Shot Measurement bits[30:23] = 0, bits[22:0] = TDC-GPX R-mode Time Interval Data
+            TED mode measurement    bits[30:17] = 0, bits[16:0] = TDC-GPX I-mode Time Interval Data
+            Each time this register is read, an internal pointer is incremented to point to the next measurement, so
+            successive reads eill result in uccessive measurements in TED mode or single shot autoretrigger mode.  If
+            more readings are made than valid measurements, datafrom this register becomes unknown.  In TED mode you
+            will also need to read the companion register TUCH0RST to obtain the restart count.
+      </field_description>
+    </bit_field>
+  </register>

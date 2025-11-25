@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!-- GX1 Span Calibration Adjustment Patterns
+
+File:	GX1_TCal_VernierSpanAdjustment_Patterns.xml	
+
+Purpose: Patterns for GX1 Timing Cal: Span Adjustment Calibration
+
+History:
+		06/12/2013 Sam Kirk.  Rev. 0.1
+			Created
+		07/17/2013 Sam Kirk.  Rev. 0.2
+			Revised for continuously running patterns in a single file that is loaded only once.
+		07/18/2013 Sam Kirk.  Rev. 0.3
+			Revised for cleaner, straightfoward pattern control with KAP from CPU
+			using separate sequencers instead of explicit use of JSRI.
+		01/20/2013 Sam Kirk.  Rev. 0.4
+			Added correct values and syntax for LTS0
+
+Requirements:
+
+The diagnostic pattern loader must support:
+	a. multiple sequencers (SOT images in the SODIMM)
+	b. KAP (Keep-Alive Pattern)
+
+Description:
+
+This pattern creates 5 different measurement (calibration) patterns for Span Cal Adjustment.
+	1. PrelimPhaseAdjust
+	2. Drive....... DH/DL; also used by the preliminary coarse adjustment
+	3. Enabl....... IOH/IOL
+	4. StrobeEven.. EH/EL
+	5. StrobeOdd... EH2/EL2
+They are all preceeded with a warm-up pattern so that are no initial, deformed edges.
+
+Each pattern (except the warm-up pattern) gets its own sequencer.
+Each such sequencer for a measurement pattern has a segment list (an SOT) that has exactly two segments:
+	The first segment is for the warm-up pattern.
+	The second segment is the actual measurement pattern.
+
+The KAP itself has its own sequencer with a single segment.
+KAP is run automatically by StgPat at the END of each sequencer's segment list (SOT).
+It continues to run until the CPU selects another segment by way of a specific sequencer in the
+API call that essentially causes pattern bursting, i.e., to run.
+Thus, the KAP doesn't run until after the first pattern is run, and thereafter, after each sequencer is
+run.
+
+The warm-up pattern is referred to and consists of, the first segment of every sequencer's
+segment list. 
+
+The warm-up pattern, WarmUpPat, doesn't generate fail counts.
+Only the measurement patterns generate fail counts.
+
+Except for the preliminary phase cal pattern, patterns repeated so that the maximum fail count is exactly 100.
+WarmUp repeated much less, only 20 times.
+
+The patterns do not stop for any fail count.
+No capture data is generated.
+
+The period is exactly 100.0 nsecs (50 MHz) which may be stretched in real time by the master
+oscillator.  All markers are set to half this value at 50.0 nsecs.
+There is no need for a decimated rate.
+
+There is no need for a compare strobe data nor timings because DDSCLK is always used for the strobe.
+As a strobe marker, the placementof DDSCLK is controlled by the CPU application (timing
+calibration) thru the phase adjustment of DDSCLK.
+
+The values for LoadAddress of any segment list or pattern start at 0000 in increments of 1000.
+
+NOTES:
+The hardware Segment attribute can apply to any part of the pattern
+other than the Sequence and the SegmentList.  This includes pattern Segments,
+Timing and format pallettes are not used in this pattern.
+
+The Timing mapping (a construct of the diagnostic pattern loader) is not needed here
+because by default, the 1st 64 entries in the global time set will
+map straight thru to all 64 entries in each of the local time sets.
+
+Observe that all channels on the pattern below will be applied even if they are not all covered by
+the PinML in the calling program.
+
+! It seems odd to put the hardware Segment attribute on just the data pattern since each StgPat is
+autonomous.  It's also an unfortunate choice of words since "segment" is used elsewhere as a part
+of the pattern.
+Could we rename this attribute to "InstrSeg" ?
+==> I shall propose this.
+
+REFERENCES
+/vobs/idrivers/support_lib/gx_digital/diag/unit_test/gx1testslot3.xml
+
+StgPat spec, v0.20
+Sec. 3.3.1 the PSOT description.
+-->
+
+<XMLData>
+
+<!-- ************ Sequence ************ -->
+<!-- Each pattern (except for the warm-up pattern) gets its own sequencer -->
+
+<Sequence Name="KAPseq" HwType="GX1">
+	<SegmentList SegmentList = "KAP_SOT" />
+</Sequence>
+
+<Sequence Name="PrelimPhaseAdjust" HwType="GX1">
+	<SegmentList SegmentList = "P1SOT" />
+</Sequence>
+
+<Sequence Name="Drive" HwType="GX1">
+	<SegmentList SegmentList = "DriveSOT" />
+</Sequence>
+
+<Sequence Name="Enable" HwType="GX1">
+	<SegmentList SegmentList = "EnableSOT" />
+</Sequence>
+
+<Sequence Name="StrobeEven" HwType="GX1">
+	<SegmentList SegmentList = "StrobeEvenSOT" />
+</Sequence>
+
+<Sequence Name="StrobeOdd" HwType="GX1">
+	<SegmentList SegmentList = "StrobeOddSOT" />
+</Sequence>
+
+<!-- Segment lists - Software representation of the SOT
+	 LoadAddress here is where the SOT is loaded in SODDIM, not the StgPat's cache.
+--> 
+
+<SegmentList Name="KAP_SOT"    HwType="GX1" Type="KAP" LoadAddress="0000" RepRate="0">
+	<Segment Name="KAP_Pat"    Region="begin_KAP,    end_KAP"                      />
+</SegmentList>
+
+<SegmentList Name="P1SOT"      HwType="GX1" Type="Parallel" LoadAddress="1000" RepRate="0" TCI="OFF" StopOnFail="OFF">
+	<Segment Name="WarmUpPat"  Region="begin_WarmUp, end_WarmUp"  DC="OFF" FC="OFF" RPT="20" />
+	<Segment Name="P1Pat"      Region="begin_P1,     end_P1"      DC="OFF" FC="ON"           />
+</SegmentList>
+
+<SegmentList Name="DriveSOT"   HwType="GX1" Type="Parallel" LoadAddress="2000" RepRate="0" TCI="OFF" StopOnFail="OFF">
+	<Segment Name="WarmUpPat"  Region="begin_WarmUp, end_WarmUp"  DC="OFF" FC="OFF" RPT="20" />
+	<Segment Name="DrivePat"   Region="begin_Drive,  end_Drive"   DC="OFF" FC="ON"  RTP="100"/>
+</SegmentList>
+
+<SegmentList Name="EnableSOT"  HwType="GX1" Type="Parallel" LoadAddress="3000" RepRate="0" TCI="OFF" StopOnFail="OFF">
+	<Segment Name="WarmUpPat"  Region="begin_WarmUp, end_WarmUp"  DC="OFF" FC="OFF" RPT="20" />
+	<Segment Name="EnablePat"  Region="begin_Enable, end_Enable"  DC="OFF" FC="ON"  RTP="100"/>
+</SegmentList>
+
+<SegmentList Name="StrobeESOT" HwType="GX1" Type="Parallel" LoadAddress="4000" RepRate="0" TCI="OFF" StopOnFail="OFF">
+	<Segment Name="WarmUpPat"  Region="begin_WarmUp, end_WarmUp"  DC="OFF" FC="OFF" RPT="20" />
+	<Segment Name="StrobeEPat" Region="begin_StrobeE,end_StrobeE" DC="OFF" FC="ON"  RTP="100"/>
+</SegmentList>
+
+<SegmentList Name="StrobeOSOT" HwType="GX1" Type="Parallel" LoadAddress="5000" RepRate="0" TCI="OFF" StopOnFail="OFF">
+	<Segment Name="WarmUpPat"  Region="begin_WarmUp, end_WarmUp"  DC="OFF" FC="OFF" RPT="20" />
+	<Segment Name="StrobeOPat" Region="begin_StrobeO,end_StrobeO" DC="OFF" FC="ON"  RTP="100"/>
+</SegmentList>
+
+<!-- ************ Timing ************ -->
+<!-- T0 is the only global timeset used in this pattern.
+	(There are 4 global timesets, T0 thru T3, which comprise a total of 4 x 64 = 512 entries.)
+	LTS0 is the only local timeset used.  
+	(The first 64 channels in the global timeset are mapped to T0 by default.)
+-->
+<Timing  Name="SpanCal" HwType="GX1" Period="100.0ns" Segment="1-3" >
+	<LTS0 Period = "100.0ns" >
+	Timeset Chans="0-63" TX="50.0ns" RX="50.0ns" EN="50.0nS" />
+	</LTS0>
+</Timing>
+
+<!-- ************ Patterns ************ -->
+
+<!-- Keep Alive Pattern (KAP) --> 
+<Pattern Name="KAP_Pat" Type="KAP" LoadAddress="6000" TS="0" Segment="1-3">
+	<!-- Do this forever until the CPU clears the KAP flag with another pattern burst.
+		 Note: The KAP flag is implicit. 
+	--> 
+	<Pattrec Label="begin_KAP"
+			 Vector="[X]64" uInst="LOOPHEAD 0xFFFFF" />
+	<Pattrec Vector="[X]64" />
+	<Pattrec Vector="[X]64" />
+	<Pattrec Vector="[X]64" />
+	<Pattrec Vector="[X]64" />
+	<Pattrec Vector="[X]64" />
+	<Pattrec Vector="[X]64" />
+	<Pattrec Label="end_KAP"
+			 Vector="[X]64" uInst="LOOPTO 0xFFF" />
+</Pattern>
+
+<!-- Warm Up -->
+<!-- TODO Do I need a different warmup pattern for each measurement pattern? -->
+<Pattern Name="WarmUpPat" Type="Parallel" LoadAddress="7000" TS="0" Segment="1-3">
+	<Pattrec Label="begin_Warmup"
+			 Vector="[1]64"/>
+	<Pattrec Label="end_Warmup"
+			 Vector="[0]64"/>
+</Pattern>
+
+<!-- P1 preliminary pattern for phase adjustment of DDSCLK strobe in SPEAr phase adjustment.
+		There is a total of exactly 64 (decimal) cycles here (not the usual 100).
+		Note that fail count is controlled per vector here (rather than per segment).
+-->
+<Pattern Name="P1Pat" Type="Parallel" LoadAddress="8000" TS="0" Segment="1-3">
+	<Pattrec Label="begin_P1"
+			 Vector="[0]64" FC="OFF" uInst="RPT 31"/>  
+	<Pattrec Vector="[1]64" FC="ON"  uInst="RPT  2"/>
+	<Pattrec Label="end_P1"
+			 Vector="[0]64" FC="OFF" uInst="RPT 31"/>  
+</Pattern>
+
+<!-- Drive pattern: exactly 100 (decimal) clock cycles -->
+<Pattern Name="DrivePat" Type="Parallel" LoadAddress="9000" TS="0" Segment="1-3">
+	<Pattrec Label="begin_Drive"
+			 Vector="[1]64"/>
+	<Pattrec Label="end_Drive"
+			 Vector="[0]64"/>
+</Pattern>
+
+<!-- Enable pattern: exactly 100 (decimal) clock cycles (but 2x slower than Drive)
+	In this pattern an edge is created only when the driver is turned back ON, i.e.,
+	in a the cycle after an X cycle.  So:
+	The rising edge  (IOH) occurs in transition from Cycle 3 to Cycle 0;
+	The falling edge (IOL)   "    "      "       "     "   1 "    "   2.
+-->
+<Pattern Name="EnablePat" Type="Parallel" LoadAddress="A000" TS="0" Segment="1-3">
+	<Pattrec Label="begin_Enable"
+			 Vector="[1]64"/>  <!-- Cycle 0 -->
+	<Pattrec Vector="[X]64"/>  <!-- Cycle 1 -->
+	<Pattrec Vector="[0]64"/>  <!-- Cycle 2 -->
+	<Pattrec Label="end_Enable"
+			 Vector="[X]64"/>  <!-- Cycle 3 -->
+</Pattern>
+
+<!-- StrobeEven pattern: exactly 100 (decimal) clock cycles (2x slower than Drive) 
+	 The strobes alternate in this sequence:  EH, EH2 and EL, EL2.
+	 So this pattern is used for EH/EL.
+-->
+<Pattern Name="StrobeEPat" Type="Parallel" LoadAddress="B000" TS="0" Segment="1-3">
+	<Pattrec Label="begin_StrobeE"
+			 Vector="[H]64"/>  
+	<Pattrec Vector="[X]64"/>
+	<Pattrec Vector="[L]64"/>
+	<Pattrec Label="end_StrobeE"
+			 Vector="[X]64"/>
+</Pattern>
+
+<!-- StrobeOdd pattern: exactly 100 (decimal) clock cycles (2x slower than Drive)
+	 Swaps position of H and L strobes in StrobeEven.
+	 So this pattern is used for EH2/EL2.
+-->
+<Pattern Name="StrobeOPat" Type="Parallel" LoadAddress="C000" TS="0" Segment="1-3">
+	<Pattrec Label="begin_StrobeO"
+			 Vector="[X]64"/>  
+	<Pattrec Vector="[H]64"/>
+	<Pattrec Vector="[X]64"/>
+	<Pattrec Label="end_StrobeO"
+			 Vector="[L]64"/>
+</Pattern>
+
+</XMLData>

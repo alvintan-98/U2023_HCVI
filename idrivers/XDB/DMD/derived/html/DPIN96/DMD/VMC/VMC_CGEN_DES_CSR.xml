@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="VMC_CGEN_DES_CSR">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      VMC
+    </page>
+    <address>
+      0x5240
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      VMC Capture Deserializer Global Control/Status         
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322 2222 2222 1111 1111 1100 0000 0000
+          R/W   1098 7654 3210 9876 5432 1098 7654 3210
+          ---   ---------------------------------------  -----------------
+          w   .... .... .... .... .... .... ..e. ....  write-enable for d[4:0]
+          r/w   .... .... .... .... .... .... ..1s ssss  size
+          w   .... .... .... .... .... .... e... ....  write-enable for d[6]
+          r/w   .... .... .... .... .... .... 1n.. ....  endian
+          w   .... .... .... .... ..1. .... .... ....  des_flush
+          w   .... .... .... .... .1.. .... .... ....  des_init
+          w   .... .... .... .... 1... .... .... ....  des_reset
+          r     .... .... .... dddd .... .... .... ....  dirty flags
+          r     .... .... dddd .... .... .... .... ....  (reserved for future expansion)
+          r     0000 0000 0000 .... 0000 0000 0.0. ....  unused
+          ---   ---------------------------------------  -------------------
+          Notes:
+          This register controls the Capture Deserializers operation.
+          It is enabled by setting VMC_CGEN_CSR d[5]==1.
+          If not enabled, this register has no affect on the filtering of capture data.
+          Normally, Captured data is sent to DRAM in parallel form, storing 1-bit per channel.
+          However, there are times when only 1 channel containing serial data requires capturing.
+          In these cases, it is preferable to "deserialize" the data prior to storing into DRAM.
+          The MINIMUM deserialization width is 8, and the MAXIMUM width is 32.
+          Individual write-enables must be set to "1" to allow updating of individual
+          sections of this register.  All write-enables always read back as "0".
+          The "size" field determines the width of the deserializer.
+          The programmed number is zero-based.  Legal values are
+          MIN_VALUE = 0x07 (width =  8 bits)
+          MAX_VALUE = 0x1f (width = 32 bits)
+          The LSB of the deserialized word is always bit [0], and the MSB is always [size]
+          The "endian" field determines which end the deserialized word is built from.
+          If endian=1, the deserialized word is built from the MSB (Big-Endian)
+          If endian=0, the deserialized word is built from the LSB (Little-Endian)
+          des_flush - writing a "1" forces a flush from the Deserializers to the Capture Caches
+          but only if the Deserializers have a partially built word (see dirty flags)
+          A flush has no affect if there are no dirty bits set.
+          des_init - writing a "1" initializes the deserializers by resetting any dirty bits
+          and positioning the deserializers at the 1st bit position of the deserialized words.
+          des_reset - writing a "1" causes all Deserializer registers to be reset, including
+          all mode and setup registers.  A reset should be issued at program load time, whereas
+          the des_init should be executed just prior to a pattern start (if deserializers are used).
+          The "dirty flags" indicate whether one of the Deserializers has a partially built
+          word still pending in the respective des unit.  Bit 16 is for DES0, and Bit 19 is for DES3
+          Register VMC_CGEN_DES0 thru VMC_CGEN_DES3 contain more detailed status information.
+    </register_description>
+    <bit_field name="VMC_CGEN_DES_CSR" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        dddd dddd dddd dddd dddd dddd dddd dddd
+            3322 2222 2222 1111 1111 1100 0000 0000
+            R/W   1098 7654 3210 9876 5432 1098 7654 3210
+            ---   ---------------------------------------  -----------------
+            w   .... .... .... .... .... .... ..e. ....  write-enable for d[4:0]
+            r/w   .... .... .... .... .... .... ..1s ssss  size
+            w   .... .... .... .... .... .... e... ....  write-enable for d[6]
+            r/w   .... .... .... .... .... .... 1n.. ....  endian
+            w   .... .... .... .... ..1. .... .... ....  des_flush
+            w   .... .... .... .... .1.. .... .... ....  des_init
+            w   .... .... .... .... 1... .... .... ....  des_reset
+            r     .... .... .... dddd .... .... .... ....  dirty flags
+            r     .... .... dddd .... .... .... .... ....  (reserved for future expansion)
+            r     0000 0000 0000 .... 0000 0000 0.0. ....  unused
+            ---   ---------------------------------------  -------------------
+            Notes:
+            This register controls the Capture Deserializers operation.
+            It is enabled by setting VMC_CGEN_CSR d[5]==1.
+            If not enabled, this register has no affect on the filtering of capture data.
+            Normally, Captured data is sent to DRAM in parallel form, storing 1-bit per channel.
+            However, there are times when only 1 channel containing serial data requires capturing.
+            In these cases, it is preferable to "deserialize" the data prior to storing into DRAM.
+            The MINIMUM deserialization width is 8, and the MAXIMUM width is 32.
+            Individual write-enables must be set to "1" to allow updating of individual
+            sections of this register.  All write-enables always read back as "0".
+            The "size" field determines the width of the deserializer.
+            The programmed number is zero-based.  Legal values are
+            MIN_VALUE = 0x07 (width =  8 bits)
+            MAX_VALUE = 0x1f (width = 32 bits)
+            The LSB of the deserialized word is always bit [0], and the MSB is always [size]
+            The "endian" field determines which end the deserialized word is built from.
+            If endian=1, the deserialized word is built from the MSB (Big-Endian)
+            If endian=0, the deserialized word is built from the LSB (Little-Endian)
+            des_flush - writing a "1" forces a flush from the Deserializers to the Capture Caches
+            but only if the Deserializers have a partially built word (see dirty flags)
+            A flush has no affect if there are no dirty bits set.
+            des_init - writing a "1" initializes the deserializers by resetting any dirty bits
+            and positioning the deserializers at the 1st bit position of the deserialized words.
+            des_reset - writing a "1" causes all Deserializer registers to be reset, including
+            all mode and setup registers.  A reset should be issued at program load time, whereas
+            the des_init should be executed just prior to a pattern start (if deserializers are used).
+            The "dirty flags" indicate whether one of the Deserializers has a partially built
+            word still pending in the respective des unit.  Bit 16 is for DES0, and Bit 19 is for DES3
+            Register VMC_CGEN_DES0 thru VMC_CGEN_DES3 contain more detailed status information.
+      </field_description>
+    </bit_field>
+  </register>

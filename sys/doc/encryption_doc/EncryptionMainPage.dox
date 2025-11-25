@@ -1,0 +1,71 @@
+/*! \page unisonencryptionmain Unison Encryption
+
+The Unison Encryption feature provides a way to secure the intellectual property found in test programs.<br>
+
+Unison Encryption is a way to protect programs in untrusted environments. Test program development is performed in a trusted environment with unencrypted source files and all content is accessible. When ready, a copy of the source program is exported as an encrypted version and sent into untrusted environments. Untrusted environments may still load and execute the encrypted program, but will not be able to view protected content. Encrypted programs may still be debugged in untrusted environments through a \ref remotedebug feature.<br>
+
+In an encrypted program, critical test information found in the Unison test program files, pattern files, c++ source and compiled application libraries will be securely encrypted on the file system. Encrypting the files during an Export Program (see <b>TestTool Link</b>) protects the files on disk. \subpage privacyoverview "Object privacy" protects against viewing sensitive data in an encrypted program loaded in the Unison toolset. The exception to this demarkation is \subpage limittablecsv because \c Public data may still be maintained through external tools (ie non-Unison tools).
+
+To denote that a program is protected intellectual property, a \subpage watermarkfile may be added to an encrypted program. The watermark will be displayed in most Unison tools.
+
+In order to use the Unison Encryption feature, a valid Unison Encryption license is required.
+
+To generate a protected program:
+<ul>
+<li>A \ref unisonencryptiontrustedkey at the export facility is required.<br>
+The trusted key is used to generate the encryption key used to create encrypted programs. <br>
+The trusted key is also used when decrypting a test program back to an unencrypted program. <br>
+The trusted key is <b>NOT</b> used when loading an encrypted program. As such, it should NOT be given to production facilities.<br>
+For more information see \subpage unisonencryptiontrustedkey</li>
+<li>Configure \ref privacyoverview "object privacy" in the \ref privacyeditor as mentioned in \subpage appdeveloper</li>
+<li>Export the test program as an encrypted release package</li>
+</ul>
+
+<p>
+\page privacyoverview Privacy Overview
+
+%Object privacy is a concept used to protect data in an encrypted program from being viewed and edited while loaded in the Unison toolset. %Object privacy does not cover the content of the data on the disk. File encryption protects the content on disk. %Object privacy will also control some aspects of characterization or debug type runtime behaviors. See \ref runtimeprivacyconcerns.
+
+%Object privacy is programmed in the \ref privacyeditor.
+
+There are two effective privacy settings for objects:
+\li \c Public: The object will be viewable to all users in the Unison toolset. To prevent \c Private information from being displayed in a \c Public object, tools will display "????" if a \c Public expression uses a \c Private expression within its calculations.
+\li \c Private: The object will not be viewable in a protected program unless the user is logged into a Remote Debug Session. Objects marked as \c Private will show lock icons overlayed on their normal icons, instead of their normal icons, or near the object names depending on the tool or context within in the Unison toolset. During runtime, some behaviors are restricted. See \ref runtimeprivacyconcerns.
+
+The following object types have privacy settings: 
+\li ApplicationLibrary
+\li Axis
+\li ConcurrentTest
+\li FunctionCall
+\li Levels
+\li LimitTable & LimitStruct
+\li Margin
+\li Mask
+\li OperatorVariable
+\li PatternSetup
+\li Shmoo
+\li Spec
+\li SubFlow
+\li TestGroup & TestBlock (individual blocks inside TestGroups)
+\li WaveformTable
+
+\section runtimeprivacyconcerns Private Object Runtime Changes
+In an encrypted program, some object runtime behaviors are deemed as debug or characterization. These behaviors are restricted to protect sensitive data from being viewed.
+
+During runtime, the following will not be executed unless \ref remotedebug is enabled:
+\li Breakpoints encountered in \c Private TestBlocks.
+\li ShmooFormatter in an executed \c Private Shmoo or a ShmooFormatter in a \c Public Shmoo executed within \c Private TestBlocks. 
+\li \ref Plot APIs executed to add DataAnalysis data within \c Private TestBlocks.
+
+<br>
+<b>It is up to the Application Developer to ensure final data security by setting object privacy appropriately. Unison cannot disable custom-written libraries that displays data outside of the above mechanisms which could lead to secure data leaks (e.g., writing files or runtime data displays). Design programs and code appropriately for security. See \ref encryptionapichanges as well.</b>
+
+<br>
+
+\page limittablecsv Limit Table CSV Files
+%LimitTable .csv files may be edited or maintained through non-Unison tools. Encrypting the whole file defeats the purpose of using a .csv file when the content can be a mix of private and public data maintainable in an external tool. Therefore, %LimitTable .csv files are still test-program-required files, but are handled differently than others when encrypting the program.
+
+%LimitTable .csv files will only encrypt data within individual %LimitStruct rows and only if the %LimitStruct is \c Private (through inheritance or hardcoded setting). Conversely, \c Public LimitStructs will not have data encrypted and the row will be saved in raw ascii text. Note that the %LimitStruct Test Number and Test Name are never encrypted and are considered public information. 
+
+
+*/

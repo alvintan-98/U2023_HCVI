@@ -1,0 +1,93 @@
+#
+#   tm_rules.mkf -- makefile include file for generic rules specific to TMs.
+#               Created to handle bulding function and cokkie tables for TMs, but
+#               any generic TM rule may be defined here.
+#
+#   Note that macro TOOLS_DIR is expected to be properly defined in the makefile.
+#   Normally TOOLS_DIR=bld_tools but the use of the macro allows redefinition which
+#   is sometimes needed.
+#   NOTE: $(TOOLS_DIR) is no longer used as of LTX/OS rev5.0, and is replaced directly 
+#       with bld_tools.
+#
+#   This file should be included after the "all" target in your makefile since
+#   it defines rules which would become the defualt targets.
+#
+######################################################################################
+#   Revision History:
+#
+#   98-01-22	pk	remove dependancies for $(SUB_SYS)_sts_msg.blt.c
+#   98-01-17    pk      add rule for making $(SUB_SYS)_sts_msg.blt.c
+#   97-12-03    pk      add tm_arch.h tp include list for blt c files                  
+#   02-02-94    bkd     Changed $(TOOLS_DIR)/ usage to bld_tools/ for new platform-
+#                           independent makefiles.
+#   01-28-92    pk      can't use $(SUB_SYS) directly in calls to offset_functab,
+#                           make_cky_switch because the MS has MS_, WM_, and WS_ opcodes;
+#                           added the macro OPCODE_PREFIX, CKY_PREFIX which default to $(SUB_SYS)
+#   11-19-91    SKIP    Created file to define rules to build TM function and cookie
+#                       tables.
+#   12-11-91    SKip    Added rule to build TM alarm init file
+######################################################################################
+
+#
+# Use OPCODE_PREFIX to override standard $(SUB_SYS) prefix for opcodes
+#
+OPCODE_PREFIX = $(SUB_SYS)
+
+#
+# Use CKY_PREFIX to override standard $(SUB_SYS) prefix for cookies
+#
+CKY_PREFIX = $(SUB_SYS)
+
+#
+# Generic rule used by TMs to build the function dispatch table
+#
+.NO_CMP_SCRIPT : $(SUB_SYS)_fct.blt.c
+$(SUB_SYS)_fct.blt.c : include/$(SUB_SYS)_fcttab.h include/tm_util.h $(FCTTAB_INCS)
+	  bld_tools/offset_functab $(OPCODE_PREFIX) ill_opcode APK_RET_TYPE TM_DTAB fct_list \
+	    include/tm_arch.h include/ltx_std.h include/tm_util.h $(FCTTAB_INCS) \
+	    < include/$(SUB_SYS)_fcttab.h > $(SUB_SYS)_fct.blt.c
+
+
+#
+# Generic rule used by TMs to build the TM specific cookie dispatch table
+#
+.NO_CMP_SCRIPT : $(SUB_SYS)_ckytab.blt.c
+$(SUB_SYS)_ckytab.blt.c : include/$(SUB_SYS)_ckytab.h include/tc_cmds.h include/cmds.h \
+    $(CKYTAB_INCS)
+	  bld_tools/make_cky_switch $(CKY_PREFIX) nop_opcode CKY_RET_TYPE $(SUB_SYS)_cky_dispatch \
+	  include/tm_arch.h include/cmds.h include/tc_cmds.h include/$(SUB_SYS)_ckytab.h \
+	  < include/$(SUB_SYS)_ckytab.h > $(SUB_SYS)_ckytab.blt.c
+
+#
+#Default dependecies for $(SUB_SYS)_alarm_init.blt.c
+#
+#ALARM_INIT_DEPENDS = include/$(SUB_SYS)_sts.blt.h include/ltx_std.h include/tm_util.h \
+#                     include/tm_flt.h include/tm_macros.h include/status.h \
+#                     include/tm_alarm.h include/tm_dbx_lib.ph include/tm_alarm_lib.ph
+
+ALARM_INIT_DEPENDS =  include/tm_arch.h
+#
+# Generic rule used by TMs to build the $(SUB_SYS)_alarm_init.blt.c file
+#
+.NO_CMP_SCRIPT : $(SUB_SYS)_alarm_init.blt.c
+$(SUB_SYS)_alarm_init.blt.c : $(ALARM_INIT_DEPENDS) $(TM_ALARM_INIT_DEPENDS)
+	  bld_tools/build_tm_alarm_init_file.ksh $(SUB_SYS) $(SUB_SYS)_sts.blt.h
+
+#
+# Generic rule used by TMs to build the $(SUBS_SYS)_sts_msg.blt.c file
+#
+.NO_CMP_SCRIPT : $(SUB_SYS)_sts_msg.blt.c
+$(SUB_SYS)_sts_msg.blt.c : include/tm_alarm.h include/status.h
+	bld_tools/create_sts_msg $(SUB_SYS)_sts_msg.blt.c $(SUB_SYS)_sts_msg $($(SUB_SYS)_STS_TEXT)
+
+#.NO_CMP_SCRIPT : $(SUB_SYS)_sts_msg.blt.c
+#$(SUB_SYS)_sts_msg.blt.c : #include/$(SUB_SYS)_sts.blt.h include/tm_alarm.h include/status.h
+#	bld_tools/create_sts_msg $(SUB_SYS)_sts_msg.blt.c $(SUB_SYS)_sts_msg $($(SUB_SYS)_STS_TEXT)
+
+#
+# Generic rule used by TMs to build the include/$(SUBS_SYS)_sts_msg.h file
+#
+.NO_CMP_SCRIPT : include/$(SUB_SYS)_sts_msg.h
+include/$(SUB_SYS)_sts_msg.h :
+	@ bld_tools/create_sts_msg_include $(SUB_SYS)
+

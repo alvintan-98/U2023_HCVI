@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="CLC_DAT_0">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      XPAT_CAPTURE_CFG_Pg7
+    </page>
+    <address>
+      0x70C
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Capture Load Cache                  
+          This is the intended functional read of the capture load caches on a vector-per-vector basis.  It is not writable vector per vector.  (To
+          write to the Capture memory for debug, use the raw format in CLC_DAT_1)
+          This register is used in conjunction with CLC_CSR and CLC_PTR.
+          If write or read to CLC_DAT_1, it is required to set CLC_PTR again prior to using this register
+          Reads from this register will return packed data in the following form:
+          If DCM_MAP_P register bitfield VEC_DATA_MD = 1 (Vector data only mode):
+          index 0,1,2 (using default WORDN map): First Vector Data/Fail for 72 channels (number of 32-bit words depends on the Register:DCM_MAP_P
+          field:WORD_N; first 32-bit return is always BITN:31-0, second 32-bits is BITN-63:32, etc)
+          index 2,3,4 (using default WORDN map): Second Vector Data/Fail for 72 channels
+          else if DCM_MAP_P register bitfield VEC_DATA_MD = 0:
+          index 0: Vector address for the First Data/Fail (32-bits)
+          index 1: Cycle count for the First Data/Fail  (32-bits)
+          index 2,3,4 (default): First Vector Data/Fail for 72 channels (number of 32-bit words depends on the Register:DCM_MAP_P field:WORD_N; first
+          32-bit return is always BITN:31-0, second 32-bits is BITN-63:32, etc)
+          To read capture data, the following sequence is recommended:
+          a) write CLC_PTR "start_address" (No fetch of data)
+          b) Read CLC_DAT_0 "vector data" (tries to keep the Cache fetch between 8 and 24 Captures)
+          repeat b) until all data is read
+          c) write CLC_PTR to new address (stops current fetch and resets the read pipe)
+    </register_description>
+    <bit_field name="DATA" column="1">
+      <bit_mask>
+        0xFFFFFFFF
+      </bit_mask>
+      <bitrange>
+        31:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        CLC Vector Read Access 0
+      </field_description>
+    </bit_field>
+  </register>

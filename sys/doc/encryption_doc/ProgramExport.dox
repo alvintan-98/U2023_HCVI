@@ -1,0 +1,304 @@
+/*! \page programexport Export Release Program
+
+Unison offers a command-line and TestTool-based solution to package and optionally encrypt a test program for release. Exporting a program will create a directory or tarfile with:
+\li Files identified by the Unison software as required to load the program
+\li Files previously exported from this program by inspecting an existing \ref manifest_overview
+\li Optional files that the test engineer adds to the package, either manually through the \ref exporttoolhelp and/or \ref exportoptionscfg
+
+The exported program files may be encrypted. If the test program is set to be encrypted, all program files identified as required by Unison are forced to be encrypted. Other included files may be encrypted at the discretion of the test engineer during the export process. See <b>Unison Encryption Link</b> for more details.
+
+Other important files to note within an Export package are the \ref manifest_overview and the optional legal \ref watermark_overview used with encrypted programs. A section of \ref exportoptionscfg is also related to exporting a program.
+
+
+\section exportdirstructure Export Program Required Directory structure
+Exportable programs start with the concept of a base directory. All files in the program must be underneath this base directory. Files outside of this base directory are not exportable. Programs may require restructuring and the use of symbolic links such that those remote shared files can be copied into the export packages.
+
+If the una-file is inside a subdirectory named <b>program</b> or <b>programs</b> (case-insensitive), then the base directory is one directory above <b>program(s)</b>. If the una is not in such a named subdirectory, then the base directory is the directory above the una-file.
+
+For example, if the test program is structured:<br> 
+<br>
+MyTestCase/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Program/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MyTestProgram.una<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SomeOther.uno<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Watermark.txt<br>
+<br>
+Then MyTestCase is the base directory and all test program files must be under MyTestCase.
+
+Instead, if it is:<br>
+<br>
+MyOtherTestCase/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;SubDir1/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MyTestProgram.una<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SomeOther.uno<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Watermark.txt<br>
+<br>
+Then SubDir1 is the base directory and all program files must be under SubDir1.
+
+<br>
+\section exporttoolhelp Export Program from TestTool
+An example \subpage exporttooltutorial is provided as well as the explainations in the following sections.
+<br>
+<br>
+<b>Export Release Program</b> is in the Services menu of the TestTool. It is used to create a release package for a test program. 
+
+To export a release program from TestTool, go to the TestTool Menu Bar: <b>Services->Export Release Program...</b>
+\image html MenuExportDialog.png "TestTool Services->Export Release Program..."
+
+<br>
+This will open the 'Export test program' dialog for the program. If there is a pre-existing \ref manifest_overview in the test program directory, the dialog controls  will be configured with information from the last export.
+<br><br>
+Here is an example view of the dialog after opening and initial load operations are complete (no pre-existing manifest).
+\image html ExportDialog.png "TestTool Export test program dialog"
+
+<br>
+There are several main areas in the export dialog. 
+\li \ref exportpackagefiles
+\li \ref exportoptions
+\li \ref exportdebugaccess
+\li \ref exportpaths
+\li \ref exportbuttons
+
+<br>
+
+\subsection exportpackagefiles Program Package Files
+The <b>Program Package Files</b> section is used to choose the files:
+\li Included in the exported package
+\li Encrypted if encryption is enabled
+
+Files required to load the program have gray backgrounds and can not be altered from the default settings. They will be Included and will be Encrypted if encryption is enabled.
+<br>
+Program Package Files is initialized based on files required to load the program, any pre-existing \ref manifest_overview, and \ref exportoptionscfg.
+<br>
+Inside the Program Package Files area, there are:
+
+
+<h3>Tab section</h3>
+<ol>
+    <li><b>Included</b>: Files to be included in the export package. If encryption option is enabled, a lock (encrypted) or unlocked (unencrypted) icons will be shown per file.</li>
+    <li><b>Excluded</b>: Files that are part of the program or were previously added via an existing \ref manifest_overview or \ref exportoptionscfg and then removed by the user manually or via those same mechanisms. Excluded files are not part of the export package. Shown on this tab so they can be re-added easily.</li>
+    <li><b>Unsupported</b>: Files that are outside the local program base directory and unsupported. Tab will only be displayed if \ref exportdirstructure is violated.</li>
+    <li><b>Export Log</b>: A log showing export completion or errors. Only appears after clicking the <b>Export</b> button.</li>
+</ol>
+
+
+<h3>Button section</h3>
+Buttons are only active in the appropriate context. (If a file is highlighted on the 'Excluded' tab, then the <b>Exclude</b> button will not be active.)
+\li <b>Include/Exclude</b>: Modal button depending on the active tab. If Included tab is active, then <b>Exclude</b> is used. If Excluded tab is active, then  <b>Include</b> is used. <b>Exclude</b> - Move selected file(s) from the Included tab to the Excluded tab. <b>Include</b> - Move selected file(s) from the Excluded tab to the Included tab.
+\li <b>Add</b>: Add a file to the Included tab. Not to be used to move a file from Excluded to Included.
+\li <b>Encrypt</b>: Mark a file to be encrypted in the export package.
+\li <b>Decrypt</b>: Remove the encryption flag from a non-required file.
+
+
+<h3>Search section</h3>
+
+Since program file trees can get very extensive, a wildcard search is available. Subsequent searches do not clear previous search results.
+\li <b>Search box</b>: \htmlonly Type in a wildcard string such as *.uno or even a comma separated list like *.uno,*.cpp  and hit enter to select all matching files in the file visible file tab (either Included or Excluded). The top-level root directory for the program is not used in searches, nor are relative paths to it. '&#42;' may be used as a wildcard that matches any character even '/' such that it matches recursive directories. For example, 'Patterns/&#42;/&#42;.uno' will match  Patterns/A/&#42;.uno, Patterns/A/A/&#42;.uno, Patterns/A/B/&#42;.uno, Patterns/B/&#42;.uno, etc. \endhtmlonly
+\li <b>Magnifying glass</b>: Search using the string already entered in the Search box.
+\li <b>Clear Selections</b>: De-select all selected items in the active tab.
+
+\subsection exportoptions Options
+Export test program has two options:
+\li <b>Enable Encryption</b>: Check to enable encryption. This control is only available with a Unison Encryption license.
+\li <b>Output Tarball</b>: Check to output a zipped tarfile instead of a directory.
+
+
+\subsection exportdebugaccess Remote Debug Access
+Remote Debug Access is only needed with an encrypted program. Controls will be disabled unless <b>Enable Encryption</b> is checked.<br><br>
+An encrypted program requires a remote debug password. The password is required to enable remote debug which allows access to debug tools and to view and/or modify private information in an encrypted program. The remote debug password is tied to the exported program package so each program (or program version) may have a different password.
+\li <b>Password</b>: Password used to enable remote debug. Requires a minimum of 8 characters.
+\li <b>Verify</b>: Verification to ensure the user can replicate Password above.
+
+
+\subsection exportpaths Paths
+Export test program has one required path and one optional path at the bottom of the dialog:
+\li <b>Output Path</b>: Required path to the output location. May be a directory or tarfile based on the state of the <b>Output Tarball</b> option. If outputting to a tarball, it is always a tarred, zipped file with the compression selected by the extension: .tgz (GZIP), .tbz (BZIP2), .txz (XZ). It outputting to a directory, the directory must not exist or at least be empty. Existing tarfiles will be overwritten.
+\li <b>Transcript Path</b>: Optional path to transcript file. If given, a transcript of the export process will be written to this file.
+
+
+\subsection exportbuttons Main Buttons
+The Export test program dialog has three main buttons:
+\li <b>Close</b>: Close the dialog with no other operation - not available while an operation is running.
+\li <b>Cancel</b>: Cancel a running operation.
+\li <b>Export</b>: Start an export operation.
+
+
+\section exportclihelp Export Program from Command Line
+The ExportProgram command line tool is much simpler to use than the TestTool option, but offers much less customization. It has a basic -h option to give help on the executable.
+\verbatim
+ExportProgram -h
+Usage: ExportProgram [-o <path>] [-t <path>] [-e] [-p <password>] [-N] [-l <path>] <filename>
+Options:
+  -o [ --output ] arg    copy path for output directory (default no output)
+  -t [ --tarfile ] arg   file name and path for generated tarfile (default no 
+                         tarfile)
+  -e [ --encrypt ]       encrypt program if set (default false)
+  -p [ --password ] arg  remote debug password (only used for encrypted programs
+                        - will be prompted if not supplied)
+  -N [ --nomanifest ]    don’t use the manifest file, generate config from 
+                         scratch (default, use manifest if available)
+  -l [ --logfile ] arg   output transcript file for export operation (default, 
+                         don’t generate logfile)
+  -h [ --help ]          output help
+\endverbatim
+
+There is no fine control to verify, add, or remove files or modify encryption flags; therefore, a pre-existing \ref manifest_overview and/or usage of \ref exportoptionscfg is useful for more control from a command line tool. Note that Unison will still check the program and find files it requires, even if the program has changed since the previous manifest was written.
+
+<br>
+\section exportfiles Important Export-Related Files
+Two non-program files are of important note inside an export package with another used to ease the creation of the export package.
+The files inside the exported package are:
+\li \ref manifest_overview
+\li \ref watermark_overview - Optional
+
+The files used to help users export programs are \ref exportoptionscfg.
+
+<br>
+\subsection manifest_overview Program Manifest
+The Program Manifest is a file that is generated during the \ref programexport process. It will be in both the exported copy of the program AND the original program.
+
+<b>You should not alter the manifest file content manually.</b>
+
+The purpose of a pre-existing manifest file depends on the type of program.
+
+<table border=1>
+    <tr><td><b>Manifest Purpose</b></td>                           <td><b>Export Program</b></td><td><b>Load or Decrypt Program</b></td></tr>
+    <tr><td><b>Encrypted Program</b></td>   <td>Unused because encrypted programs may not be re-exported</td><td>Required</td></tr>
+    <tr><td><b>Unencrypted Program</b></td> <td>Pre-existing manifest in the program directory is used as a starting point when performing a \ref exportclihelp or \ref exporttoolhelp</td><td>Unused</td></tr>
+</table>
+
+The purpose of the manifest file in the exported program is primarily for loading or decrypting encrypted programs. If the exported program is unencrypted, it is used to initialize the values on re-export - however, it is only an optional reference point for future \ref programexport to identify additional files and user options from a previous export process. A previous manifest file cannot cause the export to skip newly added required program files. 
+<p>An old manifest in an unencrypted program is only used as a starting point for convenience to populate the \ref exporttoolhelp if using the TestTool. If using the \ref exportclihelp, the previous manifest file options can still be overridden using the \ref exportoptionscfg, but the fine control of the \ref exporttoolhelp is not provided in the command-line tool.
+
+The program manifest is named the same as the .una file, but with the .una extension removed and replaced with '_manifest.xml'. For example, if you have a simple test program structured:<br> 
+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Program/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MyTestProgram.una<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SomeOther.uno<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Watermark.txt<br>
+<br>
+And you export the program (including the optional Watermark.txt file), your exported directory (or tarfile) will contain:<br>
+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Program/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MyTestProgram.una<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<i>MyTestProgram_manifest.xml</i><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SomeOther.uno<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Watermark.txt<br>
+<br><br>
+
+
+\subsection watermark_overview Watermark.txt
+The Watermark.txt file is an optional legal watermark file used with encrypted programs. For information about the Program Watermark, see <b>Unison Encryption Link</b>
+
+<br>
+\subsection exportoptionscfg Export Options.cfg
+There are two files which may be used to configure program-export related options.
+<ol>
+    <li>Machine-wide options: The file '/opt/ltx/site/options.cfg'</li>
+    <li>Program-local options: A file adjacent to the una file named 'local_options.cfg' and will override the machine-wide options</li>
+</ol>
+<br>
+Both files are in toml format (documentation at: https://github.com/toml-lang/toml). However, options.cfg will contain more sections that just those related to export. 
+
+Before defining the variables, first, an explaination of the basics of the variables:
+\li Variables are arrays of strings. 
+\li The strings are used in string matches and not normalized to a path, so do not use relative paths. Do not use "../Patterns/*.uno" or "./Patterns/*.uno", but "Patterns/*.uno"
+\li The paths allow wildcards: '*' matches everything (single-level-directory if between path separators), or '**' for everything (indeterminate-level-directory if between path separators) This means "Patterns/*/*.uno" will match Patterns/A/X.uno but not Patterns/B/C/Y.uno, but using '**' as the middle wildcard will match both. "Patterns/*" will match everything below the Patterns directory.
+
+
+There are four variables in the export section of the options.cfg or local_options.cfg file:
+\li \c additional_files
+\li \c excluded_files
+\li \c encrypted_files
+\li \c unencrypted_files
+
+<br> 
+Here is an example [export] section of either an options.cfg or local_options.cfg file:
+\verbatim
+[export]
+# The export section is made of fields with arrays of wildcard filters. 
+# Wildcard types:
+# *  = match anything except '/' if between 2 '/'.
+#      Typically used to match file types no matter what directory they are in by matching the filename at the end of the path.
+#      Example 1: "*.uno" will match all paths that end in <something>.uno, A.uno or Program/SubDir/B.uno
+#      Example 2: "Patterns/*/*.uno" will match Patterns/PatDir1/Pat1.uno, but not Patterns/PatDir1/SubDir1/Pat2.uno
+# ** = match anything, even across a '/'
+#      Typically used to match an indeterminate numbers of subdirectories.
+#      Example 1: "Patterns/**/*.uno" will match Patterns/PatDir1/Pat1.uno, AND Patterns/PatDir1/SubDir1/Pat2.uno
+      
+
+# Now for the actual filter array types
+
+
+# additional_files
+# Files that are not required by the program, but will be added to the package. 
+# Below, we are adding all README files and any file that ends in .add.me as an example
+additional_files = ["README*", "*.add.me"]
+
+
+# excluded_files
+# Files that are in the program or were previously exported, but we do not want to add them to 
+# the package. Files required by the program to load will not be excluded even if they match.
+# excluded_files allows you to remove files that might be included otherwise (Pattern sources 
+# fall into this since they use a common .uno filetype and are part of the program, but you 
+# might not want to ship those in the export package.) excluded_files may also be used to filter 
+# additional_files (For example, additional_files added "*.xml", but in your program, you have 
+# "SuperSecret.xml" that you do want to exclude)
+#
+# For example, we want to exclude pattern source files, we could exclude all .uno files that are 
+# under the Patterns directory. 
+excluded_files = ["Patterns/**/*.uno"]
+
+
+# encrypted_files
+# Files that should be encrypted if encryption is enabled. 
+# IMPORTANT: Files that match this filter are only encrypted if the export has encryption turned on globally!
+# 
+# This example shows that we want to encrypt all the .add.me files we included in the additional_files. 
+# Remember that all required program files will be enforced to be encrytped automatically if encryption is enabled.
+encrypted_files = ["*.add.me"]
+
+
+# unencrypted_files
+# Files that are not to be encrypted even if they should match the encrypted_files filter. Much like the 
+# excluded_files, there might be instances of a global encrypted_files filter that requires some amount
+# of fine-tuning to exclude something. In the example below, we want to make sure that nothing under the 
+# 'ObjectsSubdir1' gets encrypted no matter how deep the file is. Only works on files that are not required 
+# program files.
+unencrypted_files = ["ObjectsSubdir1/**"]
+
+\endverbatim
+
+<br>
+
+\page exporttooltutorial Tutorial: Export from TestTool
+An example export procedure. Some steps you may not need to take and you may need more, but this should give ideas as to how to use the dialog to complete an export. The overall tutorial goal is to export an encrypted program package as a zipped tarball with no C++ text files or .uno pattern source files as they are not required to load the program; however, some steps are shown to indicate how controls work.
+
+<ol>
+    <li>In TestTool, go to the Menu Bar <b>Services->Export Release Program...</b>
+    \image html ExportDialog.png "Export test program dialog"
+    <br></li>
+    <li>Check the <b>Enable encryption</b> and <b>Output tarball</b> options and fill out the <b>Password</b> and <b>Verify</b>. Using the Search Box, type 'Patterns/*/*.uno,*.cpp' and hit Enter. This should select all CPP files and all uno files contained in subdirectories under Patterns/.
+    \image html ExportDialogSelectedFiles.png "Files selected through search"
+    <br></li>
+    <li>Click <b>Exclude</b>. The selected files (that are not required) are moved to the <b>Excluded</b> tab.
+    <br></li>
+    <li>You forgot minor issues with test stability requires some cpp files be included to perform a Remote Debug Session on the tester. Click on the <b>Excluded</b> tab.
+    \image html ExportDialogExcludedFiles.png "Excluded tab"
+    <br></li>
+    <li>In the tree, click on 'Libraries/'. This will select 'Libraries/' and everything open below that directory in the tree. Then click <b>Include</b>.
+    \image html ExportDialogExcludedLibraries.png "Excluded Libraries selected"
+    <br></li>
+    <li>Go back to the <b>Included</b> tab. Let's say for some reason you don't want to encrypt ActiveAdapterSelection.cpp. (It is not advisable to leave an unencrypted .cpp file in an encrypted program. Encrypted cpp files may still be debugged using a Remote Debug Session. This is just shown as an example how the <b>Decrypt</b> button works and that it does not change required files.) If you select the whole 'AdapterBoardSelectionLib/' directory and click <b>Decrypt</b>, you will see that ActiveAdapterSelection.cpp shows that it will no longer be encrypted when exported. However, libAdapterBoardSelectionLib.un.so and AdapterBoardSelectionLib.uno will still encrypt because required files are always encrypted in an encrypted program.
+    \image html ExportDialogDecryptedSelectionLib.png "Decrypt AdapterBoardSelectionLib"
+    <br></li>
+    <li>A pdf-file documention file required for the package is still needed. Click <b>Add</b> and go through the file finder to find the file. Leave it as decrypted so that a pdf-file reader can open it; encryption is only for files that are used in the Unison program and Unison toolset.
+    \image html ExportDialogAddedFile.png "Included tab Added file"
+    <br></li>
+    <li>Fill the Paths and then click <b>Export</b>. A status area will show progress if operations take some time. The <b>Export Log</b> tab will also open showing messages and errors.
+    \image html ExportDialogComplete.png "Export test program complete" width=300px
+    <br></li>
+</ol>
+
+<br>
+*/ 

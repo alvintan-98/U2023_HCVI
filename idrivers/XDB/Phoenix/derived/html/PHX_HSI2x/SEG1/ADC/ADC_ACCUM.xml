@@ -1,0 +1,153 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="ADC_ACCUM">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      ADC
+    </page>
+    <address>
+      0x404
+    </address>
+    <resource_mask>
+      0-127
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PMU ADC accumulator read back 
+          This register is used to read accumulated PMU voltages/currents measured by the ADC.
+          The 18-bit ADC_read field contains the two's complement representation of the measure voltage or current. This field is updated throughout the measurement process and will not be complete until the BUSY field transitions to deasserted. A read of this register will return the partial accumulated value.
+          The following are the ADC_read codes for the Voltage Measure using the external ADC.
+          0x1FFFF =&gt; 10V
+          0x0000 =&gt; 0V
+          0x20000 =&gt; -10V
+          The Calibration Co-efficient range for C0 will also have the same codes as above.
+          In order to increase MI accuracy in the HSI2x, the digital bit weight of the MI values read from the ADC needs to be increased in order to increase the impact of the C2 and C3 cal coefficients, and allow them to correct for a higher HW function curvature.  To accomplish this, a shift by 3 bits operation (eg. multiply by 8) is done, since the MI only uses approximately +/- 0.5V of the +/-10V range of the 18 bit ADC register.
+          For Current Measure, the LSB value for IR0 range is fixed at 95.368 pA and any correction will be handled by the Calibration co-efficents C0 and C1.
+          The following are the codes for IR0 range.:
+          0x1FFFF =&gt; 100uA
+          0x0000 =&gt; 0uA
+          0x20000 =&gt; -100uA
+          The IR0 co-efficient range for C0 will have the same codes as above.
+          IRANGE, IR1, IR2, IR3 and IR4 will have similar codes with lsb of 953.68 pA, 9.5368 nA, 95.368 nA and 953.68 nA.
+    </register_description>
+    <bit_field name="UNF_OVF" column="4">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        A "1" in this field indicates at least one of the individual calibrated values was larger than 18 bits and saturated at the min or max value.
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="TRIGGERED" column="4">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        A "1" in this field indicates the requested measurement was collected and stored in the ADC Read field. A Write to this bit field will clear the bit.
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="ADC_READ_WE" column="4">
+      <bit_mask>
+        0x20000000
+      </bit_mask>
+      <bitrange>
+        29:29
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Write enable for bits
+            Control bits - 28:0
+      </field_description>
+      <param name="RANGE">
+        -
+      </param>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="ADC_READ" column="4">
+      <bit_mask>
+        0x1FFFFFFF
+      </bit_mask>
+      <bitrange>
+        28:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-Comp
+      </param>
+      <field_description>
+        Two's complement code representation of measured voltage or current(accumulated result)
+            Measure Value = ADC_read*LSB + VMIN
+      </field_description>
+      <param name="RANGE">
+        MV_5V
+            MI_IR0_4uA
+            MI_IR1_40uA
+            MI_IR2_400uA
+            MI_IR3_4mA
+            MI_IR4_25mA
+      </param>
+      <param name="LSB">
+        76.294e-6
+            95.368e-12
+            953.68e-12
+            9.5368e-9
+            95.368e-9
+            953.68e-9
+      </param>
+    </bit_field>
+  </register>

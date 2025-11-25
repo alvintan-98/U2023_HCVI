@@ -1,0 +1,569 @@
+<?xml version="1.0"?>
+<!--
+Copyright (C) Xcerra Corporation 2016
+              All Rights Reserved
+File: Padps1Check.xml
+Description: Padps1 checker description file
+-->
+
+<TaskDescription>
+
+<!-- ################################################################################################## -->
+
+    <Group Name="PADPS1_CK">
+        <Attribute>Check</Attribute>
+        <ExtName>PADPS1 Checker</ExtName>
+        <Description>Check Tasks</Description>
+        <Class>StandardDiagTask</Class>
+        <Parent>Root</Parent>
+        <Library>libsystem.so</Library>
+        <Order>200</Order>
+        <STDF>padps1_ck</STDF>
+	<Loadboard>Removed</Loadboard>
+        <HWType>PADPS1</HWType>
+        <Parameter Name="DCV_TEST_LIB">
+            <Type>String</Type>
+            <Value>padps1_DCV</Value> <!-- .so is appended to this name -->
+        </Parameter>
+    </Group>
+
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkSetup">
+        <Attribute>Check,Mandatory</Attribute>
+        <ExtName>Setup</ExtName>
+        <Description>Check Setup</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkSetup</Value>
+        </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.CHECK_EEPROM">
+        <Attribute>Check</Attribute>
+        <ExtName>EEPROM Chk</ExtName>
+        <Description>Check EEPROM contents</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkEEProm</Value>
+        </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.CHECK_TEMPERATURE">
+        <Attribute>Check</Attribute>
+        <ExtName>Temperature Chk</ExtName>
+        <Description>Check temperature reading</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkThermometer</Value>
+        </Parameter>
+    	<Limits Name="TemperatureLimits">
+		<Type>Float</Type>
+      		<Expect>0.0</Expect>
+		<LowLimit>10.0</LowLimit>
+		<HighLimit>70.0</HighLimit>
+	</Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.CHECK_FPGA">
+        <Attribute>Check</Attribute>
+        <ExtName>FPGA Chk</ExtName>
+        <Description>Check FPGA revision</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkFPGA</Value>
+        </Parameter>
+    	<Limits Name="FPGARevLimits">
+		<Type>Int</Type>
+      		<Expect>3</Expect>
+		<LowLimit>3</LowLimit>
+		<HighLimit>127</HighLimit>
+	</Limits>
+        <Parameter Name="FPGArev">  
+            <Type>Int</Type>
+            <Value>2</Value>
+        </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+	<Task Name="PADPS1_CK.Padps1ChkGate">
+		<Attribute>Check</Attribute>
+		<ExtName>Gate On Off Chk</ExtName>
+		<Description>Check Adc Gate</Description>
+		<Parent>PADPS1_CK</Parent>
+		<Order>60</Order>
+		<Parameter Name="DCV_TEST_CLASS">  
+			<Type>String</Type>
+			<Value>Padps1ChkGate</Value>
+		</Parameter>
+		<Limits Name="GateOffLimits">
+			<Type>Float</Type>
+	      		<Expect>0.0</Expect>
+			<LowLimit>-200e-3</LowLimit>
+			<HighLimit>200e-3</HighLimit>
+		</Limits>
+		<Limits Name="GateOnLimits">
+			<Type>Float</Type>
+	      		<Expect>4.0</Expect>
+			<LowLimit>3.5</LowLimit>
+			<HighLimit>4.5</HighLimit>
+		</Limits>
+	    </Task>
+
+<!-- ################################################################################################## -->
+
+	<Task Name="PADPS1_CK.Padps1ChkCalRelay">
+	    <Attribute>Check</Attribute>
+	    <ExtName>Cal Bus Relay Chk</ExtName>
+	    <Description>Check operation of the cal bus relays</Description>
+	    <Parent>PADPS1_CK</Parent>
+        <Order>70</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+	        <Value>Padps1ChkCalRelay</Value>
+	    </Parameter>
+	</Task>
+
+<!-- ################################################################################################## -->
+
+	<Task Name="PADPS1_CK.Padps1ChkAbusRelay">
+	    <Attribute>Check</Attribute>
+	    <ExtName>Analog Bus Relay Chk</ExtName>
+	    <Description>Check operation of the analog bus relays</Description>
+	    <Parent>PADPS1_CK</Parent>
+        <Order>80</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+	        <Value>Padps1ChkAnalogBusRelay</Value>
+	    </Parameter>
+        <Parameter Name="LimRelayClosedMeasI"> <Type>Float</Type> <Value>5e-3</Value> </Parameter>
+        <Parameter Name="LimRelayOpenMeasI"> <Type>Float</Type> <Value>1e-3</Value> </Parameter>
+        <Parameter Name="LimMeasV"> <Type>Float</Type> <Value>500e-3</Value> </Parameter>
+	</Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkFV">
+        <Attribute>Check</Attribute>
+        <ExtName>Force Voltage Chk</ExtName>
+        <Description>Check rough voltage force accuracy at various test
+        points.  The OVI makes the measurements. </Description>
+        <Parent>PADPS1_CK</Parent>
+		<Order>100</Order>
+		<Parameter Name="DCV_TEST_CLASS">  
+			<Type>String</Type>
+            <Value>TestVoltageForce</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>1</Value> </Parameter> <!-- checker --> 
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Limits Name="VforceCheckPctOfValue">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+        <Limits Name="VforceCheckPctOfRange">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkMV">
+        <Attribute>Check</Attribute>
+        <ExtName>Measure Voltage Chk</ExtName>
+        <Description>Check rough voltage measure accuracy at various test
+        points.  The OVI makes the measurements. </Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>200</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestVoltageMeasure</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>1</Value> </Parameter> <!-- checker --> 
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <Limits Name="VmeasureCheckPctOfValue">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+        <Limits Name="VmeasureCheckPctOfRange">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+	<Task Name="PADPS1_CK.Padps1ChkFVMV_VRange">
+		<Attribute>Check</Attribute>
+		<ExtName>MeasureV VRange Chk</ExtName>
+		<Description>Check MV using different V Ranges</Description>
+		<Parent>PADPS1_CK</Parent>
+		<Order>210</Order>
+		<Parameter Name="DCV_TEST_CLASS">  
+			<Type>String</Type>
+			<Value>Padps1ChkMVrange</Value>
+		</Parameter>
+	</Task>
+
+<!-- ################################################################################################## -->
+
+	<Task Name="PADPS1_CK.Padps1ChkFV_MI_Zero">
+		<Attribute>Check</Attribute>
+		<ExtName>ForceV MeasureI Zero Chk</ExtName>
+		<Description>Check MI of zero using different I and V Ranges</Description>
+		<Parent>PADPS1_CK</Parent>
+		<Order>300</Order>
+		<Parameter Name="DCV_TEST_CLASS">  
+			<Type>String</Type>
+			<Value>Padps1ChkFVMZeroI</Value>
+		</Parameter>
+	</Task>
+
+<!-- ################################################################################################## -->
+
+	<Task Name="PADPS1_CK.Padps1ChkFIMI">
+		<Attribute>Check</Attribute>
+		<ExtName>ForceI MeasureI Chk</ExtName>
+		<Description>Check current range force using the second pin on the
+		board to measure the first and the first channel on the board to
+		measure all other</Description>
+		<Parent>PADPS1_CK</Parent>
+		<Order>305</Order>
+		<Parameter Name="DCV_TEST_CLASS">  
+			<Type>String</Type>
+			<Value>Padps1ChkFIMI</Value>
+		</Parameter>
+	</Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkMI">
+        <Attribute>Check</Attribute>
+        <ExtName>Measure Current Chk</ExtName>
+        <Description>Check rough measure current accuracy at various test
+        points, for current ranges greater than or equal to 500uA.
+        The PADPS1 forces current, and measures current on the same
+        channel.  The OVI is used to spot-cal the force current.
+        Breakpoints are disabled for current greater than 700 mA.
+        </Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>310</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestMeasureCurrent</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>1</Value> </Parameter> <!-- checker --> 
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="ImeasCheckPctOfValue_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRange_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRangePerVolt_500uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfValue_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRange_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRangePerVolt_5mA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfValue_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRange_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRangePerVolt_50mA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfValue_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRange_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>4.0</LowLimit> <HighLimit>4.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRangePerVolt_1A">     <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkSmallMI">
+        <Attribute>Check</Attribute>
+        <ExtName>Small Measure Current Chk</ExtName>
+        <Description>Check rough measure current accuracy at various test
+        points, for current ranges less than 500uA.
+        The PADPS1 forces current, and measures current using the other 7
+        channels (using averaging).
+        Breakpoints are disabled for current greater than 700 mA.
+        </Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>320</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestSmallMeasureCurrent</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>1</Value> </Parameter> <!-- checker --> 
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="ImeasCheckPctOfValue_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRange_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRangePerVolt_5uA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfValue_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRange_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="ImeasCheckPctOfRangePerVolt_50uA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkFI">
+        <Attribute>Check</Attribute>
+        <ExtName>Force Current Chk</ExtName>
+        <Description>Check rough force current accuracy at various test
+        points.  The OVI makes the measurements.
+        Breakpoints are disabled for current greater than 700 mA.
+        </Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>330</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestForceCurrent</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>1</Value> </Parameter> <!-- checker --> 
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="IforceCheckPctOfValue_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRange_500uA">         <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRangePerVolt_500uA">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfValue_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRange_5mA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRangePerVolt_5mA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfValue_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRange_50mA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRangePerVolt_50mA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfValue_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRange_1A">            <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>4.0</LowLimit> <HighLimit>4.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRangePerVolt_1A">     <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkSmallFI">
+        <Attribute>Check</Attribute>
+        <ExtName>Small Force Current Chk</ExtName>
+        <Description>Check rough force current accuracy at various test
+        points.  The algorithm is the same as Small Force Current
+        Vrf, but the limits are looser (cal is not required).
+        </Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>340</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>TestSmallForceCurrent</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>CCV_MODE,displayAlarms</Value>
+        </Parameter>
+        <Parameter Name="CCV_MODE"> <Type>Int</Type> <Value>1</Value> </Parameter> <!-- checker --> 
+        <Parameter Name="displayAlarms"> <Type>Bool</Type> <Value>false</Value> </Parameter>
+        <!-- % of range per volt:  not used for cal and checker, because the
+        measurements are inherently much looser. -->
+        <Limits Name="IforceCheckPctOfValue_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRange_5uA">           <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRangePerVolt_5uA">    <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfValue_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRange_50uA">          <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>2.0</LowLimit> <HighLimit>2.0</HighLimit> </Limits>
+        <Limits Name="IforceCheckPctOfRangePerVolt_50uA">   <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkSyncBus">
+        <Attribute>Check</Attribute>
+        <ExtName>Sync Bus Chk</ExtName>
+        <Description>Check SyncBus</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>450</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkSyncBus</Value>
+        </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkCompensation">
+        <!-- FACTORY -->
+        <Attribute>Check,Factory</Attribute>
+        <ExtName>Compensation Chk</ExtName>
+        <Description>This test has 3 parts:
+        Part 1.  TBD
+        Part 2.  TBD
+        Part 3.  Check the rise time of the PADPS1 output.  This is done by
+        forcing a voltage into an open circuit and digitizing a bunch of ADC samples.  The
+        algorithm finds the 10% and 90% point of the waveform, and computes
+        the rise time between those points.  This is done for each available
+        integrator time constant, and for each channel.
+        </Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>500</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>Padps1ChkCompensation</Value>
+        </Parameter>
+        <!-- Limit values are in seconds.  The range names are in microseconds. -->
+				<!-- Limits for the legacy hardware are shown first. Newer boards (-02 PCA and newer)
+				are listed next, with _02 suffix on the limit name. -->
+        <Limits Name="Gain1_X0">     <Type>Float</Type> <Expect>  0.0e-3</Expect> <LowLimit>-10.0e-3</LowLimit> <HighLimit> 10.0e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/32">  <Type>Float</Type> <Expect> 98.0e-3</Expect> <LowLimit> 78.4e-3</LowLimit> <HighLimit>117.6e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/16">  <Type>Float</Type> <Expect>390.0e-3</Expect> <LowLimit>351.0e-3</LowLimit> <HighLimit>429.0e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/8">   <Type>Float</Type> <Expect>   1.550</Expect> <LowLimit>   1.200</LowLimit> <HighLimit>   1.705</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/2">   <Type>Float</Type> <Expect>   5.800</Expect> <LowLimit>   4.640</LowLimit> <HighLimit>   6.960</HighLimit> </Limits>
+        <Limits Name="Gain2_X2.4">   <Type>Float</Type> <Expect>   1.550</Expect> <LowLimit>   1.240</LowLimit> <HighLimit>   1.860</HighLimit> </Limits>
+        <Limits Name="Gain2_X8">     <Type>Float</Type> <Expect>   5.000</Expect> <LowLimit>   4.000</LowLimit> <HighLimit>   6.000</HighLimit> </Limits>
+
+        <Limits Name="Gain1_X0_02">     <Type>Float</Type> <Expect>  0.0e-3</Expect> <LowLimit>-10.0e-3</LowLimit> <HighLimit> 10.0e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/32_02">  <Type>Float</Type> <Expect> 45.0e-3</Expect> <LowLimit> 23.0e-3</LowLimit> <HighLimit> 73.0e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/16_02">  <Type>Float</Type> <Expect> 90.0e-3</Expect> <LowLimit> 55.0e-3</LowLimit> <HighLimit>147.0e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/8_02">   <Type>Float</Type> <Expect>182.0e-3</Expect> <LowLimit>110.0e-3</LowLimit> <HighLimit>295.0e-3</HighLimit> </Limits>
+        <Limits Name="Gain1_X1/2_02">   <Type>Float</Type> <Expect>693.0e-3</Expect> <LowLimit>446.0e-3</LowLimit> <HighLimit>1.1904  </HighLimit> </Limits>
+        <Limits Name="Gain2_X2.4_02">   <Type>Float</Type> <Expect>   0.182</Expect> <LowLimit>   0.110</LowLimit> <HighLimit>   0.295</HighLimit> </Limits>
+        <Limits Name="Gain2_X8_02">     <Type>Float</Type> <Expect>   0.585</Expect> <LowLimit>   0.370</LowLimit> <HighLimit>   0.980</HighLimit> </Limits>
+
+        <Limits Name="CompTime_9400uS">  <Type>Float</Type> <Expect>18.0e-3 </Expect> <LowLimit> 10.0e-3</LowLimit> <HighLimit> 30.0e-3</HighLimit> </Limits>
+        <Limits Name="CompTime_940uS">   <Type>Float</Type> <Expect> 2.0e-3 </Expect> <LowLimit>  0.8e-3</LowLimit> <HighLimit>  4.0e-3</HighLimit> </Limits>
+        <Limits Name="CompTime_98uS">    <Type>Float</Type> <Expect>210.0e-6</Expect> <LowLimit>100.0e-6</LowLimit> <HighLimit>400.0e-6</HighLimit> </Limits>
+        <Limits Name="CompTime_14uS">    <Type>Float</Type> <Expect>40.0e-6 </Expect> <LowLimit> 20.0e-6</LowLimit> <HighLimit> 80.0e-6</HighLimit> </Limits>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>enableGainTest,enableRiseTimeTest</Value>
+        </Parameter>
+        <Parameter Name="enableGainTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="enableRiseTimeTest"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+    </Task>
+
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkVClamp">
+        <Attribute>Check</Attribute>
+        <ExtName>VClamp Chk</ExtName>
+        <Description>Check voltage clamp operation</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>700</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkVClamp</Value>
+        </Parameter>
+        <Parameter Name="RangeSpec">  <Type>Float</Type> <Value>0.005</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+          <Type>String</Type>
+          <Value>TestClampPos,TestClampNeg,StartPercent,StopPercent,PercentIncr</Value>
+        </Parameter>
+        <Parameter Name="TestClampPos"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="TestClampNeg"> <Type>Bool</Type> <Value>true</Value> </Parameter>
+        <Parameter Name="StartPercent"> <Type>Float</Type> <Value>25.0</Value> </Parameter>
+        <Parameter Name="StopPercent"> <Type>Float</Type> <Value>100.0</Value> </Parameter>
+        <Parameter Name="PercentIncr"> <Type>Float</Type> <Value>25.0</Value> </Parameter>
+        <Limits Name="VclampCheckPctOfValue">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>20.0</LowLimit> <HighLimit>20.0</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkIClamp">
+        <Attribute>Check</Attribute>
+        <ExtName>IClamp Chk</ExtName>
+        <Description>Check IClamp</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>710</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkIClamp</Value>
+        </Parameter>
+        <Limits Name="IclampErrorSpec">  <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>150e-3</LowLimit> <HighLimit>150e-3</HighLimit> </Limits>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkClampAlarm">
+        <Attribute>Check</Attribute>
+        <ExtName>Clamp Alarm Chk</ExtName>
+        <Description>Check Clamp Alarm</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>720</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkClampAlarm</Value>
+        </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkParallelBus">
+        <Attribute>Check,Factory</Attribute>
+        <ExtName>Parallel Bus Chk</ExtName>
+        <Description>Check ParallelBus</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>1100</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkParallelBus</Value>
+        </Parameter>
+        <Parameter Name="IsVerify"> <Type>Bool</Type> <Value>FALSE</Value> </Parameter>
+        <Parameter Name="Gb2LoLimPercent"> <Type>Float</Type> <Value>40</Value> </Parameter>
+        <Parameter Name="Gb2HiLimPercent"> <Type>Float</Type> <Value>160</Value> </Parameter>
+        <Parameter Name="Gb4LoLimPercent"> <Type>Float</Type> <Value>65</Value> </Parameter>
+        <Parameter Name="Gb4HiLimPercent"> <Type>Float</Type> <Value>135</Value> </Parameter>
+        <Parameter Name="Gb8LoLimPercent"> <Type>Float</Type> <Value>65</Value> </Parameter>
+        <Parameter Name="Gb8HiLimPercent"> <Type>Float</Type> <Value>135</Value> </Parameter>
+        <Parameter Name="PerPinLoLimPercent"> <Type>Float</Type> <Value>20</Value> </Parameter>
+        <Parameter Name="PerPinHiLimPercent"> <Type>Float</Type> <Value>180</Value> </Parameter>
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1SmcDUTIO">
+        <Attribute>Connect_ck</Attribute>
+        <ExtName>DUT IO Chk</ExtName>
+        <Description>Check DUTIO</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>5000</Order>
+        <Loadboard>UILB_DI,UILB,UILBII,CENTAUR type 2 Probe Adapter,CENTAUR type 1 Probe Adapter</Loadboard>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1SmcDUTIO</Value>
+        </Parameter>
+        <Limits Name="F1F2IMeas">  <Type>Float</Type> <Expect>4.885e-3</Expect> <LowLimit>4.34e-3</LowLimit> <HighLimit>5.43e-3</HighLimit> </Limits>
+        <Limits Name="F1F2OpenIMeas">  <Type>Float</Type> <Expect>0.0e-3</Expect> <LowLimit>-0.250e-3</LowLimit> <HighLimit>0.250e-3</HighLimit> </Limits>
+        <Limits Name="S1IMeas">    <Type>Float</Type> <Expect>2.91e-3</Expect>  <LowLimit>2.5e-3</LowLimit>  <HighLimit>3.31e-3</HighLimit> </Limits>
+        <Limits Name="GS1IMeas">   <Type>Float</Type> <Expect>4.36e-3</Expect>  <LowLimit>4.0e-3</LowLimit>  <HighLimit>4.7e-3</HighLimit> </Limits>
+
+    </Task>
+
+<!-- ################################################################################################## -->
+
+    <Task Name="PADPS1_CK.Padps1ChkCleanup">
+        <Attribute>Check,Mandatory</Attribute>
+        <ExtName>Cleanup</ExtName>
+        <Description>Check Cleanup</Description>
+        <Parent>PADPS1_CK</Parent>
+        <Order>10000</Order>
+        <Parameter Name="DCV_TEST_CLASS">  
+            <Type>String</Type>
+            <Value>Padps1ChkCleanup</Value>
+        </Parameter>
+    </Task>
+
+
+</TaskDescription>

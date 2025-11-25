@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="TG_CAL_MOD">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      OMNIH
+    </page>
+    <address>
+      0x400100
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Calibration mode register                                                       
+          Calibration mode register.  For use only during calibration.
+          bit[0] = Replace the channel tg_a_drive_edge with the tg_a_expect_edge
+          		and r18t11_drive_trigger with r18t11_expect_trigger going into
+          		chan_vernier.v
+          bit[1] = same as bit[0] for edge b
+          bit[2] = same as bit[0] for edge c
+          bit[3] = same as bit[0] for edge d
+          bit[4] = Replace the channel tg_a_expect_edge with the tg_a_drive_edge
+          		and r18t11_expect_trigger with r18t11_drive_trigger going into
+          		chan_vernier.v
+          bit[5] = same as bit[4] for edge b
+          bit[6] = same as bit[4] for edge c
+          bit[7] = same as bit[4] for edge d
+          For example, to swap drive and expect verniers for edge 'a' one would have
+          to write 0x11 to this register. These muxes do not swap the timing
+          buses going out of the (odd-even) cal reg. So, the content of these
+          registers, if not the same for drive and expect sides - have to be
+          swapped by Software. For this, use
+          void rt_tg_swap_venier(unsigned int* vplist, RtTgEdge, BOOL ) where TRUE
+          effects the swap and FALSE resets a swap.
+          These modes are useful during calibration.  During calibration of the expect_edge
+          vernier lookup ram, it is desirable to use the expect_edge to generate dd_bits.
+          The duty cycle of the dd_bit is measured with the PMU. The replacement of expect
+          edges with drive edges is only for duality.
+    </register_description>
+    <bit_field name="TG_EXP_4_DRV" column="1">
+      <bit_mask>
+        0x0000000F
+      </bit_mask>
+      <bitrange>
+        3:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Exp. side trigger and Exp. side output of analog vernier replace
+            drive side corresponding signals. (both input and output muxes
+            of drive side are controlled by these bits).
+      </field_description>
+    </bit_field>
+    <bit_field name="TG_DRV_4_EXP" column="1">
+      <bit_mask>
+        0x000000F0
+      </bit_mask>
+      <bitrange>
+        7:4
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Drv. side trigger and Drv. side output of analog vernier replace
+            expect side corresponding signals. (both input and output muxes
+            of expect side are controlled by these bits).
+      </field_description>
+    </bit_field>
+  </register>

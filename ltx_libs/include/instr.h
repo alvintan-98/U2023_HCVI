@@ -1,0 +1,48 @@
+extern move(), movea(), moveq(), immop(), imp(), add(), jump(), addq(), andor(),
+    muldiv(), cmp(), cmpa(), eor(), exg(), exga(), extw(), extl(), ext(), exgm(),
+    addx(), cmpm(), swap();
+
+
+static INSTR_ENT instr_tbl[] = {
+
+    "MOVE",     0x0000,     move,
+    "MOVEA",    0x0040,     movea,
+    "MOVEQ",    0x7000,     moveq,
+    "ORI",      0x0000,     immop,
+    "ANDI",     0x0200,     immop,
+    "SUBI",     0x0400,     immop,
+    "ADDI",     0x0600,     immop,
+    "EORI",     0x0a00,     immop,
+    "CMPI",     0x0c00,     immop,
+    "NEGX",     0x4000,     imp,
+    "CLR",      0x4200,     imp,
+    "NEG",      0x4400,     imp,
+    "NOT",      0x4600,     imp,
+    "ADD",      0xd000,     add,
+    "TST",      0x4a00,     imp,
+    "JSR",      0x4e80,     jump,
+    "JMP",      0x4ec0,     jump,
+    "ADDQ",     0x5000,     addq,
+    "SUBQ",     0x5100,     addq,
+    "OR",       0x8000,     andor,
+    "DIVU",     0x80c0,     muldiv,
+    "DIVS",     0x81c0,     muldiv,
+    "SUB",      0x9000,     add,
+    "CMP",      0xb000,     cmp,
+    "CMPA",     0xb000,     cmpa,
+    "EOR",      0xb100,     eor,
+    "AND",      0xc000,     andor,
+    "MULU",     0xc0c0,     muldiv,
+    "MULS",     0xc1c0,     muldiv,
+    "EXGD",     0xc140,     exg,
+    "EXGA",     0xc148,     exga,
+    "EXTW",     0x4800,     extw,
+    "EXTL",     0x4800,     extl,
+    "EXT",      0x4800,     ext,
+    "EXGM",     0xc188,     exgm,
+    "SUBX",     0x9100,     addx,
+    "CMPM",     0xb108,     cmpm,
+    "SWAP",     0x4840,     swap,
+    "ADDX",     0xd100,     addx
+
+} ;

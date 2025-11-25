@@ -1,0 +1,100 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="EMSYNC_OP">
+    <segment>
+      SEG0
+    </segment>
+    <page>
+      CPI_Seg0_Event
+    </page>
+    <address>
+      0x208
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Master Sync pulse Operation                                       
+          Direct control of MSYNC operation target.
+    </register_description>
+    <bit_field name="LMSYNC" column="1">
+      <bit_mask>
+        0x10000000
+      </bit_mask>
+      <bitrange>
+        28:28
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        generate local msync, to be used with FFRST
+      </field_description>
+    </bit_field>
+    <bit_field name="LAST" column="1">
+      <bit_mask>
+        0x0FFF0000
+      </bit_mask>
+      <bitrange>
+        27:16
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        after MSYNCOP register is set by local write or cpu event opcode, this field records the
+            value when the MSYNC signal is received. It provides a history of the last MSYNC target. It is
+            cleared when DAT is loaded or by cpu event opcode.
+      </field_description>
+    </bit_field>
+    <bit_field name="DAT_WE" column="1">
+      <bit_mask>
+        0x00001000
+      </bit_mask>
+      <bitrange>
+        12:12
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="DAT" column="1">
+      <bit_mask>
+        0x00000FFF
+      </bit_mask>
+      <bitrange>
+        11:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        target for MSYNC operation, direct access. Normally done through OPC_CSR, which ensures all
+            slots receive same value at the same time. Each of the 12 bits selects a target for the MSYNC as
+            shown below. Bits 7:0 of the field are the same as opcode version. This direct access only
+            affects evsw all participating targets must be updated before issuing msync.
+            11: IMA FFRST set to align IMA link data fifos
+            10: IMA LDEN reset to align event phase
+            7: FFRST fifo reset for Segbus Event interface (use with LMSYNC)
+            2: For debug of Moon alignment / Moon counter reset
+            1: ERTC reset the event link RTC, which uses the clkref_50 as basis
+            0: RTC reset in the instrument CPI which uses the clk100 as basis
+            All others reserved.
+      </field_description>
+    </bit_field>
+  </register>

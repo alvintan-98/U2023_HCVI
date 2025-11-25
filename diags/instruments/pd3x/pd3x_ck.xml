@@ -1,0 +1,1243 @@
+<?xml version="1.0"?>
+<TaskDescription>
+
+    <Group Name="PD3xChecker">
+        <Attribute>Check</Attribute>
+        <ExtName>PD3x Checker</ExtName>
+        <Description>Task data for PD3x checker</Description>
+        <Parent>Root</Parent>
+        <Order>900</Order>
+        <Class>StandardDiagTask</Class>   <!-- Required Syntax -->
+        <Library>libsystem.so</Library>   <!-- Required Syntax -->
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>pd3x_DCV</Value> </Parameter>
+        <STDF>pd3x_ck</STDF>
+        <HWType>PD3x</HWType>
+        <TesterType>PHX</TesterType>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Loadboard>Removed</Loadboard>
+    </Group>
+
+    <Task Name="PD3xChecker_Board_ID">
+        <ExtName>Board ID Ck</ExtName>
+        <Description>Displays the board ID</Description>
+        <Parent>PD3xChecker</Parent>
+        <Order>10</Order>
+        <Attribute>Check,Mandatory</Attribute>
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>dcv_common</Value> </Parameter>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Board_ID_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_LoadDefaultCal">
+        <Attribute>Mandatory</Attribute>    
+        <ExtName>LoadDefaultCal</ExtName>
+        <Description>This task loads default cal values to hardware</Description>
+        <Parent>PD3xChecker</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_LoadDefaultCal</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>Verbose</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_CommonTests">
+        <ExtName>Common Instrument Checker</ExtName>
+        <Description>Checker tasks common to all instruments</Description>
+        <Parent>PD3xChecker</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_LIB"> <Type>String</Type> <Value>phx_common</Value> </Parameter>
+    </Group>
+
+    <Task Name="PD3xChecker_CommonTests_Cpi_LoadPort_Test">
+        <Parent>PD3xChecker_CommonTests</Parent>
+        <Order>10</Order>
+        <ExtName>CPI Load Port Chk</ExtName>
+        <Description>Test to verify connections between the THCTL and the CPI programming on the instrument by checking the availability of cpi spi code flash eeprom.</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Cpi_LoadPort_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_CommonTests_Temp_Sensor_Test">
+        <ExtName>CPI Temperature Sensor Chk</ExtName>
+        <Description>Test to verify operation of the on-board temperature sensors</Description>
+        <Parent>PD3xChecker_CommonTests</Parent>
+        <Order>20</Order>
+        <Limits Name="INLET_LIM">  <Type>Float</Type> <Expect>30.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>55.0</HighLimit> </Limits>
+        <Limits Name="OUTLET_LIM"> <Type>Float</Type> <Expect>35.0</Expect> <LowLimit>15.0</LowLimit> <HighLimit>65.0</HighLimit> </Limits>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Temp_Sensor_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_CommonTests_Data_Seq_Mem_Test">
+        <Parent>PD3xChecker_CommonTests</Parent>
+        <Order>30</Order>
+        <ExtName>CPI Data Sequencer Memory Chk</ExtName>
+        <Description>Test to verify connections between the CPI and the SDRAM used by the data sequencer</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Data_Seq_Mem_Test</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_CommonTests_Dma_Burst_Test">
+        <Parent>PD3xChecker_CommonTests</Parent>
+        <Order>40</Order>
+        <ExtName>DMA Burst Chk</ExtName>
+        <Description>Test to verify DMA burst write and read for CPI_LFSR and SBUS_LFSR hydrants.</Description>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>Dma_Burst_Test</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>AddrSeed,Verbose</Value> </Parameter>
+        <Parameter Name="AddrSeed"> <Type>Int</Type> <Value>-1</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_PD3x_Checker_Tasks">
+        <ExtName>PD3x Instrument Checker</ExtName>
+        <Description>Instrument-specific Checker tasks for PD3x</Description> 
+        <Parent>PD3xChecker</Parent>
+        <Order>40</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_DataBusTest_Chk">
+        <ExtName>Databus Chk</ExtName>
+        <Description>Tests a subset of registers</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_CHAR_PARAM_LIST"> <Type>String</Type> <Value>TestCrossTalkMethod,Verbose</Value> </Parameter>
+        <Parameter Name="TestCrossTalkMethod"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="DCV_TEST_CLASS"> <Type>String</Type> <Value>PD3x_RegisterTest</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_EventBus_Chk">
+        <ExtName>Event Bus Chk</ExtName>
+        <Description>Test CPIQ FPGA and PD3x FPGA event bus communication for all 4 segments.</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_EventBus</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_BusAccess_Chk">
+        <ExtName>Bus Access Chk</ExtName>
+        <Description>Test the communication bus between each segment FPGA and the hardware module it controls.</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_BusAccess</Value>
+        </Parameter>
+        <Limits Name="PmuExpectedID"> <Type>Int</Type> <Expect>192</Expect> <LowLimit>192</LowLimit> <HighLimit>192</HighLimit> </Limits>
+        <Limits Name="AdcRngAExpected"> <Type>Int</Type> <Expect>7</Expect> <LowLimit>7</LowLimit> <HighLimit>7</HighLimit> </Limits>
+        <Limits Name="AdcRngBExpected"> <Type>Int</Type> <Expect>1</Expect> <LowLimit>1</LowLimit> <HighLimit>1</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_DdrBistTest_Chk">
+        <ExtName>DDR BIST Chk</ExtName>
+        <Description>Check the DDR memory by executing DDR BIST with different data patterns.</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>50</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_DdrBistTest</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_DdrMemoryTest_Chk">
+        <ExtName>DDR Memory Chk</ExtName>
+        <Description>Check the DDR memory by executing direct memory read/write of different data patterns.</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>60</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_DdrMemoryTest</Value>
+        </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, StartAddr, Length, Inc, NumOfPrints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="StartAddr"> <Type>Unsigned</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="Length"> <Type>Unsigned</Type> <Value>131072</Value> </Parameter>
+        <Parameter Name="Inc"> <Type>Int</Type> <Value>128</Value> </Parameter>
+        <Parameter Name="NumOfPrints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode1_Checker_Tasks">
+        <ExtName>Rail Power Supplies Mode1 Checker</ExtName>
+        <Description>Checker tasks that execute with the board's Rail Power Supplies set to Mode1 (+/-12.5V Range).</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>70</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode1_SetRailPwrMode1_Chk">
+        <ExtName>Set Rail Power Supplies Mode1</ExtName>
+        <Description>Sets the board's Rail Power Supplies to Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>10</Order>
+        <Attribute>Mandatory</Attribute> 
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_RailPwrMode</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_PowerMonitor_Chk">
+        <ExtName>Power Monitor Mode1 Chk</ExtName>
+        <Description>This test check that the voltages coming from the instruments power supplies are within expected range in Mode 1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_PowerMonitor</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Limits Name="P12VB_Mon1">          <Type>Float</Type> <Expect>12.00</Expect> <LowLimit>9.600</LowLimit> <HighLimit>14.4</HighLimit> </Limits>
+        <Limits Name="P12VB_Mon2">          <Type>Float</Type> <Expect>12.00</Expect> <LowLimit>9.600</LowLimit> <HighLimit>14.4</HighLimit> </Limits>
+        <Limits Name="P0V9">                <Type>Float</Type> <Expect>0.900</Expect> <LowLimit>0.810</LowLimit> <HighLimit>0.990</HighLimit> </Limits>
+        <Limits Name="P1V0">                <Type>Float</Type> <Expect>1.000</Expect> <LowLimit>0.900</LowLimit> <HighLimit>1.100</HighLimit> </Limits>
+        <Limits Name="P1V1">                <Type>Float</Type> <Expect>1.100</Expect> <LowLimit>0.990</LowLimit> <HighLimit>1.210</HighLimit> </Limits>
+        <Limits Name="P1V5">                <Type>Float</Type> <Expect>1.500</Expect> <LowLimit>1.350</LowLimit> <HighLimit>1.650</HighLimit> </Limits>
+        <Limits Name="P1V8">                <Type>Float</Type> <Expect>1.800</Expect> <LowLimit>1.620</LowLimit> <HighLimit>1.980</HighLimit> </Limits>
+        <Limits Name="P2V5">                <Type>Float</Type> <Expect>2.500</Expect> <LowLimit>2.250</LowLimit> <HighLimit>2.750</HighLimit> </Limits>
+        <Limits Name="P3V3">                <Type>Float</Type> <Expect>3.300</Expect> <LowLimit>2.970</LowLimit> <HighLimit>3.630</HighLimit> </Limits>
+        <Limits Name="P5V0">                <Type>Float</Type> <Expect>5.000</Expect> <LowLimit>4.500</LowLimit> <HighLimit>5.500</HighLimit> </Limits>
+        <Limits Name="N_RAIL">              <Type>Float</Type> <Expect>16.50</Expect> <LowLimit>14.85</LowLimit> <HighLimit>18.15</HighLimit> </Limits>
+        <Limits Name="P_RAIL">              <Type>Float</Type> <Expect>16.50</Expect> <LowLimit>14.85</LowLimit> <HighLimit>18.15</HighLimit> </Limits>
+        <Limits Name="V_RAIL">              <Type>Float</Type> <Expect>33.00</Expect> <LowLimit>29.70</LowLimit> <HighLimit>36.30</HighLimit> </Limits>
+        <Limits Name="N15V">                <Type>Float</Type> <Expect>15.00</Expect> <LowLimit>13.50</LowLimit> <HighLimit>16.50</HighLimit> </Limits>
+        <Limits Name="P15V">                <Type>Float</Type> <Expect>15.00</Expect> <LowLimit>13.50</LowLimit> <HighLimit>16.50</HighLimit> </Limits>
+        <Limits Name="P7V5">                <Type>Float</Type> <Expect>7.500</Expect> <LowLimit>6.750</LowLimit> <HighLimit>8.250</HighLimit> </Limits>
+        <Limits Name="P48V_ISense(A/V)">    <Type>Float</Type> <Expect>4.500</Expect> <LowLimit>3.000</LowLimit> <HighLimit>6.000</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_TemperatureTests_Chk">
+        <ExtName>Temperature Mode1 Chk</ExtName>
+        <Description>Check the temperature of the PEICs.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>21</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_TemperatureTests</Value>
+        </Parameter>
+        <Limits Name="TempPmu"> <Type>Float</Type> <Expect>40.0</Expect> <LowLimit>10.0</LowLimit> <HighLimit>95.0</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, MVRangeVoltage, OutputChannel</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="OutputChannel"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_InterConnection_Chk">
+        <ExtName>Interconnection Chk</ExtName>
+        <Description>Test a subset of PMUs, ADCs, and Cal switches can open and close.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_InterConnection</Value>
+        </Parameter>
+        <Limits Name="CalDacToAdcPathClosed"> <Type>Float</Type> <Expect>1.500</Expect> <LowLimit>0.350</LowLimit> <HighLimit>2.650</HighLimit> </Limits>
+        <Limits Name="KAdcOpen"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+        <Limits Name="KPmuOpen"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+        <Limits Name="ExtForceOpen"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+        <Limits Name="ExtSenseClosed"> <Type>Float</Type> <Expect>0.6</Expect> <LowLimit>0.1</LowLimit> <HighLimit>1.1</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, Vrange</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="Vrange"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_InterConnectionScreening_Chk">
+        <ExtName>Interconnection Screening Chk</ExtName>
+        <Description>Loops Interconnect Chk multiple times internally to test check for switches with marginal open and close times.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>31</Order>
+        <Attribute>Factory</Attribute>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_InterConnection</Value>
+        </Parameter>
+        <Limits Name="CalDacToAdcPathClosed"> <Type>Float</Type> <Expect>1.500</Expect> <LowLimit>0.350</LowLimit> <HighLimit>2.650</HighLimit> </Limits>
+        <Limits Name="KAdcOpen"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+        <Limits Name="KPmuOpen"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+        <Limits Name="ExtForceOpen"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.2</LowLimit> <HighLimit>0.2</HighLimit> </Limits>
+        <Limits Name="ExtSenseClosed"> <Type>Float</Type> <Expect>0.6</Expect> <LowLimit>0.1</LowLimit> <HighLimit>1.1</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="RunScreeningTest"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="NumLoops"> <Type>Int</Type> <Value>200</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, Vrange</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="Vrange"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_CalDac_Chk">
+        <ExtName>CDAC Mode1 Chk</ExtName>
+        <Description>Test the CDAC output voltage for Low Voltage Range.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_CalDac</Value>
+        </Parameter>
+        <Limits Name="TpCDacPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpCDacOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.050</LowLimit> <HighLimit>0.050</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, TestChsPerSeg, MeasSamples, Vrange, TpCDacLow, TpCDacMid, TpCDacHigh, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="TestChsPerSeg"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="Vrange"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="TpCDacLow"> <Type>Float</Type> <Value>-12.0</Value> </Parameter>
+        <Parameter Name="TpCDacMid"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpCDacHigh"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_AdcPath_Chk">
+        <ExtName>ADC Path Chk</ExtName>
+        <Description>Check for unwanted connections or short circuit between ADC channels.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>50</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_AdcPath</Value>
+        </Parameter>
+        <Limits Name="Tp0ChV"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="Tp1ChV"> <Type>Float</Type> <Expect>2.5</Expect> <LowLimit>2.0</LowLimit> <HighLimit>3.0</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, Vrange, ConnectAdctoDut, ConnectPmutoDut</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="Vrange"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="ConnectAdctoDut"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="ConnectPmutoDut"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode1_MV_Chk">
+        <ExtName>Measure Voltage Mode1 Chk</ExtName>
+        <Description>Checker tests for Measure Voltage ranges in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>60</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode1_MV_RangeA_Chk">
+        <ExtName>Measure Voltage Range A Mode1 Chk</ExtName>
+        <Description>Tests Measure Voltage function in Mode1 Range A (+/-12.5V).</Description>
+        <Parent>PD3xChecker_RailPwrMode1_MV_Chk</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureVoltage</Value>
+        </Parameter>
+        <Limits Name="TpMVRangePercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMVRangeOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.300</LowLimit> <HighLimit>0.300</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MVRange"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasWithSyncTrig, RunAllSegsTogether, MeasSamples, MeasDelay, NumTestPoints, TpMVRangeHigh, TpMVRangeMid, TpMVRangeLow</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasWithSyncTrig"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="RunAllSegsTogether"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>8.19e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+        <Parameter Name="TpMVRangeHigh"> <Type>Float</Type> <Value>10.0</Value> </Parameter>
+        <Parameter Name="TpMVRangeMid"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpMVRangeLow"> <Type>Float</Type> <Value>-10.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_MV_RangeB_Chk">
+        <ExtName>Measure Voltage Range B Mode1 Chk</ExtName>
+        <Description>Tests Measure Voltage function in Mode1 Range B (0V to 6.25V).</Description>
+        <Parent>PD3xChecker_RailPwrMode1_MV_Chk</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureVoltage</Value>
+        </Parameter>
+        <Limits Name="TpMVRangePercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMVRangeOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.150</LowLimit> <HighLimit>0.150</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MVRange"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>6.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasWithSyncTrig, RunAllSegsTogether, MeasSamples, MeasDelay, NumTestPoints, TpMVRangeHigh, TpMVRangeMid, TpMVRangeLow</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasWithSyncTrig"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="RunAllSegsTogether"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>8.19e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+        <Parameter Name="TpMVRangeHigh"> <Type>Float</Type> <Value>5.5</Value> </Parameter>
+        <Parameter Name="TpMVRangeMid"> <Type>Float</Type> <Value>0.5</Value> </Parameter>
+        <Parameter Name="TpMVRangeLow"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_AdcNoise_Chk">
+        <ExtName>ADC Noise Mode1 Chk</ExtName>
+        <Description>Check the ADCs noise characteristics Mode1 MV Range A (+/-12.5V).</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>70</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_AdcNoise</Value>
+        </Parameter>
+        <Limits Name="NoiseMeanRangeA"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="NoisePkPkRangeA"> <Type>Float</Type> <Expect>3.0e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>7.5e-3</HighLimit> </Limits>
+        <Limits Name="NoiseRMSRangeA"> <Type>Float</Type> <Expect>0.3e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>0.6e-3</HighLimit> </Limits>
+        <Limits Name="NoiseMeanRangeB"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="NoisePkPkRangeB"> <Type>Float</Type> <Expect>3.0e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>7.5e-3</HighLimit> </Limits>
+        <Limits Name="NoiseRMSRangeB"> <Type>Float</Type> <Expect>0.5e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasWithSyncTrig, MeasSamples, MeasDelay, MVRangeA, MVRangeB, RefFV</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasWithSyncTrig"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>1024</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>8.19e-6</Value> </Parameter>
+        <Parameter Name="MVRangeA"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="MVRangeB"> <Type>Float</Type> <Value>-99.0</Value> </Parameter>
+        <Parameter Name="RefFV"> <Type>Float</Type> <Value>5.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_AdcSampleRate_Chk">
+        <ExtName>ADC Sample Rate Chk</ExtName>
+        <Description>Test ADC measurement sample rate modes.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>80</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_AdcSampleRate</Value>
+        </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, MVRangeVoltage, SampleRateHigh, SampleRateLow, TpFVSamplingRateHigh, TpFVSamplingRateLow, TpSampleRatePercentLimit, TpSampleRateOffsetLimit</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="SampleRateHigh"> <Type>Float</Type> <Value>2.86e-6</Value> </Parameter>
+        <Parameter Name="SampleRateLow"> <Type>Float</Type> <Value>5.0e-6</Value> </Parameter>
+        <Parameter Name="TpFVSamplingRateHigh"> <Type>Float</Type> <Value>3.0</Value> </Parameter>
+        <Parameter Name="TpFVSamplingRateLow"> <Type>Float</Type> <Value>1.0</Value> </Parameter>
+        <Parameter Name="TpSampleRatePercentLimit"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpSampleRateOffsetLimit"> <Type>Float</Type> <Value>0.300</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_ForceVoltage_Chk">
+        <ExtName>Force Voltage Mode1 Chk</ExtName>
+        <Description>Test the PEIC(PMU) Force Voltage output for Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>90</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_ForceVoltage</Value>
+        </Parameter>
+        <Limits Name="TpFVPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpFVOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, RunHalfAllChs, MVRangeVoltage, MeasSamples, TpFVLow, TpFVMid, TpFVHigh, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="RunHalfAllChs"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="TpFVLow"> <Type>Float</Type> <Value>-10.0</Value> </Parameter>
+        <Parameter Name="TpFVMid"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpFVHigh"> <Type>Float</Type> <Value>10.0</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode1_MI_Chk">
+        <ExtName>Measure Current Mode1 Chk</ExtName>
+        <Description>Checker tasks for Measure Current in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>100</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode1_MI_RangeA_Chk">
+        <ExtName>Measure Current Range A Mode1 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range A (+/-4uA) in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_MI_Chk</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.4e-6</LowLimit> <HighLimit>1.4e-6</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-6</LowLimit> <HighLimit>1.0e-6</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-6</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>2.0e-6</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>2.0e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_MI_RangeB_Chk">
+        <ExtName>Measure Current Range B Mode1 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range B (+/-40uA) in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_MI_Chk</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-14.0e-6</LowLimit> <HighLimit>14.0e-6</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-10.0e-6</LowLimit> <HighLimit>10.0e-6</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>40.0e-6</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>20.0e-6</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>20.0e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_MI_RangeC_Chk">
+        <ExtName>Measure Current Range C Mode1 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range C (+/-400uA) in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_MI_Chk</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-140.0e-6</LowLimit> <HighLimit>140.0e-6</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-100.0e-6</LowLimit> <HighLimit>100.0e-6</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>400.0e-6</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>200.0e-6</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>200.0e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_MI_RangeD_Chk">
+        <ExtName>Measure Current Range D Mode1 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range D (+/-4mA) in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_MI_Chk</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.4e-3</LowLimit> <HighLimit>1.4e-3</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>2.0e-3</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>2.0e-3</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode1_Iload_Chk">
+        <ExtName>Current Load Mode1 Chk</ExtName>
+        <Description>Checker tasks for Current Load in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>110</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode1_Iload_Src_Chk">
+        <ExtName>Current Load Source Mode1 Chk</ExtName>
+        <Description>Test PEIC(PMU) Current Load Source in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Iload_Chk</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_CurrentLoad</Value>
+        </Parameter>
+        <Limits Name="TpIloadPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpIloadOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="IloadSrcSink"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVLoadVoltage, VrefVoltage, TpIloadHigh, TpIloadLow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVLoadVoltage"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="VrefVoltage"> <Type>Float</Type> <Value>5.0</Value> </Parameter>
+        <Parameter Name="TpIloadHigh"> <Type>Float</Type> <Value>2.0e-3</Value> </Parameter>
+        <Parameter Name="TpIloadLow"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_Iload_Sink_Chk">
+        <ExtName>Current Load Sink Mode1 Chk</ExtName>
+        <Description>Test PEIC(PMU) Current Load Sink in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Iload_Chk</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_CurrentLoad</Value>
+        </Parameter>
+        <Limits Name="TpIloadPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpIloadOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="IloadSrcSink"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVLoadVoltage, VrefVoltage, TpIloadHigh, TpIloadLow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVLoadVoltage"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="VrefVoltage"> <Type>Float</Type> <Value>-5.0</Value> </Parameter>
+        <Parameter Name="TpIloadHigh"> <Type>Float</Type> <Value>-2.0e-3</Value> </Parameter>
+        <Parameter Name="TpIloadLow"> <Type>Float</Type> <Value>-4.0e-3</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_Leakage_Chk">
+        <ExtName>Leakage Chk</ExtName>
+        <Description>Check the leakage current in the PMU, DUT, Cal Force/Sense, and ADC paths.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>120</Order>
+        <Attribute>Factory</Attribute>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_LeakageTests</Value>
+        </Parameter>
+        <Limits Name="TpVPMULeakLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-15.0e-9</LowLimit> <HighLimit>15.0e-9</HighLimit> </Limits>
+        <Limits Name="TpVDUTLeakLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-15.0e-9</LowLimit> <HighLimit>15.0e-9</HighLimit> </Limits>
+        <Limits Name="TpVForceSenseLeakLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-15.0e-9</LowLimit> <HighLimit>15.0e-9</HighLimit> </Limits>
+        <Limits Name="TpVADCLeakLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-15.0e-9</LowLimit> <HighLimit>15.0e-9</HighLimit> </Limits>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, ApplyOffsetCal, MIRangeCurrent, MeasSamples, MeasDelay, WaitBeforeMeasSec, TpFV0, TpFV1</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="ApplyOffsetCal"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-6</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>1024</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>10.0e-6</Value> </Parameter>
+        <Parameter Name="WaitBeforeMeasSec"> <Type>Float</Type> <Value>50.0e-3</Value> </Parameter>
+        <Parameter Name="TpFV0"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpFV1"> <Type>Float</Type> <Value>5.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode1_Comparator_Chk">
+        <ExtName>Comparator Mode1 Chk</ExtName>
+        <Description>Test the Comparators basic functions and absence of short connections between comparators in Mode1.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>130</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_ComparatorChk</Value>
+        </Parameter>
+        <Limits Name="ComparatorLevelHigh"> <Type>Float</Type> <Expect>3.3</Expect> <LowLimit>2.8</LowLimit> <HighLimit>3.8</HighLimit> </Limits>
+        <Limits Name="ComparatorLevelLow"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, MVRangeVoltage, LevelVoh, LevelVol, NumTestPoints, TpVoltFromComp1, TpVoltFromComp2, TpVoltFromComp3, ShortChkLevelVoh, ShortChkLevelVol, ShortChkFV</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="LevelVoh"> <Type>Float</Type> <Value>3.0</Value> </Parameter>
+        <Parameter Name="LevelVol"> <Type>Float</Type> <Value>-3.0</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+        <Parameter Name="TpVoltFromComp1"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpVoltFromComp2"> <Type>Float</Type> <Value>6.0</Value> </Parameter>
+        <Parameter Name="TpVoltFromComp3"> <Type>Float</Type> <Value>-6.0</Value> </Parameter>
+        <Parameter Name="ShortChkLevelVoh"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="ShortChkLevelVol"> <Type>Float</Type> <Value>8.0</Value> </Parameter>
+        <Parameter Name="ShortChkFV"> <Type>Float</Type> <Value>4.0</Value> </Parameter>
+    </Task>
+
+
+    <Task Name="PD3xChecker_DutIO_Chk">
+        <ExtName>DUT IO Chk</ExtName>
+        <Description>Test the board's DUT path connection.</Description>
+        <Parent>PD3xChecker_RailPwrMode1_Checker_Tasks</Parent>
+        <Order>150</Order>
+        <Loadboard>MAINSTREET</Loadboard>
+        <Attribute>Connect_ck</Attribute> 
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_DutIO</Value>
+        </Parameter>
+        <Limits Name="FVRefDutOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.3</LowLimit> <HighLimit>0.3</HighLimit> </Limits>
+        <Limits Name="FVRefVcomOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, MVRangeVoltage, FVRefDut, FVRefVcom</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>12.0</Value> </Parameter>
+        <Parameter Name="FVRefDut"> <Type>Float</Type> <Value>8.25</Value> </Parameter>
+        <Parameter Name="FVRefVcom"> <Type>Float</Type> <Value>4.05</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode2_Checker_Tasks">
+        <ExtName>Rail Power Supplies Mode2 Checker</ExtName>
+        <Description>Checker tasks that execute with intrument's Rail Power Supplies set to Mode2 (25V Range).</Description>
+        <Parent>PD3xChecker_PD3x_Checker_Tasks</Parent>
+        <Order>80</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode2_SetRailPwrMode2_Chk">
+        <ExtName>Set Rail Power Supplies Mode2</ExtName>
+        <Description>Sets the board's Rail Power Supplies to Mode 2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>10</Order>
+        <Attribute>Mandatory</Attribute> 
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_RailPwrMode</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_PowerMonitor_Chk">
+        <ExtName>Power Monitor Mode2 Chk</ExtName>
+        <Description>This test check that the voltages coming from the instruments power supplies are within expected range in Mode 2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_PowerMonitor</Value>
+        </Parameter>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>  <!-- Checker --> 
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Limits Name="P12VB_Mon1">          <Type>Float</Type> <Expect>12.00</Expect> <LowLimit>9.600</LowLimit> <HighLimit>14.4</HighLimit> </Limits>
+        <Limits Name="P12VB_Mon2">          <Type>Float</Type> <Expect>12.00</Expect> <LowLimit>9.600</LowLimit> <HighLimit>14.4</HighLimit> </Limits>
+        <Limits Name="P0V9">                <Type>Float</Type> <Expect>0.900</Expect> <LowLimit>0.810</LowLimit> <HighLimit>0.990</HighLimit> </Limits>
+        <Limits Name="P1V0">                <Type>Float</Type> <Expect>1.000</Expect> <LowLimit>0.900</LowLimit> <HighLimit>1.100</HighLimit> </Limits>
+        <Limits Name="P1V1">                <Type>Float</Type> <Expect>1.100</Expect> <LowLimit>0.990</LowLimit> <HighLimit>1.210</HighLimit> </Limits>
+        <Limits Name="P1V5">                <Type>Float</Type> <Expect>1.500</Expect> <LowLimit>1.350</LowLimit> <HighLimit>1.650</HighLimit> </Limits>
+        <Limits Name="P1V5_SP">             <Type>Float</Type> <Expect>1.500</Expect> <LowLimit>1.350</LowLimit> <HighLimit>1.650</HighLimit> </Limits>
+        <Limits Name="P1V8">                <Type>Float</Type> <Expect>1.800</Expect> <LowLimit>1.620</LowLimit> <HighLimit>1.980</HighLimit> </Limits>
+        <Limits Name="P2V5">                <Type>Float</Type> <Expect>2.500</Expect> <LowLimit>2.250</LowLimit> <HighLimit>2.750</HighLimit> </Limits>
+        <Limits Name="P3V3">                <Type>Float</Type> <Expect>3.300</Expect> <LowLimit>2.970</LowLimit> <HighLimit>3.630</HighLimit> </Limits>
+        <Limits Name="P5V0">                <Type>Float</Type> <Expect>5.000</Expect> <LowLimit>4.500</LowLimit> <HighLimit>5.500</HighLimit> </Limits>
+        <Limits Name="N_RAIL">              <Type>Float</Type> <Expect>4.000</Expect> <LowLimit>3.600</LowLimit> <HighLimit>4.400</HighLimit> </Limits>
+        <Limits Name="P_RAIL">              <Type>Float</Type> <Expect>29.00</Expect> <LowLimit>26.10</LowLimit> <HighLimit>31.90</HighLimit> </Limits>
+        <Limits Name="V_RAIL">              <Type>Float</Type> <Expect>33.00</Expect> <LowLimit>29.70</LowLimit> <HighLimit>36.30</HighLimit> </Limits>
+        <Limits Name="N15V">                <Type>Float</Type> <Expect>15.00</Expect> <LowLimit>13.50</LowLimit> <HighLimit>16.50</HighLimit> </Limits>
+        <Limits Name="P15V">                <Type>Float</Type> <Expect>15.00</Expect> <LowLimit>13.50</LowLimit> <HighLimit>16.50</HighLimit> </Limits>
+        <Limits Name="P7V5">                <Type>Float</Type> <Expect>7.500</Expect> <LowLimit>6.750</LowLimit> <HighLimit>8.250</HighLimit> </Limits>
+        <Limits Name="P48V_ISense(A/V)">    <Type>Float</Type> <Expect>4.500</Expect> <LowLimit>3.000</LowLimit> <HighLimit>6.000</HighLimit> </Limits>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_TemperatureTests_Chk">
+        <ExtName>Temperature Mode2 Chk</ExtName>
+        <Description>Check the temperature of the PEICs.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>21</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_TemperatureTests</Value>
+        </Parameter>
+        <Limits Name="TempPmu"> <Type>Float</Type> <Expect>40.0</Expect> <LowLimit>10.0</LowLimit> <HighLimit>95.0</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, MVRangeVoltage, OutputChannel</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="OutputChannel"> <Type>Int</Type> <Value>0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_CalDac_Chk">
+        <ExtName>CDAC Mode2 Chk</ExtName>
+        <Description>Test the CDAC output voltage for High Voltage Range.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_CalDac</Value>
+        </Parameter>
+        <Limits Name="TpCDacPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpCDacOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.200</LowLimit> <HighLimit>0.200</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, TestChsPerSeg, MeasSamples, Vrange, TpCDacLow, TpCDacMid, TpCDacHigh, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="TestChsPerSeg"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="Vrange"> <Type>Float</Type> <Value>-1.0</Value> </Parameter>
+        <Parameter Name="TpCDacLow"> <Type>Float</Type> <Value>-2.0</Value> </Parameter>
+        <Parameter Name="TpCDacMid"> <Type>Float</Type> <Value>10.5</Value> </Parameter>
+        <Parameter Name="TpCDacHigh"> <Type>Float</Type> <Value>22.5</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode2_MV_Chk">
+        <ExtName>Measure Voltage Mode2 Chk</ExtName>
+        <Description>Checker tests for Measure Voltage ranges in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>40</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode2_MV_RangeA_Chk">
+        <ExtName>Measure Voltage Range A Mode2 Chk</ExtName>
+        <Description>Tests Measure Voltage function in Mode2 Range A (0V to 25V).</Description>
+        <Parent>PD3xChecker_RailPwrMode2_MV_Chk</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureVoltage</Value>
+        </Parameter>
+        <Limits Name="TpMVRangePercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMVRangeOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.300</LowLimit> <HighLimit>0.300</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="MVRange"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasWithSyncTrig, RunAllSegsTogether, MeasSamples, MeasDelay, NumTestPoints, TpMVRangeHigh, TpMVRangeMid, TpMVRangeLow</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasWithSyncTrig"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="RunAllSegsTogether"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>8.19e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+        <Parameter Name="TpMVRangeHigh"> <Type>Float</Type> <Value>23.0</Value> </Parameter>
+        <Parameter Name="TpMVRangeMid"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="TpMVRangeLow"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_MV_RangeB_Chk">
+        <ExtName>Measure Voltage Range B Mode2 Chk</ExtName>
+        <Description>Tests Measure Voltage function in Mode2 Range B (-2V to 25V).</Description>
+        <Parent>PD3xChecker_RailPwrMode2_MV_Chk</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureVoltage</Value>
+        </Parameter>
+        <Limits Name="TpMVRangePercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMVRangeOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.300</LowLimit> <HighLimit>0.300</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="MVRange"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>-1.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasWithSyncTrig, RunAllSegsTogether, MeasSamples, MeasDelay, NumTestPoints, TpMVRangeHigh, TpMVRangeMid, TpMVRangeLow</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasWithSyncTrig"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="RunAllSegsTogether"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>8.19e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+        <Parameter Name="TpMVRangeHigh"> <Type>Float</Type> <Value>23.0</Value> </Parameter>
+        <Parameter Name="TpMVRangeMid"> <Type>Float</Type> <Value>0.0</Value> </Parameter>
+        <Parameter Name="TpMVRangeLow"> <Type>Float</Type> <Value>-1.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_AdcNoise_Chk">
+        <ExtName>ADC Noise Mode2 Chk</ExtName>
+        <Description>Check the ADCs noise characteristics for Mode2 MV Range A (0V to 25V) and Range B (-2V to 25V).</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_AdcNoise</Value>
+        </Parameter>
+        <Limits Name="NoiseMeanRangeA"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="NoisePkPkRangeA"> <Type>Float</Type> <Expect>3.0e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>7.5e-3</HighLimit> </Limits>
+        <Limits Name="NoiseRMSRangeA"> <Type>Float</Type> <Expect>0.3e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>0.6e-3</HighLimit> </Limits>
+        <Limits Name="NoiseMeanRangeB"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Limits Name="NoisePkPkRangeB"> <Type>Float</Type> <Expect>12.5e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>25.0e-3</HighLimit> </Limits>
+        <Limits Name="NoiseRMSRangeB"> <Type>Float</Type> <Expect>0.75e-3</Expect> <LowLimit>0.0e-3</LowLimit> <HighLimit>1.5e-3</HighLimit> </Limits>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasWithSyncTrig, MeasSamples, MeasDelay, MVRangeA, MVRangeB, RefFV</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasWithSyncTrig"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>1024</Value> </Parameter>
+        <Parameter Name="MeasDelay"> <Type>Float</Type> <Value>8.19e-6</Value> </Parameter>
+        <Parameter Name="MVRangeA"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="MVRangeB"> <Type>Float</Type> <Value>-1.0</Value> </Parameter>
+        <Parameter Name="RefFV"> <Type>Float</Type> <Value>5.0</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_ForceVoltage_Chk">
+        <ExtName>Force Voltage Mode2 Chk</ExtName>
+        <Description>Test the PEIC(PMU) Force Voltage output for Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>50</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_ForceVoltage</Value>
+        </Parameter>
+        <Limits Name="TpFVPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpFVOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0</LowLimit> <HighLimit>1.0</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, RunHalfAllChs, MVRangeVoltage, MeasSamples, TpFVLow, TpFVMid, TpFVHigh, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="RunHalfAllChs"> <Type>Bool</Type> <Value>True</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="TpFVLow"> <Type>Float</Type> <Value>2.0</Value> </Parameter>
+        <Parameter Name="TpFVMid"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="TpFVHigh"> <Type>Float</Type> <Value>23.0</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode2_MI_Chk">
+        <ExtName>Measure Current Mode2 Chk</ExtName>
+        <Description>Checker tasks for Measure Current in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>60</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode2_MI_RangeA_Chk">
+        <ExtName>Measure Current Range A Mode2 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range A (+/-4uA) in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_MI_Chk</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.4e-6</LowLimit> <HighLimit>1.4e-6</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-6</LowLimit> <HighLimit>1.0e-6</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-6</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>2.0e-6</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>2.0e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_MI_RangeB_Chk">
+        <ExtName>Measure Current Range B Mode2 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range B (+/-40uA) in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_MI_Chk</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-14.0e-6</LowLimit> <HighLimit>14.0e-6</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-10.0e-6</LowLimit> <HighLimit>10.0e-6</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>40.0e-6</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>20.0e-6</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>20.0e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_MI_RangeC_Chk">
+        <ExtName>Measure Current Range C Mode2 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range C (+/-400uA) in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_MI_Chk</Parent>
+        <Order>30</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-140.0e-6</LowLimit> <HighLimit>140.0e-6</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-100.0e-6</LowLimit> <HighLimit>100.0e-6</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>400.0e-6</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>200.0e-6</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>200.0e-6</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_MI_RangeD_Chk">
+        <ExtName>Measure Current Range D Mode2 Chk</ExtName>
+        <Description>Test PEIC(PMU) Measure Current Range D (+/-4mA) in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_MI_Chk</Parent>
+        <Order>40</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_MeasureCurrentChk</Value>
+        </Parameter>
+        <Limits Name="TpMIPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.4e-3</LowLimit> <HighLimit>1.4e-3</HighLimit> </Limits>
+        <Limits Name="TpMIAdjPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpMIAdjOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVRefVoltage, UseSensePath, TpMIHigh, TpMILow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVRefVoltage"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="UseSensePath"> <Type>Bool</Type> <Value>False</Value> </Parameter>
+        <Parameter Name="TpMIHigh"> <Type>Float</Type> <Value>2.0e-3</Value> </Parameter>
+        <Parameter Name="TpMILow"> <Type>Float</Type> <Value>2.0e-3</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>1</Value> </Parameter>
+    </Task>
+
+    <Group Name="PD3xChecker_RailPwrMode2_Iload_Chk">
+        <ExtName>Current Load Mode2 Chk</ExtName>
+        <Description>Checker tasks for Current Load in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>70</Order>
+    </Group>
+
+    <Task Name="PD3xChecker_RailPwrMode2_Iload_Src_Chk">
+        <ExtName>Current Load Source Mode2 Chk</ExtName>
+        <Description>Test PEIC(PMU) Current Load Source in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Iload_Chk</Parent>
+        <Order>10</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_CurrentLoad</Value>
+        </Parameter>
+        <Limits Name="TpIloadPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpIloadOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="IloadSrcSink"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVLoadVoltage, VrefVoltage, TpIloadHigh, TpIloadLow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVLoadVoltage"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="VrefVoltage"> <Type>Float</Type> <Value>17.5</Value> </Parameter>
+        <Parameter Name="TpIloadHigh"> <Type>Float</Type> <Value>2.0e-3</Value> </Parameter>
+        <Parameter Name="TpIloadLow"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_Iload_Sink_Chk">
+        <ExtName>Current Load Sink Mode2 Chk</ExtName>
+        <Description>Test PEIC(PMU) Current Load Sink in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Iload_Chk</Parent>
+        <Order>20</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_CurrentLoad</Value>
+        </Parameter>
+        <Limits Name="TpIloadPercentLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>0.0</LowLimit> <HighLimit>0.0</HighLimit> </Limits>
+        <Limits Name="TpIloadOffsetLimit"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-1.0e-3</LowLimit> <HighLimit>1.0e-3</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="IloadSrcSink"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MIRangeCurrent"> <Type>Float</Type> <Value>4.0e-3</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, FVLoadVoltage, VrefVoltage, TpIloadHigh, TpIloadLow, NumTestPoints</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="FVLoadVoltage"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="VrefVoltage"> <Type>Float</Type> <Value>7.5</Value> </Parameter>
+        <Parameter Name="TpIloadHigh"> <Type>Float</Type> <Value>-2.0e-3</Value> </Parameter>
+        <Parameter Name="TpIloadLow"> <Type>Float</Type> <Value>-4.0e-3</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>2</Value> </Parameter>
+    </Task>
+
+    <Task Name="PD3xChecker_RailPwrMode2_Comparator_Chk">
+        <ExtName>Comparator Mode2 Chk</ExtName>
+        <Description>Test the Comparators basic functions and absence of short connections between comparators in Mode2.</Description>
+        <Parent>PD3xChecker_RailPwrMode2_Checker_Tasks</Parent>
+        <Order>80</Order>
+        <Parameter Name="DCV_TEST_CLASS">
+            <Type>String</Type>
+            <Value>PD3x_ComparatorChk</Value>
+        </Parameter>
+        <Limits Name="ComparatorLevelHigh"> <Type>Float</Type> <Expect>3.3</Expect> <LowLimit>2.8</LowLimit> <HighLimit>3.8</HighLimit> </Limits>
+        <Limits Name="ComparatorLevelLow"> <Type>Float</Type> <Expect>0.0</Expect> <LowLimit>-0.5</LowLimit> <HighLimit>0.5</HighLimit> </Limits>
+        <Parameter Name="DcvMode"> <Type>Int</Type> <Value>1</Value> </Parameter>
+        <Parameter Name="PwrMode"> <Type>Int</Type> <Value>2</Value> </Parameter>
+        <Parameter Name="DCV_CHAR_PARAM_LIST">
+            <Type>String</Type> 
+            <Value>Verbose, MeasSamples, MVRangeVoltage, LevelVoh, LevelVol, NumTestPoints, TpVoltFromComp1, TpVoltFromComp2, TpVoltFromComp3, ShortChkLevelVoh, ShortChkLevelVol, ShortChkFV</Value>
+        </Parameter>
+        <Parameter Name="Verbose"> <Type>Int</Type> <Value>0</Value> </Parameter>
+        <Parameter Name="MeasSamples"> <Type>Int</Type> <Value>8</Value> </Parameter>
+        <Parameter Name="MVRangeVoltage"> <Type>Float</Type> <Value>24.0</Value> </Parameter>
+        <Parameter Name="LevelVoh"> <Type>Float</Type> <Value>15.5</Value> </Parameter>
+        <Parameter Name="LevelVol"> <Type>Float</Type> <Value>9.5</Value> </Parameter>
+        <Parameter Name="NumTestPoints"> <Type>Int</Type> <Value>3</Value> </Parameter>
+        <Parameter Name="TpVoltFromComp1"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="TpVoltFromComp2"> <Type>Float</Type> <Value>18.5</Value> </Parameter>
+        <Parameter Name="TpVoltFromComp3"> <Type>Float</Type> <Value>6.5</Value> </Parameter>
+        <Parameter Name="ShortChkLevelVoh"> <Type>Float</Type> <Value>12.5</Value> </Parameter>
+        <Parameter Name="ShortChkLevelVol"> <Type>Float</Type> <Value>20.5</Value> </Parameter>
+        <Parameter Name="ShortChkFV"> <Type>Float</Type> <Value>16.5</Value> </Parameter>
+    </Task>
+
+</TaskDescription>

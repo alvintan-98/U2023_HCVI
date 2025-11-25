@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PE_CAL">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      PMU
+    </page>
+    <address>
+      0x738
+    </address>
+    <resource_mask>
+      0-79
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      PE Levels Calibration Co-efficient Ram
+          Readback of register should not be performed until STATUS.PE_BUSY is deasserted. Coefficients used for PE_XXX_REF calibration are determined by Control.Mode register andPE_ISRC/ISNK_COEFF_THRSH registers.
+    </register_description>
+    <memory depth="160" pointer="PE_CAL_P" field="ADR" >
+    </memory>
+    <bit_field name="VAL" column="4">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        2s-comp
+      </param>
+      <field_description>
+        Calibration polynomial coefficients for PMU voltage and current sources. There are 8 sets of calibration coefficients applied to different PE_ ... _REF registers.
+            In all cases c0, third-order coefficient is stored at the lowest numbered address, c1, second-order, at next lowest, c2, and so on, e.g., for Forcee Voltage, third-order coefficient is at address 3, second-order at address 2, first-order at address 1, and offset at address 0.
+            Address 0-39 is for PMU mode0 Normal range (in below order)
+            Addr 0-3: Set 1; Force Voltage; PE_FV_REF {c0,c1,c2,c3}
+            Addr 4-7: Set 2; Commutation Voltage; PE_VREF_REF
+            Addr 8-11: Set 3; Voltage Clamp High, PE_VCH_REF
+            Addr 12-15: Set 4; Voltage Clamp Low, PE_VCL_LOW
+            Addr 16-19: Set 5; Force Current and ISINK, PE_FI/ISINK_REF
+            Addr 20-23: Set 6; Force Current and ISOURCE; PE_FI/ISOURCE_REF
+            Addr 24-27: Set 7; Current Clamp; PE_ICLAMP_REF/PE_RLOADI_REF (if 0 or positive)
+            Addr 28-31: Set 8; Current Clamp; PE_ICLAMP_REF/PE_RLOADI_REF (if negative)
+            Addr 32-35: Set 9; Comparator High PE_CMP_VOH_REF
+            Addr 36-39: Set 10; Comparator Low PE_CMP_VOL_REF
+            Address 40-79 is for PMU mode0 High Range (in same order)
+            Address 80-119 is for PMU mode1 Normal Range (in same order)
+            Address 120-159 ifs for PMU mode1 High Range (in same order)
+            Note: Only coefficients for FI_REF, ISOURCE_REF, ISINK_REF, and ICLAMP_REF are required for High Range.
+            c0, c1, c2, and c3 calibration coefficient calculations for current REF register (C0_LSB is RANGE I for current REF registers) calculations:
+            C0_LSB ... offset
+            C1_LSB ... 1/(2^15)
+            C2_LSB ... 1/((2^30)*C0_LSB)
+            C3_LSB ... 1/((2^45)*(C0_LSB^2))
+            The above scaling factors for C2_LSB and C3_LSB calculations are based on scaling to re-align polynomial product terms for Q0.15 current reference registers and Q0.15 calibration factors.
+            c0, c1, c2, and c3 calibration coefficient calculations for voltage REF registers (C0_LSB is RANGE V for voltage REF registers):
+            C0_LSB ... offset
+            C1_LSB ... 1/(2^15)
+            C2_LSB ... 1/((2^31)*C0_LSB)
+            C3_LSB ... 1/((2^47)*(C0_LSB^2))
+            The above scaling factors for C2_LSB and C3_LSB calculations are based on scaling to re-align product terms for Q0.16 voltage reference registers and Q0.15 calibration factors.
+            Last LSB is for Mt. Evans I range
+      </field_description>
+      <param name="RANGE">
+        I
+            V
+      </param>
+      <param name="LSB">
+        397e-9
+            488e-6
+            65.9e-9
+      </param>
+    </bit_field>
+  </register>

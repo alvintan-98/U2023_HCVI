@@ -1,0 +1,166 @@
+<?xml version="1.0"?>
+<unisonSchema>
+    <include schemaLocation="Expression.xml" />
+    <include schemaLocation="Background.xml" />
+    <include schemaLocation="References.xml" />
+    <include schemaLocation="BaseObject.xml" />
+    <enumeration name="PinConnection_Resource">
+        <element name="PerSite">
+            <documentation>Tester resource is not shared across sites</documentation>
+        </element>
+        <element name="Relayed">
+            <documentation>Tester resource is relayed to multiple sites</documentation>
+        </element>
+        <element name="Shared">
+            <documentation>Tester resource is somehow connected to multiple sites concurrently</documentation>
+        </element>
+    </enumeration>
+    <enumeration name="AdapterBoard_SerialMapType">
+        <element name="SitesOnly">
+            <documentation>Iterate over sites only</documentation>
+        </element>
+        <element name="PinsAndSites">
+            <documentation>Iterate over pins and sites</documentation>
+        </element>
+        <element name="Reference">
+            <documentation>Refer to another SerializationMap</documentation>
+        </element>
+    </enumeration>
+    <object name="AdapterBoard" inheritsFrom="BaseObject" isBaseObject="true">
+        <member name="pins" baseType="AdapterBoard_Pin" isArray="true">
+            <documentation>List of Pins in the AdapterBoard object</documentation>
+        </member>
+        <member name="backgrounds" baseType="Background" isArray="true">
+            <documentation>List of background text objects for the AdapterBoard in the Unison Package GUI</documentation>
+        </member>
+        <member name="maxSiteNumber" baseType="integer">
+            <documentation>Max number of Sites for this AdapterBoard</documentation>
+        </member>
+        <member name="calibrationRTD" baseType="AdapterBoard_CalibrationRTD" isArray="true">
+            <documentation>List of hardcoded channel calibration data from AdapterBoard design</documentation>
+        </member>
+        <member name="syncToConfig" baseType="boolean">
+            <documentation>Internal Cohu use only</documentation>
+        </member>
+        <member name="serialMap" baseType="AdapterBoard_SerialMap" isArray="true">
+            <documentation>List of AdapterBoard Serialization Map objects</documentation>
+        </member>
+        <member name="instanceMap" baseType="AdapterBoard_InstanceMap" isArray="true">
+            <documentation>List of instances for this AdapterBoard</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_CalibrationRTD">
+        <member name="slotChannel" baseType="string">
+            <documentation>Hardware slot and channel for this calibration data</documentation>
+        </member>
+        <member name="rtd" baseType="Expression">
+            <documentation>One-way electrical trace length (timing delay) for this AdapterBoard trace</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_MapRowSite">
+        <member name="site" baseType="integer">
+            <documentation>AdapterBoard site number</documentation>
+        </member>
+        <member name="values" baseType="integer" isArray="true">
+            <documentation>List of values for this site</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_Pin">
+        <member name="x" baseType="integer">
+            <documentation>X-coordinate in the Unison Package GUI canvas</documentation>
+        </member>
+        <member name="y" baseType="integer">
+            <documentation>Y-coordinate in the Unison Package GUI canvas</documentation>
+        </member>
+        <member name="shape" baseType="integer">
+            <documentation>Shape in the Unison Package GUI canvas</documentation>
+        </member>
+        <member name="name" baseType="string">
+            <documentation>Pin Name</documentation>
+        </member>
+        <member name="ppid" baseType="string">
+            <documentation>Package Pin ID</documentation>
+        </member>
+        <member name="type" baseType="PinType_Reference">
+            <documentation>PinType</documentation>
+        </member>
+        <member name="comment" baseType="string">
+            <documentation>Pin comments</documentation>
+        </member>
+        <member name="connections" baseType="AdapterBoard_PinConnection" isArray="true">
+            <documentation>List of Pin hardware connections</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_PinConnection">
+        <member name="name" baseType="string">
+            <documentation>Name - typically unneeded</documentation>
+        </member>
+        <member name="resource" baseType="PinConnection_Resource">
+            <documentation>Pin resource type (ie, Sharing type)</documentation>
+        </member>
+        <member name="sites" baseType="AdapterBoard_SiteInfo" isArray="true">
+            <documentation>List of Adapterboard Slot/Channel assignments</documentation>
+        </member>
+        <member name="instrument" baseType="string">
+            <documentation>Instrument(s) appropriate for this Pin</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_PinGroupMap">
+        <member name="pinGroup" baseType="Expression">
+            <documentation>PinGroup for the map</documentation>
+        </member>
+        <member name="pinMapRows" baseType="AdapterBoard_PinMapRow" isArray="true">
+            <documentation>List of PinMapRow objects</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_PinMapRow">
+        <member name="name" baseType="string">
+            <documentation>PinName for the Pin in this row</documentation>
+        </member>
+        <member name="sites" baseType="AdapterBoard_MapRowSite" isArray="true">
+            <documentation>List of Site-to-Iteration mapping for this PinMapRow</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_SerialMap">
+        <member name="name" baseType="string">
+            <documentation>Name of the Serialization Map</documentation>
+        </member>
+        <member name="type" baseType="AdapterBoard_SerialMapType">
+            <documentation>Type of the Serialization Map</documentation>
+        </member>
+        <member name="reference" baseType="Expression">
+            <documentation>Lookup reference to another Serialization Map in the same AdapterBoard</documentation>
+        </member>
+        <member name="mapRowSites" baseType="AdapterBoard_MapRowSite" isArray="true">
+            <documentation>List of Serialization mappings for Site Serialization Maps</documentation>
+        </member>
+        <member name="userExpressions" baseType="AdapterBoard_UserExpression" isArray="true">
+            <documentation>List of Serialization Map Expressions updated each loop</documentation>
+        </member>
+        <member name="pinGroupMap" baseType="AdapterBoard_PinGroupMap" isArray="true">
+            <documentation>List of PinGroup mappings for Site and Pin Serialization Maps</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_InstanceMap">
+        <documentation>List of sites to be used for one instance of the instance map</documentation>
+        <member name="siteRanges" baseType="string" isArray="true">
+            <documentation>Sites assigned to this instance, each entry can be a single site or a min..max array of sites.</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_SiteInfo">
+        <member name="site" baseType="integer">
+            <documentation>AdapterBoard site number</documentation>
+        </member>
+        <member name="slotChannel" baseType="string">
+            <documentation>Tester hardware slot and channel</documentation>
+        </member>
+    </object>
+    <object name="AdapterBoard_UserExpression">
+        <member name="name" baseType="string">
+            <documentation>Expression Name</documentation>
+        </member>
+        <member name="expression" baseType="Expression">
+            <documentation>Expression</documentation>
+        </member>
+    </object>
+</unisonSchema>

@@ -1,0 +1,54 @@
+########################################################################
+# This makefile component is the second of three (common_defines.mkf
+# and source_rules.mkf are the other two) which make up the guts
+# of the book_build.mkf and the chapter_build.mkf book makefiles. This
+# file defines the main target build rules used by the other makefile
+# components. 
+########################################################################
+
+########################################################################
+# BUILD TARGETS
+#
+# The BOOK.pdf file is the main target to make. Its dependencies
+# include all of the book files, the chapter and cover files, and
+# the fmbatch command file. The rules below run fmbatch to update
+# the book variables, tables, and pagination. Timestamps on the
+# updated local files are reverted to the timestamps of their source
+# files.
+# Then FMPRINT is used to print a pdf file for inclusion in the OS.
+
+${MAIN_TARGET}: ${FILES_TO_COPY} ${BOOK_FILES} \
+         ${GLOBAL_SETTINGS_FILES} \
+         ${FM_BATCH_FILE}
+	@$(RM) *.lck
+	ls -lart > /dev/null
+	sleep 5
+	$(FMBATCH) ${FMBATCH_FLAGS} ${FM_BATCH_FILE}
+	@$(RM) *.backup.* 
+	$(FMPRINT) $(PDFFLAG) ${FILES_TO_PRINT} 2> /dev/null
+	${DOC_INCLUDES_DIR}set_time_stamps.ksh ${DOC_INCLUDES_DIR} ${CHAPTER_SRC}
+	${PDF_PER_CH_MAKE_INSTRUCTIONS}
+
+all_top: ${MAIN_TARGET}
+
+${LTX_TOP}: ${MAIN_TARGET}
+	$(MKDIRHIER) $(LTX_DIR)/doc/${BOOK_DIR}
+	for file in ${PDFS_TO_COPY} ; do $(INSTALL) $(LTX_DIR)/doc/${BOOK_DIR} $$file ; done
+
+########################################################################
+# The NO_PDF target performs the file copy and book update, but does
+# not print a PDF file, so it should run much faster. This can be used
+# to check xrefs, Frame and batch file issues.
+
+NO_PDF: ${FILES_TO_COPY} ${BOOK_FILES} \
+         ${GLOBAL_SETTINGS_FILES} \
+         ${FM_BATCH_FILE}
+	@$(RM) *.lck
+	ls -lart > /dev/null
+	sleep 5
+	$(FMBATCH) ${FMBATCH_FLAGS} ${FM_BATCH_FILE}
+	@$(RM) *.backup.* 
+	@${DOC_INCLUDES_DIR}/set_time_stamps.ksh ${DOC_INCLUDES_DIR} ${CHAPTER_SRC}
+	${PDF_PER_CH_MAKE_INSTRUCTIONS}
+
+########################################################################

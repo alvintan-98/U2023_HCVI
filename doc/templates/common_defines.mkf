@@ -1,0 +1,83 @@
+########################################################################
+# This makefile component is the first of three (common_build_rules.mkf
+# and source_rules.mkf are the other two) which make up the guts
+# of the book_build.mkf and the chapter_build.mkf book makefiles. This
+# file defines macros used by the other makefile components. Some of the
+# macros defined here are over-written if we are building a 
+# PDF-per-chapter style book, or building the fusion_doc.pdf.
+########################################################################
+
+##############################
+## GLOBAL MACROS MODULE
+##############################
+include bld_tools/global_macros.mkf
+
+########################################################################
+# These macros define the Framemaker version for updating the books and
+# printing the PDF files.
+########################################################################
+
+FMPRINT = /opt/LTXframe5.5.3/bin/fmprint
+
+FMBATCH = /opt/LTXframe5.5.3/bin/fmbatch
+FMBATCH_FLAGS = -v
+
+PRINT_FLAG_FILE = printflags.fm
+#PDFFLAG = -p ${PRINT_FLAG_FILE}
+
+IMPORTFLAGS =
+
+IMPORTFILE =
+
+########################################################################
+#
+# The common TOC, LOF, & LOT files, and global settings files, are
+# always copied from:
+TEMPLATE_DIR = /vobs/doc/templates
+
+# This just sets the filename for the batch file
+FM_BATCH_FILE = BuildHelpBook
+
+########################################################################
+## SUBSYSTEM CLEANUP DECLARATIONS
+###################################### 
+# These declarations only get used if make clean or make clobber are
+# performed locally for a particular book. For the OS build, the
+# /vobs/doc/makefile macros are used, since the file removal is relative
+# to the /vobs/doc directory.
+FILES_TO_CLEAN   = *.lck *.backup.* 
+FILES_TO_CLOBBER = *.pdf *.fm *.frame *.book ${FM_BATCH_FILE}
+
+########################################################################
+#
+# The macros for BOOK and CHAPTER_FILES are defined in each book
+# subdir_makefile. They are used here to fill in the lists of files
+# to build in each book. These files are copied into the book_build
+# directory of each book from CHAPTER_SRC (defined relative to
+# book_build).
+
+CHAPTER_SRC = ..
+FILES_TO_COPY = ${BOOK}_cover.fm ${BOOK}.book ${CHAPTER_FILES}
+BOOK_FILES = ${BOOK}TOC.fm ${BOOK}LOF.fm ${BOOK}LOT.fm
+
+########################################################################
+# The following 6 macros are over-written in the case of creating a
+# PDF per chapter:
+FILES_TO_PRINT = ${BOOK}.book
+PDFS_TO_COPY   = ${BOOK}.pdf
+MAIN_TARGET    = ${BOOK}.pdf
+PDFFLAG =
+PDF_PER_CH_MAKE_INSTRUCTIONS =
+
+# The GLOBAL_SETTINGS_FILES are copied into each book_build directory,
+# from the templates directory, without being renamed.
+TEMPLATE_COVER_FILE = template_cover.fm
+GLOBAL_SETTINGS_FILES = os_version.fm ${TEMPLATE_COVER_FILE}
+
+
+########################################################################
+# Defining the main build target as a macro name allows us to have
+# unique build rules for some books, including not putting them into
+# the OS.
+LTX_TOP = ltx_top
+########################################################################

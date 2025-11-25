@@ -1,0 +1,582 @@
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_Configure                                                       
+ * Purpose:  Configures the common attributes of the DMM.  These attributes 
+ *           are @REPLACE[MacroPrefix]_ATTR_FUNCTION, 
+ *               @REPLACE[MacroPrefix]_ATTR_RANGE, 
+ *               @REPLACE[MacroPrefix]_ATTR_RESOLUTION, 
+ *               @REPLACE[MacroPrefix]_ATTR_AC_MIN_FREQ, and                                             
+ *               @REPLACE[MacroPrefix]_ATTR_AC_MAX_FREQ.                                             
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Configure (ViSession vi, ViInt32 measFunction, 
+                                      ViReal64 range, ViReal64 resolution, 
+                                      ViReal64 acMinFreq, ViReal64 acMaxFreq)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attributes: */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_FUNCTION,   
+                                          0, measFunction), 2, "Measurement Function");  
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_RANGE,      
+                                           0, range), 3, "Range");  
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_RESOLUTION, 
+                                           0, resolution), 4, "Resolution");  
+
+        /* Set the AC min/max frequencies only if configuring an AC measurement */
+    switch (measFunction)
+        {
+        case @REPLACE[MacroPrefix]_VAL_AC_VOLTS:          
+        case @REPLACE[MacroPrefix]_VAL_AC_CURRENT:        
+        case @REPLACE[MacroPrefix]_VAL_AC_PLUS_DC_VOLTS:     
+        case @REPLACE[MacroPrefix]_VAL_AC_PLUS_DC_CURRENT:
+            viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_AC_MIN_FREQ, 
+                                                   0, acMinFreq), 5, "AC Min Frequency");  
+            viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_AC_MAX_FREQ, 
+                                                   0, acMaxFreq), 6, "AC Max Frequency");  
+            break;
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureTrigger                                                       
+ * Purpose:  Configures the common DMM trigger attributes.  These attributes 
+ *           are @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE and
+ *               @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY.                                             
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureTrigger (ViSession vi, ViInt32 triggerSource, 
+                                             ViReal64 triggerDelay)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+        /* Set attributes: */
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE, 
+                                          0, triggerSource), 2, "Trigger Source");  
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY,  
+                                           0, triggerDelay), 3, "Trigger Delay");  
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ConfigureMultiPoint                                             
+ * Purpose:  Configures the attributes for multi-point measurements.  These
+ *           attributes are @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUNT, 
+ *                          @REPLACE[MacroPrefix]_ATTR_SAMPLE_COUNT, 
+ *                          @REPLACE[MacroPrefix]_ATTR_SAMPLE_TRIGGER, and
+ *                          @REPLACE[MacroPrefix]_ATTR_SAMPLE_INTERVAL
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureMultiPoint (ViSession vi, ViInt32 triggerCount, 
+                                                ViInt32 sampleCount, ViInt32 source, 
+                                                ViReal64 sampleInterval)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUNT,
+                                          0, triggerCount), 2, "Trigger Count");  
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SAMPLE_COUNT, 
+                                          0, sampleCount), 3, "Sample Count");  
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SAMPLE_TRIGGER,  
+                                          0, source), 4, "Sample Trigger Source");  
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_SAMPLE_INTERVAL, 
+                                           0, sampleInterval), 5, "Sample Interval");  
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_Measure                                                         
+ * Purpose:  Configures the specified measurement function, and reads the result.  
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Measure (ViSession vi, ViInt32 measFunction, 
+                                    ViInt32 maxTime, ViReal64 *reading)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (reading == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Reading.");
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_FUNCTION, 
+                                          0, measFunction), 2, "Measurement Function");  
+        
+    checkWarn (@REPLACE[Prefix]_Read (vi, maxTime, reading));
+    
+        /* 
+            Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  It is 
+            invoked by the @REPLACE[Prefix]_Read function. 
+        */   
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;                         
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_MeasureMultiPoint                                               
+ * Purpose:  Sets the attribute @REPLACE[MacroPrefix]_ATTR_FUNCTION, takes 
+ *           multiple measurements, and returns an array of measured values.                                                 
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_MeasureMultiPoint (ViSession vi, ViInt32 measFunction, 
+                                              ViInt32 maxTime, ViInt32 arraySize, 
+                                              ViReal64 readingArray[], ViInt32 *actualPts)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   callerHasLock = VI_FALSE;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (readingArray == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Reading Array");
+
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_FUNCTION, 
+                                          0, measFunction), 2, "Measurement Function");  
+    
+    checkWarn (@REPLACE[Prefix]_ReadMultiPoint (vi, maxTime, arraySize, readingArray, 
+                                        actualPts));
+
+        /* 
+            Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  It is 
+            invoked by the @REPLACE[Prefix]_ReadMultiPoint function. 
+        */   
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_Read                                                            
+ * Purpose:  Initiates a measurement and fetches the result.                 
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Read (ViSession vi, ViInt32 maxTime, ViReal64 *reading)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViStatus    overRange = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (reading == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 3, "Null address for Reading");
+    
+    checkErr( @REPLACE[Prefix]_Initiate (vi));
+    
+    checkWarn (overRange = @REPLACE[Prefix]_Fetch (vi, maxTime, reading));
+        
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+        
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    if (error < VI_SUCCESS)
+        return error;
+    else
+        return overRange;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_ReadMultiPoint                                 
+ * Purpose:  This reads multiple points from the instrument.                 
+ *****************************************************************************/ 
+ViStatus _VI_FUNC @REPLACE[Prefix]_ReadMultiPoint (ViSession vi, ViInt32 maxTime, 
+                                           ViInt32 arraySize, ViReal64 readingArray[], 
+                                           ViInt32 *actualPts)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViStatus    overRange = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (readingArray == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Reading Array");
+
+    checkErr( @REPLACE[Prefix]_Initiate (vi));     
+    
+    checkWarn (overRange = @REPLACE[Prefix]_FetchMultiPoint (vi, maxTime, arraySize, 
+                                                    readingArray, actualPts));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    if (error < VI_SUCCESS)
+        return error;
+    else
+        return overRange;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_Initiate                                                        
+ * Purpose:  Initates a measurement.                                         
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Initiate (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+    /*=CHANGE:=============================================================*
+        Insert code to initiate the instrument.  Example:                   
+
+        viCheckErr( viWrite (io, "INIT;", 5, VI_NULL ));                    
+     *==========================================================END=CHANGE=*/
+        }
+
+        /* 
+            Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  It 
+            is invoked by the high-level driver functions when this function is 
+            used interally.  After the user calls this function, the end-
+            user can check for errors by calling the @REPLACE[Prefix]_error_query 
+            function.
+        */   
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_Abort                                                           
+ * Purpose:  Aborts a measurement.                                           
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Abort (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:=============================================================*
+        Insert code to Abort a measurement.  Example:                       
+
+        viCheckErr( viClear (io));                                          
+     *==========================================================END=CHANGE=*/
+        }
+
+        /* 
+            Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  
+            After the user calls this function, the user can check 
+            for errors by calling the @REPLACE[Prefix]_error_query function.
+        */   
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_SendSWTrigger                                                   
+ * Purpose:  Sends a command to trigger the instrument.                      
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SendSWTrigger (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:=============================================================*
+        Insert the code to trigger your instrument.  This function sends a 
+        software command to the device that causes it to take a 
+        measurement.  You can do this by using a feature of the I/O interface 
+        (such as GPIB group execute trigger) or by sending an instrument-
+        specific command (such as *TRG).  Example:                        
+                                                             
+        viCheckErr( viWrite (io, "*TRG;", 5, VI_NULL));                     
+     *==========================================================END=CHANGE=*/
+        }
+
+        /* 
+            Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  
+            After the user calls this function, the user can check 
+            for errors by calling the @REPLACE[Prefix]_error_query function.
+        */   
+
+Error:    
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_Fetch                                                           
+ * Purpose:  This function returns the measured value from a previously 
+ *           initiated measurement.  This function does not trigger the 
+ *           instrument.
+ *
+ *           After this function executes, the value in *readingRef 
+ *           is an actual reading or a value indicating that an over-range 
+ *           condition occurred.  If an over-range condition occurs, the
+ *           function sets *readingRef to IVI_VAL_NAN and returns 
+ *           @REPLACE[MacroPrefix]_WARN_OVER_RANGE.  
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Fetch (ViSession vi, ViInt32 maxTime, ViReal64 *readingRef)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViReal64    reading;
+    ViBoolean   overRange = VI_FALSE;
+    ViSession   io;
+    ViUInt32    oldTimeout;
+    ViBoolean   needToRestoreTimeout = VI_FALSE;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (readingRef == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 3, "Null address for Reading");
+    
+    if (!Ivi_Simulating(vi))    /* call only when locked */ 
+        {
+        io = Ivi_IOSession(vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        /*=CHANGE:=============================================================*
+            NOTE TO THE DEVELOPER:  Change the example code below to fetch a 
+            measurement from your specific instrument:  
+    
+            If you detect an over-range condition, set *readingRef 
+            to IVI_VAL_NAN and return @REPLACE[MacroPrefix]_WARN_OVER_RANGE
+            as the return value of this function.
+            
+            You can use the overRange local variable to indicate that an 
+            over-range condition occurred and take appropriate actions
+            later in this function.
+
+            // Store the old timeout so that it can be restored later 
+        viCheckErr( viGetAttribute (io, VI_ATTR_TMO_VALUE, &oldTimeout));      
+        viCheckErr( viSetAttribute (io, VI_ATTR_TMO_VALUE, maxTime));
+        needToRestoreTimeout = VI_TRUE;
+
+        viCheckErr( viPrintf (io, "FETC?;"));
+        viCheckErr( viScanf (io, "%lf", &reading));                               
+
+            // Test for over range
+        if (reading == 9.900E+37) 
+            {
+            *readingRef = IVI_VAL_NAN;
+            overRange = VI_TRUE;
+            }
+        else
+            {
+            *readingRef = reading;
+            }
+         *==========================================================END=CHANGE=*/
+
+        }                                                                          
+    else if (Ivi_UseSpecificSimulation (vi))
+        {   /* Simulate measurement data */
+        ViReal64    range;
+
+        checkErr (Ivi_GetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_RANGE, 
+                                            0, &range));
+        if (range <= 0.0)       /* If auto-ranging, use the max value. */
+            checkErr (Ivi_GetAttrMinMaxViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_RANGE, 
+                                                 VI_NULL, &range, VI_NULL, VI_NULL));
+            
+        *readingRef = range * ((ViReal64)rand() / (ViReal64)RAND_MAX);
+        }
+    
+        /* 
+            Do not invoke @REPLACE[Prefix]_CheckStatus here.  
+            @REPLACE[Prefix]_Read invokes @REPLACE[Prefix]_CheckStatus after it calls 
+            this function.  After the user calls this function, the 
+            user can check for errors by calling @REPLACE[Prefix]_error_query.
+        */   
+    
+Error:
+    if (needToRestoreTimeout)
+        {
+            /* Restore the original timeout */
+        viSetAttribute (io, VI_ATTR_TMO_VALUE, oldTimeout);                    
+        }
+    
+    Ivi_UnlockSession (vi, VI_NULL);
+
+    if (overRange && (error >= VI_SUCCESS))
+        return @REPLACE[MacroPrefix]_WARN_OVER_RANGE;
+    else
+        return error;
+}       
+
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_FetchMultiPoint                                                 
+ * Purpose:  Fetches multiple readings from a previously triggered measurement.
+ *           The number of measurements the DMM will take is determined by
+ *           the values of the triggerCount and sampleCount
+ *           parameters to @REPLACE[Prefix]_ConfigureMultiPoint.
+ *           This function does not trigger the instrument.
+ *           
+ *           After this function executes, each value in readingArray 
+ *           is an actual reading or a value indicating that an over-range 
+ *           condition occurred.  If an over-range condition occurs, the
+ *           function sets the corresponding value in readingArray to 
+ *           IVI_VAL_NAN and returns @REPLACE[MacroPrefix]_WARN_OVER_RANGE.  
+ *****************************************************************************/
+ViStatus _VI_FUNC   @REPLACE[Prefix]_FetchMultiPoint (ViSession vi, ViInt32 maxTime, 
+                                              ViInt32 arraySize, ViReal64 readingArray[], 
+                                              ViInt32 *actualPts)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   overRange = VI_FALSE;
+    ViSession   io;
+    ViUInt32    oldTimeout;
+    ViBoolean   needToRestoreTimeout = VI_FALSE;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (readingArray == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Reading Array");
+
+    if (!Ivi_Simulating(vi))                /* call only when locked */ 
+        {
+        io = Ivi_IOSession(vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        /*=CHANGE:=============================================================*
+            NOTE TO THE DEVELOPER:  Insert instrument-specific code here to 
+            fetch multiple measurements.
+
+            If you detect an over-range condition, set the corresponding value in 
+            readingArray to IVI_VAL_NAN and return @REPLACE[MacroPrefix]_WARN_OVER_RANGE.
+            
+            You can use the overRange local variable to indicate
+            that an over-range condition occurred and take
+            appropriate actions later in this function.
+
+            If you use the VISA timeout to implement the functionality of the 
+            maxTime parameter, you can use the example code below.
+
+            // Store the old timeout so that it can be restored later 
+        viCheckErr( viGetAttribute (io, VI_ATTR_TMO_VALUE, &oldTimeout));      
+        viCheckErr( viSetAttribute (io, VI_ATTR_TMO_VALUE, maxTime));
+        needToRestoreTimeout = VI_TRUE;
+
+         *==========================================================END=CHANGE=*/
+        
+        }
+    else if (Ivi_UseSpecificSimulation (vi))
+        {   /* Simulate measurement data */
+        ViInt32 i;
+        ViReal64 range;
+        
+        checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_RANGE, 0, &range));
+        for (i=0; i < arraySize; i++)
+            readingArray[i] = range * (rand() / RAND_MAX);
+        }
+    
+        /* 
+            Do not invoke @REPLACE[Prefix]_CheckStatus here.  
+            @REPLACE[Prefix]_ReadMultiPoint invokes @REPLACE[Prefix]_CheckStatus after it 
+            calls this function.  After the user calls this function, the 
+            user can check for errors by calling @REPLACE[Prefix]_error_query.
+        */   
+    
+Error:
+    if (needToRestoreTimeout)
+        {
+            /* Restore the original timeout */
+        viSetAttribute (io, VI_ATTR_TMO_VALUE, oldTimeout);                    
+        }
+
+    Ivi_UnlockSession(vi, VI_NULL);
+
+    if (overRange && (error >= VI_SUCCESS))
+        return @REPLACE[MacroPrefix]_WARN_OVER_RANGE;
+    else
+        return error;
+}
+    
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_IsOverRange
+ * Purpose:  This function takes a measurement value that you obtain from one
+ *           of the Measure, Read, or Fetch functions and determines if the
+ *           value is a valid measurement value or a value indicating an
+ *           over-range condition occurred.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_IsOverRange (ViSession vi, ViReal64 measurementValue,
+                                        ViBoolean *isOverRange)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     type;
+    
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+    
+    if (isOverRange == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 3, "Null address for OverRange status.");
+
+    viCheckErr( Ivi_GetViReal64Type (measurementValue, &type));
+    
+    if (type == IVI_VAL_TYPE_NAN)
+        *isOverRange = VI_TRUE;
+    else
+        *isOverRange = VI_FALSE;
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CalculateAccuracy                                               
+ * Purpose:  This function returns a readingMultiplier and offset based on   
+ *           the DMM's current configuration.  The user uses these values
+ *           to calculate the measurement accuracy according to the following 
+ *           formula:
+ *
+ *               accuracy = (reading * readingMultiplier) + offset.
+ *
+ *           where readingMultiplier and offset are output parameters from
+ *           this function, and reading is a measured value that one of the
+ *           @REPLACE[Prefix]_Measure, @REPLACE[Prefix]_Read, or @REPLACE[Prefix]_Fetch 
+ *           functions return.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_CalculateAccuracy (ViSession vi, ViReal64 freqOfInterest, 
+                                              ViReal64 *readingMultiplier, ViReal64 *offset)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+    
+    /*=CHANGE:=============================================================*
+        Insert instrument specific code.                                    
+     *==========================================================END=CHANGE=*/
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+

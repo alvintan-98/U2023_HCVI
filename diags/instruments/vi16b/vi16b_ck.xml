@@ -1,0 +1,233 @@
+<?xml version="1.0"?>
+<TaskDescription>
+	<Group Name="VI16B_ck">
+		<ExtName>VI16B Checker</ExtName>
+		<Description/>
+		<Parent>Root</Parent>
+		<Order>170</Order>
+		<STDF>vi16b_ck</STDF>
+		<HWType>VI16B</HWType>
+		<Attribute>Check</Attribute>
+		<Loadboard>Removed</Loadboard>
+	</Group>
+
+	<!-- Tasks of VI16B Checker -->
+
+	<Group Name="VI16B_ck.BoardTests">
+		<ExtName>VI16B instrument Checker</ExtName>
+		<Description>Checker tasks unique to VI16B instruments</Description>
+		<Parent>VI16B_ck</Parent>
+		<Order>2</Order>
+		<Library>libsystem.so</Library>
+		<Class>XSTestscapeTask</Class>
+
+		<!-- Name of the library containing legacy instrument tests -->
+		<Parameter Name="DCV_TEST_LIB">
+			<Type>String</Type>
+			<Value>Vi16BChecker</Value>
+		</Parameter>
+
+		<!-- Names of standard tasks used by dispatcher
+		     and their corresponding library function names -->
+		<Parameter Name="DCV_INIT_FUNCTION">
+			<Type>String</Type>
+			<Value>InitializeChecker</Value>
+		</Parameter>
+		<Parameter Name="DCV_CLEANUP_FUNCTION">
+			<Type>String</Type>
+			<Value>CleanupChecker</Value>
+		</Parameter>
+		<Parameter Name="DCV_CHAR_PARAM_LIST">
+			<Type>String</Type>
+			<Value>Slot,FactoryTestMode</Value>
+		</Parameter>
+
+		<!-- Names of characterization parameters from var file -->
+		<Parameter Name="Slot">
+			<Type>Int</Type>
+			<Value>0</Value>
+		</Parameter>
+		<Parameter Name="FactoryTestMode">
+			<Type>Bool</Type>
+			<Value>False</Value>
+		</Parameter>
+	</Group>
+
+	<Task Name="VI16B_ck.BoardTests.EEProm">
+		<ExtName>EEProm Chk</ExtName>
+		<Description>Gives basic board information via the EEPROM if it's available. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>1</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>EEProm</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.Thermometer">
+		<ExtName>Thermometer Chk</ExtName>
+		<Description>Check the on board temperature sensor.  Make sure board temperature is within specified range. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>2</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>Thermometer</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.FPGA">
+		<ExtName>FPGA Chk</ExtName>
+		<Description>Check the FPGA revision. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>3</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>FPGA</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.DiagnosticRegisters">
+		<ExtName>Diagnostic Registers Chk</ExtName>
+		<Description>Check FPGA readback registers (Factory Test Mode only).
+Check FIFO memory and control.
+Perform a 4 k-byte readback test of the FIFO.</Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>4</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DiagnosticRegisters</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.TenVoltReference">
+		<ExtName>Ten Volt Reference Chk</ExtName>
+		<Description>On the VI16, this tests the ten volt reference to ground, as well as a ground-to-ground connection.  It also runs an additional test on the measure ADC over 4K samples.
+On the VI16B, it does the following:
+Check all on board voltage references, power supplies and +60V power supply control.
+Check ADC noise level.
+Check the ADC data bus and +60V power supply ripple voltage (Factory Test Mode only).
+Uses the MUX control register and the TMUX_DIAG and VI_CONTROL_STATUS registers. GND to GND, GND to BUF_GS, +10V Ref, +2.5V Ref, +1.2V, +2.5V, +3.3V, +5.0V, +12.0V, +15.0V, -15.0V, +20.0V, -20.0V, +10V Ref, +10V Ref FDAC, -10V Ref FDAC, +60.0V ON, CONNECT OFF, +60.0V ON, CONNECT ON, check dc-dc ripple voltage (peak to peak), +60.0V SHUT OFF </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>5</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>TenVoltReference</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.ForceVMeasureV">
+		<ExtName>Force V Measure V Chk</ExtName>
+		<Description>Check all force voltage and measure voltage ranges for all 16 channels.
+Check force DAC bit weights for all 16 channels (Factory Test Mode only).
+Check noise for all 16 channels (Factory Test Mode only).
+The voltages forced are typically, for each channel, 0 V and + 16 V on the VI16 (along with + 14.4 V in Factory Test Mode), and -4 V, 0 V, +/-1.8V, +/-3.6V, +/-7.2V, 14.4V and 44.0V on the VI16B. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>6</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>ForceVMeasureV</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.ADCSampling">
+		<ExtName>ADC Sampling Chk</ExtName>
+		<Description>Check operation of the measure ADC at it's fastest clock setting.    It sets the voltage to the negative end of the ADC's operating range, then to the positive end, then looks at 1000 samples to make sure it follows the expected pattern of increasing voltage each sample. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>7</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>ADCSampling</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.ForceIClampV">
+		<ExtName>Force I Clamp V Chk</ExtName>
+		<Description>Check operation of the positive and negative voltage clamps for all 16 channels.
+Check positive and negative clamp DAC bit weights for all 16 channels (Factory Test Mode only).
++/-100uA ranges.
+Typically tests 5 and 100 percent of the range, plus 55 percent on VI16B. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>8</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>ForceIClampV</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.ForceVMeasureZeroI">
+		<ExtName>Force V Measure Zero I Chk</ExtName>
+		<Description>Check force voltage/measure current operation (no load) on all current ranges for all 16 channels.  Check positive and negative clamp DAC bit weights for all 16 channels (Factory Test Mode only).
++16V/-4V  and 5mA, 500uA, 50uA, 5uA, 100mA tested for each channel. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>9</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>ForceVMeasureZeroI</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.ChannelToChannel">
+		<ExtName>Channel To Channel Chk</ExtName>
+		<Description>Check force voltage/measure current operation (under load) with alternate channels for all 16 channels.  Force/measure for: +/-4.5uA, +/-45uA, +/-450uA, +/-90mA for each channel.  
+Check operation of the positive and negative current clamps for all 16 channels.  Force +/-1V, 5mA range. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>10</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>ChannelToChannel</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.SyncBus">
+		<ExtName>Sync Bus Chk</ExtName>
+		<Description>Check all 8 bus lines in Receive Modes 2 (asynchronous trigger) and 3 (synchronous trigger). </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>11</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>SyncBus</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.Alarms">
+		<ExtName>Alarms Chk</ExtName>
+		<Description>Check for the absence of Clamp alarms for unloaded conditions for all 16 channels.
+Check operation of the positive and negative voltage clamp alarms and operation of the Force Cal relays for all 16 channels.
+Check operation of the positive and negative current clamp alarms and operation of the Force Cal relays for all 16 channels.  (Factory Test Mode only on VI16.)
+Check alarm bits register feedback (Factory Test Mode only). </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>12</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>Alarms</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.DifferentialMeasure">
+		<ExtName>Differential Measure Chk</ExtName>
+		<Description>Check Differential Measure Voltage operation for all critical combinations of channel pairs for all 16 channels.  On the VI16, it forces 16 volts on one channel and 14 volts on the other, then -16 volts and -14 volts.  On the VI16B, it forces +44 volts and +38 volts, then -4 volts and +2 volts for each channel pair. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>13</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DifferentialMeasure</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.AnalogRelayCheck">
+		<ExtName>Analog Relay Chk</ExtName>
+		<Description>Check operation of the four analog bus relays.
+Check operation of the ForceH_CAL and ForceL_CAL relays, first by closing both, then opening ForceH only and then opening ForceL only.
+
+Note that on the VI16, this test is run in Factory Test Mode only. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>14</Order>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>AnalogRelayCheck</Value>
+		</Parameter>
+	</Task>
+	<Task Name="VI16B_ck.BoardTests.DutIOCheck">
+		<ExtName>DUT IO Chk</ExtName> 
+		<Description>Check switch operation of both force and sense lines to the testhead for all 16 channels.
+Check switch operation of both local and remote ground sensing for all 16 channels.
+Check for separate switch operation for the force and sense lines for all 16 channels.
+
+This test requires an interconnect loadboard and is disabled by default.  It is supported in the interconnect checker program, through which it is customarily run. </Description>
+		<Parent>VI16B_ck.BoardTests</Parent>
+		<Order>15</Order>
+        <Loadboard>UILBII,UILB,CENTAUR type 2 Probe Adapter,CENTAUR type 1 Probe Adapter</Loadboard>
+		<Attribute>Connect_ck</Attribute>
+		<Parameter Name="DCV_TEST_FUNCTION">
+			<Type>String</Type>
+			<Value>DutIOCheck</Value>
+		</Parameter>
+	</Task>
+</TaskDescription>

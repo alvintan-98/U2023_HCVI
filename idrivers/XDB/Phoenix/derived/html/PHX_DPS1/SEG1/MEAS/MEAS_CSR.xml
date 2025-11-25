@@ -1,0 +1,280 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="MEAS_CSR">
+    <segment>
+      SEG1
+    </segment>
+    <page>
+      MEAS
+    </page>
+    <address>
+      0x200
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      Control and status register for measurement        
+          This is the control and status register for measurement operations.  Each measurement is a set of samples (raw or accumulated) of a number of
+          consecutive raw ADC readings for each channel.
+          In raw measurement mode, each reading is a sample and is stored in the measurement memory.  In accumulate mode, the number of ADC readings
+          used to generate each sample is specified in the AVG_SIZE register.  In both cases, the number of entries stored in measurement memory is
+          specified in the SAMP_SIZE register.
+          Measurement status is indicated by reading the BUSY and ARM bits in this register:
+          BUSY     ARM
+          0        0                Idle
+          0        1          The measurement engine is waiting for a trigger/re-trigger
+          1        0          The measurement engine is capturing data from the ADC
+          1        1          Invalid state
+    </register_description>
+    <bit_field name="MEAS_ERR" column="1">
+      <bit_mask>
+        0x00020000
+      </bit_mask>
+      <bitrange>
+        17:17
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        A '1' indicates that a write to SAMP_INT, SAMP_SIZE, AVG_SIZE or the MEAS_TRIG_MODE in this
+            register, occurred while a measurement was in progress.
+            This bit is cleared by writing '1' to it.
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_SW_SM" column="1">
+      <bit_mask>
+        0x0001C000
+      </bit_mask>
+      <bitrange>
+        16:14
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        H/W debug only.  Internal measure switch state machine status.
+            0: IDLE, 1: CSLOW, 2: SHFTDAT, 3: WTCSHIGH, 4: SETTLE
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_ADC_SM" column="1">
+      <bit_mask>
+        0x00003C00
+      </bit_mask>
+      <bitrange>
+        13:10
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        H/W debug only.  Internal measure adc state machine status.
+            0: IDLE, 1: ARMED, 2: CONVERT, 3: WAITACQ, 4: READ, 5: ACCUM, 6: STORE, 7: WAITADCRDY, 8:
+            WAITSAMPINT, 9: ADC_ERROR
+      </field_description>
+    </bit_field>
+    <bit_field name="OF" column="1">
+      <bit_mask>
+        0x00000200
+      </bit_mask>
+      <bitrange>
+        9:9
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        After ADC_WPTR reached its terminal value (4095), sample data was received, causing a memory
+            overflow.  This bit is cleared by writing '1' to it.
+      </field_description>
+    </bit_field>
+    <bit_field name="TRIG_ERR" column="1">
+      <bit_mask>
+        0x00000100
+      </bit_mask>
+      <bitrange>
+        8:8
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit is set when a trigger is received while the measurement engine is busy
+            In these cases, the trigger is ignored, and this bit is set to '1'.
+            This bit is cleared by writing a '1' to it.
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_TRIG_MODE_WE" column="1">
+      <bit_mask>
+        0x00000080
+      </bit_mask>
+      <bitrange>
+        7:7
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="MEAS_TRIG_MODE" column="1">
+      <bit_mask>
+        0x00000040
+      </bit_mask>
+      <bitrange>
+        6:6
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        This bit specifies the measurement trigger mode.
+            '0': Start Trigger Mode - a single trigger is required to start the measurement
+            '1': Step Trigger Mode - each sample requires a trigger to start
+      </field_description>
+    </bit_field>
+    <bit_field name="ABORT" column="1">
+      <bit_mask>
+        0x00000020
+      </bit_mask>
+      <bitrange>
+        5:5
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        If a measurement is in progress, terminates the current measurement sequence, clearing the ARM
+            and BUSY bits.
+            This is a self-clearing bit, it but may take up to 16 serial clocks (16*80 ns=1280 ns) for the abort
+            bit to clear.
+      </field_description>
+    </bit_field>
+    <bit_field name="HWTRIG_EN_WE" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="HWTRIG_EN" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        When this bit is set to '1', it allows incoming hardware triggers to start a measurement.
+            Eight individual incoming hardware triggers can be configured to generate a measurement arm and a
+            measurement start.  The selection of the hardware trigger number (0-7) for both arm and start is done
+            in the TRG_SRC_SEL register.
+      </field_description>
+    </bit_field>
+    <bit_field name="SWTRIG" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Writing a '1' to this bit generates a CPU/software trigger to the measurement engine.
+            CPU/software-initiated triggers are logically or'ed with hardware triggers.  This is a self-clearing
+            bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="ARM" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Written by software to '1' to indicate the FPGA should start monitoring for an incoming trigger.
+            Once armed, this bit reflects the internal state of the measurement engine (i.e. it is cleared when a
+            trigger is received, and goes back to 1 after busy is done, when in step trigger mode).  Software can
+            clear this bit to '0' by writing the ABORT bit.
+            Writing the arm bit to '1' results in:
+            - all channel accumulators reset to 0
+            - SAMP_CNT reset to 0
+            - measurement engine waiting on incoming trigger
+            This bit can be written at the same time as other register bits in this register, and they will be
+            applied prior to enabling arm.  This bit is mirrored in the STATUS register.
+      </field_description>
+    </bit_field>
+    <bit_field name="BUSY" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Indicates that the measurement engine has been triggered and ADC capture is in progress.  This
+            bit is mirrored in the STATUS register.
+            To terminate the current measure sequence, write the ABORT bit.
+      </field_description>
+    </bit_field>
+  </register>

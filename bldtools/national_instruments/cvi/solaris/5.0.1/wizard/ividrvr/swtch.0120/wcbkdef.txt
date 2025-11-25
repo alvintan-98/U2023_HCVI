@@ -1,0 +1,527 @@
+/*- @REPLACE[MacroPrefix]_ATTR_IS_DEBOUNCED -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrIsDebounced_ReadCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViBoolean *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViReal64    currentTime, settlingMoment;
+    
+    checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, 
+                                        @REPLACE[MacroPrefix]_ATTR_SETTLING_MOMENT,
+                                        0, &settlingMoment));
+    currentTime = Timer ();
+    *value = (currentTime >= settlingMoment);
+      
+Error:
+    return error;
+}
+
+
+/*- @REPLACE[MacroPrefix]_ATTR_NUM_OF_ROWS -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrNumOfRows_ReadCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+       Change the @REPLACE[MacroPrefix]_NUMBER_OF_ROWS constant to reflect
+       the number of rows in the instrument's switch matrix.
+    ViInt32     wireMode = 1;
+    
+    #define @REPLACE[MacroPrefix]_NUMBER_OF_ROWS    16
+    
+       If the instrument supports the @REPLACE[MacroPrefix]_ATTR_WIRE_MODE attribute,
+       get the wire mode value and divide the number of columns with it. If the 
+       instrument does not support different wire modes, edit the 
+       @REPLACE[MacroPrefix]_ATTR_NUM_OF_ROWS attribute, remove its callbacks, 
+       and define its default value to be @REPLACE[MacroPrefix]_NUMBER_OF_ROWS.
+       
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WIRE_MODE, 
+                                       0, &wireMode));
+    *value = @REPLACE[MacroPrefix]_NUMBER_OF_ROWS / wireMode;
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_NUM_OF_COLUMNS -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrNumOfColumns_ReadCallback (ViSession vi,
+                                                                ViSession io,
+                                                                ViConstString channelName,
+                                                                ViAttr attributeId,
+                                                                ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+       Change the @REPLACE[MacroPrefix]_NUMBER_OF_COLUMNS constant to reflect
+       the number of rows in the instrument's switch matrix.
+    ViInt32     wireMode = 1;
+    
+    #define @REPLACE[MacroPrefix]_NUMBER_OF_COLUMNS    16
+    
+       If the instrument supports the @REPLACE[MacroPrefix]_ATTR_WIRE_MODE attribute,
+       get the wire mode value and divide the number of columns with it. If the 
+       instrument does not support different wire modes, edit the 
+       @REPLACE[MacroPrefix]_ATTR_NUM_OF_COLUMNS attribute, remove its callbacks, 
+       and define its default value to be the @REPLACE[MacroPrefix]_NUMBER_OF_COLUMNS.
+       
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_WIRE_MODE, 
+                                       0, &wireMode));
+    *value = @REPLACE[MacroPrefix]_NUMBER_OF_COLUMNS / wireMode;
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_INPUT -*/
+static IviRangeTableEntry attrTriggerInputRangeTableEntries[] =
+    { 
+        {@REPLACE[MacroPrefix]_VAL_IMMEDIATE,       0,     0,   "IMM",         0},
+        {@REPLACE[MacroPrefix]_VAL_GPIB_GET,        0,     0,   "GPIB",        0},
+        {@REPLACE[MacroPrefix]_VAL_SW_TRIG_FUNC,    0,     0,   "TRG",         0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL,        0,     0,   "EXT",         0},
+        {@REPLACE[MacroPrefix]_VAL_TTL0,            0,     0,   "TTL0",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL1,            0,     0,   "TTL1",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL2,            0,     0,   "TTL2",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL3,            0,     0,   "TTL3",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL4,            0,     0,   "TTL4",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL5,            0,     0,   "TTL5",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL6,            0,     0,   "TTL6",        0},
+        {@REPLACE[MacroPrefix]_VAL_TTL7,            0,     0,   "TTL7",        0},
+        {@REPLACE[MacroPrefix]_VAL_ECL0,            0,     0,   "ECL0",        0},
+        {@REPLACE[MacroPrefix]_VAL_ECL1,            0,     0,   "ECL1",        0},
+        {@REPLACE[MacroPrefix]_VAL_PXI_STAR,        0,     0,   "PXI",         0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };   
+static IviRangeTable  attrTriggerInputRangeTable =       
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrTriggerInputRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerInput_WriteCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViInt32 value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING, 
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+    
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger input.  The 
+        following example shows how to use a range table to generate the 
+        correct command string. 
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTriggerInputRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                              &cmd, VI_NULL));
+
+    viCheckErr( viPrintf (io, ":TRIG:IN %s;", cmd));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerInput_ReadCallback (ViSession vi,
+                                                                ViSession io,
+                                                                ViConstString channelName,
+                                                                ViAttr attributeId,
+                                                                ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger input.  The 
+        following example shows how to use the range table to look up the 
+        correct value.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viPrintf (io, ":TRIG:IN?"));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerInputRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_SCAN_ADVANCED_OUTPUT -*/
+static IviRangeTableEntry attrScanAdvancedOutputRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_GPIB_SRQ,        0,     0,   "GPIB",      0},
+        {@REPLACE[MacroPrefix]_VAL_NONE,            0,     0,   "NONE",      0},
+        {@REPLACE[MacroPrefix]_VAL_EXTERNAL,        0,     0,   "EXT",       0},
+        {@REPLACE[MacroPrefix]_VAL_TTL0,            0,     0,   "TTL0",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL1,            0,     0,   "TTL1",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL2,            0,     0,   "TTL2",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL3,            0,     0,   "TTL3",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL4,            0,     0,   "TTL4",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL5,            0,     0,   "TTL5",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL6,            0,     0,   "TTL6",      0},
+        {@REPLACE[MacroPrefix]_VAL_TTL7,            0,     0,   "TTL7",      0},
+        {@REPLACE[MacroPrefix]_VAL_ECL0,            0,     0,   "ECL0",      0},
+        {@REPLACE[MacroPrefix]_VAL_ECL1,            0,     0,   "ECL1",      0},
+        {@REPLACE[MacroPrefix]_VAL_PXI_STAR,        0,     0,   "PXI",       0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable  attrScanAdvancedOutputRangeTable =       
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrScanAdvancedOutputRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanAdvancedOutput_WriteCallback (ViSession vi,
+                                                                       ViSession io,
+                                                                       ViConstString channelName,
+                                                                       ViAttr attributeId,
+                                                                       ViInt32 value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING, 
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+    
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the scan advanced output.  The 
+        following example shows how to use a range table to generate the 
+        correct command string. 
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrScanAdvancedOutputRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                              &cmd, VI_NULL));
+
+    viCheckErr( viPrintf (io, ":TRIG:OUT %s;", cmd));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanAdvancedOutput_ReadCallback (ViSession vi,
+                                                                      ViSession io,
+                                                                      ViConstString channelName,
+                                                                      ViAttr attributeId,
+                                                                      ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the scan advanced output.  The 
+        following example shows how to use the range table to look up the 
+        correct value.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viPrintf (io, ":TRIG:OUT?"));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrScanAdvancedOutputRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, 
+                                               VI_NULL));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_IS_SCANNING -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrIsScanning_ReadCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViBoolean *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViChar      rdBuffer[BUFFER_SIZE];
+
+    /*=CHANGE: ==============================================================*  
+       Modify this code to request the status from the instrument here:
+    
+    viCheckErr( viPrintf (io, ":SCANNING?"));          
+    viCheckErr( viScanf (io, "%s",  rdBuffer));
+        
+       // determine the status based on the rdBuffer:
+       
+    if (strncmp (rdBuffer, "YES", 2) != 0)
+        status = VI_TRUE;
+    else
+        status = VI_FALSE;
+
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+
+/*- @REPLACE[MacroPrefix]_ATTR_CONTINUOUS_SCAN -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrContinuousScan_ReadCallback (ViSession vi,
+                                                                 ViSession io,
+                                                                 ViConstString channelName,
+                                                                 ViAttr attributeId,
+                                                                 ViBoolean *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViInt32     readVal;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the continuous scan status.
+     
+    viCheckErr( viBufWrite (io, ":CONT?", 5, VI_NULL));
+    viCheckErr( viScanf (io, "%le", &readVal));
+    *value = (readVal == 1);
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrContinuousScan_WriteCallback (ViSession vi,
+                                                                   ViSession io,
+                                                                   ViConstString channelName,
+                                                                   ViAttr attributeId,
+                                                                   ViBoolean value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the continuous scan state.
+     
+    viCheckErr( viPrintf (io, ":CONT %d;", value ? 1 : 0));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_SCAN_DELAY -*/
+static IviRangeTableEntry attrScanDelayRangeTableEntries[] =
+    {
+        {0,             1,              0,      "",         0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable  attrScanDelayRangeTable =
+    {
+        IVI_VAL_RANGED,
+        VI_TRUE,
+        VI_TRUE,
+        VI_NULL,
+        attrScanDelayRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanDelay_WriteCallback (ViSession vi,
+                                                                ViSession io,
+                                                                ViConstString channelName,
+                                                                ViAttr attributeId,
+                                                                ViReal64 value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING, 
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+    
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the switch delay.
+     
+    viCheckErr( viPrintf (io, ":DEL %le;", value));
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanDelay_ReadCallback (ViSession vi,
+                                                               ViSession io,
+                                                               ViConstString channelName,
+                                                               ViAttr attributeId,
+                                                               ViReal64 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the switch delay.
+     
+    viCheckErr( viBufWrite (io, ":DEL?", 5, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_WIRE_MODE -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWireMode_WriteCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViInt32 value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWireMode_ReadCallback (ViSession vi,
+                                                            ViSession io,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_SCAN_LIST -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanList_WriteCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViConstString value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   scanning;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, VI_NULL,
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SCANNING, 
+                                         0, &scanning));
+    if (scanning)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_SCAN_IN_PROGRESS);
+    
+    /*=CHANGE:===============================================================*
+        Insert the code for converting the scan list into the instrument
+        specific notation. Do the instrument I/O here to configure the
+        scanner.
+     *============================================================END=CHANGE=*/   
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_SCAN_MODE -*/
+static IviRangeTableEntry attrScanModeRangeTableEntries[] =
+    {
+        {@REPLACE[MacroPrefix]_VAL_NONE,                0,     0,   "NONE",        0},
+        {@REPLACE[MacroPrefix]_VAL_BREAK_BEFORE_MAKE,   0,     0,   "BBM",         0},
+        {@REPLACE[MacroPrefix]_VAL_BREAK_AFTER_MAKE,    0,     0,   "MBB",         0},
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+static IviRangeTable  attrScanModeRangeTable =       
+    {
+        IVI_VAL_DISCRETE,
+        VI_FALSE,
+        VI_FALSE,
+        VI_NULL,
+        attrScanModeRangeTableEntries,
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanMode_WriteCallback (ViSession vi,
+                                                             ViSession io,
+                                                             ViConstString channelName,
+                                                             ViAttr attributeId,
+                                                             ViInt32 value)
+{
+    ViStatus    error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the scanning mode.  The following 
+        example shows how to use a range table to generate the correct command 
+        string. Modify the range table to make sure it contains correct command
+        strings for different scanning modes.
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrScanModeRangeTable, 
+                                            VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                            &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":SCAN:MODE %s;", cmd));
+     *============================================================END=CHANGE=*/   
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrScanMode_ReadCallback (ViSession vi,
+                                                            ViSession io,
+                                                            ViConstString channelName,
+                                                            ViAttr attributeId,
+                                                            ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the scanning mode.  The following 
+        example shows how to use the range table to look up the correct 
+        value.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":SCAN:MODE?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrScanModeRangeTable, 
+                                             value, VI_NULL, VI_NULL, VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/   
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ORIGINAL_SOURCE_CHANNEL_INDEX -*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrOriginalSourceChannelIndex_ReadCallback (ViSession vi,
+                                                                                      ViSession io,
+                                                                                      ViConstString channelName,
+                                                                                      ViAttr attributeId,
+                                                                                      ViInt32 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViBoolean   source;
+    ViInt32     index = @REPLACE[MacroPrefix]_VAL_NONE;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, channelName, 
+                                         @REPLACE[MacroPrefix]_ATTR_IS_SOURCE_CHANNEL, 
+                                         0, &source));
+    if (source)
+        checkErr( Ivi_GetChannelIndex (vi, channelName, &index));
+
+Error:
+   *value = index;
+    return error;
+}
+

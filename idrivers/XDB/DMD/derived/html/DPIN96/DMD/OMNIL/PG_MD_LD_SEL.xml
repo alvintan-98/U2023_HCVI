@@ -1,0 +1,159 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="PG_MD_LD_SEL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      OMNIL
+    </page>
+    <address>
+      0x183B8
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      PG_MD_LD_SEL[31:0]                                                           
+          This register stores combined load commands for fail register and dead dut register.
+          During operation, it passes one of the 4 sets at a time if "load multi-DUT" command
+          LDMD is issued (see PG_URAM12 for definition). Each set controls both
+          dead_dut_load_sel and dut_fail_load_sel at the same time.
+          There are four 8-bit sets in the register. Each set of those 8-bit fields is made
+          of two 4-bit sections, the lower 4-bit represents a load operation for dut_fail_reg
+          and the upper 4-bit represents a load operation for dead_dut_reg.  Under the
+          condition of load command LDMD, one of the 4 sets will be selected by UR_MD_SET_SEL
+          (see PG_URAM13 for more information), therefore two combined load operations for the
+          two registers will take place on the same cycle.
+          The customers can select whatever the load combinations are for each of the four
+          sets to perform on each cycle. However on the fly, they are limited to choose among
+          these pre-defined 4 sets they chose for the current burst.
+          The register can be modified by:
+          Databus write when the patgen is not running.
+          Whereas, databus read can take place at any time.
+          assign db_wr_mdut_load_sets_sel_reg =
+          db_wr_en &amp;amp; (db_addr[20:0] == 'DB_DECODE_multidut_load_sets_sel_reg)
+          assign db_rd_mdut_load_sets_sel_reg =
+          db_rd_en &amp;amp; (db_addr[20:0] == 'DB_DECODE_multidut_load_sets_sel_reg)
+          As an arbitrary example:
+          SET     DECODE         8-BIT FIELD        DESCRIPTION
+          #    UR_MD_SET_SEL  Upper-4b Lower-4b
+          set0     0 0            0000 0001      (LDDR_STAY LFR_LV)
+          set1     0 1            0001 0000      (LDDR_LV   LFR_STAY)
+          set2     1 0            0100 0011      (LDDR_OR   LFR_AND)
+          set3     1 1            0100 0001      (LDDR_OR   LFR_LV)
+          set0[7:0] = 1st set of the 4.
+          where:
+          the upper 4-bit ([7:4]) field is for loading the dead-dut-reg;
+          the lower 4-bit ([3:0]) field is for loading the dut-fail-reg;
+          4-bit  load-dead_dut_reg  load-dut_fail_reg      Note
+          0000:    LDDR_STAY        LFR_STAY       stay the same
+          0001:    LDDR_LV          LFR_LV         overwrite with new load value
+          0010:    LDDR_LF          LFR_LF         overwrite with live fail
+          0011:    LDDR_AND         LFR_AND        DDR &amp;amp;= live fail,  FR &amp;amp;= live fail
+          0100:    LDDR_OR          LFR_OR         DDR != live fail,  FR != live fail
+          0101:    LDDR_XOR         LFR_XOR        DDR ^= live fail,  FR ^= live fail
+          0110:    LDDR_NOR         LFR_NOR        DDR != ~live fail, FR != ~live fail
+          ....
+          ....
+          (Note:
+          The most frequently used LDDR will be LDDR_OR and
+          the most frequently used LFR  will be LFR_AND. )
+          set1[15:8] = 2nd set of the 4.
+          where:
+          the upper 4-bit ([15:12]) field is for loading the dead-dut-reg;
+          the lower 4-bit ([11:8]) field is for loading the dut-fail-reg;
+          4-bit field definitions are the same as shown for set0.
+          set2[23:16] = 3rd set of the 4.
+          where:
+          the upper 4-bit ([23:20]) field is for loading the dead-dut-reg;
+          the lower 4-bit ([19:16]) field is for loading the dut-fail-reg;
+          4-bit field definitions are the same as shown for set0.
+          set3[31:24] = 4th set of the 4.
+          where:
+          the upper 4-bit ([31:28]) field is for loading the dead-dut-reg;
+          the lower 4-bit ([27:24]) field is for loading the dut-fail-reg;
+          4-bit field definitions are the same as shown for set0.
+    </register_description>
+    <bit_field name="PG_MD_SET0" column="1">
+      <bit_mask>
+        0x000000FF
+      </bit_mask>
+      <bitrange>
+        7:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        {upper 4-bit  lower 4-bit}
+            Value dead_dut_reg  dut_fail_reg
+            0000: LDDR_STAY     LFR_STAY
+            0001: LDDR_LV       LFR_LV
+            0010: LDDR_LF       LFR_LF
+            0011: LDDR_AND      LFR_AND
+            0100: LDDR_OR       LFR_OR
+            0101: LDDR_XOR      LFR_XOR
+            0110: LDDR_NOR      LFR_NOR
+            ....
+            ....
+            (Note: upper and lower 4-bit can
+            be combined in any order to form
+            the 8-bit "set" field.)
+      </field_description>
+    </bit_field>
+    <bit_field name="PG_MD_SET1" column="1">
+      <bit_mask>
+        0x0000FF00
+      </bit_mask>
+      <bitrange>
+        15:8
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Same as in for set0.
+      </field_description>
+    </bit_field>
+    <bit_field name="PG_MD_SET2" column="1">
+      <bit_mask>
+        0x00FF0000
+      </bit_mask>
+      <bitrange>
+        23:16
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Same as in for set0.
+      </field_description>
+    </bit_field>
+    <bit_field name="PG_MD_SET3" column="1">
+      <bit_mask>
+        0xFF000000
+      </bit_mask>
+      <bitrange>
+        31:24
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        Same as in for set0.
+      </field_description>
+    </bit_field>
+  </register>

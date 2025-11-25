@@ -1,0 +1,25 @@
+# This builds the VPtr and ID tables for TMS Function Packets:
+# The *.symmap files cary the definition of placememnt so that if we recompile
+# sections of the code, and we rebuild the table, there is no chance for the
+# table to change its order.  Therefore, they must be kept with the auto-
+# generated files.  For each class of TMS, BuildFPacketTable generates a
+# seperate set of files, do if you add a new class, you must also add all 3
+# files to FUNCTION_PACKET_FILES as DPRO.
+
+include /vobs/lc-comp/cosmos/environment/make/base.mk
+
+GEN_FILES := DPRO_PacketTypes.hxx DPRO.symmap DPRO_VPtrKludge.hxx Global.symmap TMS_PacketTypes.hxx TMSPacketTypes.hxx TMS.symmap TMS_VPtrKludge.hxx TMSVPtrKludge.hxx
+
+COPY_SOURCES := $(sort $(GEN_FILES) $(wildcard *.hxx))
+COPY_DEST    := $(ARCH_DEST)/include/tms
+
+include /vobs/lc-comp/cosmos/environment/make/copy.mk
+
+# Local rules.
+
+$(GEN_FILES): TMS_FunctionPackets.hxx DPRO_FunctionPackets.hxx
+	/vobs/src/tms/util/build_table/BuildFPacketTable $^
+
+clean::
+	$(RM) -rf $(GEN_FILES)
+

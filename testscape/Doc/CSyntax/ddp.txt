@@ -1,0 +1,922 @@
+_______________________________________________________________________________________________________________________________		
+
+1. General 	
+_______________________________________________________________________________________________________________________________		
+	
+DDP Syntax	
+	
+ddp->Init ()	
+ddp->Reset (DDP_BOARD_TYPE board )	
+	
+Cadence Syntax	
+	
+initialize ddp [ | hardware | ]	
+                 |    seq   |	
+                 | pincards |
+                 |    tmu   |
+_______________________________________________________________________________________________________________________________		
+		
+DDP Syntax		
+		
+ddp->MapDUTPin (short pin, short slotNumber, short pinNumber)
+		
+Cadence Syntax		
+		
+set ddp channel <word> to slot <word> pin <word>		
+_______________________________________________________________________________________________________________________________		
+		
+2. Clocks Programming
+_______________________________________________________________________________________________________________________________		
+
+DDP Syntax
+
+ddp->MasterClock(DDMasterClockSrc src, double frequency)
+
+Cadence Syntax
+
+set ddp master clock | freq[uency] to <double> [ from source | internal         | ] |
+                     |                                       | external         |   |
+                     |                                       | master sequencer |   |
+                     | off                                                          |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->C0Clock(char *TsetName, int divisor)
+ddp->T0Clock(char *TsetName, int divisor)
+
+Cadence Syntax
+
+set ddp clock divider t0 to <int>, c0 to <int> for timing set <"tset name string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->A0Clock(int divisor)
+ddp->A1Clock(int divisor)
+
+Cadence Syntax
+
+set ddp syncbus clock | A0 | divider to <integer>
+                      | A1 |
+_______________________________________________________________________________________________________________________________		
+
+DDP Syntax
+
+void ddp-> SyncAllClocks(void)
+
+Cadence Syntax
+
+initialize ddp clock sync[hronization]
+_______________________________________________________________________________________________________________________________		
+				
+3. Timing Set Programming				
+_______________________________________________________________________________________________________________________________		
+				
+DDP Syntax				
+				
+ddp-> Delays(char * channelMap, char * TsetName, DDTimingEdge EdgeType, double StartTime, double EndTime)
+				
+Cadence Syntax				
+				
+set ddp	| chan <wsl>            | to | drive   | with start edge <float> end edge <float> for timing set <"tset name string">
+	| pin <pinexpr>         |    | compare |
+	| <"channelMap string"> |    | hiz     |
+_______________________________________________________________________________________________________________________________				
+				
+DDP Syntax				
+				
+ddp-> ClockSelect(char *channelMap, DDClockSet clock_source)
+				
+Cadence Syntax				
+				
+connect ddp | chan <wsl>            | to | c0 | clock
+            | pin <pinexpr>         |    | t0 |
+            | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________				
+
+DDP Syntax			
+			
+ddp-> Format(char *channelMap, DDFormat format)
+			
+Cadence Syntax			
+			
+set ddp	| chan <wsl>            | format to | nrz    |
+        | pin <pinexpr>         |           | nrzc   |
+        | <"channelMap string"> |           | rz     |
+                                            | rzc    |
+                                            | ro     |
+                                            | roc    |
+                                            | clk    |
+                                            | clkc   |
+                                            | man    |
+                                            | manc   |
+                                            | off    |
+                                            | hi[gh] |
+                                            | lo[w]  |
+_______________________________________________________________________________________________________________________________			
+			
+DDP Syntax			
+			
+ddp->SetRef(char *channelMap, DDRef reference, double value)
+							
+Cadence Syntax							
+							
+set ddp | chan <wsl>            | | dvh  | to <float> ([ | dvh  | to <float> ])
+        | pin <pinexpr>         | | dvl  |               | dvl  |
+        | <"channelMap string"> | | cvh  |               | cvh  |
+                                  | cvl  |               | cvl  |
+                                  | vref |               | vref |
+                                  | isnk |               | isnk |
+                                  | isrc |               | isrc |
+							
+							
+All references can be set on one line (order independent)							
+_______________________________________________________________________________________________________________________________
+
+4. Digital Pin Connections
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> ClearRelays(void)
+
+Cadence Syntax
+
+disconnect ddp all relays
+_______________________________________________________________________________________________________________________________
+				
+DDP Syntax				
+				
+ddp->PinRelayState(char *channelMap, DDPinSate State)
+ddp->OnePinRelayState(char *channelMap, int PinNumber, DDPinSate State)
+				
+Cadence Syntax				
+				
+connect ddp | chan <wsl>            | output [ to | ABUS1 | ] [ index <int> ]
+            | pin <pinexpr>         |             | ABUS3 |
+            | <"channelMap string"> |             | PMU   |
+				
+If "to" is omitted, this will close relays 1 and 2 and open relay 3.
+If "to ABUS1" selected, this will close relays 2, 3 and 5.
+If "to ABUS3" selected, this will close relays 2, 3 and 6.
+If "to PMU" selected, this will close relays 2, 3 and 4.
+
+If "index" is omitted, this will be applied to every channel given.
+_______________________________________________________________________________________________________________________________
+				
+DDP Syntax
+
+ddp->PinRelayState(char *channelMap, DDPinSate State)
+ddp->OnePinRelayState(char *channelMap, int PinNumber, DDPinSate State)
+
+Cadence Syntax
+
+disconnect ddp | chan <wsl>            | output [ from | ABUS1 | ] [ index <int> ]
+               | pin <pinexpr>         |               | ABUS3 |
+               | <"channelMap string"> |               | PMU   |
+
+If "to" is omitted, this will open relays 1, 2 and 3.
+If "to ABUS1" selected, this will open relays 2, 3 and 5.
+If "to ABUS3" selected, this will open relays 2, 3 and 6.
+If "to PMU" selected, this will open relays 2, 3 and 4.
+
+If "index" is omitted, this will be applied to every channel given.
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->PinRelay   ( ... )
+ddp->OnePinRelay( ... )
+
+Cadence Syntax
+
+open ddp | chan <wsl>            | | pmu      | [ index <int> ]
+         | pin <pinexpr>         | | abus1    |
+         | <"channelMap string"> | | abus3    |
+                                   | driver   |
+                                   | dut      |
+                                   | bus      |
+                                   | calbushi |
+                                   | calbuslo |
+
+If "index" is omitted, this will be applied to every channel given.
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->PinRelay   ( ... )
+ddp->OnePinRelay( ... )
+
+Cadence Syntax
+
+close ddp | chan <wsl>            | | pmu      | [ index <int> ]
+          | pin <pinexpr>         | | abus1    |
+          | <"channelMap string"> | | abus3    |
+                                    | driver   |
+                                    | dut      |
+                                    | bus      |
+                                    | calbushi |
+                                    | calbuslo |
+
+If "index" is omitted, this will be applied to every channel given.
+
+_______________________________________________________________________________________________________________________________			
+			
+5. Pin Driver and Load Control
+_______________________________________________________________________________________________________________________________			
+			
+DDP Syntax			
+			
+ddp->SetUserPinControl(char *channelMap, DDPinValue PinValue)
+ddp->SetPatternPinControl(char *channelMap, DDPinValue PinValue)
+
+Cadence Syntax
+
+set ddp | chan <wsl>            | driver to [ static ] | zero     |
+        | pin <pinexpr>         |                      | one      |
+        | <"channelMap string"> |                      | hiz      |
+                                                       | load on  |
+                                                       | load off |
+_______________________________________________________________________________________________________________________________			
+			
+DDP Syntax			
+
+ddp-> ClearUserPinControl(char *channelMap )			
+
+Cadence Syntax			
+
+set ddp | chan <wsl>            | driver to | pattern control |
+        | pin <pinexpr>         |           | config[uration] |
+        | <"channelMap string"> |
+
+Note: "pattern control" and "configuration" tokens are producing the same action and added for readability purpose only				
+_______________________________________________________________________________________________________________________________				
+
+DDP Syntax				
+
+ddp-> GetCompLow(char *channelMap, unsigned short pinState[])
+ddp-> GetCompHigh(char *channelMap, unsigned short pinState[])
+
+Cadence Syntax				
+
+read ddp | chan <wsl>            | comp[arator] | lo[w]  | status into <boolean-array>
+         | pin <pinexpr>         |              | hi[gh] |	
+         | <"channelMap string"> |			
+_______________________________________________________________________________________________________________________________				
+			
+6. Keep-Alive Mode Programming
+_______________________________________________________________________________________________________________________________			
+
+DDP Syntax			
+
+ddp-> KeepAlive(char *channelMap, DDKeepAliveType mode)
+
+Cadence Syntax			
+
+set ddp | chan <wsl>            | keep alive vector to | hiz      |
+        | pin <pinexpr>         |                      | zero     |
+        | <"channelMap string"> |                      | one      |
+                                                       | previous |
+_______________________________________________________________________________________________________________________________			
+
+DDP Syntax
+
+ddp-> KeepAliveTset(char *TsetName)
+
+Cadence Syntax
+
+set ddp keep alive timing set to <"tset name string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> KeepAliveEnable(char *channelMap)
+
+Cadence Syntax
+
+enable ddp | chan <wsl>            | keep alive mode 
+           | pin <pinexpr>         |
+           | <"channelMap string"> |
+		
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> KeepAliveDisable(char *channelMap)
+
+Cadence Syntax
+
+disable ddp | chan <wsl>            | keep alive mode 
+            | pin <pinexpr>         |
+            | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________		
+
+DDP Syntax		
+
+ddp->ForceKeepAlive(void)
+
+Cadence Syntax
+
+start ddp keep alive
+_______________________________________________________________________________________________________________________________		
+
+DDP Syntax		
+
+ddp->ForceIdle(void)
+
+Cadence Syntax
+
+abort ddp keep alive
+_______________________________________________________________________________________________________________________________
+
+7. PMU Support
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->PMUSetMeasureI(char *channelMap, DDPMUIRange Range, double Voltage)
+
+Cadence Syntax		
+		
+set ddp | chan <wsl>            | pmu to fv <float> measure i max <float>
+        | pin <pinexpr>         |
+        | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax		
+
+ddp->PMUSetMeasureV(char *channelMap, DDPMUIRange Range, double Current)
+
+Cadence Syntax		
+
+set ddp | chan <wsl>            | pmu to fi <float> max <float> measure v
+        | pin <pinexpr>         |
+        | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax			
+
+ddp->PMUMeasure(char *channelMap, double results[])
+
+Cadence Syntax			
+
+measure ddp | chan <wsl>            | pmu into <float-array>
+            | pin <pinexpr>         |
+            | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+8. TMU Usage			
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax							
+
+ddp->TMUArmChannel(char *armChannel, DDTMUSlope slope, DDTMUComp comparator)
+
+Cadence Syntax							
+
+connect dtmu gate to | pattern                                                                        |
+                     | s[oft]w[are] arm                                                               |
+                     | ddp | chan <wsl>            | [ comp[arator] | lo[w]  | | pos[itive] | slope ] |
+                     |     | pin <pinexpr>         |                | hi[gh] | | neg[ative] |         |
+                     |     | <"channelMap string"> |                                                  |
+_______________________________________________________________________________________________________________________________							
+
+DDP Syntax							
+
+ddp->TMURising(DDTMUarmSrc armSrc, char *measChannel, double expectedValue, const bool  calFlag)
+ddp->TMUFalling (DDTMUArmSrc armSrc, char *measChannel, double expectedValue, const bool calFlag)
+
+Cadence Syntax				
+
+set dtmu measure | rise | time on ddp | chan <wsl>            | max time <double>
+                 | fall |             | pin <pinexpr>         |
+                                      | <"channelMap string"> |
+______________________________________________________________________________________________________________________________				
+
+DDP Syntax				
+
+ddp-> TMUFrequency(DDTMUArmSrc armSrc, char *measureChannel, DDTMUSlope slope, double gateTime, double measureTime,
+                   DDTMUComp  comparator, double expectedFreq, Const bool calFlag)
+
+Cadence Syntax						
+
+set dtmu to measure frequency on ddp | chan <wsl>            | [ comp[arator] | lo[w]  | | pos[itive] | slope ] ...
+                                     | pin <pinexpr>         |                | hi[gh] | | neg[ative] |
+                                     | <"channelMap string"> |					
+						
+            ... freq[uency] max <double> time interval <double>
+_______________________________________________________________________________________________________________________________						
+
+DDP Syntax						
+
+ddp-> TMUTPulse(DDTMUArmSrc armSrc, char *measChannel,
+                DDTMUSlope slopeStart, DDTMUSlope slopeStop,
+                DDTMUComp comparatorStart, DDTMUComp DDTMUCompStop,
+                double holdOffTime, double expectTime, const bool calFlag)
+
+Cadence Syntax						
+
+set dtmu to measure | positive | pulse width on ddp | chan <wsl>            | [ comp[arator] | lo[w]  | ], ...
+                    | negative |                    | pin <pinexpr>         |                | hi[gh] |	
+                                                    | <"channelMap string"> |			
+
+            ... time max <double>, holdoff <double>
+_______________________________________________________________________________________________________________________________						
+
+DDP Syntax						
+
+ddp->TMUDelay(DDTMUArmSrc armSrc, char *measChannel1,
+              DDTMUSlope slope1, char *measChannel2, DDTMUSlope slope2,
+              DDTMUComp comparatorStart, DDTMUComp DDTMUCompStop,
+              double holdOffTime, double expectTime, const bool calFlag )
+
+Cadence Syntax						
+
+set dtmu to measure interval from ddp | chan <wsl>            | [ comp[arator] | lo[w]  | | pos[itive] | slope ] ...
+                                      | pin <pinexpr>         |                | hi[gh] | | neg[ative] |
+                                      | <"channelMap string"> |					
+						
+    ... to ddp | chan <wsl>            | [ comp[arator] | lo[w]  | | pos[itive] | slope ] time max <double>, holdoff <double>
+               | pin <pinexpr>         |                | hi[gh] | | neg[ative] |
+               | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________						
+
+DDP Syntax						
+
+ddp-> TMUArm()						
+
+Cadence Syntax
+
+start dtmu
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> TMUMeasure(double *result, double timeout, const bool calFlag)
+
+Cadence Syntax
+
+read dtmu into <float> timeout <float>
+_______________________________________________________________________________________________________________________________
+
+9. Running a Pattern
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> PatternLoad(char *PatternName)
+
+Cadence Syntax
+
+load ddp pattern <"full path and pattern file name string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> PatternCurrent(char *PatternName)
+
+Cadence Syntax
+
+set ddp current pattern to <"full path and pattern file name string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> PatternUnLoad(char *PatternName)
+
+Cadence Syntax
+
+unload ddp pattern <"full path and pattern file name string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> BurstEnable(const bool extTriggerEnable)
+ddp-> BurstEnableAt(char *StartName, const bool extTriggerEnable)
+
+Cadence Syntax
+
+start ddp pattern [ at label <"label name string"> ] [ with external trigger ]
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> ForceIdle(void)
+
+Cadence Syntax
+
+abort ddp pattern
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> BurstInProgress(unsigned short *status)
+
+Cadence Syntax
+
+read ddp pattern status into <short>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp-> BurstReadCode(void)
+
+Cadence Syntax
+
+read ddp pattern rcode into <int>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->FirstFail(DDFirstFailMode failMode)
+
+Cadence Syntax
+
+set ddp fail mode to | continue      |
+                     | stop          |
+                     | keep alive    | 
+_______________________________________________________________________________________________________________________________
+
+10. History RAM
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->HRAMSetup(DDHRAMStoragemode storagemode, DDHRAMDatamode datamode, DDHRAMStoreType storeType)
+
+Cadence Syntax    
+
+set ddp hist[ory] mem[ory] to capture | first | block store | vectors | [ record | all      | ]
+                                      | last  |             | cycles  |          | failures |
+
+Default when "record" is omitted is "record all"
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->HRAMTriggerVector (char *vectorId, int offset)
+
+Cadence Syntax    
+
+set ddp hist[ory] mem[ory] trigger on vector | <"name-string"> [offset <integer>] |
+                                             | offset <integer>                   |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->HRAMTriggerCycle(int cycles)
+
+Cadence Syntax
+  
+set ddp hist[ory] mem[ory] trigger on cycle <word>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->HRAMNumberFailures(void)
+
+Cadence Syntax
+    
+read ddp vector fail count into <word>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->HRAMCounter(void)
+
+Cadence Syntax    
+
+read ddp hist[ory] mem[ory] count into <word>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->ClearFails(void)
+
+Cadence Syntax
+
+clear ddp fail[ure]s
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->ClearAFR(char *channelMap)
+
+Cadence Syntax
+
+clear ddp | chan <wsl>            | fail flag
+          | pin <pinexpr>         |
+          | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->MaskChannels(char *channelMap)
+
+Cadence Syntax
+
+disable ddp | chan <wsl>            | failures
+            | pin <pinexpr>         |
+            | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->UnMaskChannels(char *channelMap)
+
+Cadence Syntax
+
+enable ddp | chan <wsl>            | failures
+           | pin <pinexpr>         |
+           | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->ReadAFL(void)
+
+Cadence Syntax    
+
+read ddp global fail flag into <boolean>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->ReadAFR(char *channelMap, unsigned short AFRState[])
+
+Cadence Syntax
+
+read ddp | chan <wsl>            | fail flag into <boolean-array>
+         | pin <pinexpr>         |
+         | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SetCPUFlag(DDCPUFLAG flag)
+ddp->SetCPUFlags(void)
+ 
+Cadence Syntax
+
+set ddp cpu flag | c1 [c2] |
+                 | c2      |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->ClearSeqFlags(void)
+ddp->ClearSeqFlags(DD_SEQ_FLAG flag)
+
+Cadence Syntax    
+
+clear ddp seq[uencer] flag | s1 [s2] |
+                           | s2      | 
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->ReadSeqFlags(DD_SEQ_FLAG flag)
+
+Cadence Syntax    
+
+read ddp seq[uencer] flag  | s1 into <bool> [s2 into <bool>] |
+                           | s2 into <bool>                  |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SerialDUTMatch(char *SDMPattern)
+
+Cadence Syntax
+
+set ddp serial match pattern to <"match-string"> 
+
+"match-string" is always 16 characters that can be "1", "0" or "X"
+_______________________________________________________________________________________________________________________________
+
+11. Send Waveform Memory
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SendWaveformMap(int unitNumber, char *waveName, int numSamples, int nBits, DDWaveMode mode, int site)
+
+Cadence Syntax    
+
+define ddp send waveform <"label-string"> on | chan <wsl>            | ...
+                                             | pin <pinexpr>         |
+                                             | <"channelMap string"> |
+
+             ... for <long> vectors | parallel mode                   |
+                                    | | lsb | serial mode <word> bits |
+                                    | | msb |                         |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SendWaveformUnmap(char *waveName)
+
+Cadence Syntax    
+
+clear ddp send waveform <"label-string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SendLoad(char *waveName, unsigned short dataArray[], char *channelMap)
+
+Cadence Syntax  
+
+load ddp send waveform <"label-string"> [offset <long> for <long> vectors] with <word-array> [on <"channelMap string">] 
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SendRead(char *waveName, unsigned short dataArray[], char *channelMap)
+
+Cadence Syntax    
+
+read ddp send waveform <"label-string"> into <word-array> [on <"pinmap-string">]
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->SendEnable(char *waveName, DDSendTrigger trigger, char *channelMap)
+ddp->SendEnableAt(char *waveName, int offset, int size, DDSendTrigger trigger, char *channelMap )
+
+Cadence Syntax
+
+enable ddp send waveform <"label-string"> [offset <long> for <long> vectors] [ switch on | next | point ]
+                                                                                         | last |
+_______________________________________________________________________________________________________________________________
+
+12. Acquire Waveform Memory
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireWaveformMap (int unitNumber, char *waveName, int numSamples, int nBits, DDWaveMode mode, int site)
+
+Cadence Syntax
+
+define ddp acquire waveform <"label-string"> on | chan <wsl>            | ...
+                                                | pin <pinexpr>         |
+                                                | <"channelMap string"> |
+
+             ... for <long> vectors | parallel mode                   |
+                                    | | lsb | serial mode <word> bits |
+                                    | | msb |                         |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireWaveformUnmap(char *waveName)
+
+Cadence Syntax    
+
+clear ddp acquire waveform <"label-string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireEnable(char *waveName, char *channelMap )
+ddp->AcquireEnableAt( char *waveName, int offset, int size, char *channelMap )
+
+Cadence Syntax
+
+enable ddp acquire waveform <"label-string"> [offset <long> for <long> vectors]
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireInProgress(char *waveName, bool *result)
+
+Cadence Syntax
+
+read ddp acquire waveform <"label-string"> run status into <boolean>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireWait(char *waveName, double timeout, *status)
+
+Cadence Syntax
+
+wait for ddp acquire waveform <"label-string"> timeout <float> into <boolean>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireLoad(char *waveName, unsigned short dataArray[], char *channelMap )
+
+Cadence Syntax
+
+load ddp acquire waveform <"label-string"> with <word-array> [on <"channelMap string">] 
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AcquireRead(char *waveName, unsigned short dataArray[], char *channelMap)
+ddp->AcquireReadAt(char *waveName, unsigned short dataArray[], int offset, int size, char channelMap)
+
+Cadence Syntax
+
+read ddp acquire waveform <"label-string"> [offset <long> for <long> vectors] ...
+
+         ... into <word-array> [on <"channelMap string">]
+_______________________________________________________________________________________________________________________________
+
+13. Asynchronous Receive Waveform Memory
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveWaveformMap(int unitNumber, char *waveName, int numSamples, int site)
+
+Cadence Syntax
+
+define ddp async[hronous] receive waveform <"label-string"> on | chan <wsl>            | for <long> vectors
+                                                               | pin <pinexpr>         |
+                                                               | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveWaveformUnmap(char *waveName)
+
+Cadence Syntax    
+
+clear ddp async[hronous] receive waveform <"label-string">
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveStrobe(char *waveName, char *channelMap, DDAsyncStrobe strobe)
+
+Cadence Syntax
+
+set ddp async[hronous] receive waveform <"label-string"> strobe to | chan <wsl>            | [inverted]
+                                                                   | pin <pinexpr>         |
+                                                                   | <"channelMap string"> |
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveEnable(char *waveName, char *channelMap, DDAsyncTrigger trigger)
+
+Cadence Syntax
+
+enable ddp async[hronous] receive waveform <"label-string"> [trigger on | pattern               | ]
+                                                                        | <"channelMap string"> |
+
+If "trigger" is omitted CPU will be used.
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveInProgress(char *waveName, bool *status)
+
+Cadence Syntax
+
+read ddp async[hronous] receive waveform <label-string> run status into <boolean>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncWait(char *waveName, double timeout, bool *status)
+
+Cadence Syntax
+
+wait for ddp async[hronous] receive waveform <"label-string"> timeout <float> into <boolean>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveCount( char *waveName)
+
+Cadence Syntax
+
+read ddp async[hronous] receive waveform <"label-string"> count into <long>
+_______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveRead( char *waveName, unsigned short data[], char *channelMap)
+ddp->AsyncReceiveReadAt(char *waveName, char *channelMap, unsigned short data[], int offset, int size)
+
+Cadence syntax
+
+read ddp async[hronous] receive waveform <"label-string"> [offset <long> for <long> vectors] ...
+
+                        ... into <word-array> [on <"channelMap string">]
+______________________________________________________________________________________________________________________________
+
+DDP Syntax
+
+ddp->AsyncReceiveLoad( char *waveName, unsigned short data[], char *channelMap)
+
+Cadence Syntax
+
+load ddp async[hronous] receive waveform <"label-string"> with <word-array> [on <"channelMap string">] 
+_______________________________________________________________________________________________________________________________

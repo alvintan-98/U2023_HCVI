@@ -1,0 +1,286 @@
+Unison:SyntaxRevision1903.3;
+
+__PinType my_pt {
+    __Type = DSPPin;
+    __Direction = Bidirect;
+}
+
+__PinType vi_ovi {
+    __Type = VIPin;
+}
+
+
+__PinType ResPT {
+    __Type = ResourcePin;
+}
+__PinType digital {
+    __Type = DigitalPin;
+}
+
+__AdapterBoard sqalx {
+    __Pin { __Name = OVI_1; __XCoord = (0,0); __Shape = 0; __PinType = vi_ovi; 
+        __Connection[0] { __Instrument { "OVI" }; __SlotChannel[1] = Slot2.VI_1; __SlotChannel[2] = Slot2.VI_2; }
+    }
+    __Pin { __Name = OVI_2; __XCoord = (0,0); __Shape = 0; __PinType = vi_ovi; 
+        __Connection[0] { __Instrument { "OVI" }; __SlotChannel[1] = Slot2.VI_3; __SlotChannel[2] = Slot2.VI_4; }
+    }
+    __Pin { __Name = awghrP; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __Instrument { "AWGHR" }; __SlotChannel[1] = @Slot0.AWG_1_P; __SlotChannel[2] = @Slot0.AWG_2_P; }
+    }
+    __Pin { __Name = awghrN; __XCoord = (0,0); __Shape = 0; __PinType = my_pt; 
+        __Connection[0] { __Instrument { "AWGHR" }; __SlotChannel[1] = @Slot0.AWG_1_N; __SlotChannel[2] = @Slot0.AWG_2_N; }
+    }
+    __Pin { __Name = dighrP; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __Instrument { "DIGHR" }; __SlotChannel[1] = @Slot0.DIG_1_P; __SlotChannel[2] = @Slot0.DIG_2_P; }
+    }
+    __Pin { __Name = dighrN; __XCoord = (480,0); __Shape = 16; __PinType = my_pt; 
+        __Connection[0] { __Instrument { "DIGHR" }; __SlotChannel[1] = @Slot0.DIG_1_N; __SlotChannel[2] = @Slot0.DIG_2_N; }
+    }
+    __Pin { __Name = trig; __XCoord = (0,0); __Shape = 0; __PinType = ResPT; 
+        __Connection[0] { __Resource = shared; __Instrument { "SYSTRIGOUT" }; __SlotChannel[1] = @SYSTRIGOUT_1; __SlotChannel[2] = @SYSTRIGOUT_1; }
+    }
+    __Pin { __Name = fx_clk_dig; __XCoord = (0,0); __Shape = 0; __PinType = digital; 
+        __Connection[0] { __Instrument { "FX1,FXHV,FX2" }; __SlotChannel[1] = @Slot0.DP_0; __SlotChannel[2] = @Slot0.DP_2; }
+    }
+    __Pin { __Name = fx_trig_dig; __XCoord = (0,0); __Shape = 0; __PinType = digital; 
+        __Connection[0] { __Instrument { "FX1,FXHV,FX2" }; __SlotChannel[1] = @Slot0.DP_1; __SlotChannel[2] = @Slot0.DP_3; }
+    }
+    __MaxSite = 2;
+    __SyncToConfig = __True;
+}
+
+__PinGroup TrigOutPins {
+    __Group = __Expression { __String = "trig"; }
+}
+
+__PinGroup SrcPins {
+    __Group = __Expression { __String = "awghrP"; }
+}
+
+__PinGroup MsrPins {
+    __Group = __Expression { __String = "dighrP"; }
+}
+__PinGroup DigitalPins {
+    __Group = __Expression { __String = "fx_clk_dig+fx_trig_dig"; }
+}
+
+__PatternSetup DefaultPatternSetup {
+    __Namespace = "DefaultNamespace";
+    __PatternList {
+        __DefaultSourcePath = "./";
+        __DefaultBinaryPath = "./";
+        __Row SyncRef_Pattern {
+            __File = "SyncRef_Pattern";
+        }
+    }
+    __PatternBurstList {
+        __PatternBurst Clock0_Trig0 {
+            __Row {
+                __Pattern = SyncRef_Pattern;
+                __Action = __Expression { __String = "Burst:Execute"; __Type = Burst:; }
+                __StartLabel = __Expression { __String = "SyncRef_Pattern.ST_00"; __Type = PATTERN_LABEL; }
+                __EndLabel = __Expression { __String = "SyncRef_Pattern.SP_00"; __Type = PATTERN_LABEL; }
+            }
+        }
+        __PatternBurst Clock0_Trig1 {
+            __Row {
+                __Pattern = SyncRef_Pattern;
+                __Action = __Expression { __String = "Burst:Execute"; __Type = Burst:; }
+                __StartLabel = __Expression { __String = "SyncRef_Pattern.ST_01"; __Type = PATTERN_LABEL; }
+                __EndLabel = __Expression { __String = "SyncRef_Pattern.SP_01"; __Type = PATTERN_LABEL; }
+            }
+        }
+        __PatternBurst Clock1_Trig0 {
+            __Row {
+                __Pattern = SyncRef_Pattern;
+                __Action = __Expression { __String = "Burst:Execute"; __Type = Burst:; }
+                __StartLabel = __Expression { __String = "SyncRef_Pattern.ST_10"; __Type = PATTERN_LABEL; }
+                __EndLabel = __Expression { __String = "SyncRef_Pattern.SP_10"; __Type = PATTERN_LABEL; }
+            }
+        }
+        __PatternBurst Clock1_Trig1 {
+            __Row {
+                __Pattern = SyncRef_Pattern;
+                __Action = __Expression { __String = "Burst:Execute"; __Type = Burst:; }
+                __StartLabel = __Expression { __String = "SyncRef_Pattern.ST_11"; __Type = PATTERN_LABEL; }
+                __EndLabel = __Expression { __String = "SyncRef_Pattern.SP_11"; __Type = PATTERN_LABEL; }
+            }
+        }
+    }
+    __PinConfig {
+        __Row {
+            __Pins = __Expression { __String = "fx_trig_dig"; __Type = PIN; }
+            __Drive = __Expression { __String = "Drv:Pattern"; __Type = Drv:; }
+            __Compare = __Expression { __String = "Cmp:Pattern"; __Type = Cmp:; }
+            __Termination = __Expression { __String = "Term:Off"; __Type = Term:; }
+            __Mux = __Expression { __String = "Mux:None"; __Type = Mux:; }
+            __Differential = __Expression { __String = "Diff:None"; __Type = Diff:; }
+            __Clock = __Expression { __String = "Clk:T0"; __Type = Clk:; }
+            __InstrumentMode = __Expression { __String = "'GX1:PWRMODE:HISPEED'"; __Type = STRING; }
+            __InstrumentMode = __Expression { __String = "'GX1:SLEWRATE:MAX'"; __Type = STRING; }
+            __InstrumentMode = __Expression { __String = "'MP1:EXT_XOR:DISABLED'"; __Type = STRING; }
+        }
+        __Row {
+            __Pins = __Expression { __String = "fx_clk_dig"; __Type = PIN; }
+            __Drive = __Expression { __String = "Drv:Pattern"; __Type = Drv:; }
+            __Compare = __Expression { __String = "Cmp:Pattern"; __Type = Cmp:; }
+            __Termination = __Expression { __String = "Term:Off"; __Type = Term:; }
+            __Mux = __Expression { __String = "Mux:None"; __Type = Mux:; }
+            __Differential = __Expression { __String = "Diff:None"; __Type = Diff:; }
+            __Clock = __Expression { __String = "Clk:T0"; __Type = Clk:; }
+            __InstrumentMode = __Expression { __String = "'GX1:PWRMODE:HISPEED'"; __Type = STRING; }
+            __InstrumentMode = __Expression { __String = "'GX1:SLEWRATE:MAX'"; __Type = STRING; }
+            __InstrumentMode = __Expression { __String = "'MP1:EXT_XOR:DISABLED'"; __Type = STRING; }
+        }
+    }
+    __Clocking {
+        __Row WT {
+            WT;
+        }
+        __SyncRow SyncRef_Trig_Awg {
+            __A0 = __Expression { __String = "30MHz"; __Type = ANY_REAL; }
+        }
+        __SyncRow SyncRef_TrigClk_Dig_Pin {
+            __A0 = __Expression { __String = "30MHz"; __Type = ANY_REAL; }
+        }
+    }
+}
+__WaveformTable WT {
+    __FormatSet LTXC_Formats;
+    __AliasMap LTXC_MSDMap;
+    __T0 = __Expression { __String = "1/320000"; __Type = ANY_REAL; }
+    __Row WTR_fx_clk_dig {
+        __Alias = 0, 1, L, H, X;
+        __Pins = __Expression { __String = "fx_clk_dig"; __Type = PIN; }
+        __IOType = IOBidirect;
+        __Drive RZ {
+            __Expression { __String = "0.0ns"; __Type = s; },
+            __Expression { __String = "20.0ns"; __Type = s; },
+            __Expression { __String = ".T0*0.5+20.0ns"; __Type = s; }
+        }
+        __Compare Edge {
+            __Expression { __String = "0.0ns"; __Type = s; },
+            __Expression { __String = ".T0*0.5"; __Type = s; }
+        }
+    }
+    __Row WTR_fx_trig_dig {
+        __Alias = 0, 1, L, H, X;
+        __Pins = __Expression { __String = "fx_trig_dig"; __Type = PIN; }
+        __IOType = IOBidirect;
+        __Drive NRZ {
+            __Expression { __String = "0.0ns"; __Type = s; },
+            __Expression { __String = "0.0ns"; __Type = s; }
+        }
+        __Compare Edge {
+            __Expression { __String = "0.0ns"; __Type = s; },
+            __Expression { __String = ".T0*0.5"; __Type = s; }
+        }
+    }
+}
+__SyncTable SyncTableAwgDig {
+    __SyncRow SyncRef_Trig_Awg {
+        __SyncType = __Expression { __String = "SyncType:Pattern"; __Type = SyncType:; }
+        __DestinationPins = __Expression { __String = "awghrP+awghrN"; __Type = PIN; }
+    }
+    __SyncRow SyncRef_TrigClk_Dig_Pin {
+        __SyncType = __Expression { __String = "SyncType:Pin"; __Type = SyncType:; }
+        __SourcePin = __Expression { __String = "fx_trig_dig"; __Type = PIN; }
+        __DestinationPins = __Expression { __String = "dighrP+dighrN"; __Type = PIN; }
+    }
+}
+
+__TestProg my_test {
+    __ParamCheck = 1;
+        __AdapterBoard = sqalx;
+        __Flow = Flow1;
+        __BinMap =         __BinMap  {
+            __Bin evResetBin = 0;
+            __Bin evDefaultBin = 0;
+        }
+        __Mode = 0x00000000, 0x00000000, 0x80000000;
+        __CollectTestSummaryInfo = __True;
+        __FunctionalFails = 1;
+        __IOStreamList[0] {
+           __IOStreamType = DataViewIO;
+           __IOStreamCode = 0x00001bff;
+        }
+        __LotTypeSummary = "Lot";
+        __ReportSummary = "Final";
+        __ShowAllExecTime = __False;
+        __SearchPaths {
+          "$CUSTOMER_DIR/unison/ltx/methods";
+          "$CUSTOMER_DIR/unison/ltx/libraries";
+          "$CUSTOMER_DIR/unison/site/methods";
+          "$CUSTOMER_DIR/unison/site/libraries";
+        }
+}
+__Flow Flow1 {
+    OnStart = F1Start;
+    OnReset = evDefaultReset;
+    OnInitFlow = F1Init;
+    __LoopNotify = __False;
+}
+__SubFlow F1Start {
+    __Node FlowNode_8 {
+        __XCoord = (139,64);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __PortSelect = "0";
+    }
+    __StartNode = FlowNode_8;
+}
+__SubFlow F1Init {
+    __Node FlowNode_11 {
+        __XCoord = (91,47);
+        __Port[0] {
+            __PortPosition = 160;
+        }
+        __InputPosition = 0;
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __PortSelect = "0";
+    }
+    __StartNode = FlowNode_11;
+}
+__ExternalRef {
+   __Type = __UnitTestLibrary;
+   __Cache = TestDighrLibHUT.utso;
+   __Path = "./";
+}
+__WaveformCapture Capture {
+  __Start "1";
+  __Stop "10";
+  __Pins "DigitalPins" {
+    __Enable __True;
+    __DriveEnable __True;
+    __DriveSize "10";
+    __ResponseEnable __True;
+    __ResponseSize "10";
+    __ScopeDriveSize "10";
+    __ScopeHi "1.1V";
+    __ScopeLo "-.1V";
+  }
+}
+__Bin evResetBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}
+__SubFlow evDefaultReset {
+    __Node FlowNode_16 {
+        __XCoord = (-1,-1);
+        __TestID = "";
+        __EnableExpression = __Expression { __String = "TRUE"; __Type = BOOLEAN; }
+        __Exec = evResetBin;
+    }
+    __StartNode = FlowNode_16;
+}
+__Bin evDefaultBin {
+    __Result = __False;
+    __CheckOverFlow = __True;
+    __Color = 2;
+}

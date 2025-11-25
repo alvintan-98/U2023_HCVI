@@ -1,0 +1,183 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BI_PWR_CTRL">
+    <segment>
+      DMD
+    </segment>
+    <page>
+      BI
+    </page>
+    <address>
+      0x48
+    </address>
+    <size>
+      32
+    </size>
+    <register_description>
+      BI Power Control                         
+          ---------------------------------------------
+          	OLD BI
+          ---------------------------------------------
+          	dddd dddd dddd dddd dddd dddd dddd dddd
+          	3322 2222 2222 1111 1111 1100 0000 0000
+          [R/W]	1098 7654 3210 9876 5432 1098 7654 3210
+          -----	---------------------------------------  -------------------
+          w	.... .... .... .... w... .... .... ....  write-enable for d[14:0]
+          r/w	.... .... .... .... 1... .... .... ...e  +13  enable (ON12Vn)
+          r/w	.... .... .... .... 1... .... .... ..e.  +9   enable (ON12)
+          r/w	.... .... .... .... 1... .... .... .e..  +7   enable (ON7V)
+          r/w	.... .... .... .... 1... .... .... e...  +3.3 enable (ON_3V3n)
+          r/w	.... .... .... .... 1... .... ...e ....  +2.5 enable (ON2V5n)
+          r/w	.... .... .... .... 1... .... ..e. ....  +2.0 enable (ON2V0)
+          r/w	.... .... .... .... 1... .... .e.. ....  +1.8H enable (not used)
+          r/w	.... .... .... .... 1... .... e... ....  +1.8L enable (not used)
+          r/w	.... .... .... .... 1... ...e .... ....  +1.5  enable (not used)
+          r/w	.... .... .... .... 1... ..e. .... ....  -3 enable  (not used)
+          r/w	.... .... .... .... 1... .e.. .... ....  -12 enable (not used)
+          w	w... .... .... .... .... .... .... ....  write-enable for d[31:16]
+          r/w	1... .... .... ...e .... .... .... ....  +13  control (ON12Vn)
+          r/w	1... .... .... ..e. .... .... .... ....  +9   control (ON12)
+          r/w	1... .... .... .e.. .... .... .... ....  +7   control (ON7V)
+          r/w	1... .... .... e... .... .... .... ....  +3.3 control (ON_3V3n)
+          r/w	1... .... ...e .... .... .... .... ....  +2.5 control (ON2V5n)
+          r/w	1... .... ..e. .... .... .... .... ....  +2.0 control (ON2V0)
+          r/w	1... .... .e.. .... .... .... .... ....  +1.8H control (not used)
+          r/w	1... .... e... .... .... .... .... ....  +1.8L control (not used)
+          r/w	1... ...e .... .... .... .... .... ....  +1.5  control (not used)
+          r/w	1... ..e. .... .... .... .... .... ....  -3 control (not used)
+          r/w	1... .e.. .... .... .... .... .... ....  -12 control (not used)
+          r	.000 .... .... .... .000 .... .... ....  reserved
+          	---------------------------------------  -------------------
+          - Enables must be set to "1" to override the internal logic.
+          - If a given override is on, its corresponding bit controls the supply
+          1 = ON
+          0 = OFF
+          According to the PDF of the DPIN96 Schematic, it appears that
+          both +9v and -12v are controlled together by the ON12V signal.
+          So the "-12" control in the register above is not used.
+          Example:
+          To override control of +13, +9 (and -12)
+          WL 0048 0x8003		// enable for ON12Vn, ON12V
+          WL 0048 0x80000000	// both "off"
+          WL 0048 0x80030000	// both "on"
+          Etc.
+          ---------------------------------------------
+          	DMD BI
+          ---------------------------------------------
+          dddd dddd dddd dddd dddd dddd dddd dddd
+          3322  2222 2222 1111 1111 1100 0000 0000
+          R/W   1098 7654 3210 9876 5432 1098 7654 3210
+          ---   ---------------------------------------   -----------------
+          r/w   .... .... .... .... .... .... .... ...e   +12(-12) enable  (ON12Vn)
+          r/w   .... .... .... .... .... .... .... ..e.   +1.8 enable  (ON18Vn)
+          r/w   .... .... .... .... .... .... .... .e..   +3.3 enable (ON3V3n)
+          r/w   .... .... .... .... .nnn nnnn nnnn ....   Not Used
+          r/w   .... .... .... .... w... .... .... ....   write-enable for d[14:0]
+          r/w   .... .... .... ...c .... .... .... ....   +12 control  (ON12Vn)
+          r/w   .... .... .... ..c. .... .... .... ....   +1.8 control  (ON18Vn)
+          r/w   .... .... .... .c.. .... .... .... ....   +3.3 control (ON_3V3n)
+          r/w   .nnn nnnn nnnn .... .... .... .... ....   Not Used
+          r/w   w... .... .... .... .... .... .... ....   write-enable for d[31:16]
+          	---------------------------------------  -------------------
+          - Enables must be set to "1" to override the internal logic.
+          - If a given override is on, its corresponding bit controls the supply
+          1 = ON
+          0 = OFF
+          Example:
+          To override control of  +12V/-12V
+          WL 0048 0x00008001		// enable overide of +12V/-12V overide
+          WL 0048 0x80000000	   // turn  "off" +12V/-12V
+          WL 0048 0x80010000	   // turn "on"  +12V/-12V
+          Etc.
+    </register_description>
+    <bit_field name="BI_PWR_CTRL" column="1">
+      <bit_mask>
+        0x07FFFFFF
+      </bit_mask>
+      <bitrange>
+        26:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        ---------------------------------------------
+            	OLD BI
+            ---------------------------------------------
+            	dddd dddd dddd dddd dddd dddd dddd dddd
+            	3322 2222 2222 1111 1111 1100 0000 0000
+            [R/W]	1098 7654 3210 9876 5432 1098 7654 3210
+            -----	---------------------------------------  -------------------
+            w	.... .... .... .... w... .... .... ....  write-enable for d[14:0]
+            r/w	.... .... .... .... 1... .... .... ...e  +13  enable (ON12Vn)
+            r/w	.... .... .... .... 1... .... .... ..e.  +9   enable (ON12)
+            r/w	.... .... .... .... 1... .... .... .e..  +7   enable (ON7V)
+            r/w	.... .... .... .... 1... .... .... e...  +3.3 enable (ON_3V3n)
+            r/w	.... .... .... .... 1... .... ...e ....  +2.5 enable (ON2V5n)
+            r/w	.... .... .... .... 1... .... ..e. ....  +2.0 enable (ON2V0)
+            r/w	.... .... .... .... 1... .... .e.. ....  +1.8H enable (not used)
+            r/w	.... .... .... .... 1... .... e... ....  +1.8L enable (not used)
+            r/w	.... .... .... .... 1... ...e .... ....  +1.5  enable (not used)
+            r/w	.... .... .... .... 1... ..e. .... ....  -3 enable  (not used)
+            r/w	.... .... .... .... 1... .e.. .... ....  -12 enable (not used)
+            w	w... .... .... .... .... .... .... ....  write-enable for d[31:16]
+            r/w	1... .... .... ...e .... .... .... ....  +13  control (ON12Vn)
+            r/w	1... .... .... ..e. .... .... .... ....  +9   control (ON12)
+            r/w	1... .... .... .e.. .... .... .... ....  +7   control (ON7V)
+            r/w	1... .... .... e... .... .... .... ....  +3.3 control (ON_3V3n)
+            r/w	1... .... ...e .... .... .... .... ....  +2.5 control (ON2V5n)
+            r/w	1... .... ..e. .... .... .... .... ....  +2.0 control (ON2V0)
+            r/w	1... .... .e.. .... .... .... .... ....  +1.8H control (not used)
+            r/w	1... .... e... .... .... .... .... ....  +1.8L control (not used)
+            r/w	1... ...e .... .... .... .... .... ....  +1.5  control (not used)
+            r/w	1... ..e. .... .... .... .... .... ....  -3 control (not used)
+            r/w	1... .e.. .... .... .... .... .... ....  -12 control (not used)
+            r	.000 .... .... .... .000 .... .... ....  reserved
+            	---------------------------------------  -------------------
+            - Enables must be set to "1" to override the internal logic.
+            - If a given override is on, its corresponding bit controls the supply
+            1 = ON
+            0 = OFF
+            According to the PDF of the DPIN96 Schematic, it appears that
+            both +9v and -12v are controlled together by the ON12V signal.
+            So the "-12" control in the register above is not used.
+            Example:
+            To override control of +13, +9 (and -12)
+            WL 0048 0x8003		// enable for ON12Vn, ON12V
+            WL 0048 0x80000000	// both "off"
+            WL 0048 0x80030000	// both "on"
+            Etc.
+            ---------------------------------------------
+            	DMD BI
+            ---------------------------------------------
+            dddd dddd dddd dddd dddd dddd dddd dddd
+            3322  2222 2222 1111 1111 1100 0000 0000
+            R/W   1098 7654 3210 9876 5432 1098 7654 3210
+            ---   ---------------------------------------   -----------------
+            r/w   .... .... .... .... .... .... .... ...e   +12(-12) enable  (ON12Vn)
+            r/w   .... .... .... .... .... .... .... ..e.   +1.8 enable  (ON18Vn)
+            r/w   .... .... .... .... .... .... .... .e..   +3.3 enable (ON3V3n)
+            r/w   .... .... .... .... .nnn nnnn nnnn ....   Not Used
+            r/w   .... .... .... .... w... .... .... ....   write-enable for d[14:0]
+            r/w   .... .... .... ...c .... .... .... ....   +12 control  (ON12Vn)
+            r/w   .... .... .... ..c. .... .... .... ....   +1.8 control  (ON18Vn)
+            r/w   .... .... .... .c.. .... .... .... ....   +3.3 control (ON_3V3n)
+            r/w   .nnn nnnn nnnn .... .... .... .... ....   Not Used
+            r/w   w... .... .... .... .... .... .... ....   write-enable for d[31:16]
+            	---------------------------------------  -------------------
+            - Enables must be set to "1" to override the internal logic.
+            - If a given override is on, its corresponding bit controls the supply
+            1 = ON
+            0 = OFF
+            Example:
+            To override control of  +12V/-12V
+            WL 0048 0x00008001		// enable overide of +12V/-12V overide
+            WL 0048 0x80000000	   // turn  "off" +12V/-12V
+            WL 0048 0x80010000	   // turn "on"  +12V/-12V
+            Etc.
+      </field_description>
+    </bit_field>
+  </register>

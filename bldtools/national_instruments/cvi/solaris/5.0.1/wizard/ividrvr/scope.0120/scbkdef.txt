@@ -1,0 +1,3218 @@
+/*- @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrChannelEnabled_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED is a channel-based attribute.
+        
+        Modify this example code to set whether the oscilloscope acquires
+        a waveform for the channel. The following example shows how to create 
+        the correct command for the channel the user specifies.
+
+    viCheckErr( viPrintf (io, "CHAN%s:%s;", channelName, value ? "ON" : "OFF"));                                                                                              
+     *============================================================END=CHANGE=*/
+
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrChannelEnabled_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_CHANNEL_ENABLED is a channel-based attribute.
+
+        Modify this example code to read whether the oscilloscope acquires a
+        waveform for the channel.  The following example shows how to send a 
+        query to the instrument on the channel that the user specifies. It also 
+        shows how to interpret the response.
+
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viPrintf (io, "STAT? CH%s;", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    if (strncmp (rdBuffer, "ON", 2) == 0)
+        *value = VI_TRUE;
+    else
+        *value = VI_FALSE;
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION -*/
+
+    /*=CHANGE:===============================================================*
+       This example code for the probe attenuation attribute callbacks 
+       attempts to cover the most commonly encountered types of oscilloscope
+       probe attenuation circuits. Oscilloscopes with the ability to sense
+       the probe attenuation typically can enable/disable that feature, 
+       allowing the user to programmatically set the value for this attribute.
+       You must pay particular attention to oscilloscopes that have the 
+       ability to sense the probe attenuation.
+       
+       This ability of an oscilloscope requires you to implement an additional
+       value inside the probe attenuation range table. This example assumes 
+       that the oscilloscope can either auto-sense the probe or set the 
+       attenuation to 1:1, 10:1, or 100:1.
+       
+       If your oscilloscope supports only the manual setting of the probe 
+       attenuation, delete the @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON entry from your 
+       range table.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrProbeAttenuationRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON, 0.0,      0.0,      "AUTO",    0  }, 
+            {1.0,                         0.0,      0.0,      "X1",      0  }, 
+            {10.0,                        0.0,      0.0,      "X10",     0  }, 
+            {100.0,                       0.0,      0.0,      "X100",    0  }, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrProbeAttenuationRangeTable =
+        {
+            IVI_VAL_DISCRETE,                    
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrProbeAttenuationRangeTableEntries, 
+        };
+    /*=CHANGE:===============================================================*
+       In most oscilloscope models, other vertical subsystem attributes depend
+       on the Probe Attenuation. Make sure that your driver invalidates all
+       such attributes. Changing the probe attenuation on the oscilloscope
+       usually changes the available range of values for the vertical range, 
+       vertical offset, trigger level, and possibly some other attributes.
+       
+       See NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION for more details.
+     *============================================================END=CHANGE=*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrProbeAttenuation_WriteCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION is a channel-based attribute.
+        
+        Modify this example code to set the probe attenuation.  The following 
+        example shows how to check if the user's intention is to use the probe
+        sensing. If this is the case, the driver needs to disable state caching
+        on all dependent attributes. The utility function
+        @REPLACE[Prefix]_SetCachingOnProbeDependentAttributes marks and unmarks
+        the IVI_VAL_NEVER_CACHE flag for the attributes that depend on the 
+        probe attenuation. If your oscilloscope does not support auto-sensing, 
+        remove this helper function and the @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE 
+        attribute, and just set the probe attenuation based on the command 
+        value from the range table.
+
+    ViInt32     notProbeSensing = 0;
+    ViString    cmd;
+    
+    viCheckErr( Ivi_CompareWithPrecision (0, value, @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON, 
+                                          &notProbeSensing));
+    if (notProbeSensing)
+        {
+        checkErr( @REPLACE[Prefix]_SetCachingOnProbeDependentAttributes (vi, VI_TRUE));
+        checkErr( Ivi_SetAttributeViBoolean (vi, channelName, 
+                                             @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE, 
+                                             0, VI_FALSE));
+        viCheckErr( Ivi_GetViReal64EntryFromValue (value, 
+                                                   &attrProbeAttenuationRangeTable, 
+                                                   VI_NULL, VI_NULL, VI_NULL, 
+                                                   VI_NULL, &cmd, VI_NULL));
+        viCheckErr( viPrintf (io, ":CHAN%s:PROB %s;", channelName, cmd));
+        }
+    else
+        {
+        checkErr( @REPLACE[Prefix]_SetCachingOnProbeDependentAttributes (vi, VI_FALSE));
+        checkErr( Ivi_SetAttributeViBoolean (vi, channelName, 
+                                             @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE, 
+                                             0, VI_TRUE));
+        }
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrProbeAttenuation_ReadCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION is a channel-based attribute.
+
+        Modify this example code to read the probe attenuation. If your 
+        oscilloscope supports the probe sense, then you must first check if
+        it is enabled. If the scope is auto sensing, the function returns
+        the @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON for the attribute value.
+        If the instrument is not in this mode, the driver queries the 
+        instrument for the actual setting. 
+        If your oscilloscope does not support this
+        mode at all, then you need to remove references to the probe sense
+        attribute and replace the code that queries the attribute probe
+        sense value with the actual I/O.
+
+    ViBoolean   probeSense = VI_FALSE;
+    
+    checkErr( Ivi_GetAttributeViBoolean (vi, channelName, 
+                                         @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE, 
+                                         0, &probeSense));
+    if (probeSense)
+        *value = @REPLACE[MacroPrefix]_VAL_PROBE_SENSE_ON;
+    else
+        checkErr( @REPLACE[Prefix]_ReadInstrProbeAttenuation (vi, io, channelName, value));
+        
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE -*/
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE_VALUE is a channel-based attribute.
+        
+        You have to implement this attribute only if your oscilloscope
+        supports automatic probe sense. If this is not the case, remove this 
+        attribute, its callback, and all references to it from the driver.
+     *============================================================END=CHANGE=*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrProbeSenseValue_ReadCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViReal64 *value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( @REPLACE[Prefix]_ReadInstrProbeAttenuation (vi, io, channelName, value));
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE -*/
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_PROBE_SENSE is a channel-based attribute.
+        
+        You have to implement this attribute only if your oscilloscope
+        supports automatic probe sense. If this is not the case, remove this 
+        attribute, its callbacks, and all references to it from the driver.
+     *============================================================END=CHANGE=*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrProbeSense_WriteCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViBoolean value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+        Modify this example to enable/disable auto probe sense on your
+        instrument.
+
+        viCheckErr( viPrintf (io, ":CHAN%s:PAUTO %s", 
+                              channelName, value?"ON":"OFF"));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrProbeSense_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViBoolean *value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example to read the auto probe sense status from your
+        instrument.
+
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viPrintf (io, ":CHAN%s:PAUTO?", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    if (strncmp (rdBuffer, "ON", 2) == 0)
+        *value = VI_TRUE;
+    else
+        *value = VI_FALSE;
+     *============================================================END=CHANGE=*/   
+
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE -*/
+
+    /*=CHANGE:===============================================================*
+       On most oscilloscopes, the vertical range changes when you attach a 
+       probe with a different attenuation. This example shows how to combine 
+       the range table with the check callback to perform the range checking 
+       to validate values for the vertical range.
+       
+       The example range table for the @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE 
+       attribute contains one valid range. This range applies only when the 
+       probe attenuation is 1:1. The valid range scales directly with the 
+       probe attenuation. To handle the scaling, the check callback adjusts 
+       the requested vertical range before checking it against the range table.
+       
+       This attribute expresses the vertical range as the overall voltage
+       range across the full oscilloscope display. Some oscilloscopes
+       express the vertical range in volts per division, and their command
+       strings use these values instead. If the latter is the case for your
+       oscilloscope, convert the value in the write callback before sending 
+       it to the instrument. You can do this by dividing the value parameter
+       by the number of divisions the instrument has. Similarly, in your read 
+       callback you must convert the value you read from the oscilloscope 
+       by multiplying it by the number of divisions.  See 
+       NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE for more details.
+       
+       Modify the range table and the check callback to reflect the vertical
+       range capabilities of your oscilloscope.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrVerticalRangeRangeTableEntries[] =
+        {
+            {  8e-3,         40.0,             0,       "",        0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrVerticalRangeRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrVerticalRangeRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalRange_CheckCallback (ViSession vi, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        This example code accounts for the probe attenuation when range 
+        checking the vertical range attribute value. You can use this
+        algorithm in all cases when the vertical range depends on 
+        the probe attenuation linearly. This callback uses the 
+        @REPLACE[Prefix]_GetProbeAttenuation utility function, which always 
+        returns the actual probe attenuation. 
+     
+    ViReal64    adjustedValue, probeAtt;
+    
+    checkErr( @REPLACE[Prefix]_GetProbeAttenuation (vi, channelName, &probeAtt));
+    adjustedValue = value/probeAtt;
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, 
+                                                attributeId, adjustedValue));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalRange_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+    @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE is a channel-based attribute.
+    
+    Modify this example code to set the vertical range. 
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:RANG %le", channelName, value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalRange_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE is a channel-based attribute.
+        
+        Modify this example code to read the vertical range. 
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:RANG?", channelName));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET -*/
+
+    /*=CHANGE:===============================================================*
+       The example range table for the @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET attribute 
+       is not static. Ranges for the vertical offset depend on the values of 
+       two attributes: @REPLACE[MacroPrefix]_ATTR_PROBE_ATTENUATION and 
+       @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE. You might have to take these two 
+       attributes into account when you calculate the mininum and the maximum 
+       valid values in the check callback.
+     *============================================================END=CHANGE=*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalOffset_CheckCallback (ViSession vi, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViReal64 value)
+{
+    ViStatus    error = VI_SUCCESS;
+    
+    /*=CHANGE:===============================================================*
+       This example assumes the dependency of the vertical offset on the probe
+       attenuation and vertical range. The assumption for the 1:1 probe is:
+       
+          Vertical Range    Probe Attenuation    Valid Vertical Offset Range
+          ------------------------------------------------------------------
+           < 1.6 volts      1:1                  -/+  2.0 volts
+          >= 1.6 volts      1:1                  -/+ 40.0 volts
+       
+       Variable 'max' contains the adjusted range for the vertical offset. This
+       function fails if user's value falls outside the calculated range.
+     
+    ViReal64    vRange, probeAtt, max;
+
+    checkErr( @REPLACE[Prefix]_GetProbeAttenuation (vi, channelName, &probeAtt));
+    checkErr( Ivi_GetAttributeViReal64 (vi, channelName, 
+                                        @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                        0, &vRange));
+    
+    max = (((vRange/probeAtt) >= 1.6) ? 40.0 : 2.0)*probeAtt;
+    
+    if (value<-max || value>max)
+        viCheckErr( IVI_ERROR_INVALID_VALUE);
+     *============================================================END=CHANGE=*/   
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalOffset_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET is a channel-based attribute.
+        
+        Modify this example code to set the vertical offset.
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:OFFS %le", channelName, value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalOffset_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET is a channel-based attribute.
+        
+        Modify this example code to read the vertical offset.
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:OFFS?", channelName));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_VERTICAL_COUPLING -*/
+
+static IviRangeTableEntry attrVerticalCouplingRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_AC,        0,       0,         "AC",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_DC,        0,       0,         "DC",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_GND,       0,       0,         "GND",        0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY} 
+        };
+static IviRangeTable  attrVerticalCouplingRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrVerticalCouplingRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalCoupling_WriteCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_COUPLING is a channel-based attribute.
+
+        Modify this example code to set the vertical coupling.  The 
+        following example shows how to use a range table to generate the 
+        correct command string. 
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrVerticalCouplingRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, VI_NULL,
+                                              &cmd, VI_NULL));
+
+    viCheckErr( viPrintf (io, ":CHAN%s:COUP %s;", channelName, cmd));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrVerticalCoupling_ReadCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_VERTICAL_COUPLING is a channel-based attribute.
+
+        Modify this example code to read the vertical coupling.  The 
+        following example shows how to use the range table to get the 
+        correct command string.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viPrintf (io, ":CHAN%s:COUP?", channelName));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrVerticalCouplingRangeTable, 
+                                               value, VI_NULL, VI_NULL, VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_BANDWIDTH -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrBandwidthRangeTableEntries[] =
+        {
+            {  0,            20.0e+06,        20.0e+06,        "",       0}, 
+            {  20.0e+06,    100.0e+06,       100.0e+06,        "",       0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}  
+        };
+static IviRangeTable  attrBandwidthRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrBandwidthRangeTableEntries, 
+        };
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrBandwidth_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_BANDWIDTH is a channel-based attribute.
+        
+        Modify this example code to set the bandwidth.
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:BWL %le", channelName, value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrBandwidth_ReadCallback (ViSession vi, 
+                                                             ViSession io, 
+                                                             ViConstString channelName, 
+                                                             ViAttr attributeId, 
+                                                             ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_BANDWIDTH is a channel-based attribute.
+        
+        Modify this example code to read the bandwidth.
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:BWL?", channelName));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_INPUT_IMPEDANCE -*/
+
+static IviRangeTableEntry attrInputImpedanceRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_50_OHMS,      0,      0,        "",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_75_OHMS,      0,      0,        "",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_1_MEG_OHM,    0,      0,        "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrInputImpedanceRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrInputImpedanceRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrInputImpedance_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_INPUT_IMPEDANCE is a channel-based attribute.
+        
+        Modify this example code to set the channel impedance. 
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:IMP %le", channelName, value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrInputImpedance_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        @REPLACE[MacroPrefix]_ATTR_INPUT_IMPEDANCE is a channel-based attribute.
+        
+        Modify this example code to read the channel impedance. 
+     
+    viCheckErr( viPrintf (io, ":CHAN%s:IMP?", channelName));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD -*/
+
+    /*=CHANGE:===============================================================*
+       The example range table for the @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD 
+       attribute makes the assumption that the oscilloscope driver operates 
+       with time bases from 50 ns to 500 s, using 1-2-5 steps. This table 
+       coerces values to a 1-2-5 step. 
+       
+       Modify the range table to reflect the capabilities of your instrument.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrHorzTimePerRecordRangeTableEntries[] = 
+        {
+            {   0.0,         5.0e-8,     5e-8,         "",        0    }, 
+            {   5.0e-8,      1.0e-7,     1e-7,         "",        0    }, 
+            {   1.0e-7,      2.0e-7,     2e-7,         "",        0    }, 
+            {   2.0e-7,      5.0e-7,     5e-7,         "",        0    }, 
+            {   5.0e-7,      1.0e-6,     1e-6,         "",        0    }, 
+            {   1.0e-6,      2.0e-6,     2e-6,         "",        0    }, 
+            {   2.0e-6,      5.0e-6,     5e-6,         "",        0    }, 
+            {   5.0e-6,      1.0e-5,     1e-5,         "",        0    }, 
+            {   1.0e-5,      2.0e-5,     2e-5,         "",        0    }, 
+            {   2.0e-5,      5.0e-5,     5e-5,         "",        0    }, 
+            {   5.0e-5,      1.0e-4,     1e-4,         "",        0    }, 
+            {   1.0e-4,      2.0e-4,     2e-4,         "",        0    }, 
+            {   2.0e-4,      5.0e-4,     5e-4,         "",        0    }, 
+            {   5.0e-4,      1.0e-3,     1e-3,         "",        0    }, 
+            {   1.0e-3,      2.0e-3,     2e-3,         "",        0    }, 
+            {   2.0e-3,      5.0e-3,     5e-3,         "",        0    }, 
+            {   5.0e-3,      1.0e-2,     1e-2,         "",        0    }, 
+            {   1.0e-2,      2.0e-2,     2e-2,         "",        0    }, 
+            {   2.0e-2,      5.0e-2,     5e-2,         "",        0    }, 
+            {   5.0e-2,      1.0e-1,     1e-1,         "",        0    }, 
+            {   1.0e-1,      2.0e-1,     2e-1,         "",        0    }, 
+            {   2.0e-1,      5.0e-1,     5e-1,         "",        0    }, 
+            {   5.0e-1,      1.0e+0,     1e+0,         "",        0    }, 
+            {   1.0e+0,      2.0e+0,     2e+0,         "",        0    }, 
+            {   2.0e+0,      5.0e+0,     5e+0,         "",        0    }, 
+            {   5.0e+0,      1.0e+1,     1e+1,         "",        0    }, 
+            {   1.0e+1,      2.0e+1,     2e+1,         "",        0    }, 
+            {   2.0e+1,      5.0e+1,     5e+1,         "",        0    }, 
+            {   5.0e+1,      1.0e+2,     1e+2,         "",        0    }, 
+            {   1.0e+2,      2.0e+2,     2e+2,         "",        0    }, 
+            {   2.0e+2,      5.0e+2,     5e+2,         "",        0    }, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrHorzTimePerRecordRangeTable =
+        {
+            IVI_VAL_COERCED,                     
+            VI_TRUE,                            
+            VI_TRUE,                            
+            "", 
+            attrHorzTimePerRecordRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzTimePerRecord_WriteCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the horizontal time per record.  See
+       NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD for possible 
+       differences in interpretation of the time base of different 
+       oscilloscopes. This example assumes your oscilloscope has 10 divisions, 
+       and the command for setting the horizontal range on it is 
+       ":TIM:DIV <tdiv>". Your code is then:
+        
+    viCheckErr( viPrintf (io, ":TIM:DIV %le;", value/10.0));
+    
+        However, for the oscilloscope with the command that accepts the full
+        range as parameter, like ":TIM:RANG <htime>", your code is:
+
+    viCheckErr( viPrintf (io, ":TIM:RANG %le;", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzTimePerRecord_ReadCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the horizontal time per record. The 
+        following example shows how to send a query to the instrument, read 
+        a response, and set the *value parameter. Please see 
+        NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD for possible 
+        differences in the interpretation of the time base of different 
+        oscilloscopes.
+        
+        This example assumes 10 divisions in the horizontal subsystem of your 
+        oscilloscope. Assuming the command for this case to be ":TIM:DIV?", 
+        your code would look like:
+     
+    ViReal64    locRange;
+    
+    viCheckErr( viBufWrite (io, ":TIM:DIV?", 9, VI_NULL));
+    viCheckErr( viScanf (io, "%le", &locRange));
+    *value = 10.0*locRange;
+
+        This example shows the code for the oscilloscope that accepts the 
+        horizontal time range directly, regardless of the number of divisions.
+    
+    viCheckErr( viBufWrite (io, ":TIM:RANG?", 10, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS -*/
+
+    /*=CHANGE:===============================================================*
+       There is no range table for the @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute.
+       The instrument coerces this value to discrete settings that can differ 
+       from one oscilloscope to another. The user obtains the actual number of 
+       points with the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH attribute. 
+      
+       The purpose of this attribute is to retain the actual value the user 
+       requests. Therefore, this attribute does not have a read callback, and
+       the write callback merely sets the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH 
+       attribute. 
+
+       See NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS for more details.
+     *============================================================END=CHANGE=*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMinNumPts_WriteCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+    error = Ivi_SetAttributeViInt32 (vi, VI_NULL, 
+                                     @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH, 
+                                     0, value);
+      
+    /*  
+        If an error occurs here because the value is out of range, 
+        the driver ensures that the error information contains the name of the
+        @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS attribute.
+    */
+    
+    if (error == IVI_ERROR_INVALID_VALUE)
+        checkErr( Ivi_SetErrorInfo (vi, VI_TRUE, error, 0, 
+                                    "@REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS"));
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH -*/
+
+    /*=CHANGE:===============================================================*
+      The example range table for the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_LENGTH 
+      attribute coerces the number of points you request fom the instrument 
+      to one of the discrete values in the third column . The coerced value 
+      is always greater than or equal to the value the user requests.
+      
+      The record length attribute is not user-writeable.  The driver sets this
+      attribute when the user sets the @REPLACE[MacroPrefix]_ATTR_MIN_NUM_PTS attribute.
+      See NOTE REGARDING @REPLACE[MacroPrefix]_ATTR_HORZ_MIN_NUM_PTS for detailed 
+      description on the implementation of the @REPLACE[MacroPrefix]_ATTR_MIN_NUM_PTS
+      attribute.
+  
+      This example goes further by assuming that the instrument changes
+      its capabilities depending upon the acquisition type the user specifies.
+      If your instrument supports different acquisition types, you must 
+      implement the @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE attribute. You must
+      also define multiple static range tables and implement a range table 
+      callback function.
+      
+      If your oscilloscope cannot change the acquisition type, then you must 
+      implement only one static range table and remove the range table callback.
+       
+      Modify the range tables below to match the record lengths your instrument 
+      allows.
+     *============================================================END=CHANGE=*/
+
+static IviRangeTableEntry attrHorzRecordLengthNormRangeTableEntries[] =     
+        {                                                                
+            {   1,          100,        100,         "",        0    }, 
+            { 100,          200,        200,         "",        0    }, 
+            { 200,          250,        250,         "",        0    }, 
+            { 250,          400,        400,         "",        0    }, 
+            { 400,          500,        500,         "",        0    }, 
+            { 500,          800,        800,         "",        0    }, 
+            { 800,         1000,       1000,         "",        0    }, 
+            {1000,         2000,       2000,         "",        0    }, 
+            {2000,         4000,       4000,         "",        0    }, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrHorzRecordLengthNormRangeTable =
+        {                                                                
+            IVI_VAL_COERCED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrHorzRecordLengthNormRangeTableEntries, 
+        };                                                               
+
+static IviRangeTableEntry attrHorzRecordLengthAveRangeTableEntries[] =     
+        {                                                                
+            {   1,          100,        100,         "",        0    }, 
+            { 100,          200,        200,         "",        0    }, 
+            { 200,          250,        250,         "",        0    }, 
+            { 250,          400,        400,         "",        0    }, 
+            { 400,          500,        500,         "",        0    }, 
+            { 500,          800,        800,         "",        0    }, 
+            { 800,         1000,       1000,         "",        0    }, 
+            {1000,         2000,       2000,         "",        0    }, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrHorzRecordLengthAveRangeTable =
+        {                                                                
+            IVI_VAL_COERCED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrHorzRecordLengthAveRangeTableEntries, 
+        };                                                               
+
+static IviRangeTableEntry attrHorzRecordLengthPeakRangeTableEntries[] =     
+        {                                                                
+            {   1,          100,        100,         "",        0    }, 
+            { 100,          200,        200,         "",        0    }, 
+            { 200,          250,        250,         "",        0    }, 
+            { 250,          400,        400,         "",        0    }, 
+            { 400,          500,        500,         "",        0    }, 
+            { 500,          800,        800,         "",        0    }, 
+            { 800,         1000,       1000,         "",        0    }, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrHorzRecordLengthPeakRangeTable =
+        {                                                                
+            IVI_VAL_COERCED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrHorzRecordLengthPeakRangeTableEntries, 
+        };                                                               
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzRecordLength_WriteCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+   
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the horizontal record length.
+        
+    viCheckErr( viPrintf (io, ":WAV:POIN %d;", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzRecordLength_ReadCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+   
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the horizontal record length.  The 
+        following example shows how to send a query to the instrument, 
+        interpret the response, and set the *value parameter.
+        
+     
+    viCheckErr( viBufWrite (io, ":WAV:POIN?", 10, VI_NULL));
+    viCheckErr( viScanf (io, "%*[^, ], %d", value));
+     *============================================================END=CHANGE=*/   
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzRecordLength_RangeTableCallback (ViSession vi, 
+                                                                          ViConstString channelName, 
+                                                                          ViAttr attributeId, 
+                                                                          IviRangeTablePtr *rangeTablePtr)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        The following example shows how to select the appropriate range table
+        for the Ivi engine to use in order to check the range and coerce the 
+        attribute value. You need to check if your oscilloscope supports 
+        different acquisition types, and what impact does the change of type
+        have on the maximum number of points in the waveform record.
+        
+    ViInt32     acqType;
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, 
+                                       @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE, 
+                                       0, &acqType));
+    switch (acqType)
+        {
+        case @REPLACE[MacroPrefix]_VAL_NORMAL:
+            *rangeTablePtr = &attrHorzRecordLengthNormRangeTable;
+            break;
+        case @REPLACE[MacroPrefix]_VAL_PEAK_DETECT:
+        case @REPLACE[MacroPrefix]_VAL_ENVELOPE:
+            *rangeTablePtr = &attrHorzRecordLengthPeakRangeTable;
+            break;
+        case @REPLACE[MacroPrefix]_VAL_AVERAGE:
+        case @REPLACE[MacroPrefix]_HIGH_RES:
+            *rangeTablePtr = &attrHorzRecordLengthAveRangeTable;
+            break;
+        }
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_REF_POSITION -*/
+
+    /*=CHANGE:===============================================================*
+       The example range table for the @REPLACE[MacroPrefix]_ATTR_HORZ_RECORD_REF_POSITION 
+       attribute makes the assumption that the oscilloscope provides only 
+       three reference positions for the waveform record - left, center, 
+       and right, 10%, 50%, and 90%. The driver coerces the requested value 
+       to the closest valid value. This example assumes that the left and 
+       right reference positions are 10% and 90%. It also coerces any value 
+       between 0% and 30% to 10%, any value between 30% and 70% to 50%, 
+       and any value between 70% and 100% to 90%. 
+
+       If your oscilloscope supports the values 0% and 100% for the left and 
+       right reference position, then you might want to change the thresholds 
+       to 25% and 75%.
+       
+       The callbacks for this attribute demonstrate how to use the command 
+       string, which is the fourth column in the range table.
+       
+       Modify the range table to reflect the capabilities of your instrument.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrHorzRecordRefPositionRangeTableEntries[] =
+        {
+            { 0.0,        30.0,     10.0,     "LEFT",      0   }, 
+            { 30.0,       70.0,     50.0,     "CENT",      0   }, 
+            { 70.0,      100.0,     90.0,     "RIGH",      0   }, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrHorzRecordRefPositionRangeTable =
+        {
+            IVI_VAL_COERCED,     
+            VI_TRUE,            
+            VI_TRUE,            
+            "", 
+            attrHorzRecordRefPositionRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzRecordRefPosition_WriteCallback (ViSession vi, 
+                                                                          ViSession io, 
+                                                                          ViConstString channelName, 
+                                                                          ViAttr attributeId, 
+                                                                          ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the record reference position.  The 
+        following example shows how to use a range table to generate the 
+        correct command to send to the instrument.
+     
+    ViString    position;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrHorzRecordRefPositionRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, VI_NULL, 
+                                              &position, VI_NULL));
+    viCheckErr( viPrintf (io, ":TIM:REF %s;", position));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzRecordRefPosition_ReadCallback (ViSession vi, 
+                                                                         ViSession io, 
+                                                                         ViConstString channelName, 
+                                                                         ViAttr attributeId, 
+                                                                         ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the record reference position.  The 
+        following example shows how to send a query and use a range table to 
+        interpret the instrument's response.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viBufWrite (io, ":TIM:REF?", 9, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViReal64EntryFromString (rdBuffer, &attrHorzRecordRefPositionRangeTable, 
+                                                VI_NULL, VI_NULL, value, VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_HORZ_SAMPLE_RATE -*/
+
+    /*=CHANGE:===============================================================*
+        The example code for the @REPLACE[MacroPrefix]_ATTR_HORZ_SAMPLE_RATE attribute
+        does not implement a range table for the following reasons:
+        
+        - The attribute is read-only. Therefore, it does not require range
+        checking or coercion.
+        - Typically, the driver does not need a range table to interpret the 
+        response from the instrument.
+     *============================================================END=CHANGE=*/
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrHorzSampleRate_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the horizontal sample rate.  The 
+        following example shows how to send a query to the instrument, read 
+        a response, and set the *value parameter.
+        
+     
+    viCheckErr( viBufWrite (io, ":SAMPL?", 7, VI_NULL));
+    viCheckErr( viScanf (io, "%*[^, ], %le", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_TYPE -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope. Remove the entries for trigger types that are not 
+        supported. Similarly, add the entries for additional trigger types 
+        your instrument supports.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrTriggerTypeRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_EDGE,      0,       0,         "EDGE",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_WIDTH,     0,       0,         "WDTH",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_RUNT,      0,       0,         "RUNT",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_GLITCH,    0,       0,         "GLIT",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_STATE,     0,       0,         "STAT",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_PATTERN,   0,       0,         "PTRN",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_TV,        0,       0,         "TV",          0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrTriggerTypeRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTriggerTypeRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerType_WriteCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger type.  The 
+        following example shows how to use the range table to generate the 
+        correct command string and send it to the instrument.
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTriggerTypeRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:TYPE %s;", cmd));                                  
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerType_ReadCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger type. 
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":TRIG:TYPE?", 11, VI_NULL));                                  
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerTypeRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE -*/
+
+    /*=CHANGE:===============================================================*
+        The value of this attribute can be an input channel or a non-channel
+        source such as AC line, immediate, or external signal. 
+        
+        For non-channel sources, the user specifies a defined constant such as
+        @REPLACE[MacroPrefix]_VAL_AC_LINE.  To convert from the defined constant
+        to a command string, it is convenient to define a string/string table 
+        for the non-channel trigger sources.
+        
+        The example code in the callbacks allows the user to specify an input 
+        channel as either an instrument driver channel string or a virtual 
+        channel name.
+     *============================================================END=CHANGE=*/   
+
+static @REPLACE[Prefix]StringTableEntries triggerSourceStringTableEntries[] = /* for non-channel sources only */
+    {
+        { @REPLACE[MacroPrefix]_VAL_IMMEDIATE    ,      "IMME"   }, 
+        { @REPLACE[MacroPrefix]_VAL_EXTERNAL     ,      "EXT"    }, 
+        { @REPLACE[MacroPrefix]_VAL_SW_TRIG_FUNC ,      "SW"     }, 
+        { @REPLACE[MacroPrefix]_VAL_AC_LINE      ,      "LINE"   }, 
+        { @REPLACE[MacroPrefix]_VAL_GPIB_GET     ,      "GET "   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL0         ,      "TTL0"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL1         ,      "TTL1"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL2         ,      "TTL2"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL3         ,      "TTL3"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL4         ,      "TTL4"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL5         ,      "TTL5"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL6         ,      "TTL6"   }, 
+        { @REPLACE[MacroPrefix]_VAL_TTL7         ,      "TTL7"   }, 
+        { @REPLACE[MacroPrefix]_VAL_ECL0         ,      "ECL0"   }, 
+        { @REPLACE[MacroPrefix]_VAL_ECL1         ,      "ECL1"   }, 
+        { @REPLACE[MacroPrefix]_VAL_PXI_STAR     ,      "PXI"    }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_0       ,      "RTS0"   }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_1       ,      "RTS1"   }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_2       ,      "RTS2"   }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_3       ,      "RTS3"   }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_4       ,      "RTS4"   }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_5       ,      "RTS5"   }, 
+        { @REPLACE[MacroPrefix]_VAL_RTSI_6       ,      "RTS6"   }, 
+        { VI_NULL                                ,      VI_NULL  }
+    };                                
+
+static @REPLACE[Prefix]StringTable triggerSourceStringTable = triggerSourceStringTableEntries;
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_CheckCallback (ViSession vi, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViConstString value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to check for the trigger source.
+        Since the value can be an input channel or a non-channel source, 
+        first check if the value is one of the non-channel sources in
+        triggerSourceStringTable. If it is not, then you have to check if
+        the value is one of the channels, and if it is you have the option of 
+        verifying that the particular channel is a valid trigger source.
+        
+    error = @REPLACE[Prefix]_GetStr2BufFromStr1 (triggerSourceStringTable, value, VI_NULL);
+    if (error < VI_SUCCESS)   
+        {
+        error = Ivi_CoerceChannelName (vi, value, VI_NULL);
+        if (error >= VI_SUCCESS)   // value is a valid channel name
+            {
+            //
+            // If some channels are not valid trigger sources, check for them here.  
+            // If value is the name of a channel that cannot be a trigger source, 
+            // do: 
+            //
+            // error = IVI_ERROR_INVALID_VALUE; 
+            //
+            }
+        else
+            error = IVI_ERROR_INVALID_VALUE;
+        }
+    viCheckErr( error);    
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViConstString value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the trigger source.  
+       Since the value can be an input channel or a non-channel source, 
+       first check if the value is one of the non-channel sources from 
+       triggerSourceStringTable. If it is, then use the command string from
+       triggerSourceStringTable. If not, format the command string from the 
+       instrument driver channel string.
+        
+    ViConstString   chanStr;
+    ViChar          sourceNameBuf[BUFFER_SIZE];
+    
+
+    error = @REPLACE[Prefix]_GetStr2BufFromStr1 (triggerSourceStringTable, value, sourceNameBuf);
+    if (error < VI_SUCCESS)
+        {
+        error = Ivi_CoerceChannelName (vi, value, &chanStr);
+        if (error >= VI_SUCCESS)
+            {
+            Fmt (sourceNameBuf, "CH%s", chanStr);
+            }
+        }
+
+    viCheckErr( error);
+
+    viCheckErr( viPrintf (io, ":TRIG:SOUR %s", sourceNameBuf));
+     *============================================================END=CHANGE=*/
+
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSource_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 const ViConstString cacheValue)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger source.  If the trigger 
+        source you read from the instrument is not in triggerSourceStringTable, 
+        assume that it is an instrument channel string. Convert the instrument
+        channel string to a driver channel string. Then attempt to convert the 
+        driver channel string into a virtual channel name. 
+     *============================================================END=CHANGE=*/
+     
+    ViChar         rdBuffer[BUFFER_SIZE];
+    ViInt32        rdBufferSize = sizeof(rdBuffer);
+    ViConstString  sourceName;
+    
+    viCheckErr( viBufWrite (io, ":TRIG:SOUR?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize , rdBuffer));
+    
+    if (@REPLACE[Prefix]_GetStr1PtrFromStr2 (triggerSourceStringTable, &sourceName, rdBuffer) < VI_SUCCESS);
+        {
+        ViChar  driverChannelNameBuf[BUFFER_SIZE] = {0};
+        
+        /*
+            Assume the rdBuffer contains a instrument channel string.
+        */
+        // Add code to format the instrument channel string into the instrument driver
+        // channel name.
+        //          
+        // Scan (rdBuffer, "CH%s", driverChannelNameBuf);
+        //
+        
+        /*
+            Convert the instrument driver channel name to the virtual channel 
+            name, if any.
+        */
+        checkErr( Ivi_GetUserChannelName (vi, driverChannelNameBuf, &sourceName));
+        }
+    
+    checkErr( Ivi_SetValInStringCallback (vi, attributeId, sourceName));
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL -*/
+
+    /*=CHANGE:===============================================================*
+       The @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL attribute usually does not have a fixed 
+       range table. If the trigger source is one of the input channels, then 
+       the valid range might depend on the values of other attributes for the 
+       source channel, such as @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE and 
+       @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET. In this case, you must implement a range 
+       check callback function that dynamically obtains the value of the other 
+       attributes and calculates the valid range for @REPLACE[MacroPrefix]_ATTR_TRIGGER_LEVEL.
+       
+       If the user selects a non-channel trigger source, such as AC line, 
+       immediate, or external signal, a static range table might work. 
+       
+       The example code shows how to combine the range check callback 
+       with the static range table.
+     *============================================================END=CHANGE=*/
+     
+     
+
+static IviRangeTableEntry attrTriggerLevelRangeTableEntries[] =
+    {
+        {-5.0,         5.0,         0,      "",     0}, 
+        {IVI_RANGE_TABLE_LAST_ENTRY}
+    };
+
+static IviRangeTable attrTriggerLevelRangeTable =
+    {
+        IVI_VAL_RANGED, 
+        VI_TRUE, 
+        VI_TRUE, 
+        "", 
+        attrTriggerLevelRangeTableEntries
+    };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerLevel_CheckCallback (ViSession vi, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this code to account for attribute dependencies when range
+        checking the trigger level. If the trigger source is not a channel, 
+        apply the static range table to the attribute value. If the trigger 
+        source is a channel, calculate the range limits as a function of the 
+        attributes it depends on. 
+     
+    ViReal64    vRange, vOffset;
+    ViReal64    minLvl, maxLvl;
+    ViChar      tSource[BUFFER_SIZE];
+    
+    checkErr( Ivi_GetAttributeViString (vi, VI_NULL, 
+                                        @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE, 
+                                        0, BUFFER_SIZE, tSource));
+    error = Ivi_CoerceChannelName (vi, tSource, VI_NULL);
+    if (error<VI_SUCCESS && error != IVI_ERROR_UNKNOWN_CHANNEL_NAME)
+        viCheckErr( error);
+    
+    if (error == IVI_ERROR_UNKNOWN_CHANNEL_NAME) 
+        {
+        // source is not a channel - apply static range table
+        checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channelName, 
+                                                    attributeId, value));
+        }
+    else
+        {
+        checkErr( Ivi_GetAttributeViReal64 (vi, tSource, 
+                                            @REPLACE[MacroPrefix]_ATTR_VERTICAL_OFFSET, 
+                                            0, &vOffset));
+        checkErr( Ivi_GetAttributeViReal64 (vi, tSource, 
+                                            @REPLACE[MacroPrefix]_ATTR_VERTICAL_RANGE, 
+                                            0, &vRange));
+        
+        //  Calculate the minLvl and maxLvl here as function of 
+        //  vOffset and vRange, and check the range:
+        //
+        if ((value<minLvl) || (value>maxLvl))
+            viCheckErr( IVI_ERROR_INVALID_VALUE);
+        }
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerLevel_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger level.
+     
+    viCheckErr( viPrintf (io, ":TRIG:LEV %le;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerLevel_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger level.
+     
+    viCheckErr( viBufWrite (io, ":TRIG:LEV?", 10, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY_TIME -*/
+
+    /*=CHANGE:===============================================================*
+       The @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY_TIME attribute usually does not have 
+       a fixed range table. Its range depends on other instrument settings, 
+       such as @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD. In such cases you must 
+       implement a check callback function that dynamically reads the values 
+       of other attributes and calculate the valid range for this attribute.
+     *============================================================END=CHANGE=*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerDelayTime_CheckCallback (ViSession vi, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 value)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this code to account for the attribute dependencies when range
+        checking the trigger delay. This attribute typically depends on the
+        value of @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD attribute.
+     
+    ViReal64    horzTimePerRecord;
+    ViReal64    minTime, maxTime;
+    
+    checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL, 
+                                        @REPLACE[MacroPrefix]_ATTR_HORZ_TIME_PER_RECORD, 
+                                        0, &horzTimePerRecord));
+    //  Calculate the minTime and maxTime here, as the function of
+    //  horzTimePerRecord and check the range:
+    if ((value<minTime) || (value>maxTime))
+        viCheckErr( IVI_ERROR_INVALID_VALUE);
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerDelayTime_WriteCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger delay.  
+     
+    viCheckErr( viPrintf (io, ":TIM:DEL %le;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerDelayTime_ReadCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger delay.  
+     
+    viCheckErr( viBufWrite (io, ":TIM:DEL?", 9, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_HOLDOFF -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrTriggerHoldoffRangeTableEntries[] =
+        {
+            {  200e-9,     20.00,        0,        "",       0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}  
+        };
+static IviRangeTable  attrTriggerHoldoffRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrTriggerHoldoffRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerHoldoff_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger holdoff.
+     
+    viCheckErr( viPrintf (io, ":TRIG:HOLD %le;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerHoldoff_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger holdoff.
+     
+    viCheckErr( viBufWrite (io, ":TRIG:HOLD?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_MODIFIER -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the actual capabilities
+        of your oscilloscope.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrTriggerModifierRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_NO_TRIGGER_MOD,         0,        0,        "NORM",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_AUTO,                   0,        0,        "AUTO",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_AUTO_LEVEL,             0,        0,        "AUTL",        0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrTriggerModifierRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTriggerModifierRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerModifier_WriteCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger modifier using the command
+        string stored in the range table.
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTriggerModifierRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:MODE %s;", cmd));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerModifier_ReadCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger modifier, and return the 
+        appropriate value to the user. 
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":TRIG:MODE?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerModifierRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUPLING -*/
+
+    /*=CHANGE:===============================================================*
+       The example range table for the @REPLACE[MacroPrefix]_ATTR_TRIGGER_COUPLING attribute 
+       assumes two coupling modes - AC coupling and DC coupling - and it also 
+       assumes that the command strings are "AC", and "DC".
+       
+       Modify the range table to reflect the capabilities of your instrument.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrTriggerCouplingRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_AC,         0,        0,        "AC",      0}, 
+            {@REPLACE[MacroPrefix]_VAL_DC,         0,        0,        "DC",      0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY} 
+        };
+static IviRangeTable  attrTriggerCouplingRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTriggerCouplingRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerCoupling_WriteCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger coupling.  The following 
+        example shows how to use the range table to generate the correct 
+        command string. 
+        
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTriggerCouplingRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:EDGE:COUP %s;", cmd));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerCoupling_ReadCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger coupling.  The following 
+        example shows how to use the range table to interpret the instrument's
+        response. 
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":TRIG:EDGE:COUP?", 16, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerCouplingRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TRIGGER_SLOPE -*/
+
+static IviRangeTableEntry attrTriggerSlopeRangeTableEntries[] =
+        { /* Discrete Value,           Not Used,  Not Used,    CmdString,  CmdVal  */
+            {@REPLACE[MacroPrefix]_VAL_POSITIVE,     0,        0,          "POS",       0}, 
+            {@REPLACE[MacroPrefix]_VAL_NEGATIVE,     0,        0,          "NEG",       0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}  
+        };
+static IviRangeTable  attrTriggerSlopeRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTriggerSlopeRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSlope_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the trigger slope.  The 
+        following example shows how to use the range table to generate the 
+        correct command string.
+     
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTriggerSlopeRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:EDGE:SLOP %s;", cmd));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTriggerSlope_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the trigger slope.  The 
+        following example shows how to interpret the value oscilloscopes return
+        using the range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":TRIG:EDGE:SLOP?", 16, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTriggerSlopeRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_SIGNAL_TYPE -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope. If your instrument cannot support one of listed TV
+        trigger types, remove it from the range table. Conversely, if your
+        oscilloscope supports a non-listed type, add it to the range table.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrTvTriggerSignalTypeRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_NTSC,        0,        0,        "NTSC",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_PAL,         0,        0,        "PAL",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_SECAM,       0,        0,        "SECAM",       0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrTvTriggerSignalTypeRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTvTriggerSignalTypeRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerSignalType_WriteCallback (ViSession vi, 
+                                                                        ViSession io, 
+                                                                        ViConstString channelName, 
+                                                                        ViAttr attributeId, 
+                                                                        ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the TV trigger type.  The 
+        following example shows how to generate the command string using a 
+        range table.
+     
+    ViString    cmd;
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTvTriggerSignalTypeRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:TV:TYPE %s;", cmd));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerSignalType_ReadCallback (ViSession vi, 
+                                                                       ViSession io, 
+                                                                       ViConstString channelName, 
+                                                                       ViAttr attributeId, 
+                                                                       ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the TV trigger type.  The following 
+        example shows how to interpret the value oscilloscopes return
+        using the range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viBufWrite (io, ":TRIG:TV:TYPE?", 14, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTvTriggerSignalTypeRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_FIELD -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrTvTriggerFieldRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_TV_FIELD1,        0,    0,    "F1",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_TV_FIELD2,        0,    0,    "F2",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_TV_ANY_FIELD,     0,    0,    "ANYF",      0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+
+static IviRangeTable  attrTvTriggerFieldRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTvTriggerFieldRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerField_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the TV trigger field. The command 
+        string is generated using a range table.
+        
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTvTriggerFieldRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:TV:FIEL %s;", cmd));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerField_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the TV trigger field. Use a range 
+        table to interpret the instrument's response.
+        
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":TRIG:TV:FIEL?", 14, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTvTriggerFieldRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_LINE -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrTvTriggerLineRangeTableEntries[] =
+        {
+            {1,        625,         0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY} 
+        };
+static IviRangeTable  attrTvTriggerLineRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrTvTriggerLineRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerLine_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the TV trigger line. 
+        
+    ViString    cmd;
+    
+    viCheckErr( viPrintf (io, ":TRIG:TV:LINE %d;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerLine_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the TV trigger line. 
+        
+    viCheckErr( viBufWrite (io, ":TRIG:TV:LINE?", 14, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_TV_TRIGGER_POLARITY -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrTvTriggerPolarityRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_TV_POSITIVE,  0,      0,  "POS",   0}, 
+            {@REPLACE[MacroPrefix]_VAL_TV_NEGATIVE,  0,      0,  "NEG",   0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrTvTriggerPolarityRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrTvTriggerPolarityRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerPolarity_WriteCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the TV trigger polarity.  The following
+       example shows how to use the range table to look up the correct command.
+     
+    ViString    cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrTvTriggerPolarityRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:TV:POL %s;", cmd));                                                                                              
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrTvTriggerPolarity_ReadCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the TV trigger polarity.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":TRIG:TV:POL?", 13, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrTvTriggerPolarityRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_RUNT_HIGH_THRESHOLD -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of
+        your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrRuntHighThresholdRangeTableEntries[] =
+        {
+            {-10.0,           10.0,         0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrRuntHighThresholdRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrRuntHighThresholdRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRuntHighThreshold_WriteCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the high runt threshold.
+        
+    viCheckErr( viPrintf (io, ":TRIG:RUNT:HIGH %d;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRuntHighThreshold_ReadCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the high runt threshold.
+        
+    viCheckErr( viBufWrite (io, ":TRIG:RUNT:HIGH?", 16, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_RUNT_LOW_THRESHOLD -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of
+        your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrRuntLowThresholdRangeTableEntries[] =
+        {
+            {-10.0,           10.0,         0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrRuntLowThresholdRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrRuntLowThresholdRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRuntLowThreshold_WriteCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the low runt threshold.
+        
+    viCheckErr( viPrintf (io, ":TRIG:RUNT:LOW %d;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRuntLowThreshold_ReadCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the low runt threshold.
+        
+    viCheckErr( viBufWrite (io, ":TRIG:RUNT:LOW?", 15, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_RUNT_POLARITY -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrRuntPolarityRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_RUNT_POSITIVE,  0,      0,  "POS",   0}, 
+            {@REPLACE[MacroPrefix]_VAL_RUNT_NEGATIVE,  0,      0,  "NEG",   0}, 
+            {@REPLACE[MacroPrefix]_VAL_RUNT_EITHER,    0,      0,  "ANY",   0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrRuntPolarityRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrRuntPolarityRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRuntPolarity_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the runt trigger polarity.  The 
+       following example shows how to use the range table to look up the 
+       correct command.
+     
+    ViString    cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrRuntPolarityRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:RUNT:POL %s;", cmd));                                                                                              
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrRuntPolarity_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the runt trigger polarity.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viBufWrite (io, ":TRIG:RUNT:POL?", 15, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrRuntPolarityRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_GLITCH_WIDTH -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of
+        your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrGlitchWidthRangeTableEntries[] =
+        {
+            {1.0e-09,           0.1,         0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrGlitchWidthRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrGlitchWidthRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrGlitchWidth_WriteCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the glitch width.
+        
+    viCheckErr( viPrintf (io, ":TRIG:GLIT:WID %d;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrGlitchWidth_ReadCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the glitch width.
+        
+    viCheckErr( viBufWrite (io, ":TRIG:GLIT:WID?", 15, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_GLITCH_POLARITY -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrGlitchPolarityRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_GLITCH_POSITIVE,  0,      0,  "POS",   0}, 
+            {@REPLACE[MacroPrefix]_VAL_GLITCH_NEGATIVE,  0,      0,  "NEG",   0}, 
+            {@REPLACE[MacroPrefix]_VAL_GLITCH_EITHER,    0,      0,  "ANY",   0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrGlitchPolarityRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrGlitchPolarityRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrGlitchPolarity_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the glitch trigger polarity.  The 
+       following example shows how to use the range table to look up the 
+       correct command.
+     
+    ViString    cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrGlitchPolarityRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:GLIT:POL %s;", cmd));                                                                                              
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrGlitchPolarity_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the glitch trigger polarity.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viBufWrite (io, ":TRIG:GLIT:POL?", 15, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrGlitchPolarityRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_WIDTH_CONDITION -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrWidthConditionRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_WIDTH_WITHIN,   0,      0,  "IN",    0}, 
+            {@REPLACE[MacroPrefix]_VAL_WIDTH_OUTSIDE,  0,      0,  "OUT",   0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrWidthConditionRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrWidthConditionRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthCondition_WriteCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the width trigger condition.  The 
+       following example shows how to use the range table to look up the 
+       correct command.
+     
+    ViString    cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrWidthConditionRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:WIDT: %s;", cmd));                                                                                              
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthCondition_ReadCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the width trigger condition.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+
+    viCheckErr( viBufWrite (io, ":TRIG:GLIT:?", 12, VI_NULL));
+    viCheckErr( viScanf (io, "%s", rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrWidthConditionRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_WIDTH_HIGH_THRESHOLD -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of
+        your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrWidthHighThresholdRangeTableEntries[] =
+        {
+            {1.0e-9,           10.0,         0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrWidthHighThresholdRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrWidthHighThresholdRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthHighThreshold_WriteCallback (ViSession vi, 
+                                                                       ViSession io, 
+                                                                       ViConstString channelName, 
+                                                                       ViAttr attributeId, 
+                                                                       ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the high Width threshold.
+        
+    viCheckErr( viPrintf (io, ":TRIG:WIDT:HIGH %d;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthHighThreshold_ReadCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the high width threshold.
+        
+    viCheckErr( viBufWrite (io, ":TRIG:WIDT:HIGH?", 16, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_WIDTH_LOW_THRESHOLD -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of
+        your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrWidthLowThresholdRangeTableEntries[] =
+        {
+            {1.0e-9,           1.0,         0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrWidthLowThresholdRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrWidthLowThresholdRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthLowThreshold_WriteCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the low width threshold.
+        
+    viCheckErr( viPrintf (io, ":TRIG:WIDT:LOW %d;", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthLowThreshold_ReadCallback (ViSession vi, 
+                                                                     ViSession io, 
+                                                                     ViConstString channelName, 
+                                                                     ViAttr attributeId, 
+                                                                     ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the low width threshold.
+        
+    viCheckErr( viBufWrite (io, ":TRIG:WIDT:LOW?", 15, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_WIDTH_POLARITY -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrWidthPolarityRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_WIDTH_POSITIVE,  0,      0,  "POS",   0}, 
+            {@REPLACE[MacroPrefix]_VAL_WIDTH_NEGATIVE,  0,      0,  "NEG",   0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrWidthPolarityRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrWidthPolarityRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthPolarity_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the width trigger polarity.  The 
+       following example shows how to use the range table to look up the 
+       correct command.
+     
+    ViString    cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrWidthPolarityRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":TRIG:WIDT:POL %s;", cmd));                                                                                              
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrWidthPolarity_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the width trigger polarity.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viBufWrite (io, ":TRIG:WIDT:POL?", 15, VI_NULL));
+    viCheckErr( viScanf (io, "%s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrWidthPolarityRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_ACQUISITION_TYPE -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect acquisition type 
+        capabilities of your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrAcquisitionTypeRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_NORMAL,        0,         0,         "NORM",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_PEAK_DETECT,   0,         0,         "PEAK",        0}, 
+            {@REPLACE[MacroPrefix]_VAL_HI_RES,        0,         0,         "HIRES",       0}, 
+            {@REPLACE[MacroPrefix]_VAL_ENVELOPE,      0,         0,         "ENV",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_AVERAGE,       0,         0,         "AVE",        0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+
+static IviRangeTable  attrAcquisitionTypeRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrAcquisitionTypeRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAcquisitionType_WriteCallback (ViSession vi, 
+                                                                    ViSession io, 
+                                                                    ViConstString channelName, 
+                                                                    ViAttr attributeId, 
+                                                                    ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the acquisition type. The 
+       following example shows how to use the range table to look up the 
+       correct command.
+        
+    ViString    cmd;
+    
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrAcquisitionTypeRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":ACQ:TYPE %s;", cmd));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrAcquisitionType_ReadCallback (ViSession vi, 
+                                                                   ViSession io, 
+                                                                   ViConstString channelName, 
+                                                                   ViAttr attributeId, 
+                                                                   ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the acquisition type.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+        
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":ACQ:TYPE?", 10, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrAcquisitionTypeRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_INITIATE_CONTINUOUS -*/
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrInitiateContinuous_WriteCallback (ViSession vi, 
+                                                                       ViSession io, 
+                                                                       ViConstString channelName, 
+                                                                       ViAttr attributeId, 
+                                                                       ViBoolean value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the continuous acquisition.
+        
+    viCheckErr( viPrintf (io, ":ACQ:CONT %s;", value?"ON":"OFF"));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrInitiateContinuous_ReadCallback (ViSession vi, 
+                                                                      ViSession io, 
+                                                                      ViConstString channelName, 
+                                                                      ViAttr attributeId, 
+                                                                      ViBoolean *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to determine if the oscilloscope continuously
+        arms its trigger upon completing the acquisition.
+        
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":ACQ:CONT?", 10, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    
+    if (strncmp (rdBuffer, "ON", 2) == 0)
+        *value = VI_TRUE;
+    else
+        *value = VI_FALSE;
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_INTERPOLATION -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect interpolation capabilities 
+        of your oscilloscope.
+     *============================================================END=CHANGE=*/   
+static IviRangeTableEntry attrInterpolationRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_NO_INTERPOLATION,    0,       0,         "NONE",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_SINE_X,              0,       0,         "SINC",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_LINEAR,              0,       0,         "LIN",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrInterpolationRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrInterpolationRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrInterpolation_WriteCallback (ViSession vi, 
+                                                                  ViSession io, 
+                                                                  ViConstString channelName, 
+                                                                  ViAttr attributeId, 
+                                                                  ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to set the interpolation mode.  The 
+       following example shows how to use the range table to look up the 
+       correct command.
+     
+    ViString    cmd;                                                                                                                     
+                                                                                                                                
+    viCheckErr( Ivi_GetViInt32EntryFromValue (value, &attrInterpolationRangeTable, 
+                                              VI_NULL, VI_NULL, VI_NULL, 
+                                              VI_NULL, &cmd, VI_NULL));
+    viCheckErr( viPrintf (io, ":ACQ:INT %s;", cmd));
+    *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrInterpolation_ReadCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+       Modify this example code to read the interpolation method.  The 
+       following example shows how to send a command to the instrument, read a 
+       response, and look up the correct value in a range table.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize = sizeof(rdBuffer);
+
+    viCheckErr( viBufWrite (io, ":ACQ:INT?", 9, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrInterpolationRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_NUM_AVERAGES -*/
+
+static IviRangeTableEntry attrNumAveragesRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_INFINITE, @REPLACE[MacroPrefix]_VAL_INFINITE,   0,   "",  0}, 
+            {1,             100,           0,          "",         0       },
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrNumAveragesRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrNumAveragesRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrNumAverages_WriteCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the number of averages. 
+     
+    viCheckErr( viPrintf (io, ":NUM:AVE %d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrNumAverages_ReadCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the number of averages. 
+     
+    viCheckErr( viBufWrite (io, ":NUM:AVE?", 9, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_NUM_ENVELOPES -*/
+
+static IviRangeTableEntry attrNumEnvelopesRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_INFINITE, @REPLACE[MacroPrefix]_VAL_INFINITE,   0,   "",  0}, 
+            {1,             100,           0,          "",         0       },
+            {IVI_RANGE_TABLE_LAST_ENTRY} 
+        };
+static IviRangeTable  attrNumEnvelopesRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrNumEnvelopesRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrNumEnvelopes_WriteCallback (ViSession vi, 
+                                                                 ViSession io, 
+                                                                 ViConstString channelName, 
+                                                                 ViAttr attributeId, 
+                                                                 ViInt32 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the number of envelopes. 
+     
+    viCheckErr( viPrintf (io, ":NUM:ENV %d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrNumEnvelopes_ReadCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the number of envelopes. 
+     
+    viCheckErr( viBufWrite (io, ":NUM:ENV?", 9, VI_NULL));
+    viCheckErr( viScanf (io, "%d", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_SAMPLE_MODE -*/
+
+static IviRangeTableEntry attrSampleModeRangeTableEntries[] =
+        {
+            {@REPLACE[MacroPrefix]_VAL_REAL_TIME,                       0,      0,          "REAL",         0}, 
+            {@REPLACE[MacroPrefix]_VAL_EQUIVALENT_TIME,                 0,      0,          "NORM",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrSampleModeRangeTable =
+        {
+            IVI_VAL_DISCRETE, 
+            VI_FALSE, 
+            VI_FALSE, 
+            "", 
+            attrSampleModeRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrSampleMode_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViInt32 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the acquisition sample mode. Use
+        the range table to interpret the instrument response.
+     
+    ViChar      rdBuffer[BUFFER_SIZE];
+    ViInt32     rdBufferSize= sizeof(rdBuffer);
+    
+    viCheckErr( viBufWrite (io, ":ACQ:SMODE?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%#s", &rdBufferSize, rdBuffer));
+    viCheckErr( Ivi_GetViInt32EntryFromString (rdBuffer, &attrSampleModeRangeTable, 
+                                               value, VI_NULL, VI_NULL, 
+                                               VI_NULL, VI_NULL));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEAS_HIGH_REF -*/
+
+    /*=CHANGE:===============================================================*
+        Modify this example range table to reflect the capabilities of your
+        oscilloscope. If your instrument has measurement capabilities but 
+        has fixed reference levels, you must implement this range table to 
+        accept only one value.
+        
+        Apply this method to @REPLACE[MacroPrefix]_ATTR_MEAS_MID_REF and 
+        @REPLACE[MacroPrefix]_ATTR_MEAS_LOW_REF also.
+     *============================================================END=CHANGE=*/
+static IviRangeTableEntry attrMeasHighRefRangeTableEntries[] =
+        {
+            {90.0,              100.0,      0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrMeasHighRefRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrMeasHighRefRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasHighRef_WriteCallback (ViSession vi, 
+                                                                ViSession io, 
+                                                                ViConstString channelName, 
+                                                                ViAttr attributeId, 
+                                                                ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the high reference level. 
+     
+    viCheckErr( viPrintf (io, ":MEAS:HREF %le", value));
+     *============================================================END=CHANGE=*/
+     
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasHighRef_ReadCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the high reference level. 
+     
+    viCheckErr( viBufWrite (io, ":MEAS:HREF?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+    *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEAS_LOW_REF -*/
+
+static IviRangeTableEntry attrMeasLowRefRangeTableEntries[] =
+        {
+            {0.0,           10.0,             0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrMeasLowRefRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrMeasLowRefRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasLowRef_WriteCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the low reference level. 
+     
+    viCheckErr( viPrintf (io, ":MEAS:LREF %le", value));
+    *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasLowRef_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the low reference level. 
+     
+    viCheckErr( viBufWrite (io, ":MEAS:LREF?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+    *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+/*- @REPLACE[MacroPrefix]_ATTR_MEAS_MID_REF -*/
+
+static IviRangeTableEntry attrMeasMidRefRangeTableEntries[] =
+        {
+            {50.0,          50.0,      0,          "",         0}, 
+            {IVI_RANGE_TABLE_LAST_ENTRY}
+        };
+static IviRangeTable  attrMeasMidRefRangeTable =
+        {
+            IVI_VAL_RANGED, 
+            VI_TRUE, 
+            VI_TRUE, 
+            "", 
+            attrMeasMidRefRangeTableEntries, 
+        };
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasMidRef_WriteCallback (ViSession vi, 
+                                                               ViSession io, 
+                                                               ViConstString channelName, 
+                                                               ViAttr attributeId, 
+                                                               ViReal64 value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to set the middle reference level. 
+     
+    viCheckErr( viPrintf (io, ":MEAS:MREF %le", value));
+    *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}
+
+static ViStatus _VI_FUNC @REPLACE[Prefix]AttrMeasMidRef_ReadCallback (ViSession vi, 
+                                                              ViSession io, 
+                                                              ViConstString channelName, 
+                                                              ViAttr attributeId, 
+                                                              ViReal64 *value)
+{
+    ViStatus error = VI_SUCCESS;
+
+    /*=CHANGE:===============================================================*
+        Modify this example code to read the middle reference level. 
+     
+    viCheckErr( viBufWrite (io, ":MEAS:MREF?", 11, VI_NULL));
+    viCheckErr( viScanf (io, "%le", value));
+    *============================================================END=CHANGE=*/
+    
+Error:
+    return error;
+}

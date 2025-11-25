@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="LDR_DAC_DRIVE_LVL_LO">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      LDR
+    </page>
+    <address>
+      0x614
+    </address>
+    <resource_mask>
+      0-15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Per-pin, LIN DAC ref drive-low level                 
+          This is a resource-based, per-pin register.  The contents of this register specify the LIN voltage level when driving the associated DUT pin
+          low.  Writing to this register initiates programming of the associated LIN DAC.  The LDR_CSR register DBUSY bit is asserted high from when this
+          register is written until the DAC force voltage has been updated.  The value written to this register is calibrated before writing to the DAC
+          device.
+    </register_description>
+    <bit_field name="VAL_WE" column="3">
+      <bit_mask>
+        0x00010000
+      </bit_mask>
+      <bitrange>
+        16:16
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <param name="MODE">
+        -
+      </param>
+      <field_description>
+        Write enable for the VAL field.
+      </field_description>
+      <param name="LSB">
+        -
+      </param>
+    </bit_field>
+    <bit_field name="VAL" column="3">
+      <bit_mask>
+        0x0000FFFF
+      </bit_mask>
+      <bitrange>
+        15:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <param name="MODE">
+        Straight
+      </param>
+      <field_description>
+        16-bit DAC LIN voltage level for low drive on the DUT
+            pin. A write to this register will initiate programming of
+            the associated LIN DAC.  The LDR_CSR register DBUSY bit is
+            asserted from when this register is written and deasserted
+            when the resulting SPI transaction with the DAC device is
+            complete.
+            Note that writing this register initiates a SPI
+            transaction with the DAC device.  While the SPI
+            transaction is in progress, back pressure on the segbus
+            interface will stall any read or write accesses to
+            registers on the LIN Drive/Receive page until the SPI
+            transaction is complete.  Any stalled read or write
+            accesses will complete successful following the SPI
+            transaction. Note that if a multi-resource write of all 16
+            LDR_DAC_REF registers is performed this will result in 32
+            sequential SPI transactions (for each pin, one transaction
+            to set the toggle select register and a second transaction
+            to write the DAC reg B value). This means the segbus
+            interface will block for approximately 32 usec.
+            The DACs for each pin provide a drive range of 0-10V which
+            is amplified to provide a range of 0-28V at the DUT pin.
+      </field_description>
+      <param name="LSB">
+        458e-6
+      </param>
+    </bit_field>
+  </register>

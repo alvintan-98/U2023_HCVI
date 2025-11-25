@@ -1,0 +1,1771 @@
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetFaultStatus
+ *  Purpose:  This function gets the over-voltage, over-current, and
+ *            over-temperature status.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetFaultStatus (ViSession vi,
+                                         ViConstString channel,
+                                         ViBoolean* overVoltage,
+                                         ViBoolean* overCurrent,
+                                         ViBoolean* overTemperature)
+{                          
+    ViStatus      error = VI_SUCCESS;
+    ViInt32       tripped;
+    ViConstString coercedChannel;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+    
+    if ((channel == VI_NULL) || (channel[0] == 0))
+        viCheckErr( IVI_ERROR_CHANNEL_NAME_REQUIRED);
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+
+        checkErr( Ivi_CoerceChannelName (vi, channel, &coercedChannel));
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:===============================================================*
+        Change this code to query your power supply for its over-voltage,
+        over-current, and over-temperature status.
+
+        Example:
+        
+        if (overVoltage)
+            {
+            viCheckErr( viPrintf (io, "OVPTRIP %s?", coercedChannel));
+            viCheckErr( viScanf (io, "%ld", &tripped));
+            *overVoltage = (tripped) ? VI_TRUE : VI_FALSE;
+            }
+        if (overCurrent)
+            {
+            viCheckErr( viPrintf (io, "OCPTRIP %s?", coercedChannel));
+            viCheckErr( viScanf (io, "%ld", &tripped));
+            *overCurrent = (tripped) ? VI_TRUE : VI_FALSE;
+            }
+        if (overTemperature)
+            {
+            viCheckErr( viPrintf (io, "OTPTRIP %s?", coercedChannel));
+            viCheckErr( viScanf (io, "%ld", &tripped));
+            *overTemperature = (tripped) ? VI_TRUE : VI_FALSE;
+            }
+     *============================================================END=CHANGE=*/
+        }
+    else if (Ivi_UseSpecificSimulation (vi))
+        {
+        if (overVoltage)
+            *overVoltage = VI_FALSE;
+        if (overCurrent)
+            *overCurrent = VI_FALSE;
+        if (overTemperature)
+            *overTemperature = VI_FALSE;
+        }
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetUserWaveformData
+ *  Purpose:  This function returns the data for the user-defined waveform
+ *            that corresponds to a waveform handle.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetUserWaveformData (ViSession vi,
+                                              ViInt32 waveformHandle,
+                                              userWaveformStruct** waveformData)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViInt32             index;
+    ViInt32             numberOfWaveforms;
+    userWaveformStruct* waveformArray;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserWaveformArray (vi,
+                                              &waveformArray,
+                                              &numberOfWaveforms));
+
+    index = waveformHandle - @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE;
+    if ((index < 0) || (index >= numberOfWaveforms))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+        
+    *waveformData = &(waveformArray[index]);
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetFreeUserWaveformData
+ *  Purpose:  This function returns the data structure for an unused waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetFreeUserWaveformData (ViSession vi,
+                                                  userWaveformStruct** waveformData,
+                                                  ViInt32* waveformHandle)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViInt32             i;
+    ViInt32             numberOfWaveforms;
+    userWaveformStruct* waveformArray;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserWaveformArray (vi,
+                                             &waveformArray,
+                                             &numberOfWaveforms));
+    for (i=0; i<numberOfWaveforms; i++)
+        {
+        if (waveformArray[i].usageCount == 0)
+            break;
+        }
+    if (i == numberOfWaveforms)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_NO_WAVEFORMS_AVAILABLE);
+    *waveformData = &(waveformArray[i]);
+    *waveformHandle = i + @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE;
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetUserWaveformArray
+ *  Purpose:  This function returns the array of user-defined waveforms.
+ *            Create the array if it does not already exist.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetUserWaveformArray (ViSession vi,
+                                            userWaveformStruct** waveformArray,
+                                            ViInt32* numberOfWaveforms)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_NUMBER_OF_USER_WAVEFORMS,
+                                       0, numberOfWaveforms));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL,
+                                      @REPLACE[MacroPrefix]_ATTR_USER_WAVEFORMS,
+                                      0, (ViAddr*)waveformArray));
+    if (*waveformArray == VI_NULL)
+        {
+        checkErr( Ivi_Alloc (vi, sizeof(userWaveformStruct) * (*numberOfWaveforms),
+                             (ViAddr*)waveformArray));
+        checkErr( Ivi_SetAttributeViAddr (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_USER_WAVEFORMS,
+                                          0, (ViAddr)(*waveformArray)));
+        }
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ValidateUserWaveformHandle
+ *  Purpose:  This function determines whether the specified waveform handle
+ *            references a valid user-defined waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ValidateUserWaveformHandle (ViSession vi, 
+                                                     ViInt32 waveform)
+{
+    ViStatus            error = VI_SUCCESS;
+    userWaveformStruct* waveformData;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserWaveformData (vi, waveform, &waveformData));
+    if (waveformData->usageCount == 0)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ValidateWaveform
+ *  Purpose:  This function determines if the power supply can generate a
+ *            waveform on a channel.
+ *            If the waveform is @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC, this
+ *            function ignores the frequency, amplitude, and startPhase
+ *            parameters.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ValidateWaveform (ViSession vi,
+                                           ViConstString channel,
+                                           ViInt32 type,
+                                           ViInt32 waveform,
+                                           ViReal64 frequency,
+                                           ViReal64 amplitude,
+                                           ViReal64 dcOffset,
+                                           ViReal64 startPhase)
+{
+    /*=CHANGE:===============================================================*
+        This function must return VI_SUCCESS if the power supply can generate
+        the waveform with the given frequency, amplitude, DC offset, and
+        start phase on the specified channel.  Change the following code to
+        check dependencies that do not appear here.  For example, if the
+        allowable frequency depends on the waveform, add a check to this code
+        and return @REPLACE[MacroPrefix]_ERROR_WAVEFORM_OUT_OF_RANGE if the
+        power supply cannot generate the waveform at the specified frequency.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+    ViReal64 peak;
+    ViReal64 rmsToPeakRatio;
+    ViAttr   attribute;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /*
+        Do not call the CheckAttribute functions to validate the parameters
+        since they determine if a single attribute can be set given the
+        current configuration.
+    */        
+        
+    /* Check the waveform. */
+    /*=CHANGE:===============================================================*
+        If your power supply does not support user-defined waveforms, remove
+        the condition and the else clause from the following if/else block.
+        You only need the DefaultCheckCallback.  This code assumes that the
+        power supply can generate user-defined waveforms on any channel.
+     *============================================================END=CHANGE=*/
+    if (waveform < @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE)
+        {
+        checkErr( Ivi_DefaultCheckCallbackViInt32 (vi, channel,
+                                                   @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                                   waveform));
+        }
+    else
+        checkErr( @REPLACE[Prefix]_ValidateUserWaveformHandle (vi, waveform));
+
+    if (waveform != @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        /* Check the frequency. */
+        checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channel,
+                                                    @REPLACE[MacroPrefix]_ATTR_FREQUENCY,
+                                                    frequency));
+        /* Check the amplitude. */
+        checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channel,
+                                                    (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE) ?
+                                                    @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE :
+                                                    @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                                    amplitude));
+        /* Check the start phase. */                                                
+        checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channel,
+                                                    @REPLACE[MacroPrefix]_ATTR_START_PHASE,
+                                                    startPhase));
+        }
+
+    /* Check the DC offset. */
+    if (waveform == @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC)
+        {
+        if (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE)
+            attribute = @REPLACE[MacroPrefix]_ATTR_DC_VOLTAGE;
+        else
+            attribute = @REPLACE[MacroPrefix]_ATTR_DC_CURRENT;
+        }
+    else
+        {
+        if (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE)
+            attribute = @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET;
+        else
+            attribute = @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET;
+        }
+    checkErr( Ivi_DefaultCheckCallbackViReal64 (vi, channel, attribute, dcOffset));
+
+    /* Determine if this channel can generate the peak value. */
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE) ?
+                                        @REPLACE[MacroPrefix]_ATTR_PEAK_VOLTAGE :
+                                        @REPLACE[MacroPrefix]_ATTR_PEAK_CURRENT,
+                                        0, &peak));
+    checkErr( @REPLACE[Prefix]_GetRmsToPeakRatio (vi, waveform, &rmsToPeakRatio));
+    if (((fabs(amplitude) / rmsToPeakRatio) + fabs(dcOffset)) > peak)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_WAVEFORM_OUT_OF_RANGE);
+        
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SetupWaveform
+ *  Purpose:  This helper function determines the RMS to peak ratio and 
+ *            determines which channels can generate the waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_SetupWaveform (ViSession vi,
+                                        userWaveformStruct* waveformData,
+                                        ViInt32 numberOfSamples,
+                                        ViReal64 samples[])
+{
+    ViStatus      error = VI_SUCCESS;
+    ViStatus      status;
+    ViInt32       i;
+    ViInt32       size;
+    ViInt32       minSamples;
+    ViInt32       maxSamples;
+    ViInt32       numberOfChannels;
+    ViReal64      sample;
+    ViReal64      maxSample;
+    ViReal64      sumOfSquares;
+    ViBoolean     canGenerate;
+    ViConstString channelName;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Calculate the RMS to peak ratio. */
+    for (i=0, maxSample=0, sumOfSquares=0; i<numberOfSamples; i++)
+        {
+        sample = fabs(samples[i]);
+        sumOfSquares += sample * sample;
+        if (sample > maxSample)
+            maxSample = sample;
+        }
+    if (maxSample == 0.0)
+        waveformData->rmsToPeakRatio = 1.0;
+    else    
+        waveformData->rmsToPeakRatio = sqrt(sumOfSquares/i)/maxSample;
+
+    /* Allocate memory for the channel capability list. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numberOfChannels));
+    checkErr( Ivi_Alloc (vi, (sizeof(ViBoolean) * numberOfChannels),
+                         (ViAddr*)(&(waveformData->validChannels))));
+    waveformData->numberOfChannels = numberOfChannels;
+        
+    /* Determine the channels that can generate the waveform. */
+    canGenerate = VI_FALSE;
+    for (i=0; i<numberOfChannels; i++)
+        {
+        checkErr( Ivi_GetNthChannelString (vi, i+1, &channelName));
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_WAVEFORM_MIN_SAMPLES,
+                                           0, &minSamples));
+        checkErr( Ivi_GetAttributeViInt32 (vi, channelName,
+                                           @REPLACE[MacroPrefix]_ATTR_WAVEFORM_MAX_SAMPLES,
+                                           0, &maxSamples));
+        if ((numberOfSamples < minSamples) || (numberOfSamples > maxSamples))
+            status = @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM_LENGTH;
+        else
+            status = VI_SUCCESS;
+        waveformData->validChannels[i] = (status == VI_SUCCESS) ? VI_TRUE : VI_FALSE;
+        if (!canGenerate)
+            canGenerate = waveformData->validChannels[i];
+        }
+    if (!canGenerate)
+        viCheckErr( status);
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_DownloadWaveform
+ *  Purpose:  This function creates a waveform on the power supply.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_DownloadWaveform (ViSession vi,
+                                           ViInt32 waveform,
+                                           ViInt32 numberOfSamples,
+                                           ViReal64 samples[])
+{
+    ViStatus      error = VI_SUCCESS;
+    ViConstString waveformName;                                                                                                                     
+    ViChar*       buffer = VI_NULL;
+    ViChar*       ptr;
+    ViInt32       i;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+   if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+  
+    /*=CHANGE:===============================================================*
+        Insert code to download the waveform data to the power supply.
+
+        The following example sends comma delimited values to the instrument:
+          TRAC:DEF WAVE_1;TRAC WAVE_1, 0.5, 0.6, 0.5, ...
+          
+        // Allocate a buffer big enough to hold the header and all values.
+        // The 100 accounts for the header and the 12 accounts for the
+        // leading comma, leading zero, decimal point, and up to nine digits
+        // of precision.
+        checkErr( Ivi_Alloc (vi, 100 + (12 * numberOfSamples), (ViAddr*)(&buffer)));
+        
+        checkErr( @REPLACE[Prefix]_GetWaveformName (vi, waveform, &waveformName));
+
+        ptr += sprintf(ptr, "TRAC:DEF %s;TRAC %s", waveformName, waveformName);
+        for (i=0; i<numberOfSamples; i++)
+            ptr+=sprintf(ptr, ",%lf", samples[i]);
+            
+        viCheckErr( viWrite(io, buffer, ptr-buffer, VI_NULL));
+
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    if (buffer)
+        Ivi_Free (vi, buffer);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_UploadWaveform
+ *  Purpose:  This function "creates" a waveform that already exists on the
+ *            power supply and assigns the waveform a handle.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_UploadWaveform (ViSession vi,
+                                         ViConstString name,
+                                         ViInt32* waveform)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViChar*             buffer = VI_NULL;
+    ViReal64*           samples = VI_NULL;
+    ViInt32             i;
+    ViInt32             numberOfSamples;
+    ViInt32             bufferSize;
+    ViInt32             waveformHandle;
+    ViBoolean           waveformAllocated = VI_FALSE;
+    userWaveformStruct* waveformData;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Determine if a waveform is available. */
+    checkErr( @REPLACE[Prefix]_GetFreeUserWaveformData (vi, &waveformData, &waveformHandle));
+    strcpy (waveformData->name, name);
+    waveformData->usageCount = 1;
+    waveformAllocated = VI_TRUE;
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+  
+    /*=CHANGE:===============================================================*
+        Insert code to get the waveform's data.
+        
+        Example:
+
+        // Get the size of the waveform and allocate buffers
+        viCheckErr( viPrintf (io, "TRAC:POIN? %s", name));
+        viCheckErr( viScanf  (io, "%ld", &numberOfSamples));
+
+        checkErr( Ivi_Alloc (vi, numberOfSamples * sizeof(ViReal64), (ViAddr*)(&samples)));
+
+        // Allocate a buffer for receiving the data.  Make sure it is big
+        // enough to handle the precision of the values your instrument
+        // returns.
+        bufferSize = numberOfSamples * 12;
+        checkErr( Ivi_Alloc (vi, bufferSize, (ViAddr*)(&buffer)));
+
+        viCheckErr( viPrintf (io, "TRAC? %s", name));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+
+        i = 0;
+        while (sscanf (buffer, "%lf,%s", &samples[i], buffer) > 0)
+            i++;            
+
+        checkErr( @REPLACE[Prefix]_SetupWaveform (vi,
+                                          waveformData,
+                                          numberOfSamples,
+                                          samples));
+     *============================================================END=CHANGE=*/
+        }
+        
+    *waveform = waveformHandle;
+        
+Error:
+    if (samples)
+        Ivi_Free (vi, samples);
+    if (buffer)
+        Ivi_Free (vi, buffer);
+    if ((error < VI_SUCCESS) && waveformAllocated)
+        @REPLACE[Prefix]_ClearWaveform (vi, waveformHandle);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_TrackWaveformUsage
+ *  Purpose:  This function tracks the usage count of user-defined waveforms.
+ *            The usage count specifies how many times the waveform is
+ *            referenced in this instrument driver.  If the usage count is
+ *            zero, the waveform has not yet been created.  If the usage
+ *            count is one, the waveform exists but the power supply is not
+ *            generating it and it is not part of a transient.  If the usage
+ *            count is greater than one, the waveform exists and the power
+ *            supply is generating it and/or it is part of a transient.
+ *
+ *            Call this function only from the
+ *            @REPLACE[Prefix]AttrWaveform_WriteCallback function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_TrackWaveformUsage (ViSession vi,
+                                              ViConstString channel,
+                                              ViInt32 newWaveform)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViStatus            status;
+    ViInt32             oldWaveform;
+    userWaveformStruct* waveformData;
+
+    /* The session should already be locked so no need to do it here. */
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel,
+                                       @REPLACE[MacroPrefix]_ATTR_TRACKING_WAVEFORM,
+                                       0, &oldWaveform));
+    if (newWaveform != oldWaveform)
+        {
+        /*
+           Decrement the usage count of the old waveform and increment the
+           usage count of the new waveform.  Don't decrement below 1 (only
+           clearing a waveform can do that), and don't increment if the
+           usage count isn't at least 1 (the waveform must be created first).
+           Ignore predefined waveforms.
+        */
+        status = @REPLACE[Prefix]_GetUserWaveformData (vi, oldWaveform, &waveformData);
+        if (status != @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM)
+            {
+            checkErr( status);
+            if (waveformData->usageCount > 1)
+                waveformData->usageCount--;
+            }
+            
+        status = @REPLACE[Prefix]_GetUserWaveformData (vi, newWaveform, &waveformData);
+        if (status != @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM)
+            {
+            checkErr( status);
+            if (waveformData->usageCount >= 1)
+                waveformData->usageCount++;
+            }
+
+        /* Update the tracking attribute. */
+        checkErr( Ivi_SetAttributeViInt32 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_TRACKING_WAVEFORM,
+                                           0, newWaveform));
+        }
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetRmsToPeakRatio
+ *  Purpose:  This function gets the rms to peak ratio of a waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetRmsToPeakRatio (ViSession vi,
+                                            ViInt32 waveform,
+                                            ViReal64* ratio)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViReal64            dutyCycleLow;
+    ViReal64            dutyCycleHigh;
+    userWaveformStruct* waveformData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /*=CHANGE:===============================================================*
+        Insert code to get the waveform rms to peak ratio.
+        
+        Example:
+        
+    switch (waveform)
+        {
+        case @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC:
+            *ratio = 1.0;
+            break;
+        case @REPLACE[MacroPrefix]_VAL_WAVEFORM_SINE:
+            *ratio = 0.707;
+            break;
+        case @REPLACE[MacroPrefix]_VAL_WAVEFORM_SQUARE:
+            checkErr( Ivi_GetAttributeViReal64 (vi, VI_NULL,
+                                                @REPLACE[MacroPrefix]_ATTR_DUTY_CYCLE_HIGH,
+                                                0, &dutyCycleHigh));
+            dutyCycleHigh /= 100.0;
+            dutyCycleLow = 1.0 - dutyCycleHigh;
+            if ((dutyCycleHigh == 0.0) || (dutyCycleHigh == 1.0))
+                *ratio = 1.0;
+            else if (dutyCycleHigh > 0.5)
+                *ratio = sqrt(dutyCycleLow/dutyCycleHigh);
+            else
+                *ratio = sqrt(dutyCycleHigh/dutyCycleLow);
+            break;
+        default:
+            checkErr( @REPLACE[Prefix]_GetUserWaveformData (vi, waveform, &waveformData));
+            if (waveformData->usageCount == 0)
+                viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+            *ratio = waveformData->rmsToPeakRatio;
+            break;
+        }
+     *============================================================END=CHANGE=*/
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CreateWaveformName
+ * Purpose:  This function creates a unique name for a waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_CreateWaveformName (ViSession vi, ViChar name[])
+{
+    ViStatus            error = VI_SUCCESS;
+    ViInt32             suffix;
+    ViInt32             i;
+    ViInt32             numberOfWaveforms;
+    IviRangeTablePtr    rangeTablePtr;
+    userWaveformStruct* waveformArray;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserWaveformArray (vi,
+                                             &waveformArray,
+                                             &numberOfWaveforms));
+    for (suffix=1;;suffix++)
+        {
+        sprintf (name, "WAVE_%ld", suffix);
+        for (i=0; i<numberOfWaveforms; i++)
+            {
+            if ((waveformArray[i].usageCount != 0) &&
+                (strcmp (waveformArray[i].name, name) == 0))
+                {
+                break;
+                }
+            }
+        if (i == numberOfWaveforms)
+            break;
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetWaveformName
+ *  Purpose:  This function gets the name of a waveform.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetWaveformName (ViSession vi,
+                                          ViInt32 waveform,
+                                          ViConstString* name)
+{
+    ViStatus            error = VI_SUCCESS;
+    IviRangeTablePtr    rangeTablePtr;
+    userWaveformStruct* waveformData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (waveform < @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE)
+        {
+        checkErr( Ivi_GetAttrRangeTable (vi, "1", @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                         &rangeTablePtr));
+        viCheckErr( Ivi_GetViInt32EntryFromValue (waveform, rangeTablePtr,
+                                                  VI_NULL, VI_NULL, VI_NULL,
+                                                  VI_NULL, (ViString*)name, VI_NULL));
+        }
+    else
+        {
+        checkErr( @REPLACE[Prefix]_GetUserWaveformData (vi, waveform, &waveformData));
+        if (waveformData->usageCount == 0)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+        *name = waveformData->name;
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetWaveformFromName
+ *  Purpose:  This function gets the waveform handle corresponding to a
+ *            waveform name.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetWaveformFromName (ViSession vi,
+                                              ViConstString name,
+                                              ViInt32* waveform)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViStatus            status;
+    ViInt32             i;
+    ViInt32             numberOfWaveforms;
+    IviRangeTablePtr    rangeTablePtr;
+    userWaveformStruct* waveformArray;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttrRangeTable (vi, "1", @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                     &rangeTablePtr));
+    status = Ivi_GetViInt32EntryFromString (name, rangeTablePtr, 
+                                            waveform, VI_NULL, VI_NULL,
+                                            VI_NULL, VI_NULL);
+    if (status != VI_SUCCESS)
+        {
+        checkErr( @REPLACE[Prefix]_GetUserWaveformArray (vi,
+                                                 &waveformArray,
+                                                 &numberOfWaveforms));
+        for (i=0; i<numberOfWaveforms; i++)
+            {
+            if ((waveformArray[i].usageCount != 0) &&
+                (strcmp (waveformArray[i].name, name) == 0))
+                {
+                *waveform = @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE + i;
+                break;
+                }
+            }
+        if (i == numberOfWaveforms)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_InitializeNonVolatileWaveforms
+ *  Purpose:  This function gets or clears the power supply's non-volatile
+ *            waveforms.  This function assumes a driver setup option in the
+ *            following format:
+ *                                  "ClearWaveforms:FALSE"
+ *
+ *            If the user specifies TRUE or the driver setup option is
+ *            missing, this function clears the waveforms.
+ *
+ *            If the user specifies FALSE, this function assigns handles for
+ *            each waveform.  The user calls @REPLACE[Prefix]_GetWaveformFromName to
+ *            get the handles for these waveforms.
+ *
+ *            This function should only be called from the
+ *            @REPLACE[Prefix]_DefaultInstrSetup function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_InitializeNonVolatileWaveforms (ViSession vi)
+{
+    ViStatus  error = VI_SUCCESS;
+    ViChar    optionValue[BUFFER_SIZE];
+    ViChar*   ch;
+    ViBoolean clearWaveforms;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Get the option value. */
+    checkErr( @REPLACE[Prefix]_GetDriverSetupOption (vi, @REPLACE[MacroPrefix]_SETUP_TAG_CLEAR_WAVEFORMS,
+                                             BUFFER_SIZE, optionValue));
+    ch = optionValue;
+    while (*ch)
+        {
+        *ch = toupper(*ch);
+        ch++;
+        }
+    if (!optionValue[0] || !strcmp(optionValue, "TRUE"))
+        clearWaveforms = VI_TRUE;
+    else if (!strcmp(optionValue, "FALSE"))
+        clearWaveforms = VI_FALSE;
+    else
+        viCheckErrElab( IVI_ERROR_BAD_OPTION_VALUE, @REPLACE[MacroPrefix]_SETUP_TAG_CLEAR_WAVEFORMS);
+
+    if (!Ivi_Simulating(vi))
+        {
+        ViSession io = Ivi_IOSession(vi);
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+        if (clearWaveforms) 
+            {
+    /*=CHANGE:===============================================================*
+        Insert code to clear all waveform data on the power supply.
+
+        Example:
+
+            viCheckErr( viPrintf (io, "TRAC:DEL:ALL;"));
+     *============================================================END=CHANGE=*/
+            }
+        else
+            {
+    /*=CHANGE:===============================================================*
+        Insert code to get all the waveforms from the power supply.
+        
+        Example:
+        
+            ViChar  name[@REPLACE[MacroPrefix]_WAVEFORM_NAME_LENGTH + 1];
+            ViChar  catalog[BUFFER_SIZE];
+            ViInt32 catalogSize = BUFFER_SIZE;
+            ViInt32 handle;
+                
+            // Retrieve all existing waveform names.
+            viCheckErr( viPrintf (io, "TRAC:CAT?"));
+            viCheckErr( viScanf (io, "%#s", &catalogSize, catalog));
+                
+            // Upload each waveform into this driver.
+            while (sscanf (catalog, "%[^,],%s", name, catalog) > 0)
+                checkErr( @REPLACE[Prefix]_UploadWaveform (vi, name, &handle));
+     *============================================================END=CHANGE=*/
+            }
+        }
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetUserTransientData
+ *  Purpose:  This function returns the data for the user-defined transient
+ *            that corresponds to a transient handle.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetUserTransientData (ViSession vi,
+                                               ViInt32 transientHandle,
+                                               userTransientStruct** transientData)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              index;
+    ViInt32              numberOfTransients;
+    userTransientStruct* transientArray;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserTransientArray (vi,
+                                              &transientArray,
+                                              &numberOfTransients));
+
+    index = transientHandle - @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE;
+    if ((index < 0) || (index >= numberOfTransients))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT);
+        
+    *transientData = &(transientArray[index]);
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetFreeUserTransientData
+ *  Purpose:  This function returns the data structure for an unused
+ *            transient.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetFreeUserTransientData (ViSession vi,
+                                                   userTransientStruct** transientData,
+                                                   ViInt32* transientHandle)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              i;
+    ViInt32              numberOfTransients;
+    userTransientStruct* transientArray;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserTransientArray (vi,
+                                              &transientArray,
+                                              &numberOfTransients));
+    for (i=0; i<numberOfTransients; i++)
+        {
+        if (transientArray[i].usageCount == 0)
+            break;
+        }
+    if (i == numberOfTransients)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_NO_TRANSIENTS_AVAILABLE);
+    *transientData = &(transientArray[i]);
+    *transientHandle = i + @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE;
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetUserTransientArray
+ *  Purpose:  This function returns the array of user-defined transients.
+ *            Create the array if it does not already exist.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetUserTransientArray (ViSession vi,
+                                            userTransientStruct** transientArray,
+                                            ViInt32* numberOfTransients)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  numberOfChannels;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_NUMBER_OF_USER_TRANSIENTS,
+                                       0, numberOfTransients));
+    checkErr( Ivi_GetAttributeViAddr (vi, VI_NULL,
+                                      @REPLACE[MacroPrefix]_ATTR_USER_TRANSIENTS,
+                                      0, (ViAddr*)transientArray));
+    if (*transientArray == VI_NULL)
+        {
+        checkErr( Ivi_Alloc (vi, sizeof(userTransientStruct) * (*numberOfTransients),
+                             (ViAddr*)transientArray));
+        checkErr( Ivi_SetAttributeViAddr (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_USER_TRANSIENTS,
+                                          0, (ViAddr)(*transientArray)));
+        }
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ValidateTransient
+ *  Purpose:  This function validates the power supply's ability to generate
+ *            a transient on a channel.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_ValidateTransient (ViSession vi,
+                                            ViConstString channel,
+                                            ViInt32 type,
+                                            ViInt32 numberOfWaveforms,
+                                            ViInt32 waveforms[],
+                                            ViReal64 frequencies[],
+                                            ViReal64 amplitudes[],
+                                            ViReal64 dcOffsets[],
+                                            ViReal64 startPhases[],
+                                            ViReal64 dwellTimes[])
+{
+    ViStatus error = VI_SUCCESS;
+    ViStatus status;
+    ViInt32  i;
+    ViInt32  minWaveforms;
+    ViInt32  maxWaveforms;
+    ViReal64 minDwellTime;
+    ViReal64 maxDwellTime;
+    ViChar   errElab[BUFFER_SIZE];
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Determine if the power supply supports the number of waveforms. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel,
+                                       @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MIN_WAVEFORMS,
+                                       0, &minWaveforms));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel,
+                                       @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MAX_WAVEFORMS,
+                                       0, &maxWaveforms));
+    if ((numberOfWaveforms < minWaveforms) || (numberOfWaveforms > maxWaveforms))
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT_LENGTH);
+
+    /* Determine if the power supply can generate each waveform in the transient. */
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MIN_DWELL_TIME,
+                                        0, &minDwellTime));
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_TRANSIENT_MAX_DWELL_TIME,
+                                        0, &maxDwellTime));
+    for(i=0; i<numberOfWaveforms; i++)
+        {
+        if ((dwellTimes[i] < minDwellTime) || (dwellTimes[i] > maxDwellTime))
+            {
+            sprintf (errElab, "Element %ld of the dwell times array is invalid.", i);
+            viCheckErrElab( IVI_ERROR_INVALID_VALUE, errElab);
+            }
+
+        status = @REPLACE[Prefix]_ValidateWaveform (vi,
+                                            channel,
+                                            type,
+                                            waveforms[i],
+                                            frequencies[i],
+                                            amplitudes[i],
+                                            dcOffsets[i],
+                                            startPhases[i]);
+
+        if (status == @REPLACE[MacroPrefix]_ERROR_WAVEFORM_OUT_OF_RANGE)
+            status = @REPLACE[MacroPrefix]_ERROR_TRANSIENT_OUT_OF_RANGE;
+        viCheckErr( status);
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SetupTransient
+ *  Purpose:  This helper function allocates the transient waveform array and
+ *            determines which channels can generate the transient.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_SetupTransient (ViSession vi,
+                                         userTransientStruct* transientData,
+                                         ViInt32 type,
+                                         ViInt32 numberOfWaveforms,
+                                         ViInt32 waveforms[],
+                                         ViReal64 frequencies[],
+                                         ViReal64 amplitudes[],
+                                         ViReal64 dcOffsets[],
+                                         ViReal64 startPhases[],
+                                         ViReal64 dwellTimes[])
+{
+    ViStatus            error = VI_SUCCESS;
+    ViStatus            status;
+    ViInt32             i;
+    ViInt32             size;
+    ViInt32             numberOfChannels;
+    ViBoolean           canGenerate;
+    ViConstString       channelName;
+    userWaveformStruct* waveformData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Allocate memory for the waveforms. */
+    transientData->numberOfWaveforms = numberOfWaveforms;
+    size = sizeof(ViInt32) * (numberOfWaveforms);
+    checkErr( Ivi_Alloc (vi, size, (ViAddr*)&(transientData->waveforms)));
+    memcpy (transientData->waveforms, waveforms, size);
+
+    /* Increment the usage count of user-defined waveforms. */
+    for (i=0; i<numberOfWaveforms; i++)
+        {
+        status = @REPLACE[Prefix]_GetUserWaveformData (vi, waveforms[i], &waveformData);
+        if (status != @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM)
+            {
+            checkErr( status);
+            waveformData->usageCount++;
+            }
+        }   
+
+    /* Allocate memory for the channel capability list. */
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numberOfChannels));
+    checkErr( Ivi_Alloc (vi, (sizeof(ViBoolean) * numberOfChannels),
+                         (ViAddr*)(&(transientData->validChannels))));
+    transientData->numberOfChannels = numberOfChannels;
+        
+    /* Determine the channels that can generate the transient. */
+    canGenerate = VI_FALSE;
+    for (i=0; i<numberOfChannels; i++)
+        {
+        checkErr( Ivi_GetNthChannelString (vi, i+1, &channelName));
+        status = @REPLACE[Prefix]_ValidateTransient (vi,
+                                             channelName,
+                                             type,
+                                             numberOfWaveforms,
+                                             waveforms,
+                                             frequencies,
+                                             amplitudes,
+                                             dcOffsets,
+                                             startPhases,
+                                             dwellTimes);
+        transientData->validChannels[i] = (status == VI_SUCCESS) ? VI_TRUE : VI_FALSE;
+        if (!canGenerate)
+            canGenerate = transientData->validChannels[i];
+        }
+    if (!canGenerate)
+        checkErr( status);
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                         
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_DownloadTransient
+ *  Purpose:  This function creates a transient on the power supply.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_DownloadTransient (ViSession vi,
+                                            ViInt32 transient,
+                                            ViInt32 type,
+                                            ViInt32 numberOfWaveforms,
+                                            ViInt32 waveforms[],
+                                            ViReal64 frequencies[],
+                                            ViReal64 amplitudes[],
+                                            ViReal64 dcOffsets[],
+                                            ViReal64 startPhases[],
+                                            ViReal64 dwellTimes[])
+{
+    ViStatus             error = VI_SUCCESS;
+    ViStatus             status;
+    ViSession            io;
+    ViInt32              i;
+    ViInt32              size;
+    ViConstString        waveformName;
+    ViChar*              buffer = VI_NULL;
+    ViChar*              bufptr;
+    userTransientStruct* transientData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))     /* call only when locked */
+        {
+        io = Ivi_IOSession (vi);  /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+    /*=CHANGE:===============================================================*
+        Insert code to download transient data to the power supply.  Example:
+
+        checkErr( @REPLACE[Prefix]_GetUserTransientData (vi, transient, &transientData));
+        
+        // Allocate a buffer big enough to hold all values.  The 12 accounts
+        // for the leading comma and the average number of characters required
+        // to format each value.
+        size = numberOfWaveforms * (@REPLACE[MacroPrefix]_WAVEFORM_NAME_LENGTH + 2);
+        if (size < (12 * numberOfWaveforms))
+            size = (12 * numberOfWaveforms);
+        checkErr( Ivi_Alloc (vi, size, (ViAddr*)&buffer));
+
+        // Write the waveform names.
+        if (waveforms)
+            {
+            bufptr = buffer;
+            for (i=0; i<numberOfWaveforms; i++)
+                {
+                checkErr( @REPLACE[Prefix]_GetWaveformName (vi, waveforms[i], &waveformName));
+                bufptr += sprintf (bufptr, "%c%s", (i=0) ? ' ' : ',', waveformName);
+                }
+            viCheckErr( viPrintf (io, "LIST %s:FUNC%s", transientData->name, buffer));
+            }
+       
+        // Write the frequencies.
+        if (frequencies)
+            {
+            bufptr = buffer;
+            for (i=0; i<numberOfWaveforms; i++)
+                bufptr += sprintf(bufptr, "%c%lf", (i=0) ? ' ' : ',', frequencies[i]);
+            viCheckErr( viPrintf (io, "LIST %s:FREQ%s", transientData->name, buffer));
+            }
+
+        // Write the amplitudes
+        if (amplitudes)
+            {
+            bufptr = buffer;
+            for (i=0; i<numberOfWaveforms; i++)
+                bufptr += sprintf(bufptr, "%c%lf", (i=0) ? ' ' : ',', amplitudes[i]);
+            viCheckErr( viPrintf (io, "LIST %s:%s%s", transientData->name,
+                                  (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE) ? "VOLT" : "CURR",
+                                  buffer));
+            }                                  
+        
+        // Write the DC offsets.
+        if (dcOffsets)
+            {
+            bufptr = buffer;
+            for (i=0; i<numberOfWaveforms; i++)
+                bufptr += sprintf(bufptr, "%c%lf", (i=0) ? ' ' : ',', startPhases[i]);
+            viCheckErr( viPrintf (io, "LIST %s:%s:OFFS%s", transientData->name,
+                                  (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE) ? "VOLT" : "CURR",
+                                  buffer));
+            }                                  
+
+        // Write the start phases.
+        if (startPhases)
+            {
+            bufptr = buffer;
+            for (i=0; i<numberOfWaveforms; i++)
+                bufptr += sprintf(bufptr, "%c%lf", (i=0) ? ' ' : ',', startPhases[i]);
+            viCheckErr( viPrintf (io, "LIST %s:PHAS%s", transientData->name, buffer));
+            }
+
+        // Write the dwell times.                      
+        bufptr = buffer;
+        for (i=0; i<numberOfWaveforms; i++)
+            bufptr += sprintf(bufptr, "%c%lf", (i=0) ? ' ' : ',', dwellTimes[i]);
+        viCheckErr( viPrintf (io, "LIST %s:DWEL%s", transientData->name, buffer));
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    if (buffer)
+        Ivi_Free (vi, (ViAddr)buffer);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_UploadTransient
+ *  Purpose:  This function "creates" a transient that already exists on the
+ *            power supply and assigns the transient a handle.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_UploadTransient (ViSession vi,
+                                          ViConstString name,
+                                          ViInt32* transient)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              i;
+    ViInt32              type;
+    ViInt32              numberOfWaveforms;
+    ViInt32              transientHandle;
+    ViBoolean            transientAllocated = VI_FALSE;
+    ViChar*              buffer = VI_NULL;
+    ViChar               waveformName[@REPLACE[MacroPrefix]_WAVEFORM_NAME_LENGTH + 1];
+    ViInt32              bufferSize;
+    ViInt32*             waveforms = VI_NULL;
+    ViReal64*            frequencies = VI_NULL;
+    ViReal64*            amplitudes = VI_NULL;
+    ViReal64*            dcOffsets = VI_NULL;
+    ViReal64*            startPhases = VI_NULL;
+    ViReal64*            dwellTimes = VI_NULL;
+    userTransientStruct* transientData;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Determine if a transient is available. */
+    checkErr( @REPLACE[Prefix]_GetFreeUserTransientData (vi, &transientData, &transientHandle));
+    strcpy (transientData->name, name);
+    transientData->usageCount = 1;
+    transientAllocated = VI_TRUE;
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+  
+    /*=CHANGE:===============================================================*
+        Insert code to get the transient data.
+        
+        Example:
+
+        // Get the size of the transient. 
+        viCheckErr( viPrintf (io, "LIST %s:FUNC:POIN?", name));
+        viCheckErr( viScanf  (io, "%ld", &numberOfWaveforms));
+        
+        // Allocate a buffer big enough to hold all values.  The 12 accounts
+        // for a leading comma and a precision of about 9 digits.
+        bufferSize = numberOfWaveforms * (@REPLACE[MacroPrefix]_WAVEFORM_NAME_LENGTH + 2);
+        if (bufferSize < (12 * numberOfWaveforms))
+            bufferSize = (12 * numberOfWaveforms);
+        checkErr( Ivi_Alloc (vi, bufferSize, (ViAddr*)&buffer));
+
+        // This example assumes voltage transients only.
+        type = @REPLACE[MacroPrefix]_VAL_VOLTAGE;
+        
+        // Get the waveforms.
+        checkErr( Ivi_Alloc (vi, sizeof(ViInt32) * numberOfWaveforms, (ViAddr*)&waveforms));
+        viCheckErr( viPrintf (io, "LIST %s:FUNC?", transientData->name));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+        for (i=0; i<numberOfWaveforms; i++)
+            {
+            if (sscanf (buffer, "%[^,],%s", waveformName, buffer) > 0)
+                checkErr( @REPLACE[Prefix]_GetWaveformFromName (vi, waveformName, &waveforms[i]));
+            }
+        
+        // Get the frequencies.
+        checkErr( Ivi_Alloc (vi, sizeof(ViReal64) * numberOfWaveforms, (ViAddr*)&frequencies));
+        viCheckErr( viPrintf (io, "LIST %s:FREQ?", transientData->name));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+        for (i=0; i<numberOfWaveforms; i++)
+            sscanf (buffer, "%lf,%s", &frequencies[i], buffer);
+
+        // Get the amplitudes.
+        checkErr( Ivi_Alloc (vi, sizeof(ViReal64) * numberOfWaveforms, (ViAddr*)&amplitudes));
+        viCheckErr( viPrintf (io, "LIST %s:%s?", transientData->name,
+                                                 (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE) ? "VOLT" : "CURR"));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+        for (i=0; i<numberOfWaveforms; i++)
+            sscanf (buffer, "%lf,%s", &amplitudes[i], buffer);
+
+        // Get the DC offsets.
+        checkErr( Ivi_Alloc (vi, sizeof(ViReal64) * numberOfWaveforms, (ViAddr*)&dcOffsets));
+        viCheckErr( viPrintf (io, "LIST %s:%s:OFFS?", transientData->name,
+                                                      (type == @REPLACE[MacroPrefix]_VAL_VOLTAGE) ? "VOLT" : "CURR"));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+        for (i=0; i<numberOfWaveforms; i++)
+            sscanf (buffer, "%lf,%s", &dcOffsets[i], buffer);
+        
+        // Get the start phases.
+        checkErr( Ivi_Alloc (vi, sizeof(ViReal64) * numberOfWaveforms, (ViAddr*)&startPhases));
+        viCheckErr( viPrintf (io, "LIST %s:PHAS?", transientData->name));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+        for (i=0; i<numberOfWaveforms; i++)
+            sscanf (buffer, "%lf,%s", &startPhases[i], buffer);
+        
+        // Get the dwell times.
+        checkErr( Ivi_Alloc (vi, sizeof(ViReal64) * numberOfWaveforms, (ViAddr*)&dwellTimes));
+        viCheckErr( viPrintf (io, "LIST %s:DWEL?", transientData->name));
+        viCheckErr( viRead (io, buffer, bufferSize, VI_NULL));
+        for (i=0; i<numberOfWaveforms; i++)
+            sscanf (buffer, "%lf,%s", &dwellTimes[i], buffer);
+
+        checkErr( @REPLACE[Prefix]_SetupTransient (vi,
+                                           transientData,
+                                           type,
+                                           numberOfWaveforms,
+                                           waveforms,
+                                           frequencies,
+                                           amplitudes,
+                                           dcOffsets,
+                                           startPhases,
+                                           dwellTimes));
+     *============================================================END=CHANGE=*/
+        }
+
+    *transient = transientHandle;
+
+Error:
+    if (buffer)
+        Ivi_Free (vi, (ViAddr)buffer);
+    if (waveforms)
+        Ivi_Free (vi, (ViAddr)waveforms);
+    if (frequencies)
+        Ivi_Free (vi, (ViAddr)frequencies);
+    if (amplitudes)
+        Ivi_Free (vi, (ViAddr)amplitudes);
+    if (dcOffsets)
+        Ivi_Free (vi, (ViAddr)dcOffsets);
+    if (startPhases)
+        Ivi_Free (vi, (ViAddr)startPhases);
+    if (dwellTimes)
+        Ivi_Free (vi, (ViAddr)dwellTimes);
+    if ((error < VI_SUCCESS) && transientAllocated)
+        @REPLACE[Prefix]_ClearTransient (vi, transientHandle);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_TrackTransientUsage
+ *  Purpose:  This function tracks the usage count of user-defined transients.
+ *            The usage count specifies how many times the transient is
+ *            referenced in this instrument driver.  If the usage count is
+ *            zero, the transient has not yet been created.  If the usage
+ *            count is one, the transient exists but the power supply is not
+ *            generating it.  If the usage count is greater than one, the
+ *            transient exists and the power supply is generating it.
+ *
+ *            Call this function only from the
+ *            @REPLACE[Prefix]AttrTransient_WriteCallback function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_TrackTransientUsage (ViSession vi,
+                                              ViConstString channel,
+                                              ViInt32 newTransient)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViStatus             status;
+    ViInt32              oldTransient;
+    userTransientStruct* transientData;
+
+    /* The session should already be locked so no need to do it here. */
+    
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel,
+                                       @REPLACE[MacroPrefix]_ATTR_TRACKING_TRANSIENT,
+                                       0, &oldTransient));
+    if (newTransient != oldTransient)
+        {
+        /*
+           Decrement the usage count of the old transient and increment the
+           usage count of the new transient.  Don't decrement below 1 (only
+           clearing a transient can do that), and don't increment if the
+           usage count isn't at least 1 (the transient must be created first).
+           Ignore predefined transients.
+        */
+        status = @REPLACE[Prefix]_GetUserTransientData (vi, oldTransient, &transientData);
+        if (status != @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT)
+            {
+            checkErr( status);
+            if (transientData->usageCount > 1)
+                transientData->usageCount--;
+            }
+            
+        status = @REPLACE[Prefix]_GetUserTransientData (vi, newTransient, &transientData);
+        if (status != @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT)
+            {
+            checkErr( status);
+            if (transientData->usageCount >= 1)
+                transientData->usageCount++;
+            }
+
+        /* Update the tracking attribute. */
+        checkErr( Ivi_SetAttributeViInt32 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_TRACKING_TRANSIENT,
+                                           0, newTransient));
+        }
+
+Error:
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_CreateTransientName
+ * Purpose:  This function creates a unique name for a transient.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_CreateTransientName (ViSession vi, ViChar name[])
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              suffix;
+    ViInt32              i;
+    ViInt32              numberOfTransients;
+    IviRangeTablePtr     rangeTablePtr;
+    userTransientStruct* transientArray;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserTransientArray (vi,
+                                              &transientArray,
+                                              &numberOfTransients));
+    for (suffix=1;;suffix++)
+        {
+        sprintf (name, "TRAN_%ld", suffix);
+        for (i=0; i<numberOfTransients; i++)
+            {
+            if ((transientArray[i].usageCount != 0) &&
+                (strcmp (transientArray[i].name, name) == 0))
+                {
+                break;
+                }
+            }
+        if (i == numberOfTransients)
+            break;
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetTransientName
+ *  Purpose:  This function gets the name of a transient.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetTransientName (ViSession vi,
+                                           ViInt32 transient,
+                                           ViConstString* name)
+{
+    ViStatus             error = VI_SUCCESS;
+    IviRangeTablePtr     rangeTablePtr;
+    userTransientStruct* transientData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (transient < @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE)
+        {
+        checkErr( Ivi_GetAttrRangeTable (vi, "1", @REPLACE[MacroPrefix]_ATTR_TRANSIENT,
+                                         &rangeTablePtr));
+        viCheckErr( Ivi_GetViInt32EntryFromValue (transient, rangeTablePtr,
+                                                  VI_NULL, VI_NULL, VI_NULL,
+                                                  VI_NULL, (ViString*)name, VI_NULL));
+        }
+    else
+        {
+        checkErr( @REPLACE[Prefix]_GetUserTransientData (vi, transient, &transientData));
+        if (transientData->usageCount == 0)
+            viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT);
+        name = (ViConstString*)transientData->name;
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetTransientFromName
+ *  Purpose:  This function gets the transient handle corresponding to a
+ *            transient name.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetTransientFromName (ViSession vi,
+                                               ViConstString name,
+                                               ViInt32* transient)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViStatus             status;
+    ViInt32              i;
+    ViInt32              numberOfTransients;
+    IviRangeTablePtr     rangeTablePtr;
+    userTransientStruct* transientArray;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttrRangeTable (vi, "1", @REPLACE[MacroPrefix]_ATTR_TRANSIENT,
+                                     &rangeTablePtr));
+    status = Ivi_GetViInt32EntryFromString (name, rangeTablePtr, 
+                                            transient, VI_NULL, VI_NULL,
+                                            VI_NULL, VI_NULL);
+    if (status != VI_SUCCESS)
+        {
+        checkErr( @REPLACE[Prefix]_GetUserTransientArray (vi,
+                                                  &transientArray,
+                                                  &numberOfTransients));
+        for (i=0; i<numberOfTransients; i++)
+            {
+            if ((transientArray[i].usageCount != 0) &&
+                (strcmp (transientArray[i].name, name) == 0))
+                {
+                *transient = @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE + i;
+                break;
+                }
+            }
+        if (i == numberOfTransients)
+            viCheckErr( IVI_ERROR_INVALID_VALUE);
+        }        
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_InitializeNonVolatileTransients
+ *  Purpose:  This function gets or clears the power supply's non-volatile
+ *            transients.  This function assumes a driver setup option in the
+ *            following format:
+ *                                  "ClearTransients:FALSE"
+ *
+ *            If the user specifies TRUE or the driver setup option is
+ *            missing, this function clears the transients.
+ *
+ *            If the user specifies FALSE, this function assigns handles for
+ *            each transient.  The user calls @REPLACE[Prefix]_GetTransientFromName to
+ *            get the handles for these transients.
+ *
+ *            This function should only be called from the
+ *            @REPLACE[Prefix]_DefaultInstrSetup function.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_InitializeNonVolatileTransients (ViSession vi)
+{
+    ViStatus  error = VI_SUCCESS;
+    ViChar    optionValue[BUFFER_SIZE];
+    ViChar*   ch;
+    ViBoolean clearTransients;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Get the option value. */
+    checkErr( @REPLACE[Prefix]_GetDriverSetupOption (vi, @REPLACE[MacroPrefix]_SETUP_TAG_CLEAR_TRANSIENTS,
+                                             BUFFER_SIZE, optionValue));
+    ch = optionValue;
+    while (*ch)
+        {
+        *ch = toupper(*ch);
+        ch++;
+        }
+    if (!optionValue[0] || !strcmp(optionValue, "TRUE"))
+        clearTransients = VI_TRUE;
+    else if (!strcmp(optionValue, "FALSE"))
+        clearTransients = VI_FALSE;
+    else
+        viCheckErrElab( IVI_ERROR_BAD_OPTION_VALUE, @REPLACE[MacroPrefix]_SETUP_TAG_CLEAR_TRANSIENTS);
+
+    if (!Ivi_Simulating(vi))
+        {
+        ViSession io = Ivi_IOSession(vi);
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+        if (clearTransients)    
+            {
+    /*=CHANGE:===============================================================*
+        Insert code to clear all transient data on the power supply.
+
+        Example:
+
+            viCheckErr( viPrintf (io, "LIST:DEL:ALL;"));
+     *============================================================END=CHANGE=*/
+            }
+        else
+            {
+    /*=CHANGE:===============================================================*
+        Insert code to get all the transients from the power supply.
+        
+        Example:
+        
+            ViChar  name[@REPLACE[MacroPrefix]_TRANSIENT_NAME_LENGTH + 1];
+            ViChar  catalog[BUFFER_SIZE];
+            ViInt32 catalogSize = BUFFER_SIZE;
+            ViInt32 handle;
+                
+            // Retrieve all existing transient names.
+            viCheckErr( viPrintf (io, "LIST:CAT?"));
+            viCheckErr( viScanf (io, "%#s", &catalogSize, catalog));
+                
+            // Upload each transient into this driver.
+            while (sscanf (catalog, "%[^,],%s", name, catalog) > 0)
+                checkErr( @REPLACE[Prefix]_UploadTransient (vi, name, &handle));
+     *============================================================END=CHANGE=*/
+            }
+        }
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SimulateMeasurement
+ *  Purpose:  This function simulates an output measurement.
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_SimulateMeasurement (ViSession vi,
+                                              ViConstString channel,
+                                              ViInt32 readingArraySize,
+                                              ViReal64 readingArray[],
+                                              ViInt32 *pointsRead,
+                                              ViBoolean multipoint)
+{                          
+    ViStatus  error = VI_SUCCESS;
+    ViStatus  status;
+    ViReal64  sample;
+    ViInt32   measureFunction;
+    ViInt32   i;
+    ViBoolean outputConnected;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    *pointsRead = (multipoint) ? readingArraySize : 1;
+                                      
+    checkErr( Ivi_GetAttributeViBoolean (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_OUTPUT_CONNECTED,
+                                           0, &outputConnected));
+    checkErr( Ivi_GetAttributeViInt32 (vi, channel, 
+                                         @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                         0, &measureFunction));
+    for (i=0; i<*pointsRead; i++)
+        {
+        if (outputConnected)
+            {
+            switch (measureFunction) 
+                {
+                case @REPLACE[MacroPrefix]_VAL_DC_VOLTS:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_DC_VOLTAGE,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_AC_VOLTS:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_DC_CURRENT:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_DC_CURRENT,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_AC_CURRENT:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_AC_PLUS_DC_VOLTS:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_AC_PLUS_DC_CURRENT:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_DC_POWER:
+                    sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_AC_POWER:
+                    sample = rand();
+                    break;
+                case @REPLACE[MacroPrefix]_VAL_FREQUENCY:
+                    status = Ivi_GetAttributeViReal64 (vi, channel, 
+                                                       @REPLACE[MacroPrefix]_ATTR_FREQUENCY,
+                                                       0, &sample);
+                    if (status != VI_SUCCESS)
+                        sample = rand();
+                    break;
+                }
+               }
+        else
+            sample = 0;
+        readingArray[i] = sample;
+        }
+    
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GetDriverSetupOption
+ *  Purpose:  Get the value of a DriverSetup option.  The driver setup string
+ *            is part of the option string the user passes to the
+ *            @REPLACE[Prefix]_InitWithOptions function.  Specifically it is the part
+ *            that follows "DriverSetup=".  This function assumes the 
+ *            DriverSetup string has the following format:
+ *              "OptionTag1 : OptionValue1; OptionTag2 : OptionValue2"
+ *            Leading and trailing white space is removed from the option
+ *            value and both the option tag and option value may contain
+ *            white space.  The option tag is case sensitive.
+ *
+ *            Example:
+ *
+ *              "DriverSetup= Model : InstrX ; Special Option:Feature Y "
+ *
+ *              optionTag "Model"          returns optionValue "InstrX"
+ *
+ *              optionTag "Special Option" returns optionValue "Feature Y"
+ *****************************************************************************/
+static ViStatus @REPLACE[Prefix]_GetDriverSetupOption (ViSession vi,
+                                               ViConstString optionTag,
+                                               ViInt32 optionValueSize,
+                                               ViChar optionValue[])
+{
+    ViStatus error = VI_SUCCESS;
+    ViChar   setup[BUFFER_SIZE];
+    ViChar*  searchOrigin;
+    ViChar*  start;
+    ViChar*  end;
+    ViUInt32 n;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if ((optionValue != VI_NULL) && (optionValueSize > 0))
+        optionValue[0] = 0;
+
+    if ((optionTag != VI_NULL) && (optionValue != VI_NULL) && (optionValueSize > 1))
+        {
+        checkErr( Ivi_GetAttributeViString (vi, "", IVI_ATTR_DRIVER_SETUP,
+                                            0, BUFFER_SIZE, setup));
+        searchOrigin = setup;
+        while (searchOrigin != VI_NULL)
+            {
+            searchOrigin = strstr(searchOrigin, optionTag);
+            if (searchOrigin)
+                {
+                searchOrigin += strlen(optionTag);
+                start = searchOrigin;
+                while (isspace(*start)) start++;
+                if (*start == ':')
+                    {
+                    start++;
+                    while (isspace(*start)) start++;
+                    if (*start)
+                        {
+                        end = strchr (start, ';');
+                        if (start != end)
+                            {
+                            end = (end) ? end-1 : &setup[strlen(setup)-1];
+                            while (isspace(*end)) end--;
+                            n = end - start + 1;
+                            if (n > optionValueSize - 1)
+                                n = optionValueSize - 1;
+                            strncpy(optionValue, start, n);
+                            optionValue[n] = 0;
+                            break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}

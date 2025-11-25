@@ -1,0 +1,158 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="FILT_CSR">
+    <segment>
+      SEG4
+    </segment>
+    <page>
+      DSP
+    </page>
+    <address>
+      0x56C
+    </address>
+    <resource_mask>
+      8,12..15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Pre-DDC FIR Filter CSR                       
+          There is a two step process to load new coefficients to the filter.  The first step can be done at any time, write the coeficients into an FPGA
+          internal memory using FILT_P and FILT registers.  The second step can only be done when there is a stable dsp/adc clock available.  Write the
+          FILT_CSR::LOAD bit which will transfer all coefficients from the FPGA internal memory to the actual 192-tap FIR filter.
+          Part of MBDIG PAx-AC-Plus. Unused for PRISM now until the decision is made to add the new FIR filter.
+    </register_description>
+    <bit_field name="UFLOW_ERR" column="1">
+      <bit_mask>
+        0x80000000
+      </bit_mask>
+      <bitrange>
+        31:31
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1-Interface to the FIR detected not enough data to load all 192 taps (FIR
+            event_s_reload_tload_unexpected occurred)
+      </field_description>
+    </bit_field>
+    <bit_field name="OFLOW_ERR" column="1">
+      <bit_mask>
+        0x40000000
+      </bit_mask>
+      <bitrange>
+        30:30
+      </bitrange>
+      <bit_access>
+        RC
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1-Interface to the FIR detected too much data on load of 192 taps.   (FIR
+            event_s_reload_tload_missing occurred)
+      </field_description>
+    </bit_field>
+    <bit_field name="LOAD" column="1">
+      <bit_mask>
+        0x00000010
+      </bit_mask>
+      <bitrange>
+        4:4
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Load all the coefficients from internal memory into the filter.   DIRTY bit will clear and BSY bit will
+            be set until coefficients loaded.
+            Only write bit if the DSP/ADC clock domain is stable and ready for use.
+            On a capture this is when:
+            - STAT::LOCK_LS_ERR=0
+            - STAT::LOCK_HS_ERR=0
+            - RST::DSP_CLK_ENA=1
+            On a DSPDAT readback this is when:
+            -DSPDAT_CSR::PARKREQ=1
+            -DSPDAT_CSR::PARK=1
+      </field_description>
+    </bit_field>
+    <bit_field name="BSY" column="1">
+      <bit_mask>
+        0x00000008
+      </bit_mask>
+      <bitrange>
+        3:3
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1- Load in progress
+      </field_description>
+    </bit_field>
+    <bit_field name="DIRTY" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        R
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1- New coefficient data in internal memory, LOAD not set yet
+      </field_description>
+    </bit_field>
+    <bit_field name="ENA_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        None
+      </field_description>
+    </bit_field>
+    <bit_field name="ENA" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        1-Use Equalization Filter 0-Bypass
+            Resource 0 = CH1 or DSPDAT,  Resource 1 = CH2
+            If enabling and using DSPDAT, DSPDAT_CSR::MEM_CMPL must be 0
+      </field_description>
+    </bit_field>
+  </register>

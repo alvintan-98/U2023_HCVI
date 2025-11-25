@@ -1,0 +1,536 @@
+No new features for Slick-C in Version 6.0
+No new features for Slick-C in Version 5.0
+
+New features in Slick-C 4.0
+
+   *  Stack tracing.  New Slick-C Stack toolbar displays stack when
+      a Slick-C run-time errors occurs.  This displays arguments and
+      allows you to navigate to your source code.
+      
+   *  Context Tagging(TM) for Slick-C and much better tag navigation.
+   
+   *  You may define default arguments for any functions definitions.
+   
+      int myproc(_str a,int option1=myfun()+4,_str option2="sdf") {
+      
+      }
+      void ctlok.on_create(_str filename="") {
+      }
+   *  New "null" keyword.  
+   
+      We added this to allow a "_makeeempty" equivelant to a
+      default argument.
+      
+      int myproc(_str list[]=null) {  
+      
+      }
+      
+      list._makeempty();   <--SAME EFFECT AS --> list=null;
+
+   *  Local variable initializers.
+   
+      void myproc() {
+         int x=1;
+      }
+      
+   *  Text box has new p_Password property
+
+
+New features in Slick-C 3.0
+   *  Full preprocessing.
+   *  Macro compiler supports string constants up to 64k
+   *  Tree control
+   *  Tab control
+   *  Text box has new p_ReadOnly property
+
+
+Changes in Slick-C 2.0
+   *  The Slick-C language is now case sensitive for all identifiers.  For
+      backward compatibility, event names are allowed in all upper or all
+      lower case.  In addition, a few properties are supported in two 
+      cases such as p_Noflines (p_noflines).
+
+   *  Due to conflicts with pointer declarations, the ** power operator has
+      been removed and replaced with the pow(x,y) function.
+
+   *  Old documentation incorrectly indicated that p_backcolor and
+      p_forecolor had some effect for a combo box.  Now, p_backcolor
+      and p_forecolor for a combo box effect the background and
+      foreground color for the text box and list box.
+
+New features in Slick-C 2.0
+   *  You can now declare typed variables.  When you type variables, the
+      compiler strictly enforces them.  Currently, typing variables does
+      not save you any storage, but in the future it will.
+
+      The following simple types are supported.
+
+      boolean     Use this for variables which only take on the value 0 or 1
+                  and are typically used with the boolean operators &&, ||,
+                  and !.  You can also use the new keywords "true" and "false".
+      int         32 bit signed integer.
+      long        32 DIGIT signed integer.  In the future this will be a
+                  64 bit signed integer.
+                  Same as older keyword bigint.  
+                  Currently this type supports a 32 DIGITS number.  
+      double      32 DIGIT mantissa and 32 bit signed exponent
+                  Same as older keyword bigfloat.
+      _str        String.
+                  Same as older keyword bigstring. 
+      typeless    Container variable.  You can assign a typeless variable
+                  anything.  Event an array of whatever, or hash table of
+                  whatever.
+      void        This can only be used for return types of function.  Use
+                  "typeless *" for pointers to whatever.  We will probably
+                  add support for "void *" later.
+
+
+      Global and static numeric variables which include boolean,int,long,
+      and double are initialized to 0 when no user specified value given.
+      Local variables of any type are not initialized.  However, Slick-C
+      does make sure that no local variable is a complex type such as
+      an array, hash table, or structure before it has been assigned a value.
+
+      Global and static variables declared as typeless or _str are
+      initialized with '' (a zero length string) when no user specified
+      initialization value is given.
+
+      Examples
+
+          boolean  globalboolean=true;
+          int      globalint;
+          double   globaldouble;
+
+      defmain()
+      {
+          // will see 'globalboolean=1 globalint=0 globaldouble=0'
+          message('boolean='globalboolean' 'globalint' 'globaldouble);
+      }
+
+
+
+   *  structs, unions, anonymous unions, arrays [], and hash tables :[].
+      Arrays and hash tables have no limit on growth.
+
+      Example
+         struct MYSTRUCT {
+            int x;
+            union {
+               _str filename;
+               int y;
+            };
+         };
+         // Array of MYSTRUCT's.
+         // Brace requirements are identical to C.  Outer struct/union
+         // requires them.  Inner struct/union does not require them.  Can
+         // only initialize first union item.  Initializations are not yet
+         // supported on local variables.
+         MYSTRUCT array[]={
+                           {1,"filename1"},
+                           {2,"filename2"},   // Can have comma with no
+                                              // element that follows.
+                          };
+         // Hash table of MYSTRUCT's
+         MYSTRUCT array:[]={
+                           "hashkey1"=>{1,"filename1"},
+                           "hashkey2"=>{2,"filename2"},
+                           };
+         // Here's some pretty way out initializations.  A typeless variable
+         // can be initialized to any combination of arrays, hashtables,
+         // and simple types.
+         typeless t=
+             { // Array
+               {0,1,2,3},    // Array t[0] where t[0][0]=0 and t[0][1]=1
+               {"key1"=>"value1",  // Hash table where t[1]:["key1"]="value1"
+               "key2"=>{0,1,2}},  // and t[1]:["key2"][0]=0 ...
+             };
+
+      IMPORTANT differences between C and Slick-C:
+
+      In C, data is store in binary packed form.  More specifically sizeof(int)
+      is 4 bytes in 32 bit environments.  Currenly, Slick-C stores all 
+      variables as typeless blobs (in the future this will change).  
+
+        typeless t;
+        int i;
+        
+        t="this is some stuff";
+        i=t;      // This always type checks and currently causes no
+                  // immediate run-time error.
+        messageNwait("i="i);  // Will display string here.
+        ++i;                  // Will get run-time error here.
+
+      Arrays dynamically grow. For this reason, and the reason described above
+      you can not traverse an array with a pointer.  In addition pointer
+      arithmetic is not allowed.
+
+         int array[];
+
+         array[0]= 0;
+         array[1]= 1;
+         // This LOOP CODE DOES NOT WORK FOR TRAVERSING THE ELEMENTS IN AN
+         // ARRAY.
+         p= &array[0];pend= &array[2];
+         for (;p<pend;++p){  // If p and pend were declared as pointers
+         }                   // compiler would complain here.
+         // This loop code works.
+         for (i=0;i<_array._length();++i){
+            messageNwait("a["i"]="a[i]);
+         }
+
+   *  Pointers to variables using same syntax as C.
+      int x;
+      int *px;
+
+      x=4;
+      px= &x;
+      *px= 5;  // Change value of x
+
+   *  New syntax for call by reference parameters which conforms to C++.
+
+      void myproc(typeless &a,int (&b)[])
+
+           This is identical to the declaration below which
+           mixes the old "var" syntax with the new style.
+
+      void myproc(var a,int (&b)[]);    // "var int b[]" not allowed.  Must use
+                                      // new syntax for call by reference when
+                                      // declare typed call by reference
+                                      // parameters.
+
+
+   *  Prototypes for functions like C.  They are not typically required.  You
+      might need a function prototype in order to initialize a pointer to a
+      function.  Another useful purpose for a prototype is to catch a
+      statement which cause the link error "There is a call to myproc with an
+      uninitialized variable".
+
+      void myproc(int a,int b);   // Declare a prototype so can detect an
+                                  // uninitialized variable. prototypes are
+                                  // useless unless you get the link error
+                                  // mentioned or need to make a pointer to
+                                  // this function.
+      defmain()
+      {
+          a=1;
+          myproc(a,b);   // Get compile error here because variable b has
+                         // not been initialized.
+      }
+
+
+
+   *  Pointers to functions using same syntax as C.
+
+      // Declare prototype here so can use pointer to this function before
+      // definition of function.
+      static void myproc(int a);
+
+      defmain()
+      {
+         void (*pmyproc)(int a);
+         pmyproc=myproc;
+         (*pmyproc)(1);  // Compiler detects uninitialized variable passed
+                         // to function.
+
+         // This works too.
+         t=myproc;   // place pointer to function in typeless variable.
+         (*t)(4);    // Compiler/linker can't detect uninitialized variable
+                     // passed to function.
+      }
+
+      static void myproc(int a)
+      {
+         messageNwait("myproc a="a);
+      }
+
+   *  Compiler/linker enhanced to detect a reference to control which does not
+      exist on a form.  Might need to use _nocheck option to access a control
+      on a form other that what the compiler thinks is the current form.
+      local "_control" declarations are now supported.
+
+      defeventtab form2     // Compiler/linker now think current form is form2.
+
+      command1.on_create()
+      {
+         form1_wid=arg(1);  // Window if of a different form
+
+         // Now access control on form1 when compiler/link thinks form2 is
+         // active.   Need to declare control text1 using _nocheck option.
+         // if _nocheck option is not given and there is not a text1 control
+         // on form2, the linker will display an warning message and indicate
+         // that you might need to use the _nocheck option.
+         _nocheck _control text1;
+
+         form1_wid.text1.p_text="Something to put in text box";
+      }
+
+
+   *  Compiler/linker detects uninitialized variables passed global functions
+      which do not have prototypes.  Cool eh!
+
+
+   *  New variable methods.  Sorry you can't define your own classes yet.
+       
+       int typeless::_varformat()
+          returns VF_??? constant which indicates the current storage format
+          for a variable.  The current storage format of the variable
+          may not be the same as the declared format of the variable.
+          See example below.
+
+          Constants are listed below:
+
+          VF_FREE    // Variable is on free list
+                     // If you get this, you screwed up with pointers.
+          VF_LSTR
+          VF_INT
+          VF_ARRAY
+          VF_HASHTAB
+          VF_PTR     
+          VF_EMPTY
+          VF_FUNPTR
+          
+       Example
+       
+          if (t._varformat()==VF_ARRAY) {
+             ...
+
+
+       void ARRAY::_sort(["DINF"(flags),int start,int Nofitems])
+           Sorts an array.
+               D   Descending
+               I   Ignore case
+               N   Sort numbers.  Supports floating point
+               F   Sort filenames.
+
+       typeless * HashTable::_indexin(_str i)
+           Returns non-zero pointer to element if element exists at index given.
+           
+           defmain()
+           {
+              typeless a:[];
+              a:['sdf']._makeempty();  // a._indexin('sdf') will be false
+
+              a:['key1']=5;         // a._indexin('key1') will be true
+           }
+
+       void ARRAY::_deleteel(int i [,int Nofitems])
+           Deletes Nofitems elements starting from element i from a hash
+           table or an array.  The Nofitems is not supported for hash tables
+           and defaults to one.  For an array, elements are shifted down to
+           take the space of the deleted elements.
+
+       typeless & typeless::_nextel(typeless &i)
+
+           This function is used in conjunction with the variable::_el()
+           and variable::_varformat() methods to traverse a hash
+           table or array variable.  If you know that you are
+           always traversing an array, you do not need to use
+           this function.
+
+
+             {
+                // This loop traverses an array only.
+                typeless i;
+                for (i=0;i<a._length();++i) {
+                   messageNwait('i='i' value='a._el(i))
+                }
+             }
+             {
+                // This traverses an array or hash table
+                typeless i,p;
+                for (i._makeempty();;) {
+                   p= &a._nextel(i);
+                   if (i._isempty()) break;
+                   // Set of get value here.
+                   messageNwait('i='i' value='(*p))
+                }
+             }
+             {
+                // This also traverses an array or hash table too
+                typeless i;
+                for (i._makeempty();;) {
+                   a._nextel(i);
+                   if (i._isempty()) break;
+                   a._el(i)=4;  // Modify element
+                   //  or
+                   messageNwait('i='i' value='a._el(i));
+                }
+             }
+
+       int ARRAY::_length()
+           Returns number of items in the array.  A run-time error will
+           occur if ArrayVariable is not an array.
+
+           a[0]=1;
+           a[5]._makeempty();
+           a[12]="abc";
+           a[13]._makeempty();
+           a[14]._makeempty();
+
+           // a._length()==12 which is 12th element +1
+
+           for (i=0;i<a._length();++i) {
+           }
+
+
+       typeless & typeless::_el(typeless i)
+
+           Gets or sets the value of an element in an array or hash
+           table.
+
+           a._el(i)=4;
+           //The code above is identical to this pseudo code.
+           if (a._varformat()==VF_ARRAY) {
+              a[i]=4;
+           } else if (a._varformat()==VF_HASHTAB) {
+              a:[i]=4;
+           } else {
+              run-time error here
+           }
+
+
+           x=a._el(a,i);
+           //The code above is identical to this pseudo code.
+           if (a._varformat()==VF_ARRAY) {
+              x=a[i];
+           } else if (a._varformat()==VF_HASHTAB) {
+              x=[i];
+           } else {
+              run-time error here
+           }
+
+
+
+   *  parse built has been enhanced.
+   
+        parse e with  5  x  10;
+             is equivalent to
+        c=5;parse e with =(c) x 10;
+
+        parse e with  5  x  +5;
+             is equivalent to
+        c=5;parse e with 5 x +(c);
+
+        parse e with  5  x  -5;
+             is equivalent to
+        c=5;parse e with 5 x -(c);
+
+
+      Expressions in parenthesis can be any valid Slick-C expression.  In addition,
+      ALL column expressions are 32 bit.  Previously some column expressions were
+      limited to 255 and others will limited to 16 bit numbers.
+
+   *  loops may be given labels like Java.
+
+      outerlabel:
+           for (;;) {
+              for (;;) {
+                 if (...) break outerlabel;
+                 if (...) continue outerlabel;
+              }
+           }
+           
+These examples show what can be done in a language which truly supports typed variables and untyped 
+container variables.
+
+Here is how to define a set of stack routines in Slick-C 2.0 which support any type of element.
+
+void stacknew(typeless &stack)
+{
+     stack="";  // Destroy current contents of stack.
+     stack[0]=0;     // Make an array and use first element as top count.
+}
+void stackpush(typeless &stack, typeless &value)
+{
+     stack[++stack[0]]=value;
+}
+typeless stackpop(typeless &stack)
+{
+    if (stack[0]<0) return('');
+    // Make a copy of the element.
+    result=stack[stack[0]--];
+    // Free space allocated by value and delete array element.  _deleteel is a 
+    // built-in method which operates on arrays and hash tables.
+    stack._deleteel(stack[0]+1);  
+    return(result);
+}
+defmain()
+{
+    // The above routines can handle variables of any type, including string constants.
+    struct RECORD {
+       int i;
+       _str s;
+    };
+    // You can't make a limit on the number of elements in an array.
+    // We will add support for initially allocating a specific number of elements.
+    RECORD arecord[];   
+    arecord[0].i=4;arecord[0].s="element 0";
+    RECORD symboltable:[];   // Declare a hash table/associative array
+    symboltable:["name1"].i=1;symboltable:["name1"].s="element 0";
+    stacknew(stack);
+    stackpush(stack,arecord);  // Push an array onto the stack
+    stackpush(stack,symboltable);  // Push a hash table/associative array onto the same stack
+    stackpush(stack,"string");   // Push a string constant onto the same stack
+}
+
+ 
+This example illustrates how a container variable can access structure members as an array.  You can forget 
+about implementing this elegantly in any other language.
+
+/*
+   Read lines of a file which contains tab delimited data into an
+   array of structures.  Each line represents an array structure element.
+   The tab delimited data on each line represents fields in the structure.
+   We will assume the file contains valid data for filling this structure.
+*/
+int ReadTable(_str filename,typeless (&table)[])
+{
+   // Use an editor buffer to open and cache the file.  Data is read 
+   // in blocks from the file only.  We don't need this much power, but 
+   // Slick-C needs a few more non-editor file I/O functions.
+   status=_open_temp_view(filename,temp_view_id,orig_view_id);
+   if (status) return(status);
+   top();up();  // Place cursor on line 0 before first line of file.
+   for (j=0;;++j) {
+      if (down()) break;
+      get_line(line);
+      if (line:=="") continue;
+      rest=line;
+      p= &table[j];  //Make p point to this structure element.
+      // Here we access structure members as an array of elements
+      p->[0]="";
+      // Note that loop supports fields which are strings of length 0
+      for (i=0;;++i) {
+         if (rest:=="" && i) break;
+         // Parse is similar to REXX.  We unable to come up with a function syntax
+         // that we were satisfied with so with went with a REXX style syntax.
+         // Place text up to but not included tab character into value variable.
+         // Place tab character and rest of data in rest variable.
+         parse rest with value "\t" +0 rest;
+         if (substr(rest,1,1):=="\t") {
+            rest=substr(rest,2);
+         }
+         p->[i]=value;
+      }
+   }
+   _delete_temp_view(temp_view_id);
+   activate_view(orig_view_id);
+   return(0);
+}
+struct TABLE_ENTRY{
+   _str name;
+   int value;
+};
+// defmain is the main entry pointer for a Slick-C batch/script macro
+defmain()
+{
+   TABLE_ENTRY table[];
+   // Table file should exist and already contain 
+   status=ReadTable("table",table);
+   if (status) {
+      _message_box("Failed to read table file");
+      return(1);
+   }
+   _message_box("First record:  name=":+table[0].name:+" value=":+table[0].value);
+}
+

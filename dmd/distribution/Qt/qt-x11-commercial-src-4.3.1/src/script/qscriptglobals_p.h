@@ -1,0 +1,88 @@
+/****************************************************************************
+**
+** Copyright (C) 1992-2007 Trolltech ASA. All rights reserved.
+**
+** This file is part of the QtScript module of the Qt Toolkit.
+**
+** Licensees holding a valid Qt License Agreement may use this file in
+** accordance with the rights, responsibilities and obligations
+** contained therein.  Please consult your licensing agreement or
+** contact sales@trolltech.com if any conditions of this licensing
+** agreement are not clear to you.
+**
+** Further information about Qt licensing is available at:
+** http://www.trolltech.com/products/qt/licensing.html or by
+** contacting info@trolltech.com.
+**
+** This file is provided AS IS with NO WARRANTY OF ANY KIND, INCLUDING THE
+** WARRANTY OF DESIGN, MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
+**
+****************************************************************************/
+
+#ifndef QSCRIPTGLOBALS_P_H
+#define QSCRIPTGLOBALS_P_H
+
+//
+//  W A R N I N G
+//  -------------
+//
+// This file is not part of the Qt API.  It exists purely as an
+// implementation detail.  This header file may change from version to
+// version without notice, or even be removed.
+//
+// We mean it.
+//
+
+#include <QtCore/qglobal.h>
+
+#ifndef QT_NO_SCRIPT
+
+class QScriptValue;
+class QScriptValueImpl;
+class QScriptClassInfo;
+class QScriptEngine;
+class QScriptEnginePrivate;
+class QScriptContext;
+class QScriptContextPrivate;
+
+typedef QScriptValueImpl (*QScriptInternalFunctionSignature)(QScriptContextPrivate *, QScriptEnginePrivate *, QScriptClassInfo *);
+typedef QScriptValue (*QScriptFunctionSignature)(QScriptContext *, QScriptEngine *);
+
+namespace QScript {
+
+enum Type {
+    ObjectBased         = 0x20000000,
+    FunctionBased       = 0x40000000,
+
+    UndefinedType       = 1,
+    NullType            = 2,
+    ReferenceType       = 3,
+
+    // Integer based
+    BooleanType         =  4,
+    IntegerType         =  5,
+    StringType          =  6,
+
+    // Double based
+    NumberType          =  7,
+
+    // Pointer based
+    PointerType         =  8,
+
+    // Object data based
+    ObjectType          =  9 | ObjectBased,
+    FunctionType        = 10 | ObjectBased | FunctionBased,
+    VariantType         = 11 | ObjectBased,
+    QObjectType         = 12 | ObjectBased | FunctionBased,
+    QMetaObjectType     = 13 | ObjectBased | FunctionBased,
+
+    // Types used by the runtime
+    ActivationType      = 100 | ObjectBased,
+
+    CustomType          = 1000
+};
+
+} // namespace QScript
+
+#endif // QT_NO_SCRIPT
+#endif

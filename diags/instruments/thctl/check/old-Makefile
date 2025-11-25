@@ -1,0 +1,110 @@
+include /vobs/diags/DiagCommon.mk
+
+LOCAL_CUSTOM_CFLAGS := -I/vobs/lc-comp/core/testerbus
+LOCAL_CUSTOM_CFLAGS += -I/vobs/idrivers/system/diag
+LOCAL_CUSTOM_CFLAGS += -I/vobs/idrivers/XDB/Phoenix/derived
+LOCAL_CUSTOM_CFLAGS += -I/vobs/lc-comp/cosmos/cosmlib
+LOCAL_CUSTOM_CFLAGS += -I/vobs/lc-comp/cosmos/cap
+LOCAL_CUSTOM_CFLAGS += -I/vobs/lc-comp/core/corelib
+LOCAL_CUSTOM_CFLAGS += -I/vobs/lc-comp/core/testerbus
+LOCAL_CUSTOM_CFLAGS += -I/vobs/lc-comp/core/instrument_generic
+LOCAL_CUSTOM_CFLAGS += -I/vobs/idrivers/config/phx_system
+LOCAL_CUSTOM_CFLAGS += -I/vobs/idrivers/XDB/Phoenix/derived
+
+CUSTOM_LIBS := \
+	-L $(CUSTOMER_DIR)/lib -ldiags -lpthread
+
+####################################################
+
+.SUFFIXES:	.cpp .o .xml .uno
+.cpp.o :
+	$(GCCL) $(COMMON_CFLAGS) $(CUSTOM_CFLAGS) \
+	$(LOCAL_CUSTOM_CFLAGS) -c $<
+
+####################################################
+## Targets
+####################################################
+
+INSTRUMENT_DIR := thctl
+UTSO_TARGET    := ThctlChk.utso
+
+XML_FILES := $(wildcard *.xml)
+UNA_FILES := $(XML_FILES:%.xml=%.una)
+UNO_FILES := $(XML_FILES:%.xml=%.uno)
+
+THCTL_REGTEST := THCTL_RegTest.h
+
+####################################################
+## Default rule
+####################################################
+
+all::	\
+	$(THCTL_REGTEST) \
+	$(UNA_FILES) \
+	$(UTSO_TARGET) \
+#
+
+####################################################
+## Rules to make register test header file
+####################################################
+
+$(THCTL_REGTEST) : $(XML_REGTEST_GEN)
+	$(XML_REGTEST_GEN) THCTL
+
+####################################################
+## Rules to create .una files from XML
+####################################################
+
+$(UNA_FILES): $(XML_UNA_GEN)
+	$(XML_UNA_GEN) $(@:%.una=%.xml)
+
+####################################################
+## Rules to make utso
+####################################################
+
+UTSO_SRCS := \
+	ThctlFanSpeedTest.cpp \
+	ThctlTemperatureTest.cpp \
+	ThctlEventBusTest.cpp \
+	ThctlInterImaEventBusTest.cpp \
+	ThctlCalBusRelayTest.cpp \
+	ThctlClocksTest.cpp \
+	ThctlTmuMuxTest.cpp \
+	ThctlForceVoltageCal.cpp \
+	ThctlForceCurrentCal.cpp \
+	ThctlMeasureVoltageCal.cpp \
+	ThctlRegisterTest.cpp \
+    ThctlPcieBusTest.cpp \
+#
+
+UTSO_OBJS = $(UTSO_SRCS:.cpp=.o)
+
+$(UTSO_TARGET):	$(UTSO_OBJS)
+	$(GCCL) -shared -o $@ $^ \
+	$(ENVISION_LIB_DIR) \
+	$(CUSTOM_LIBS)
+
+####################################################
+
+clean:
+	rm -f *.o *.utso *.una
+	rm -f $(THCTL_REGTEST)
+
+####################################################
+## Install Files
+####################################################
+
+INSTALL_FILES := \
+	$(UTSO_INSTALL_DIR)/$(INSTRUMENT_DIR)/$(UTSO_TARGET) \
+	$(addprefix $(UNA_INSTALL_DIR)/$(INSTRUMENT_DIR)/, $(UNA_FILES)) \
+	$(addprefix $(UNA_INSTALL_DIR)/$(INSTRUMENT_DIR)/, $(UNO_FILES)) \
+	$(addprefix $(XML_INSTALL_DIR)/$(INSTRUMENT_DIR)/, $(XML_FILES)) \
+#
+
+## --------- Install Directives  --------------------
+
+install_diags: all $(INSTALL_FILES)
+
+$(INSTALL_FILES): $$(@F)
+	ev_copy -P -f $(@F) $@
+

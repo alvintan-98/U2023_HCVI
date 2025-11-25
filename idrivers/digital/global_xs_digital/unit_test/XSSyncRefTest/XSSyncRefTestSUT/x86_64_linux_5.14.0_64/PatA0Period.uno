@@ -1,0 +1,20 @@
+Unison:U1.0c:S5.3;
+Pattern PatA0Period1 {
+Type Logic;
+AliasMap LTXC_MSDMap;
+
+PinList = "All_Pins";
+PinUsage "All_Pins" = FX;
+Default WaveformTable ThreadTSet0;
+
+SyncRef { SyncRow1, SyncRow2, SyncRow3 }
+
+*XXXXXXXXXXXXXXXXXX*;
+*XXXXXXXXXXXXXXXXXX*;
+*XXXXXXXXXXXXXXXXXX*;
+*XXXXXXXXXXXXXXXXXX*; [TRIG,TRIG,TRIG]
+*XXXXXXXXXXXXXXXXXX*;
+*XXXXXXXXXXXXXXXXXX*;
+*XXXXXXXXXXXXXXXXXX*;
+*XXXXXXXXXXXXXXXXXX*;
+}

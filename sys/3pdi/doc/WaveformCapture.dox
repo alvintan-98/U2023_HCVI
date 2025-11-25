@@ -1,0 +1,231 @@
+// *************************************************************************************
+//  Module      : WaveformCapture.dox
+//  Description : Doxygen content include file
+//
+//  Copyright (C) LTX-Credence Corporation 2016.  All rights reserved.
+// *************************************************************************************
+
+/// @defgroup WaveformCapture Waveform Capture overview
+/// @{
+/// <H1>Introduction</H1>
+/// <HR>
+/// This is a description of how to construct a digital type driver for waveform capture.
+/// 
+/// The waveform capture driver is used to create the response log waveform (the white tristate waveform)
+/// and the scope mode waveform (the blue analog waveform) for waveform capture.
+/// 
+/// The driver is split into two components, the global driver and the digital type driver. The global driver
+/// is in charge of pattern execution which will be common for all digital boards of all hardware types.
+/// 
+/// The rest of the functionality is implemented in the digital type driver.
+/// 
+/// <H1>Waveform capture input parameters</H1>
+/// <HR>
+/// The input parameters for a waveform capture can be gotten via the UTLWFCaptureSupport model support
+/// object. The input paramters are broken into:
+/// 
+/// <H4>UTLWFCaptureGlobalParams</H4> parameters affecting the overall capture
+/// 
+/// <H4>UTLWFCaptureSliceParams</H4> parameters affecting a single digital slice. Start and stop parameters for the capture
+/// are often expressed in terms of cycle counts. In a multi time domain application, the cycle counts will
+/// vary per slice. These params are normalized to be correct for each digital slice.
+/// 
+/// <H4>UTLWFCaptureRowParams</H4> A row contains a subset of the pins to be captured. The row parameters include the pin list 
+/// for the row as well as the capture parameters specific to pins on that row.
+/// 
+/// For more details on the input parameters, see the  UTLWFCaptureSupport model support class definition.
+/// 
+/// 
+/// <H1>Waveform capture phase, stage and level</H1>
+/// <HR>
+/// Waveform capture is broken up into multiple passes called phase, stage and level.
+/// 
+/// <H2>Phase</H2>
+/// Waveform capture phases are used to achive higher sampling rates than are natively supported by the hardware.
+/// For example, the digital hardware may support sampling at a rate of 10nS per sample, but the waveform capture
+/// requires a sampling rate of 1nS per sample.
+/// 
+/// To achieve this, we execute the pattern 10 times with different starting points. Each pattern execution is a phase.
+/// Phase 0 begins at time X, phase 1 begins at time X + 1nS, phase 2 begins at time X + 2ns, etc. The sampling data
+/// from each phase will be submitted to the waveform capture object which is responsible for generating the combined
+/// waveform.
+/// 
+/// <H2>Stage</H2>
+/// Waveform capture stages are used to capture a longer waveform than is natively supported by the hardware.
+/// For example, the digital capture memory may support capturing 1000 samples. So if the native sampling rate is
+/// 10nS, we can capture a waveform which is 10uS (10nS * 1000) in length.
+/// 
+/// To capture longer waveforms, we break the capture up into multiple stages. If we need to capture a waveform which
+/// is 50uS in length, we can break the capture into 5 stages. Stage 0 will begin at time X, stage 1 will begin at
+/// time X + 10uS, stage 2 will begin at X + 20uS, etc.  The sampling data from each stage will be submitted to the 
+/// waveform capture object which is responsible for generating the combined waveform.
+/// 
+/// <H2>Level</H2>
+/// Waveform capture can also be broken up into passes to capture multiple levels by reprogramming the comparator levels. 
+/// This is used primarily for scope capture. If the hardware only supports waveform capture using a single comparator, 
+/// the trilevel capture can be broken up into multiple levels as well.
+/// 
+/// <H2>Total Passes</H2>
+/// A single waveform capture can have multiple phases, multiple stages and multiple levels. The total number of pattern 
+/// executions required to perform a waveform capture is (number of phases * number of stages * number of levels).
+/// 
+/// <H1>Waveform capture order of execution</H1>
+/// <HR>
+/// There are 5 properties which make up the waveform capture digital type driver, this is the sequence 
+/// in which they are called:
+/// 
+/// - call DIGITAL_PR_DT_WFCP_SAVE           - save hardware state and setup for pattern execution
+///
+/// - execute pattern
+///
+/// - call DIGITAL_PR_DT_WFCP_SAVE           - read results of pattern execution
+///
+/// - call DIGITAL_PR_DT_WFCP_PROGRESS_CALC  - return number of pattern executions needed to execute the capture
+///
+/// - call DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC - setup for initial pattern execution
+///
+/// - execute pattern             
+///
+/// Repeat call DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC and execute pattern for numResponseIterations or until complete.
+///
+/// - call DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC - one last time to read results of the last pattern execution
+///
+/// - call DIGITAL_PR_DT_WFCP_SCOPE_EXEC     - setup for initial pattern execution
+///
+/// - execute pattern             
+///
+/// Repeat call DIGITAL_PR_DT_WFCP_SCOPE_EXEC and execute pattern for numScopeIterations or until complete.
+///
+/// - call DIGITAL_PR_DT_WFCP_SCOPE_EXEC     - one last time to read results of the last pattern execution
+///
+/// - call DIGITAL_PR_DT_WFCP_RESTORE        - restore hardware state
+/// 
+/// 
+/// <H1>Detailed property descriptions</H1>
+/// <HR>
+/// 
+/// There are 7 properties in the digital type driver which support waveform capture tool
+/// 
+/// - DIGITAL_PR_DT_WFCP_SAVE
+/// - DIGITAL_PR_DT_WFCP_RESTORE
+/// - DIGITAL_PR_DT_WFCP_PROGRESS_CALC
+/// - DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC
+/// - DIGITAL_PR_DT_WFCP_SCOPE_EXEC
+/// 
+/// <H2>DIGITAL_PR_DT_WFCP_SAVE</H2>
+/// <HR>
+///  This property is used to save any hardware state (e.g. compare levels) that needs 
+///  to be restored after the capture. This property can also used to gather information
+///  about the burst execution.
+/// 
+///  The property will be called twice with a burst execution in between the two calls.
+///  Iteration 0 should set up the hardware for the burst execution and store hardware state.
+///  Iteration 1 should read the results of the burst execution.
+/// 
+///  <H4>Inputs</H4>
+///      UTL_WFCaptureStruct.objectId - the object ID used to instantiate the UTLWFCapture model support class
+///      UTL_WFCaptureStruct.iteration - 0 = before burst execution, 1 = after burst execution
+/// 
+/// 
+/// <H2>DIGITAL_PR_DT_WFCP_RESTORE</H2>
+/// <HR>
+///  This property is used to restore any hardware state which was saved during
+///  DIGITAL_PR_DT_WFCP_SAVE.
+/// 
+/// 
+/// <H2>DIGITAL_PR_DT_WFCP_PROGRESS_CALC</H2>
+/// <HR>
+///  This property allows the digital type driver to report to the global
+///  driver the total number of pattern executions that will be required
+///  to perform the capture on this digital type. The number of pattern
+///  executions is broken up into number of executions for response log (tri-level exec)
+///  and the number of executions for scope log.
+/// 
+///  These values will be used during the execution of DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC and
+///  DIGITAL_PR_DT_WFCP_SCOPE_EXEC to control the number of times to loop through executing
+///  the pattern and then calling the driver. These values are also used to generate the
+///  progress bar that gets displayed to the user.
+/// 
+///  <H4>Inputs</H4>
+///     UTL_WFCaptureProgressCalcStruct.wfCaptureId - the object ID used to instantiate the UTLWFCapture model support class
+/// 
+///  <H4>Outputs</H4>
+///     UTL_WFCaptureProgressCalcPerDriverStruct.numResponseIterations - number of iterations required for response log
+///     UTL_WFCaptureProgressCalcPerDriverStruct.numScopeIterations    - number of iterations required for scope log
+/// 
+/// 
+/// <H2>DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC</H2>
+/// <HR>
+///  This property generates the response log trace of the waveform capture.
+///  The process is broken up into pattern executions which are executed at
+///  the global driver level. The number of executions is the value determined
+///  in the DIGITAL_PR_DT_WFCP_PROGRESS_CALC property + 1. The additional iteration
+///  allows the driver to collect results from the final pattern execution and
+///  report the final waveform to the model support object.
+///  
+///  Each time this property is called, it needs to gather results from the
+///  previous pattern execution and set up the hardware for the next pattern 
+///  execution.
+/// 
+///  It is the responsibility of the driver to keep track of where it is in the
+///  execution of the capture (phase, stage and level). The iteration passed in
+///  can be used to calculate the current phase, stage and level if the capture
+///  is deterministic.
+/// 
+///  <H4>Inputs</H4>
+///      UTL_WFCaptureStruct.objectId - the object ID used to instantiate the UTLWFCapture model support class
+///      UTL_WFCaptureStruct.iteration - which iteration of the pattern executions is being executed.
+/// 
+///  <H4>Outputs</H4>
+///      UTL_WFCaptureStruct.captureNotComplete - this can be set to false to request additional pattern bursts
+///       if the capture has not completed yet.
+///      The result waveform is passed into the model support layer via the UTLWFCaptureResult model support object.
+///
+/// <H3>Waveform capture reporting sample data</H3>
+/// Sampled data which is captured during calls to DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC and 
+/// needs to be passed into the waveform capture object using calls in UTLWFCaptureSupport model support object. 
+/// 
+/// TrilevelReportWaveform should be called during each call to  DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC other than the 
+/// initial pattern execution. TrilevelFinalizeWaveform should be called during the final call to 
+/// DIGITAL_PR_DT_WFCP_TRI_LEVEL_EXEC.
+/// 
+/// For more information, see the documentation for TrilevelReportWaveform and TrilevelFinalizeWaveform in UTLWFCaptureSupport.
+/// 
+/// 
+/// <H2>DIGITAL_PR_DT_WFCP_SCOPE_EXEC</H2>
+/// <HR>
+///  This property generates the scope log trace of the waveform capture.
+///  The process is broken up into pattern executions which are executed at
+///  the global driver level. The number of executions is the value determined
+///  in the DIGITAL_PR_DT_WFCP_PROGRESS_CALC property + 1. The additional iteration
+///  allows the driver to collect results from the final pattern execution and
+///  report the final waveform to the model support object.
+///  
+///  Each time this property is called, it needs to gather results from the
+///  previous pattern execution and set up the hardware for the next pattern 
+///  execution.
+/// 
+///  It is the responsibility of the driver to keep track of where it is in the
+///  execution of the capture (phase, stage and level). The iteration passed in
+///  can be used to calculate the current phase, stage and level if the capture
+///  is deterministic.
+/// 
+///  <H4>Inputs</H4>
+///      UTL_WFCaptureStruct.objectId - the object ID used to instantiate the UTLWFCapture model support class
+///      UTL_WFCaptureStruct.iteration - which iteration of the pattern executions is being executed.
+/// 
+///  <H4>Outputs</H4>
+///      UTL_WFCaptureStruct.captureNotComplete - this can be set to false to request additional pattern bursts
+///       if the capture has not completed yet.
+///      The result waveform is passed into the model support layer via the UTLWFCaptureResult model support object.
+///
+/// <H3>Waveform capture reporting sample data</H3>
+/// Sampled data which is captured during calls to DIGITAL_PR_DT_WFCP_SCOPE_EXEC needs to be passed into the waveform 
+/// capture object using calls in UTLWFCaptureSupport model support object. 
+/// 
+/// ScopeReportWaveform should be called during each call to DIGITAL_PR_DT_WFCP_SCOPE_EXEC other than the initial pattern 
+/// execution. ScopeFinalizeWaveform should be called during the final call to DIGITAL_PR_DT_WFCP_SCOPE_EXEC.
+///
+/// For more information, see the documentation for ScopeReportWaveform and ScopeFinalizeWaveform in UTLWFCaptureSupport.
+///
+/// @}

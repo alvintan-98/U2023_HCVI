@@ -1,0 +1,132 @@
+<project name="FrequencyCalculator" default="all" basedir=".">
+
+  <!-- set global properties for this build -->
+  <property name="src" value="src"/>
+  <property name="build" value="ant-build"/>
+  <property name="output"  value="../output"/>
+  <property name="lib" value="../../stc/lib"/>
+  <property name="individualJar" value="FCT.jar"/>
+
+
+  <target name="all" depends="lib, dist, cleanall" description="Compile and build fct jars."/>
+
+  <!-- build targets -->
+
+  <target name="init">
+    <!-- Create the build directory structure used by compile -->
+    <mkdir dir="${build}"/>
+  </target>
+
+  <target name="rmic">
+    <!-- Create the stub and skeleton for the RMI mechanism from
+         ${src} into ${build}.    -->
+       <rmic classname="com.credence.tool.fct.FCT" base="${build}"/>
+  </target>
+
+  <target name="eclipsermic">
+       <rmic classname="com.credence.tool.fct.FCT" base="./bin"/>
+  </target>
+
+  <target name="jbuilderrmic" >
+    <!-- This target is only used by JBuilder for the building of
+         RMI mechanism from ${src} into ${build}. -->
+         <rmic classname="com.credence.tool.fct.FCT" base="${basedir}/classes"/>
+  </target>
+
+  <target name="compile" depends="init">
+    <!-- Compile the java code from ${src} into ${build} -->
+    <javac debug="off" optimize="on" target="1.4" srcdir="${src}" destdir="${build}">
+      <classpath>
+        <pathelement location="${lib}/ui.jar"/>
+        <pathelement location="${lib}/util.jar"/>
+        <pathelement location="${lib}/Instrument.jar"/>
+        <pathelement location="${lib}/waveform.jar"/>
+        <pathelement location="${lib}/QBIX_Digitized_Analog_Measure.jar"/>
+        <pathelement location="${lib}/QBIX_Digitized_Analog_Source.jar"/>
+        <pathelement location="${lib}/QBIX_GigaBit_Sampler.jar"/>
+        <pathelement location="${lib}/QBIX_HA_Measure.jar"/>
+        <pathelement location="${lib}/QBIX_HA_Source.jar"/>
+        <pathelement location="${lib}/QBIX_HF_Measure.jar"/>
+        <pathelement location="${lib}/QBIX_HF_Source.jar"/>
+        <pathelement location="${lib}/SZ_High_Speed.jar"/>
+        <pathelement location="${lib}/AWG.jar"/>
+        <pathelement location="${lib}/AVD_High_Speed.jar"/>
+        <pathelement location="${lib}/AVD_High_Res.jar"/> 
+        <pathelement location="${lib}/dcp.jar"/>
+        <pathelement location="${lib}/lfacp.jar"/>
+        <pathelement location="${lib}/lfawg.jar"/>
+        <pathelement location="${lib}/hfacp.jar"/>
+        <pathelement location="${lib}/hfawg.jar"/>
+      </classpath>
+    </javac>
+  </target>
+
+  <target name="resources" depends="init">
+    <copy todir="${build}">
+
+      <!-- Doing the following is tempting (because it would be more flexible if
+           new file types were added), but it also gets a lot of project
+           artifacts and other random backup files and .keep files and whatever
+           else may be out there.  We really only want to distribute the files
+           that we are interested in.
+      <fileset dir="${src}" excludes="**/*.java"/>
+           Since it is probably tougher to filter out anything we don't want, we
+           will have to settle with including what we know we need...
+      -->
+
+      <fileset dir="${src}" includes="**/*.properties"/>
+      <fileset dir="${src}" includes="**/*.gif"/>
+    </copy>
+  </target>
+
+  <target name="initDist">
+    <!-- Create the distribution directory -->
+    <mkdir dir="${output}"/>
+  </target>
+
+  <target name="dist" depends="compile,rmic,resources,initDist" description="Compile fct and build fct jar files.">
+    <!-- Put everything in ${build} into the jar file -->
+    <jar compress="false" jarfile="${output}/${individualJar}" basedir="${build}">
+      <include name="com/**"/>
+      <zipfileset src="${lib}/ui.jar"/>
+      <zipfileset src="${lib}/util.jar"/>
+      <zipfileset src="${lib}/Instrument.jar"/>
+      <zipfileset src="${lib}/waveform.jar"/>
+      <zipfileset src="${lib}/QBIX_Digitized_Analog_Measure.jar"/>
+      <zipfileset src="${lib}/QBIX_Digitized_Analog_Source.jar"/>
+      <zipfileset src="${lib}/QBIX_GigaBit_Sampler.jar"/>
+      <zipfileset src="${lib}/QBIX_HA_Measure.jar"/>
+      <zipfileset src="${lib}/QBIX_HA_Source.jar"/>
+      <zipfileset src="${lib}/QBIX_HF_Measure.jar"/>
+      <zipfileset src="${lib}/QBIX_HF_Source.jar"/>
+      <zipfileset src="${lib}/SZ_High_Speed.jar"/>
+      <zipfileset src="${lib}/AWG.jar"/>
+      <zipfileset src="${lib}/AVD_High_Speed.jar"/>
+      <zipfileset src="${lib}/AVD_High_Res.jar"/>
+      <zipfileset src="${lib}/dcp.jar"/>
+      <zipfileset src="${lib}/lfacp.jar"/>
+      <zipfileset src="${lib}/lfawg.jar"/>
+      <zipfileset src="${lib}/hfacp.jar"/>
+      <zipfileset src="${lib}/hfawg.jar"/>
+      <manifest>
+        <attribute name="Main-Class" value="com.credence.tool.fct.FCT" />
+      </manifest>
+    </jar>
+  </target>
+
+  <target name="clean" description="Remove fct build class files.">
+    <!-- Delete the ${build} directory tree -->
+    <delete dir="${build}"/>
+  </target>
+
+  <target name="lib" description="Compile shared libraries and build shared library jar files.">
+    <ant dir="." antfile="lib.xml" inheritAll="false" />
+  </target>
+
+  <target name="clean-lib" description="Remove shared library class files.">
+    <ant dir="." antfile="lib.xml" inheritAll="false" target="cleanall" />
+  </target>
+
+  <target name="cleanall" depends="clean-lib, clean" description="Remove shared libarary and FCT build class files."/>
+
+</project>

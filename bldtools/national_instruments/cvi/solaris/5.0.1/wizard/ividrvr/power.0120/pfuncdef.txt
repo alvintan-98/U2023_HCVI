@@ -1,0 +1,1989 @@
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConnectOutput
+ *  Purpose:  This function connects a channel to its output.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConnectOutput (ViSession vi, ViConstString channel)
+{
+    ViStatus  error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_SetAttributeViBoolean (vi, channel,
+                                         @REPLACE[MacroPrefix]_ATTR_OUTPUT_CONNECTED,
+                                         0, VI_TRUE));
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_DisconnectOutput
+ *  Purpose:  This function disconnects a channel from its output.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_DisconnectOutput (ViSession vi, ViConstString channel)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_SetAttributeViBoolean (vi, channel,
+                                         @REPLACE[MacroPrefix]_ATTR_OUTPUT_CONNECTED,
+                                         0, VI_FALSE));
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureLimits
+ *  Purpose:  This function configures the over-voltage and over-current
+ *            protection.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureLimits (ViSession vi,
+                                            ViConstString channel,
+                                            ViReal64 voltageLimit,
+                                            ViReal64 currentLimit,
+                                            ViBoolean ovpEnabled,
+                                            ViBoolean ocpEnabled)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /*
+        To prevent tripping the power supply's over-voltage and over-current
+        protection, the protection and protection level attributes must be set
+        in the correct order:
+        If the user is turning protection on, set the protection level first.
+        If the user is turning protection off, turn the protection off first.
+    */
+    
+    if (ovpEnabled)
+        {
+        viCheckParm( Ivi_SetAttributeViReal64  (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_VOLTAGE_LIMIT,
+                                                0, voltageLimit),
+                                                3, "Voltage Limit");
+        viCheckParm( Ivi_SetAttributeViBoolean (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_OVP_ENABLED,
+                                                0, ovpEnabled),
+                                                5, "Over Voltage Protection Enabled");
+        }
+    else
+        {
+        viCheckParm( Ivi_SetAttributeViBoolean (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_OVP_ENABLED,
+                                                0, ovpEnabled),
+                                                5, "Over Voltage Protection Enabled");
+        viCheckParm( Ivi_SetAttributeViReal64  (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_VOLTAGE_LIMIT,
+                                                0, voltageLimit),
+                                                3, "Voltage Limit");
+        }
+        
+    if (ocpEnabled)
+        {
+        viCheckParm( Ivi_SetAttributeViReal64  (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_CURRENT_LIMIT,
+                                                0, currentLimit),
+                                                4, "Current Limit");
+        viCheckParm( Ivi_SetAttributeViBoolean (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_OCP_ENABLED,
+                                                0, ocpEnabled),
+                                                6, "Over Current Protection Enabled");
+        }
+    else
+        {
+        viCheckParm( Ivi_SetAttributeViBoolean (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_OCP_ENABLED,
+                                                0, ocpEnabled),
+                                                6, "Over Current Protection Enabled");
+        viCheckParm( Ivi_SetAttributeViReal64  (vi, channel,
+                                                @REPLACE[MacroPrefix]_ATTR_CURRENT_LIMIT,
+                                                0, currentLimit),
+                                                4, "Current Limit");
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_Initiate
+ *  Purpose:  This function initiates output changes.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Initiate (ViSession vi)
+{
+    /*=CHANGE:===============================================================*
+        This example code for initiating power supply output changes assumes
+        that the power supply holds off output changes until it receives a
+        special command.  If your power supply changes its output immediately
+        after each SetAttribute call, remove all of the example code and
+        return VI_SUCCESS.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {                                       
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+    /*=CHANGE:===============================================================*
+        Insert code to put your power supply in the wait for trigger state.
+
+        Example:
+
+        viCheckErr( viPrintf (io, "INIT;"));                    
+     *============================================================END=CHANGE=*/
+        }
+
+    /* 
+        Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  It 
+        is invoked by the high-level driver functions.  After calling this
+        function directly, the user can check for errors by calling the
+        @REPLACE[Prefix]_error_query function.
+    */   
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_Abort
+ *  Purpose:  This function aborts all pending output changes, transient
+ *            generation, and output measurements.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_Abort (ViSession vi)
+{
+    /*=CHANGE:===============================================================*
+        This example code assumes that the power supply can hold off output
+        changes until it receives a trigger, can generate transients, or can
+        halt a measurement in progress.  If your power supply does not have
+        any of these features, remove all of the example code and return
+        VI_SUCCESS.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:===============================================================*
+        Insert code to abort all output changes and output measurements.
+        
+        Example:                       
+
+        viCheckErr( viPrintf (io, "ABOR;"));                    
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_QueryOutputProtection
+ *  Purpose:  This function determines if the power supply has tripped the
+ *            over-voltage or over-current protection.
+ *
+ *            The power supply trips the over-voltage protection when it
+ *            detects a voltage on the output that is higher than the voltage
+ *            you specify with the @REPLACE[MacroPrefix]_ATTR_VOLTAGE_LIMIT
+ *            attribute and the @REPLACE[MacroPrefix]_ATTR_OVP_ENABLED
+ *            attribute is set to VI_TRUE.
+ *
+ *            The power supply trips the over-current protection when it
+ *            detects a current on the output that is higher than the current
+ *            you specify with the @REPLACE[MacroPrefix]_ATTR_CURRENT_LIMIT
+ *            attribute and the @REPLACE[MacroPrefix]_ATTR_OCP_ENABLED
+ *            attribute is set to VI_TRUE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_QueryOutputProtection (ViSession vi,
+                                                  ViConstString channel,
+                                                  ViBoolean* ovpTripped,
+                                                  ViBoolean* ocpTripped)
+{
+    return @REPLACE[Prefix]_GetFaultStatus (vi, channel, ovpTripped, ocpTripped, VI_NULL);
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ResetOutputProtection
+ *  Purpose:  This function clears existing over-voltage and over-current
+ *            conditions.  If the power supply trips over-voltage or
+ *            over-current protection, the user must call this function
+ *            before the power supply can connect its output in the 
+ *            @REPLACE[Prefix]_ConnectOutput function.
+ *
+ *            The power supply trips over-voltage protection when it detects
+ *            a voltage on the output that is higher than the voltage you
+ *            specify with the @REPLACE[MacroPrefix]_ATTR_VOLTAGE_LIMIT
+ *            attribute and the @REPLACE[MacroPrefix]_ATTR_OVP_ENABLED
+ *            attribute is set to VI_TRUE.
+ *
+ *            The power supply trips over-current protection when it detects
+ *            a current on the output that is higher than the current you
+ *            specify with the @REPLACE[MacroPrefix]_ATTR_CURRENT_LIMIT
+ *            attribute and the @REPLACE[MacroPrefix]_ATTR_OCP_ENABLED
+ *            attribute is set to VI_TRUE.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ResetOutputProtection (ViSession vi,
+                                                  ViConstString channel)
+{
+    ViStatus  error = VI_SUCCESS;
+    ViBoolean ovpTripped;
+    ViBoolean ocpTripped;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:===============================================================*
+        IMPORTANT:  If output protection is tripped, the power supply output
+                    must remain disconnected after calling this function.
+                    If your power supply connects the output when clearing
+                    the output protection, include the following code to
+                    make sure the output remains disconnected.
+
+        checkErr( @REPLACE[Prefix]_QueryOutputProtection (vi, channel, &ovpTripped, &ocpTripped));
+        if (ovpTripped || ocpTripped)
+            {
+            checkErr( Ivi_SetAttributeViBoolean (vi, channel,
+                                                 @REPLACE[MacroPrefix]_ATTR_OUTPUT_CONNECTED,
+                                                 0, VI_FALSE));
+            }
+     *============================================================END=CHANGE=*/
+
+    /*=CHANGE:===============================================================*
+        Insert code to clear the output protection.
+
+        Example:
+        
+        viCheckErr( viPrintf (io, "OVPTRIP 0;OCPTRIP 0;"));
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureDCV
+ *  Purpose:  This function configures the power supply to generate a
+ *            DC voltage on a channel.  
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureDCV (ViSession vi, ViConstString channel,
+                                         ViReal64 dcVoltage)
+{
+    /*=CHANGE:===============================================================*
+        You must not set the output current or current limit in this function.
+        Setting the current to a value the user does not specify is dangerous.
+        Multiple-range power supplies that decrease the current and/or
+        current limit in order to generate the specified voltage must return
+        the warning @REPLACE[MacroPrefix]_WARN_CURRENT_DECREASED.
+
+        See the NOTE REGARDING VOLTAGE SOURCES and the
+        NOTE REGARDING MULTIPLE-RANGE POWER SUPPLIES sections at the top of
+        this file for more information about this function.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:===============================================================*
+        If your power supply supports waveforms other than DC, include the
+        following code to set the waveform.
+        
+    //  Set the waveform to DC.
+    checkErr( Ivi_SetAttributeViInt32 (vi, channel,
+                                       @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                       0, @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC));
+     *============================================================END=CHANGE=*/
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_DC_VOLTAGE,
+                                           0, dcVoltage),
+                                           3, "Voltage");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GenerateDCV
+ *  Purpose:  This function configures the power supply to generate a
+ *            DC voltage on a channel and intiates the output change.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GenerateDCV (ViSession vi, ViConstString channel,
+                                        ViReal64 dcVoltage)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkWarn( Ivi_LockSession (vi, VI_NULL));
+
+    checkWarn( @REPLACE[Prefix]_ConfigureDCV (vi, channel, dcVoltage));
+
+    checkWarn( @REPLACE[Prefix]_Initiate (vi));
+
+    checkWarn( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                                 
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureDCC
+ *  Purpose:  This function configures the power supply to generate a
+ *            DC current on a channel.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureDCC (ViSession vi, ViConstString channel,
+                                         ViReal64 dcCurrent)
+{
+    /*=CHANGE:===============================================================*
+        You must not set the output voltage or voltage limit in this function.
+        Setting the voltage to a value the user does not specify is dangerous.
+        Multiple-range power supplies that decrease the voltage and/or
+        voltage limit in order to generate the specified current must return
+        the warning @REPLACE[MacroPrefix]_WARN_VOLTAGE_DECREASED.
+
+        See the NOTE REGARDING CURRENT SOURCES and the
+        NOTE REGARDING MULTIPLE-RANGE POWER SUPPLIES sections at the top of
+        this file for more information about this function.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    /*=CHANGE:===============================================================*
+        If your power supply supports waveforms other than DC, include the
+        following code to set the waveform.
+        
+    //  Set the waveform to DC.
+    checkErr( Ivi_SetAttributeViInt32 (vi, channel,
+                                       @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                       0, @REPLACE[MacroPrefix]_VAL_WAVEFORM_DC));
+     *============================================================END=CHANGE=*/
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel, 
+                                           @REPLACE[MacroPrefix]_ATTR_DC_CURRENT,
+                                           0, dcCurrent),
+                                           3, "Current");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                                 
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GenerateDCC
+ *  Purpose:  This function configures the power supply to generate a
+ *            DC current on a channel and initiates the output change.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GenerateDCC (ViSession vi, ViConstString channel,
+                                        ViReal64 dcCurrent)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkWarn( Ivi_LockSession (vi, VI_NULL));
+    
+    checkWarn( @REPLACE[Prefix]_ConfigureDCC (vi, channel, dcCurrent));
+
+    checkWarn( @REPLACE[Prefix]_Initiate (vi));
+
+    checkWarn( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                                 
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureACV
+ *  Purpose:  This function configures the power supply to generate an
+ *            AC voltage on a channel.  The waveform can be a predefined
+ *            waveform or a waveform that you create with the
+ *            @REPLACE[Prefix]_CreateWaveform function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureACV (ViSession vi, ViConstString channel,
+                                         ViInt32 waveform, ViReal64 frequency,
+                                         ViReal64 amplitude, ViReal64 dcOffset,
+                                         ViReal64 startPhase)
+{
+    /*=CHANGE:===============================================================*
+        You must not set the output current or current limit in this function.
+        Setting the current to a value the user does not specify is dangerous.
+        Multiple-range power supplies that decrease the current and/or
+        current limit in order to generate the specified voltage must return
+        the warning @REPLACE[MacroPrefix]_WARN_CURRENT_DECREASED.
+
+        See the NOTE REGARDING VOLTAGE SOURCES and the
+        NOTE REGARDING MULTIPLE-RANGE POWER SUPPLIES sections at the top of
+        this file for more information about this function.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+    ViReal64 previousAmplitude;
+    ViReal64 previousDcOffset;
+    ViBoolean amplitudeIncreasing;
+    ViBoolean dcOffsetIncreasing;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /*=CHANGE:===============================================================*
+        The order in which the AC attributes are set is important.  This code
+        assumes that frequency and start phase do not depend on the waveform.
+     *============================================================END=CHANGE=*/
+
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                        0, &previousAmplitude));
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                        0, &previousDcOffset));
+                                        
+    amplitudeIncreasing = (fabs(amplitude) > fabs(previousAmplitude));
+    dcOffsetIncreasing = (fabs(dcOffset) > fabs(previousDcOffset));
+
+    if (amplitudeIncreasing && dcOffsetIncreasing)
+        {
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        }
+    else if (amplitudeIncreasing && !dcOffsetIncreasing)
+        {
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        }
+    else if (!amplitudeIncreasing && dcOffsetIncreasing)
+        {
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        }
+    else /* (!amplitudeIncreasing && !dcOffsetIncreasing) */
+        {
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACV_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        }
+        
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_FREQUENCY,
+                                           0, frequency),
+                                           4, "Frequency");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_START_PHASE,
+                                           0, startPhase),
+                                           7, "Start Phase");
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GenerateACV
+ *  Purpose:  This function configures the power supply to generate an
+ *            AC voltage on a channel and initiates the output change.
+ *            The waveform can be a predefined waveform or a waveform that
+ *            you create with the @REPLACE[Prefix]_CreateWaveform function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GenerateACV (ViSession vi, ViConstString channel,
+                                        ViInt32 waveform, ViReal64 frequency,
+                                        ViReal64 amplitude, ViReal64 dcOffset,
+                                        ViReal64 startPhase)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkWarn( Ivi_LockSession (vi, VI_NULL));
+
+    checkWarn( @REPLACE[Prefix]_ConfigureACV (vi, channel, waveform, frequency,
+                                      amplitude, dcOffset, startPhase));
+    checkWarn( @REPLACE[Prefix]_Initiate (vi));
+
+    checkWarn( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureACC
+ *  Purpose:  This function configures the power supply to generate an
+ *            AC current on a channel.  The waveform can be a predefined
+ *            waveform or a waveform that you create with the
+ *            @REPLACE[Prefix]_CreateWaveform function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureACC (ViSession vi, ViConstString channel,
+                                         ViInt32 waveform, ViReal64 frequency,
+                                         ViReal64 amplitude, ViReal64 dcOffset,
+                                         ViReal64 startPhase)
+{
+    /*=CHANGE:===============================================================*
+        You must not set the output voltage or voltage limit in this function.
+        Setting the voltage to a value the user does not specify is dangerous.
+        Multiple-range power supplies that decrease the voltage and/or
+        voltage limit in order to generate the specified current must return
+        the warning @REPLACE[MacroPrefix]_WARN_VOLTAGE_DECREASED.
+
+        See the NOTE REGARDING CURRENT SOURCES and the
+        NOTE REGARDING MULTIPLE-RANGE POWER SUPPLIES sections at the top of
+        this file for more information about this function.
+     *============================================================END=CHANGE=*/
+    ViStatus error = VI_SUCCESS;
+    ViReal64 previousAmplitude;
+    ViReal64 previousDcOffset;
+    ViBoolean amplitudeIncreasing;
+    ViBoolean dcOffsetIncreasing;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /*=CHANGE:===============================================================*
+        The order in which the AC attributes are set is important.  This code
+        assumes that frequency and start phase do not depend on the waveform.
+     *============================================================END=CHANGE=*/
+
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                        0, &previousAmplitude));
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                        0, &previousDcOffset));
+                                        
+    amplitudeIncreasing = (fabs(amplitude) > fabs(previousAmplitude));
+    dcOffsetIncreasing = (fabs(dcOffset) > fabs(previousDcOffset));
+
+    if (amplitudeIncreasing && dcOffsetIncreasing)
+        {
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        }
+    else if (amplitudeIncreasing && !dcOffsetIncreasing)
+        {
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        }
+    else if (!amplitudeIncreasing && dcOffsetIncreasing)
+        {
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        }
+    else /* (!amplitudeIncreasing && !dcOffsetIncreasing) */
+        {
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_AMPLITUDE,
+                                               0, amplitude),
+                                               5, "Amplitude");
+        viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_ACC_DC_OFFSET,
+                                               0, dcOffset),
+                                               6, "DC Offset");
+        viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                               @REPLACE[MacroPrefix]_ATTR_WAVEFORM,
+                                               0, waveform),
+                                               3, "Waveform");
+        }
+        
+    checkErr( Ivi_SetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_FREQUENCY,
+                                        0, frequency));
+    checkErr( Ivi_SetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_START_PHASE,
+                                        0, startPhase));
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GenerateACC
+ *  Purpose:  This function configures the power supply to generate an
+ *            AC current on a channel and initiates the output change.
+ *            The waveform can be a predefined waveform or a waveform that
+ *            you create with the @REPLACE[Prefix]_CreateWaveform function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GenerateACC (ViSession vi, ViConstString channel,
+                                        ViInt32 waveform, ViReal64 frequency,
+                                        ViReal64 amplitude, ViReal64 dcOffset,
+                                        ViReal64 startPhase)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkWarn( Ivi_LockSession (vi, VI_NULL));
+
+    checkWarn( @REPLACE[Prefix]_ConfigureACC (vi, channel, waveform, frequency,
+                                      amplitude, dcOffset, startPhase));
+    checkWarn( @REPLACE[Prefix]_Initiate (vi));
+
+    checkWarn( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_CreateWaveform
+ *  Purpose:  This function creates a waveform that the user can pass to
+ *            Configure/GenerateAC.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_CreateWaveform (ViSession vi,
+                                           ViInt32 numberOfSamples,
+                                           ViReal64 samples[],
+                                           ViInt32* waveform)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViInt32             i;
+    ViInt32             size;
+    ViInt32             waveformHandle;
+    ViBoolean           waveformAllocated = VI_FALSE;
+    ViReal64            sample;
+    ViReal64            dcComponent;
+    ViReal64*           alteredSamples = VI_NULL;
+    ViAddr              sampleArray;
+    ViChar              errElab[BUFFER_SIZE];
+    ViConstString       channelName;
+    userWaveformStruct* waveformData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (samples == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Samples");
+        
+    if (waveform == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     4, "Null address for Waveform");
+        
+    /* Determine if a waveform is available. */
+    checkErr( @REPLACE[Prefix]_GetFreeUserWaveformData (vi, &waveformData, &waveformHandle));
+    checkErr( @REPLACE[Prefix]_CreateWaveformName (vi, waveformData->name));
+    waveformData->usageCount = 1;
+    waveformAllocated = VI_TRUE;
+
+    /* Remove the DC offset if any. */
+    for (i=0, dcComponent=0; i<numberOfSamples; i++)
+        {
+        if ((samples[i] < -1.0) || (samples[i] > 1.0))
+            {
+            sprintf (errElab, "Element %ld of the sample array is invalid.", i);
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_SAMPLE_OUT_OF_RANGE, errElab);
+            }
+        dcComponent += samples[i];
+        }
+    dcComponent /= numberOfSamples;
+    if (dcComponent != 0)
+        {
+        size = sizeof(ViReal64) * (numberOfSamples);
+        checkErr( Ivi_Alloc (vi, size, (ViAddr*)(&alteredSamples)));
+        memcpy (alteredSamples, samples, size);
+        for (i=0; i<numberOfSamples; i++)
+            alteredSamples[i] -= dcComponent;
+        sampleArray = alteredSamples;
+        }   
+    else
+        {
+        sampleArray = samples;
+        }
+
+    checkErr( @REPLACE[Prefix]_SetupWaveform (vi,
+                                      waveformData,
+                                      numberOfSamples,
+                                      sampleArray));
+                                      
+    /* Send the waveform to the instrument. */
+    checkErr( @REPLACE[Prefix]_DownloadWaveform (vi, waveformHandle,
+                                         numberOfSamples,
+                                         sampleArray));
+    *waveform = waveformHandle;
+
+Error:
+    if (alteredSamples)
+        Ivi_Free (vi, alteredSamples);
+    if ((error < VI_SUCCESS) && waveformAllocated)
+        @REPLACE[Prefix]_ClearWaveform (vi, waveformHandle);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ClearWaveform
+ *  Purpose:  This function clears a waveform that the user created with the
+ *            @REPLACE[Prefix]_CreateWaveform function.  Resources used to manage the
+ *            waveform in the instrument driver and the instrument must be
+ *            freed.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ClearWaveform (ViSession vi, ViInt32 waveform)
+{
+    ViStatus            error = VI_SUCCESS;
+    userWaveformStruct* waveformData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserWaveformData (vi, waveform, &waveformData));
+
+    /* Make sure the waveform has been created but is not in use. */
+    if (waveformData->usageCount == 0)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+    if (waveformData->usageCount > 1)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_WAVEFORM_IN_USE);
+
+    /* Clear the waveform data. */
+    if (waveformData->validChannels)
+        {
+        checkErr( Ivi_Free (vi, (ViAddr)(waveformData->validChannels)));
+        waveformData->validChannels = VI_NULL;
+        waveformData->numberOfChannels = 0;
+        }
+    waveformData->usageCount = 0;
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+  
+    /*=CHANGE:===============================================================*
+        Insert code to clear the waveform data on the power supply.
+
+        Example:
+
+        viCheckErr( viPrintf (io, "TRAC:DEL %s;", waveformData->name));
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ClearAllWaveforms
+ *  Purpose:  This function clears all waveforms that the user created with
+ *            the @REPLACE[Prefix]_CreateWaveform function.  Resources used to manage
+ *            all waveforms in the instrument driver and the instrument must
+ *            be freed.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ClearAllWaveforms (ViSession vi)
+{
+    ViStatus            error = VI_SUCCESS;
+    ViInt32             i;
+    ViInt32             numberOfWaveforms;
+    ViChar              errElab[BUFFER_SIZE];
+    userWaveformStruct* waveformArray;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Determine if any waveform is in use. */
+    checkErr( @REPLACE[Prefix]_GetUserWaveformArray (vi, &waveformArray,
+                                             &numberOfWaveforms));
+    for (i=0; i<numberOfWaveforms; i++)
+        {
+        if (waveformArray[i].usageCount > 1)
+            {
+            sprintf (errElab, "Waveform %s (handle = %ld) is in use.",
+                     waveformArray[i].name, i + @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE);
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_WAVEFORM_IN_USE, errElab);
+            }
+        }
+
+    /* Clear each waveform. */
+    for (i=0; i<numberOfWaveforms; i++)
+        {
+        if (waveformArray[i].usageCount == 1)
+            checkErr( @REPLACE[Prefix]_ClearWaveform (vi, i + @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE));
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWaveformNameFromHandle
+ * Purpose:  This function returns the name of a user-defined waveform
+ *           associated with a waveform handle.  If the size of the buffer is
+ *           not big enough to hold the waveform name, this function returns
+ *           the required size.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetWaveformNameFromHandle (ViSession vi,
+                                                      ViInt32 waveformHandle,
+                                                      ViInt32 arraySize,
+                                                      ViChar waveformName[])
+{
+    ViStatus      error = VI_SUCCESS;
+    ViInt32       nameLength;
+    ViInt32       writtenLength;
+    ViConstString name;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (waveformName == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Waveform Name");
+                     
+    /* Don't return the names of predefined waveforms. */
+    if (waveformHandle < @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+    
+    checkErr( @REPLACE[Prefix]_GetWaveformName (vi, waveformHandle, &name));
+    nameLength = strlen (name);
+    if (arraySize > 0)
+        {
+        if (nameLength >= arraySize)
+            {
+            error = nameLength + 1;
+            writtenLength = arraySize - 1;
+            }
+        else
+            writtenLength = nameLength;
+        strncpy (waveformName, name, writtenLength);
+        waveformName[writtenLength] = 0;
+        }
+    else
+        error = nameLength + 1;
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWaveformHandleFromName
+ * Purpose:  This function returns the waveform handle of a user-defined 
+ *           waveform associated with a waveform name.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetWaveformHandleFromName (ViSession vi,
+                                                      ViConstString waveformName,
+                                                      ViInt32 *waveformHandle)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  handle;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (waveformName == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     2, "Null address for Waveform Name");
+                     
+    if (waveformHandle == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Waveform Handle");
+
+    checkErr( @REPLACE[Prefix]_GetWaveformFromName (vi, waveformName, &handle));
+
+    /* Don't return the handles of predefined waveforms. */
+    if (*waveformHandle < @REPLACE[MacroPrefix]_VAL_WAVEFORM_FIRST_HANDLE)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM);
+    else
+        *waveformHandle = handle;
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                                      
+                                                      
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetWaveformNames
+ * Purpose:  This function returns a comma delimited list of the names of all
+ *           user-defined waveforms in the instrument driver.  You use the
+ *           names in this list and the @REPLACE[Prefix]_GetWaveformHandleFromName
+ *           function to query the driver for the handles of specific
+ *           waveforms.  If the size of the buffer is not big enough to hold
+ *           all the waveform names, this function fills the buffer with as
+ *           many names as possible and returns the size required to get all
+ *           the names.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetWaveformNames (ViSession vi,
+                                             ViInt32 arraySize,
+                                             ViChar waveformNames[])
+{                                             
+    ViStatus            error = VI_SUCCESS;
+    ViChar*             bufptr;
+    ViChar              name[@REPLACE[MacroPrefix]_WAVEFORM_NAME_LENGTH + 1];
+    ViInt32             nameLength;
+    ViInt32             totalLengthNeeded;
+    ViInt32             lengthAvailable;
+    ViInt32             i;
+    ViInt32             numberOfWaveforms;
+    userWaveformStruct* waveformArray;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (waveformNames == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Waveform Names");
+                     
+    checkErr( @REPLACE[Prefix]_GetUserWaveformArray (vi,
+                                             &waveformArray,
+                                             &numberOfWaveforms));
+    lengthAvailable = arraySize;
+    totalLengthNeeded = 1;
+    for (i=0, bufptr=waveformNames; i<numberOfWaveforms; i++)
+        {
+        if (waveformArray[i].usageCount != 0)
+            {
+            nameLength = strlen (waveformArray[i].name);
+            totalLengthNeeded += nameLength + 1;
+            lengthAvailable -= nameLength + 1;
+            if (lengthAvailable >= 0)
+                bufptr += sprintf (bufptr, "%s,", waveformArray[i].name);
+            }
+        }
+    if (bufptr != waveformNames)
+        bufptr--;
+    *bufptr = 0;
+
+    if (lengthAvailable < 0)
+        error = totalLengthNeeded;
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_CreateTransient
+ *  Purpose:  This function creates a transient that the user can pass to
+ *            Configure/GenerateTransient.  The waveforms can be predefined
+ *            waveforms or waveforms that you create with the
+ *            @REPLACE[Prefix]_CreateWaveform function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_CreateTransient (ViSession vi,
+                                            ViInt32 type,
+                                            ViInt32 numberOfWaveforms,
+                                            ViInt32 waveforms[],
+                                            ViReal64 frequencies[],
+                                            ViReal64 amplitudes[],
+                                            ViReal64 dcOffsets[],
+                                            ViReal64 startPhases[],
+                                            ViReal64 dwellTimes[],
+                                            ViInt32* transient)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              transientHandle;
+    ViBoolean            transientAllocated = VI_FALSE;
+    userTransientStruct* transientData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (waveforms == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Waveforms");
+
+    if (frequencies == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Frequencies");
+
+    if (amplitudes == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 6, "Null address for Amplitudes");
+
+    if (dcOffsets == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 7, "Null address for DC Offsets");
+
+    if (startPhases == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 8, "Null address for StartPhases");
+
+    if (dwellTimes == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 9, "Null address for DwellTimes");
+
+    if (transient == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 10, "Null address for Transient");
+        
+
+    /* Determine if a transient is available. */
+    checkErr( @REPLACE[Prefix]_GetFreeUserTransientData (vi, &transientData, &transientHandle));
+    checkErr( @REPLACE[Prefix]_CreateTransientName (vi, transientData->name));
+    transientData->usageCount = 1;
+    transientAllocated = VI_TRUE;
+
+    checkErr( @REPLACE[Prefix]_SetupTransient (vi,
+                                       transientData,
+                                       type,
+                                       numberOfWaveforms,
+                                       waveforms,
+                                       frequencies,
+                                       amplitudes,
+                                       dcOffsets,
+                                       startPhases,
+                                       dwellTimes));
+
+    checkErr( @REPLACE[Prefix]_DownloadTransient (vi,
+                                          transientHandle,
+                                          type,
+                                          numberOfWaveforms,
+                                          waveforms,
+                                          frequencies,
+                                          amplitudes,
+                                          dcOffsets,
+                                          startPhases,
+                                          dwellTimes));
+    *transient = transientHandle;
+
+Error:
+    if ((error < VI_SUCCESS) && transientAllocated)
+        @REPLACE[Prefix]_ClearTransient (vi, transientHandle);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ClearTransient
+ *  Purpose:  This function clears a transient that the user created with the
+ *            @REPLACE[Prefix]_CreateTransient function.  Resources used to manage
+ *            the transient in the instrument driver and the instrument must
+ *            be freed.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ClearTransient (ViSession vi, ViInt32 transient)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViStatus             status;
+    ViInt32              i;
+    userTransientStruct* transientData;
+    userWaveformStruct*  waveformData;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_GetUserTransientData (vi, transient, &transientData));
+
+    /* Make sure the transient has been created but is not in use. */
+    if (transientData->usageCount == 0)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT);
+    if (transientData->usageCount != 1)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_TRANSIENT_IN_USE);
+
+    /* Clear the transient data. */
+    if (transientData->waveforms)
+        {
+        /* Decrement the usage count of user-defined waveforms. */
+        for (i=0; i<transientData->numberOfWaveforms; i++)
+            {
+            status = @REPLACE[Prefix]_GetUserWaveformData (vi, transientData->waveforms[i],
+                                                &waveformData);
+            if (status != @REPLACE[MacroPrefix]_ERROR_INVALID_WAVEFORM)
+                {
+                checkErr( status);
+                if (waveformData->usageCount > 1)
+                    waveformData->usageCount--;
+                }
+            }   
+        checkErr( Ivi_Free (vi, (ViAddr)(transientData->waveforms)));
+        transientData->waveforms = VI_NULL;
+        transientData->numberOfWaveforms = 0;
+        }
+    if (transientData->validChannels)
+        {
+        checkErr( Ivi_Free (vi, (ViAddr)(transientData->validChannels)));
+        transientData->validChannels = VI_NULL;
+        transientData->numberOfChannels = 0;
+        }
+    transientData->usageCount = 0;
+
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+        
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+  
+    /*=CHANGE:===============================================================*
+        Insert code to clear the transient data on the power supply.
+
+        Example:
+        
+        viCheckErr( viPrintf (io, "LIST:DEL %s;", transientData->name));
+     *============================================================END=CHANGE=*/
+        }
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ClearAllTransients
+ *  Purpose:  This function clears all transients that the user created with
+ *            the @REPLACE[Prefix]_CreateTransient function.  Resources used to
+ *            manage all transients in the instrument driver and the
+ *            instrument must be freed.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ClearAllTransients (ViSession vi)
+{
+    ViStatus             error = VI_SUCCESS;
+    ViInt32              i;
+    ViInt32              numberOfTransients;
+    ViChar               errElab[BUFFER_SIZE];
+    userTransientStruct* transientArray;
+    
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    /* Determine if any transient is in use. */
+    checkErr( @REPLACE[Prefix]_GetUserTransientArray (vi, &transientArray,
+                                              &numberOfTransients));
+    for (i=0; i<numberOfTransients; i++)
+        {
+        if (transientArray[i].usageCount > 1)
+            {
+            sprintf (errElab, "Transient %s (handle = %ld) is in use.",
+                     transientArray[i].name, i + @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE);
+            viCheckErrElab( @REPLACE[MacroPrefix]_ERROR_TRANSIENT_IN_USE, errElab);
+            }
+        }
+
+    /* Clear each transient. */
+    for (i=0; i<numberOfTransients; i++)
+        {
+        if (transientArray[i].usageCount == 1)
+            checkErr( @REPLACE[Prefix]_ClearTransient (vi, i + @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE));
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureTransient
+ *  Purpose:  This function configures the power supply to generate a
+ *            transient on a channel.  The transient can be a predefined
+ *            transient or a transient that you create with the
+ *            @REPLACE[Prefix]_CreateTransient function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureTransient (ViSession vi,
+                                               ViConstString channel,
+                                               ViInt32 transient,
+                                               ViInt32 count,
+                                               ViReal64 repeatDelay)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_TRANSIENT,
+                                           0, transient),
+                                           3, "Transient");
+    viCheckParm( Ivi_SetAttributeViInt32  (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_TRANSIENT_COUNT,
+                                           0, count),
+                                           4, "Count");
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_TRANSIENT_REPEAT_DELAY,
+                                           0, repeatDelay),
+                                           5, "Repeat Delay");
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_GenerateTransient
+ *  Purpose:  This function configures the power supply to generate a
+ *            transient on a channel and initiates the output change.  The
+ *            transient can be a predefined transient or a transient that you
+ *            create with the @REPLACE[Prefix]_CreateTransient function.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GenerateTransient (ViSession vi,
+                                              ViConstString channel,
+                                              ViInt32 transient,
+                                              ViInt32 count,
+                                              ViReal64 repeatDelay)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( @REPLACE[Prefix]_ConfigureTransient (vi, channel,
+                                           transient, count, repeatDelay));
+    checkErr( @REPLACE[Prefix]_Initiate (vi));
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetTransientNameFromHandle
+ * Purpose:  This function returns the name of a user-defined transient
+ *           associated with a transient handle.  If the size of the buffer
+ *           is not big enough to hold the transient name, this function
+ *           returns the required size.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetTransientNameFromHandle (ViSession vi,
+                                                       ViInt32 transientHandle,
+                                                       ViInt32 arraySize,
+                                                       ViChar transientName[])
+{
+    ViStatus      error = VI_SUCCESS;
+    ViInt32       nameLength;
+    ViInt32       writtenLength;
+    ViConstString name;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (transientName == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Transient Name");
+                     
+    /* Don't return the names of predefined transients. */
+    if (transientHandle < @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT);
+    
+    checkErr( @REPLACE[Prefix]_GetTransientName (vi, transientHandle, &name));
+    nameLength = strlen (name);
+    if (arraySize > 0)
+        {
+        if (nameLength >= arraySize)
+            {
+            error = nameLength + 1;
+            writtenLength = arraySize - 1;
+            }
+        else
+            writtenLength = nameLength;
+        strncpy (transientName, name, writtenLength);
+        transientName[writtenLength] = 0;
+        }
+    else
+        error = nameLength + 1;
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetTransientHandleFromName
+ * Purpose:  This function returns the transient handle of a user-defined 
+ *           transient associated with a transient name.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetTransientHandleFromName (ViSession vi,
+                                                       ViConstString transientName,
+                                                       ViInt32 *transientHandle)
+{
+    ViStatus error = VI_SUCCESS;
+    ViInt32  handle;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (transientName == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     2, "Null address for Transient Name");
+                     
+    if (transientHandle == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Transient Handle");
+
+    checkErr( @REPLACE[Prefix]_GetTransientFromName (vi, transientName, &handle));
+
+    /* Don't return the handles of predefined transients. */
+    if (*transientHandle < @REPLACE[MacroPrefix]_VAL_TRANSIENT_FIRST_HANDLE)
+        viCheckErr( @REPLACE[MacroPrefix]_ERROR_INVALID_TRANSIENT);
+    else
+        *transientHandle = handle;
+    
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+                                                      
+                                                      
+/*****************************************************************************
+ * Function: @REPLACE[Prefix]_GetTransientNames
+ * Purpose:  This function returns a comma delimited list of the names of all
+ *           user-defined transients in the instrument driver.  You use the
+ *           names in this list and the @REPLACE[Prefix]_GetTransientHandleFromName
+ *           function to query the driver for the handles of specific
+ *           transients.  If the size of the buffer is not big enough to hold
+ *           all the transient names, this function fills the buffer with as
+ *           many names as possible and returns the size required to get all
+ *           the names.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_GetTransientNames (ViSession vi,
+                                              ViInt32 arraySize,
+                                              ViChar transientNames[])
+{                                             
+    ViStatus             error = VI_SUCCESS;
+    ViChar*              bufptr;
+    ViChar               name[@REPLACE[MacroPrefix]_TRANSIENT_NAME_LENGTH + 1];
+    ViInt32              nameLength;
+    ViInt32              totalLengthNeeded;
+    ViInt32              lengthAvailable;
+    ViInt32              i;
+    ViInt32              numberOfTransients;
+    userTransientStruct* transientArray;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (transientNames == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER,
+                     3, "Null address for Transient Names");
+                     
+    checkErr( @REPLACE[Prefix]_GetUserTransientArray (vi,
+                                              &transientArray,
+                                              &numberOfTransients));
+    lengthAvailable = arraySize;
+    totalLengthNeeded = 1;
+    for (i=0, bufptr=transientNames; i<numberOfTransients; i++)
+        {
+        if (transientArray[i].usageCount != 0)
+            {
+            nameLength = strlen (transientArray[i].name);
+            totalLengthNeeded += nameLength + 1;
+            lengthAvailable -= nameLength + 1;
+            if (lengthAvailable >= 0)
+                bufptr += sprintf (bufptr, "%s,", transientArray[i].name);
+            }
+        }
+    if (bufptr != transientNames)
+        bufptr--;
+    *bufptr = 0;
+
+    if (lengthAvailable < 0)
+        error = totalLengthNeeded;
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureTrigger
+ *  Purpose:  This function configures the power supply's output trigger.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureTrigger (ViSession vi, 
+                                             ViInt32 triggerSource,
+                                             ViReal64 triggerDelay)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_TRIGGER_SOURCE,
+                                          0, triggerSource),
+                                          2, "Trigger Source");
+
+    viCheckParm( Ivi_SetAttributeViReal64 (vi, VI_NULL, 
+                                           @REPLACE[MacroPrefix]_ATTR_TRIGGER_DELAY,
+                                           0, triggerDelay),
+                                           3, "Trigger Delay");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_SendSWTrigger
+ *  Purpose:  This function sends a trigger to the instrument.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_SendSWTrigger (ViSession vi)
+{
+    ViStatus    error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession(vi, VI_NULL));
+
+    if (!Ivi_Simulating(vi))                /* call only when locked */
+        {
+        ViSession   io = Ivi_IOSession(vi); /* call only when locked */
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+    /*=CHANGE:=============================================================*
+        Insert the code to trigger your instrument.  You can do this by
+        using a feature of the I/O interface such as GPIB group execute
+        trigger, or by sending an instrument-specific command such as *TRG.
+        
+        Example:                        
+                                                             
+        viCheckErr( viPrintf (io, "*TRG;"));                     
+     *==========================================================END=CHANGE=*/
+        }
+
+    /* 
+        Do not invoke the @REPLACE[Prefix]_CheckStatus function here.  
+        After calling this function, the user can check for errors by
+        calling the @REPLACE[Prefix]_error_query function.
+    */   
+
+Error:    
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+                                                 
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureMeasurement
+ *  Purpose:  This function configures the measurement the power supply takes
+ *            on a channel.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureMeasurement (ViSession vi,
+                                                 ViConstString channel,
+                                                 ViInt32 measureFunction)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm (Ivi_SetAttributeViInt32 (vi, channel,
+                                          @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                          0, measureFunction),
+                                          3, "Measure Function");
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_InitiateMeasurement
+ *  Purpose:  This function initiates the measurement subsystem.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_InitiateMeasurement (ViSession vi)
+{
+    /*=CHANGE:===============================================================*
+        If your power supply does not hold measurement values for later
+        retrieval, include the code in this comment block and remove 
+        everything else below this comment block.  Otherwise, remove this
+        comment block and everything in it.  You also need to change
+        this code to send the correct command to query the power supply for
+        a measurement.
+
+    ViStatus         error = VI_SUCCESS;
+    ViInt32          numberOfChannels;
+    ViInt32          measureFunction;
+    ViReal64         measurement;
+    ViBoolean        simulating;
+    ViBoolean        useSpecificSimulation;
+    ViSession        io;
+    ViString         cmd;    
+    ViConstString    channel;
+    ViInt32          i;
+    IviRangeTablePtr measureFunctionRangeTable;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    simulating = Ivi_Simulating (vi);
+    useSpecificSimulation = Ivi_UseSpecificSimulation (vi);
+    if (!simulating)
+        {
+        io = Ivi_IOSession (vi);
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        }
+        
+    // Take a measurement on each channel.
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL,
+                                       @REPLACE[MacroPrefix]_ATTR_NUM_CHANNELS,
+                                       0, &numberOfChannels));
+    for (i=1; i<=numberOfChannels; i++)
+        {
+        checkErr( Ivi_GetNthChannelString (vi, i, &channel));
+        checkErr( Ivi_GetAttributeViInt32 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                           0, &measureFunction));
+        if (!simulating)
+            {
+            checkErr( Ivi_GetAttrRangeTable (vi, channel,
+                                             @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                             &measureFunctionRangeTable));
+            viCheckErr (Ivi_GetViInt32EntryFromValue (measureFunction, measureFunctionRangeTable,
+                                                      VI_NULL, VI_NULL, VI_NULL, VI_NULL, &cmd, VI_NULL));
+            viCheckErr( viPrintf (io, "%s? %s", cmd, channel));
+            viCheckErr( viScanf (io, "%lf", &measurement));
+            }
+        else if (useSpecificSimulation)
+            {
+            ViInt32 pointsRead;
+            checkErr( @REPLACE[Prefix]_SimulateMeasurement (vi, channel, 1, &measurement, &pointsRead, VI_FALSE));
+            }
+        else
+            measurement = 0.0;
+        
+        checkErr( Ivi_SetAttributeViReal64 (vi, channel,
+                                            @REPLACE[MacroPrefix]_ATTR_MEASUREMENT,
+                                            0, measurement));
+        }
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+        
+     *============================================================END=CHANGE=*/
+
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    if (!Ivi_Simulating (vi))               /* call only when locked */
+        {                                       
+        ViSession io = Ivi_IOSession (vi);  /* call only when locked */
+    
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+        
+    /*=CHANGE:===============================================================*
+        Insert code to initiate the measurement.
+        
+        Example:                   
+
+        viCheckErr( viPrintf (io, "MEAS:INIT;"));                    
+     *============================================================END=CHANGE=*/
+        }
+
+    /* 
+        Do not invoke the @REPLACE[Prefix]_CheckStatus function here.
+        It is invoked by the high-level driver functions.  After directly
+        calling this function, the user can check for errors by calling
+        the @REPLACE[Prefix]_error_query function.
+    */   
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_FetchMeasurement
+ *  Purpose:  This function fetches a previously initiated measurement from
+ *            the power supply.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_FetchMeasurement (ViSession vi,
+                                             ViConstString channel,
+                                             ViInt32 maxTime,
+                                             ViReal64 *measurement)
+{
+    /*=CHANGE:===============================================================*
+        If your power supply does not hold measurement values for later
+        retrieval, include the code in this comment block and remove 
+        everything else below this comment block.  Otherwise, remove this
+        comment block and everything in it.
+        
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    checkErr( Ivi_GetAttributeViReal64 (vi, channel,
+                                        @REPLACE[MacroPrefix]_ATTR_MEASUREMENT,
+                                        0, measurement));
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+     *============================================================END=CHANGE=*/
+
+    ViStatus    error = VI_SUCCESS;
+    ViSession   io;
+    ViUInt32    oldTimeout;
+    ViBoolean   needToRestoreTimeout = VI_FALSE;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (measurement == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 4, "Null address for Measurement");
+    
+    if (!Ivi_Simulating(vi))    /* call only when locked */ 
+        {
+        io = Ivi_IOSession(vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        /*=CHANGE:=============================================================*
+
+            If you use the VISA timeout to implement the functionality of the 
+            maxTime parameter, you can use the following code:
+            
+            // Store the old timeout so that it can be restored later 
+        viCheckErr( viGetAttribute (io, VI_ATTR_TMO_VALUE, &oldTimeout));      
+        viCheckErr( viSetAttribute (io, VI_ATTR_TMO_VALUE, maxTime));
+        needToRestoreTimeout = VI_TRUE;
+
+            Change the example code below to fetch a measurement from your
+            power supply:  
+    
+        viCheckErr( viPrintf (io, "FETC?"));
+        viCheckErr( viScanf (io, "%lf", &measurement));                               
+
+         *==========================================================END=CHANGE=*/
+
+        }                                                                          
+    else if (Ivi_UseSpecificSimulation (vi))
+        {
+        ViInt32 pointsRead;
+        checkErr( @REPLACE[Prefix]_SimulateMeasurement (vi, channel, 1, measurement,
+                                                &pointsRead, VI_FALSE));
+        }
+    
+    /* 
+        Do not invoke @REPLACE[Prefix]_CheckStatus here.  
+        @REPLACE[Prefix]_ReadMeasurement invokes
+        @REPLACE[Prefix]_CheckStatus after it calls this function.
+        After directly calling this function, the user can check for
+        errors by calling the @REPLACE[Prefix]_error_query function.
+    */   
+    
+Error:
+    if (needToRestoreTimeout)
+        viSetAttribute (io, VI_ATTR_TMO_VALUE, oldTimeout);
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ReadMeasurement
+ *  Purpose:  This function initiates and reads the currently configured
+ *            measurement from the power supply.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ReadMeasurement (ViSession vi,
+                                            ViConstString channel,
+                                            ViInt32 maxTime,
+                                            ViReal64 *measurement)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    checkErr( @REPLACE[Prefix]_InitiateMeasurement (vi));
+    checkErr( @REPLACE[Prefix]_FetchMeasurement (vi, channel, maxTime, measurement));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MeasureOutput
+ *  Purpose:  This function measures the output of a channel.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_MeasureOutput (ViSession vi,
+                                          ViConstString channel,
+                                          ViInt32 measureFunction,
+                                          ViInt32 maxTime,
+                                          ViReal64 *measurement)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (measurement == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Measurement");
+        
+    viCheckParm (Ivi_SetAttributeViInt32 (vi, channel,
+                                          @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                          0, measureFunction),
+                                          3, "Measure Function");
+
+    checkErr( @REPLACE[Prefix]_ReadMeasurement (vi, channel, maxTime, measurement));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureMeasurementTrigger
+ *  Purpose:  This function configures the measurement trigger.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureMeasurementTrigger (ViSession vi, 
+                                                        ViInt32 triggerSource)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    viCheckParm( Ivi_SetAttributeViInt32 (vi, VI_NULL,
+                                          @REPLACE[MacroPrefix]_ATTR_MEASURE_TRIGGER_SOURCE,
+                                          0, triggerSource),
+                                          2, "Trigger Source");
+
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ConfigureMultiPointMeasurement
+ *  Purpose:  This function configures a multi-point measurement on a channel.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ConfigureMultiPointMeasurement (ViSession vi,
+                                                           ViConstString channel,
+                                                           ViInt32 measureFunction,
+                                                           ViInt32 sampleCount,
+                                                           ViReal64 sampleOffset,
+                                                           ViReal64 sampleInterval)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm (Ivi_SetAttributeViInt32  (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                           0, measureFunction),
+                                           3, "Measure Function");
+    viCheckParm (Ivi_SetAttributeViInt32  (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_COUNT,
+                                           0, sampleCount),
+                                           4, "Sample Count");
+    viCheckParm (Ivi_SetAttributeViReal64 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_OFFSET,
+                                           0, sampleOffset),
+                                           5, "Sample Offset");
+    viCheckParm (Ivi_SetAttributeViReal64 (vi, channel,
+                                           @REPLACE[MacroPrefix]_ATTR_MEASURE_SAMPLE_INTERVAL,
+                                           0, sampleInterval),
+                                           6, "Sample Interval");
+    
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_FetchMultiPointMeasurement
+ *  Purpose:  This function fetches a previously initiated multi-point 
+ *            measurement from the power supply.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_FetchMultiPointMeasurement (ViSession vi,
+                                                       ViConstString channel,
+                                                       ViInt32 maxTime,
+                                                       ViInt32 measurementArraySize,
+                                                       ViReal64 measurementArray[],
+                                                       ViInt32 *pointsRead)
+{
+    ViStatus    error = VI_SUCCESS;
+    ViSession   io;
+    ViUInt32    oldTimeout;
+    ViBoolean   needToRestoreTimeout = VI_FALSE;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    if (measurementArray == VI_NULL)
+        viCheckParm( IVI_ERROR_INVALID_PARAMETER, 5, "Null address for Measurement Array");
+
+    if (!Ivi_Simulating(vi))                /* call only when locked */ 
+        {
+        io = Ivi_IOSession(vi); /* call only when locked */
+
+        checkErr( Ivi_SetNeedToCheckStatus (vi, VI_TRUE));
+
+        /*=CHANGE:=============================================================*
+
+            If you use the VISA timeout to implement the functionality of the 
+            maxTime parameter, you can use the following code:
+            
+            // Store the old timeout so that it can be restored later 
+        viCheckErr( viGetAttribute (io, VI_ATTR_TMO_VALUE, &oldTimeout));      
+        viCheckErr( viSetAttribute (io, VI_ATTR_TMO_VALUE, maxTime));
+        needToRestoreTimeout = VI_TRUE;
+
+            Change the example code below to fetch a measurement from your
+            power supply.  This example assumes all multi-point measurements
+            return 512 values.
+
+        *pointsRead = (measurementArraySize < 512) ? measurementArraySize : 512;
+        viCheckErr( viPrintf (io, "FETC:ARR?"));
+        viCheckErr( viScanf (io, "%,#lf", measurementArraySize, measurementArray));
+
+         *==========================================================END=CHANGE=*/
+        
+        }
+    else if (Ivi_UseSpecificSimulation (vi))
+        {
+        checkErr( @REPLACE[Prefix]_SimulateMeasurement (vi, channel, measurementArraySize,
+                                                measurementArray, pointsRead,
+                                                VI_TRUE));
+        }
+    
+
+    /* 
+        Do not invoke @REPLACE[Prefix]_CheckStatus here.  
+        @REPLACE[Prefix]_ReadMultiPointMeasurement invokes
+        @REPLACE[Prefix]_CheckStatus after it calls this function.
+        After directly calling this function, the user can check for
+        errors by calling the @REPLACE[Prefix]_error_query function.
+    */   
+    
+Error:
+    if (needToRestoreTimeout)
+        viSetAttribute (io, VI_ATTR_TMO_VALUE, oldTimeout);                    
+    Ivi_UnlockSession(vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_ReadMultiPointMeasurement
+ *  Purpose:  This function initiates and reads the currently configured
+ *            multi-point measurement from the power supply.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_ReadMultiPointMeasurement (ViSession vi,
+                                                      ViConstString channel,
+                                                      ViInt32 maxTime,
+                                                      ViInt32 measurementArraySize,
+                                                      ViReal64 measurementArray[],
+                                                      ViInt32 *pointsRead)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+    
+    checkErr( @REPLACE[Prefix]_InitiateMeasurement (vi));
+    checkErr( @REPLACE[Prefix]_FetchMultiPointMeasurement (vi, channel,
+                                                   maxTime, measurementArraySize,
+                                                   measurementArray, pointsRead));
+    checkErr( @REPLACE[Prefix]_CheckStatus (vi));
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}
+
+/*****************************************************************************
+ *  Function: @REPLACE[Prefix]_MeasureOutputMultiPoint
+ *  Purpose:  This function takes a multi-point measurement on a channel.
+ *****************************************************************************/
+ViStatus _VI_FUNC @REPLACE[Prefix]_MeasureOutputMultiPoint (ViSession vi,
+                                                    ViConstString channel,
+                                                    ViInt32 measureFunction,
+                                                    ViInt32 maxTime,
+                                                    ViInt32 measurementArraySize,
+                                                    ViReal64 measurementArray[],
+                                                    ViInt32 *pointsRead)
+{
+    ViStatus error = VI_SUCCESS;
+
+    checkErr( Ivi_LockSession (vi, VI_NULL));
+
+    viCheckParm (Ivi_SetAttributeViInt32 (vi, channel,
+                                          @REPLACE[MacroPrefix]_ATTR_MEASURE_FUNCTION,
+                                          0, measureFunction),
+                                          3, "Measure Function");
+
+    checkErr( @REPLACE[Prefix]_ReadMultiPointMeasurement(vi, channel,
+                                                 maxTime, measurementArraySize,
+                                                 measurementArray, pointsRead));
+    /* 
+        Do not invoke the @REPLACE[Prefix]_CheckStatus function here.
+        It is invoked by the @REPLACE[Prefix]_ReadMultiPointMeasurement function. 
+    */   
+
+Error:
+    Ivi_UnlockSession (vi, VI_NULL);
+    return error;
+}

@@ -1,0 +1,114 @@
+
+
+HUT's
+-----
+1. GlobalViHUT.ut
+
+   Purpose	:	Test Mixed X-Series PPMU
+   Owner	:	Andy Day
+   Created	:	11/19/2009
+
+   History:
+   Date     Name    Description of change
+   ================================================
+   11/19/09 aday    Created
+   03/08/12 JRM     Updated to support mixed FX1, FX2, and FXHV instruments.
+
+	Supported Tester Models		: Any X series with FX1, FX2, and FXHV pins
+	Required HW					: FX1[ 80..95 ], FX2[64..79 & 576..591], and FXHV[0..15]
+	Required Load Board			: None
+	Associated Adapter Board(s)	: defined in Fx1PpmuHUT.una
+	Simulation Supported		: Yes
+
+   API's Tested:
+
+		VI.SETCONFIG
+		VI.SETCONFIGINDEPENDENT
+		VI.GETCONFIGV
+		VI.GETCONFIGI
+		VI.GETCONFIGMODE
+
+		VI.CONNECT
+		VI.DISCONNECT
+		VI.GETCONNECTPATH
+		VI.GEETONNECTMODE
+		VI.GETMSSTATE
+		VI.SETSWITCHMODE
+		VI.GETSWITCHMODE
+		VI.GATE
+		VI.GETGATESTATE
+
+		VI.SETCLAMPSI
+		VI.GETCLAMPIMAX
+		VI.GETCLAMPIMIN
+		VI.SETCLAMPSV
+		VI.GETCLAMPVMAX
+		VI.GETCLAMPVMIN
+
+		VI.FORCEV
+		VI.GETFORCEV
+		VI.GETFORCEVRANGE
+		VI.FORCEI
+		VI.GETFORCEI
+		VI.GETFORCEIRANGE
+		VI.FORCE
+		VI.GETFORCETYPE
+
+		VI.SETINVALIDMEASUREVALUE
+		VI.GETINVALIDMEASUREVALUE
+		VI.SETMEASUREVRANGE
+		VI.GETMEASUREVRANGE
+		VI.SETMEASUREIRANGE
+		VI.GETMEASUREIRANGE
+		VI.SETMEASURESAMPLES
+		VI.GETMEASURESAMPLES
+		VI.SETMEASUREDELAY
+		VI.GETMEASUREDELAY
+		VI.SETMEASUREFILTER
+		VI.GETMEASUREFILTERTYPE
+		VI.GETMEASUREFILTERFREQUENCY
+		VI.SETMEASUREMETHOD
+		VI.GETMEASUREMETHOD
+		VI.INITIALIZEMEASURE
+		VI.MEASUREVAVERAGE
+		VI.MEASUREIAVERAGE
+		VI.CLEARMEASUREMENTS
+		VI.STARTMEASURE
+		VI.GETMEASURETYPE
+		VI.GETMEASUREMODE
+		VI.READMEASUREAVERAGE
+		VI.READMEASUREGANGED
+		VI.READMEASURECOUNT
+		
+		VI.SETDEFAULTBANDWIDTH
+		
+		VI.SETTIMEOUT
+		VI.GETTIMEOUT
+		VI.WAIT
+		VI.WAITFORCHARGE
+		VI.READALARMS
+		VI.READDUTYCYCLECREDIT
+		VI.SETRAILSV
+		VI.GETRAILVMAX
+		VI.GETRAILVMIN
+		VI.SETACCURACY
+		VI.GETACCURACY
+		VI.INITIALIZE
+		VI.GETCONSTRAINTS
+
+   Instructions: 
+   		
+   		Run GlobalViHUT.ut on tester or simulator
+
+			*	syntax check done for both tester and simulator
+			*	live measurements made and checked on tester only
+			*	simulated measurements made and checked on simulator only
+
+     There should be no error messages in Dataviewer. All tests must pass.
+	 Errors are to be expected in ErrorTool.
+
+
+AUT's
+-----
+None
+

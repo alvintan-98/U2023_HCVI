@@ -1,0 +1,164 @@
+     Description of Flow Normalization Tool, flw
+     
+     Introduction
+     
+     When a diagnostic is being constructed, the engineer constructs the flows by hand.  
+     If the all the flows are simple lists of test, subflow icons and start and end 
+     icons, then the flows may be placed on the flow tool screen in a standard format 
+     with flw.
+     
+     The standard format is place the start node near the top left corner of the screen 
+     and proceed left to right, top to bottom.  The placement of the nodes is not on a 
+     horizontal line, but slightly skewed upwards as the lines is traversed from left 
+     to right so that the titles are visible to the user.  The placement of the 
+     diamonds is dependent on the position of the icon in the line (beginning nodes are 
+     different).  The last two nodes (the exit value nodes) are aligned vertically.
+     
+     
+     Use of flw
+     
+     To use flw, use the following command:
+     
+          > flw <input file name> <output file name>
+
+     
+     Organization of the Program
+     
+     Flw is composed of two major files: flow.cc and lex.cc.  Flow contains a top-down 
+     recursive descent parser that receives tokens from lex.  The parser outputs 
+     everything it receives exactly as it is input except for the constants used in 
+     placement the entities described above.
+     
+     The syntax used by the parser is documented in flow.cc at the beginning of the 
+     file and at the beginning of each function that make up the recursive descent 
+     parser.  The language used to describe the syntax is Extended Backus Naur Form.
+
+     There are two passes in the program.  The first pass parses the file and outputs 
+     to a temporary file.  During the first pass all the nodes in a flow or subflow are 
+     sorted according to their connectivity.  This is done so that the placement 
+     algorithm can assume that the first node in a flow or subflow is the StartFlow or 
+     EndFlow and that the next flow is the one that follows it, etc.
+
+     Flw also contains three little modules for manageing flow nodes during the first 
+     pass.  ListFlowNodes is a class for managing a list of Flow Node objects.  A 
+     Flow Node object holds all the text and a little information about one flow node.  
+     ListStgs is a class that can hold an arbitrary amount of textual information.  
+     Text can be appended to an instance of a ListStg indefinitely (well to limits of 
+     memory).  Output is a class that can output to a file or to the last Flow Node in 
+     an ListFlowNode object.
+     
+     
+     Appendix A -- Extended Backus Naur Form
+
+     Extended Backus Naur Form (EBNF) is a variant of Backus Naur Form and is used to 
+     describe the syntax (form) of a computer processable language.  It does not convey 
+     the semantics of the language except through inferences derived from the names 
+     used in the statements.
+     
+     One of the interesting properties of EBNF is the ability to use one function for 
+     each statement in the EBNF of a language to process the language syntax.  EBNF is 
+     recursive in its description of a language and therefore the functions form a 
+     recursive processor for the language.  The semantics of the language can be easily 
+     added to the functions to produce a complete language processing functions.
+     
+     The primitive element of EBNF is the character.  All characters are represented in 
+     EBNF statements by being quoted, either as a single character (e.g. 'a') or in 
+     strings of characters (e.g. "abc").  In the former case, when 'a' is seen in an 
+     EBNF statement an 'a' (i.e. the letter a without the quote marks) must be present 
+     at the current position in the input.  If an 'a' is present then the "match" 
+     succeeds and the remainder of the EBNF statement is processed.  If an 'a' is not 
+     present at the current position in the input the "match" is said to fail.  
+     Upon failure, several things may happen depending on the EBNF statement.
+     
+     An EBNF representation of a language may be thought of as a recursive pattern 
+     match or as a generator of all possible forms in the language.  It is useful for 
+     our purposes to think of EBNF as a recursive pattern match.
+     
+     An EBNF representation of a language begins with a starting symbol.  In order to 
+     understand the last statement, we need to understand what a symbol is.  In EBNF a 
+     symbol could be defined as (and we will herein consider this the definition of a 
+     symbol:
+     
+          symbol = letter { letter | digit | '_' };
+          
+     This statement means the following:
+     
+          a symbol (left hand name) is a letter followed by any number of letters or 
+          numbers or underscores ('_').
+
+     Each name in an EBNF statement must be defined by using the form 
+     "name = <EBNF expression>;".  Note, that semicolon is used to specify the end of 
+     the EBNF statement.  
+     
+     The definition of a letter is:
+     
+          letter = 'a' | 'b' | ... 'z' | 'A' | 'B' | ... 'Z';
+     
+     A letter is then just one of the alphabetic characters.  The vertical bar stands 
+     for "or".  The ellipsis allows us to skip repetitive stuff which is easy to 
+     discern.
+     
+     Digit is defined as:
+     
+          digit = '0' | '1' | ... '9';
+          
+     The only thing left in the definition of symbol that has not been explained is the 
+     braces ('{' and '}').  Braces stands for "any number of".
+     
+     There are two more meta characters in the EBNF language:  square brackets and 
+     parenthesis.  When a square brackets surrounds an EBNF expression it means that 
+     the contents are optional.  For example in the language given by the following 
+     EBNF statement:
+     
+          mumble = ["abc"] "def";
+          
+     there are two strings:  "abcdef" and "def".  The input may contain either abcdef 
+     or just def and that is all.
+     
+     The parenthesis is used in the language to specify that the EBNF expression 
+     contained within the parentheses must appear in the input once.  For example in 
+     the language given by the following EBNF statement:
+     
+          foo = ("abc" | "xyz") "def";
+     
+     there are two strings: "abcdef" and "xyzdef".  The input may contain either abcdef 
+     or xyzdef and that is all.
+     
+     So, we now know all the rules of EBNF.  It is possible to represent EBNF in EBNF.  
+     Generally it is the convention to place the starting symbol in the first statement 
+     in the language representation.  The statements proceed from the most general 
+     statements to the most specific in a top to bottom order.  The syntax (form) of 
+     EBNF is given by:
+     
+          ebnf               = starting_statement {statement};
+          
+          starting_statement = statement;
+          
+          statement          = name '=' expression ';';
+          
+          expression         = '(' expression ')'                 |
+                               '[' expression ']'                 |
+                               '{' expression '}'                 |
+                               (literal | name) { '|' expression };
+                               
+          literal            = '"' <string of characters> '"'     |
+                               "'" <single character>     "'";
+                               
+          name               = letter { letter | digit | '_' };
+          
+     There is one other rule with respect to EBNF.  Things which can be explained with 
+     a comment rather than with a formal rule may be included in angle brackets, for 
+     example:
+     
+          letter = <an alphabetic character>;
+
+     Finally, a word must be said about spaces in EBNF.  Usually, although not always, 
+     spaces are not represented in the EBNF for a language.  When spaces are not shown 
+     explicitly in the EBNF representation of the syntax for a language they are 
+     considered to be only token separators when it is necessary to separate tokens.  
+     That is, there is a lexical analyzer that separates the input stream of 
+     characters into tokens.  Usually a lexical analyzer will be able to determine 
+     names (as defined above), numbers, separators (e.g. comma, ',', semicolon, ';') 
+     and operators (e.g. '*', "==").  Most languages only use space to separate tokens 
+     which would be considered to be one token instead of two had the space not 
+     separated them (e.g. Billy Bob -- is two tokens because of the space).

@@ -1,0 +1,7 @@
+#ifndef POLAR_RECT_INTERNAL_H
+#define POLAR_RECT_INTERNAL_H
+
+ERRORTYPE polar (WAVEFORM *rect, WAVEFORM *pol);
+ERRORTYPE rectang (WAVEFORM *pol, WAVEFORM *rect);
+
+#endif /* POLAR_RECT_INTERNAL_H */

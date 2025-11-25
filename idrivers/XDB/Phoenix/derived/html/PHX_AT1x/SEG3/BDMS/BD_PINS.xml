@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="LTXCRDB.xsl" type="text/xsl"?>
+  <register name="BD_PINS">
+    <segment>
+      SEG3
+    </segment>
+    <page>
+      BDMS
+    </page>
+    <address>
+      0x304
+    </address>
+    <resource_mask>
+      0-15
+    </resource_mask>
+    <size>
+      32
+    </size>
+    <register_description>
+      Pin participation                                             
+          Per-pin BDMS pin configuration register.  This register reflects pin participation as specified using the SW_DUT_CONNECT register.
+          IMPORTANT NOTE: THE BD_PINS REGISTER ENABLE BIT IS FOR DEBUG ONLY - THE BD_PINS REGISTER ENABLE BIT IS NOT FOR SOFTWARE USE.
+    </register_description>
+    <bit_field name="CLR_RESULTS" column="1">
+      <bit_mask>
+        0x00000004
+      </bit_mask>
+      <bitrange>
+        2:2
+      </bitrange>
+      <bit_access>
+        W
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        A write of a logic 1 to this bit clears the BD_OVERI, BD_IPEAK, BD_SAMP_CNT, and BD_SAMP_ACC
+            registers, initialize the BD_CMD_CUR_ADR register from the BD_CMD_STADR register, and clear the history and
+            sample memory storage pointers. This is functionally equivalent to the clear operations performed when the
+            BD_CSR register ARM bit is set to a logic 1 from a logic 0 state.
+            This is a self-clearing bit.
+      </field_description>
+    </bit_field>
+    <bit_field name="ENABLE_WE" column="1">
+      <bit_mask>
+        0x00000002
+      </bit_mask>
+      <bitrange>
+        1:1
+      </bitrange>
+      <bit_access>
+        WE
+      </bit_access>
+      <param name="RESET">
+        -
+      </param>
+      <field_description>
+        Write enable for the ENABLE bit
+      </field_description>
+    </bit_field>
+    <bit_field name="ENABLE" column="1">
+      <bit_mask>
+        0x00000001
+      </bit_mask>
+      <bitrange>
+        0:0
+      </bitrange>
+      <bit_access>
+        RW
+      </bit_access>
+      <param name="RESET">
+        0x0
+      </param>
+      <field_description>
+        If set to a logic 1, the associated pin will participate in any BDMS sequencer operation or
+            independent current measurement operation.  If set to a logic 0, this pin will not participate in any BDMS
+            operation (except DAC force voltage). No memory or register contents associated with non-participating pins
+            will be modified as a result of a BDMS operation.
+            A write to this register may open or close the associated DUT pin switches as appropriate.  There are two
+            switches associated with each DUT pin; an LV switch and an HV switch.  When this ENABLE bit is set to 1 form
+            a 0 state, the LV switch will first close, followed by a delay of 200usec, then the HV switch will close
+            followed by a delay of 1000usec. When this ENABLE bit is cleared from a 0 to a 1, the HV switch is first
+            opened followed by a delay of 1000usec, then the LV switch will close followed by a delay of 200usec.  While
+            switches are being opened or closed the BD_CSR register SBUSY bit is asserted high.  If a write to this
+            ENABLE bit does not change the state of the bit, then SBUSY will not be asserted high.
+            Note that any or all of the four DUT pins in each group can be enabled by writing the ENABLE bit of the
+            BD_PINS register.  When more than one DUT pin is enabled, the current measured by the associated ADC channel
+            will be the sum of the current at each of those pins.  In addition, the associated ADC measurement will be
+            copied to all channels in memory (history and sample memory) for which DUT pins are enabled.
+            BDMS PIN PARTICIPATION SHOULD BE SPECIFIED USING THE SW_DUT_CONNECT REGISTER. THE BD_PINS REGISTER ENABLE
+            BIT IS FOR DEBUG ONLY. THE BD_PINS REGISTER ENABLE BIT IS NOT FOR SOFTWARE USE.
+      </field_description>
+    </bit_field>
+  </register>

@@ -1,0 +1,36 @@
+    /*=CHANGE:===============================================================*
+       Change this function to wait for operation complete for your specific 
+       instrument.  This example function is based on the IEEE 488.2 Common  
+       System Commands.  This example shows how to use the 
+       @REPLACE[MacroPrefix]_ATTR_OPC_TIMEOUT hidden attribute to control the
+       length of time this function waits.  This function assumes that the 
+       instrument does not generate service requests for other reasons.  This 
+       example performs the following operations:
+       
+       - Enables the service request event.
+       - Sends a command that forces the instrument to generate a service 
+         request.
+       - Waits for the service request.
+       - Cleans up after the service request.
+
+    ViInt32     opcTimeout;
+    ViUInt16    statusByte;
+
+    checkErr( Ivi_GetAttributeViInt32 (vi, VI_NULL, @REPLACE[MacroPrefix]_ATTR_OPC_TIMEOUT, 
+                                       0, &opcTimeout));
+
+    viCheckErr( viEnableEvent (io, VI_EVENT_SERVICE_REQ, VI_QUEUE, VI_NULL));
+
+    viCheckErr( viPrintf (io, "*OPC"));
+
+        // wait for SRQ 
+    viCheckErr( viWaitOnEvent (io, VI_EVENT_SERVICE_REQ, opcTimeout, VI_NULL, VI_NULL));
+    viCheckErr( viDisableEvent (io, VI_EVENT_SERVICE_REQ, VI_QUEUE));
+
+        // clean up after SRQ 
+    viCheckErr( viBufWrite (io, "*CLS", 4, VI_NULL));
+    viCheckErr( viReadSTB (io, &statusByte));
+    
+Error:
+    viDiscardEvents (io, VI_EVENT_SERVICE_REQ, VI_QUEUE);
+     *============================================================END=CHANGE=*/

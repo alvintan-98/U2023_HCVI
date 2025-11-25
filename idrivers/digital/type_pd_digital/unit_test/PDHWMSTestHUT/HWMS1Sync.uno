@@ -1,0 +1,33 @@
+Unison:SyntaxRevision1709.1;
+Pattern HWMS1Sync {
+Comment = "";
+Type Logic;
+
+PinList = "AllPins";
+PinUsage "AllDrivePins" = PD;
+PinUsage "AllComparePins" = PD;
+AliasMap InputMap;
+AliasMap InputMap = "AllDrivePins";
+AliasMap OutputMap = "AllComparePins";
+
+Default WaveformTable T0;
+SyncRef { SyncIn1, SyncIn2 }
+
+*1111111111 XXXXXXXXXX*; <SETFLAG(F1)>
+*1111111111 XXXXXXXXXX*; <COND F1>
+*1111111111 XXXXXXXXXX*;
+$flag_loop
+*1111111111 XXXXXXXXXX*; <CJMP flag_loop>
+*1111111111 XXXXXXXXXX*;
+*1111111111 XXXXXXXXXX*; [TRIG, TRIG]
+*1111111111 XXXXXXXXXX*; <SETFLAG(F2)>
+*1111111111 XXXXXXXXXX*;
+*1111111111 XXXXXXXXXX*; <COND F2>
+$flag_loop2
+*1111111111 XXXXXXXXXX*; <CJMP flag_loop2>
+*1111111111 XXXXXXXXXX*;
+*1111111111 XXXXXXXXXX*;
+*1111111111 XXXXXXXXXX*; 
+*1111111111 XXXXXXXXXX*;
+}
+

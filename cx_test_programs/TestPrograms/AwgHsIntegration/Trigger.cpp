@@ -1,0 +1,24 @@
+// -------------------------------------------------------------------------
+// TestScape test function file.
+// ------------------------------------------------------------------------- 
+
+#include "StdAfx.h"
+#include "TestExecApi.h"
+#include "AwgHsIntegration.h"
+
+#ifdef DEBUG
+#define new DEBUG_NEW
+#undef THIS_FILE
+static char THIS_FILE[] = __FILE__;
+#endif
+
+extern "C" TESTAPP_API void Trigger() 
+{   //Test Program Start 
+    // Start writing your test program here.
+	UINT	slot;
+
+	slot = GetSlot();
+	awghs->Trigger(slot,AWGHS_CHAN_1);
+	//tester->TriggerSyncBus(SYNCBUS_LINE_1);
+}
+

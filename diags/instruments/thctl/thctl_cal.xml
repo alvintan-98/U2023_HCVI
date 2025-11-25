@@ -1,0 +1,109 @@
+<?xml version="1.0"?>
+<TaskDescription>
+    <Group Name="ThctlCalibration">
+	<Attribute>Calibration</Attribute>
+        <ExtName>THCTL Calibration</ExtName>
+        <Description>Task data for diag SUTs</Description>
+        <Class>ThForceVoltageCalTask</Class>
+        <Library>thctl.so</Library>
+        <Parent>Root</Parent>
+        <Order>20</Order>
+        <HWType>PHX_THCTL,PHX_THCTL3</HWType>
+        <STDF>thctl_cal</STDF>
+        <Parameter Name="CalInterval">
+          <Type>Int</Type>
+         <Value>4320</Value>
+        </Parameter>
+	<!-- SPR 140448 Loadboard attribute is a hack to make THCTL run first -->
+	<Loadboard>Removed</Loadboard>
+    </Group>
+
+		<Task Name="ThctlCalibration.Meter_Term_Cal">
+			<ExtName>DMM Rear Terminals Cal</ExtName>
+			<Description>Test to see if the system DMM is connected via the rear
+			terminals.  The test reads the DMM status to see if the front/rear switch is
+			set to the correct position. </Description>
+			<Parent>ThctlCalibration</Parent>
+			<Attribute>dmm</Attribute>
+			<Class>StandardDiagTask</Class>
+			<Library>libsystem.so</Library>
+			<Parameter Name="DCV_TEST_CLASS">
+				<Type>String</Type>
+				<Value>Meter_Terminals_Test</Value>
+			</Parameter>
+			<Parameter Name="DCV_TEST_LIB">
+				<Type>String</Type>
+				<Value>dcv_common</Value>
+			</Parameter>
+		</Task>
+
+	<Task Name="ThctlCalibration.ForceVoltageCalTask">
+        <ExtName>DC Force Voltage Cal</ExtName>
+        <Description>This is used to calibrate force voltage of THCTL Cal resources.</Description>
+        <Class>ThForceVoltageCalTask</Class>
+        <Parent>ThctlCalibration</Parent>
+        <Attribute>dmm</Attribute>
+        <Limits Name="ForceVoltageCalGainLimit">
+            <Type>Float</Type>
+            <Expect>1.0</Expect>
+            <LowLimit>0.99</LowLimit>
+            <HighLimit>1.01</HighLimit>
+        </Limits>
+		<!-- The offset limits are hardcoded to 0.001 V -->
+        <Limits Name="ForceVoltageCalOffsetLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.01</LowLimit>
+            <HighLimit>0.01</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlCalibration.ForceCurrentCalTask">
+        <ExtName>DC Force Current Cal</ExtName>
+        <Description>This is used to calibrate force current of THCTL Cal resources.</Description>
+        <Class>ThForceCurrentCalTask</Class>
+        <Parent>ThctlCalibration</Parent>
+        <Attribute>dmm</Attribute>
+        <Limits Name="ForceCurrentCalGainLimit">
+            <Type>Float</Type>
+            <Expect>1.0</Expect>
+            <LowLimit>0.99</LowLimit>
+            <HighLimit>1.01</HighLimit>
+        </Limits>
+		<!-- The offset limits are per centage of the max force -->
+        <Limits Name="ForceCurrentCalOffsetLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.001</LowLimit>
+            <HighLimit>0.001</HighLimit>
+        </Limits>
+    </Task>
+    <Task Name="ThctlCalibration.MeasureVoltageCalTask">
+        <ExtName>DC Measure Voltage Cal</ExtName>
+        <Description>This is used to calibrate measure voltage of THCTL Cal resources.</Description>
+        <Class>ThMeasureVoltageCalTask</Class>
+        <Parent>ThctlCalibration</Parent>
+        <Attribute>dmm</Attribute>
+        <Limits Name="MeasureVoltageCalGainLimit">
+            <Type>Float</Type>
+            <Expect>1.0</Expect>
+            <LowLimit>0.98</LowLimit>
+            <HighLimit>1.02</HighLimit>
+        </Limits>
+		<!-- The offset limits are hardcoded 0.05 V -->
+        <Limits Name="MeasureVoltageCalOffsetLimit">
+            <Type>Float</Type>
+            <Expect>0.0</Expect>
+            <LowLimit>-0.03</LowLimit>
+            <HighLimit>0.03</HighLimit>
+        </Limits>
+    </Task>
+
+    <Task Name="ThctlCalibration.Thctl_Cleanup_Task">
+        <ExtName>Cleanup</ExtName>
+        <Description></Description>
+        <Class>ThCleanUpTask</Class>
+        <Parent>ThctlCalibration</Parent>
+        <Library>thctl.so</Library>
+		<Attribute>Mandatory</Attribute>
+    </Task>
+</TaskDescription>
